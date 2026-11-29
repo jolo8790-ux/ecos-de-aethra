@@ -1,4 +1,5 @@
-# Motor de kart (monocilíndrico de dos tiempos) sintetizado por explosiones: cada encendido es un golpe de presión
+# Motor de kart al estilo scooter clásico de dos tiempos (tipo Vespa de los 60): nasal, zumbón, con su «ring-ding».
+# (antes: motor de kart monocilíndrico de dos tiempos) sintetizado por explosiones: cada encendido es un golpe de presión
 # que excita las resonancias del escape (cámara de expansión) y del cárter. Se generan bucles a varias rpm que el juego
 # mezcla y acelera según la velocidad.  Uso: python3 tools/sfx/make_engine.py → assets/sfx/kart/motor_*.wav
 import numpy as np, subprocess, os
@@ -23,7 +24,9 @@ def engine(rpm, dur, load=1.0):
         x[i:i + T] += a * k
         t += (1.0 / fire) * (1 + rng.normal(0, 0.018 if rpm < 4000 else 0.008))
     # resonancias del escape y del cárter (suben un poco con las rpm, como el tubo caliente)
-    y = (reson(x, 110 + rpm * 0.004, 4) * 1.2 + reson(x, 340 + rpm * 0.01, 5) * 0.9 + reson(x, 780 + rpm * 0.02, 6) * 0.6 + reson(x, 1300 + rpm * 0.03, 6) * 0.5 * load + reson(x, 2400, 7) * 0.3 * load)
+    y = (reson(x, 95 + rpm * 0.004, 4) * 0.9 + reson(x, 420, 6) * 0.8 + reson(x, 720 + rpm * 0.02, 9) * 1.1 + reson(x, 1450 + rpm * 0.03, 10) * 0.8 * load + reson(x, 2600, 9) * 0.35 * load)
+    # «ring-ding»: el tintineo metálico del dos tiempos
+    y = y + 0.18 * reson(hp(x, 2000), 3900, 25) * (1.2 - load)
     y = lp(y, 3400 + rpm * 0.3, 2) + 0.25 * lp(x, 400)
     # aspiración: soplido modulado por los encendidos
     hiss = bp(rng.normal(0, 1, n), 1800, 5200) * (0.04 + 0.05 * load) * (0.6 + 0.4 * np.abs(np.sin(np.pi * fire * np.arange(n) / SR)))
@@ -41,5 +44,5 @@ def save(name, x):
     # WAV a 22 kHz: los mp3 agregan silencio al principio y al final, y el bucle haría «clic»
     from scipy.io import wavfile; y = signal.resample_poly(x, 1, 2); wavfile.write(wav, SR // 2, (np.clip(y, -1, 1) * 32767).astype(np.int16))
 
-for name, rpm, load in [('motor_1', 1800, 0.35), ('motor_2', 4200, 0.7), ('motor_3', 7600, 0.9), ('motor_4', 11500, 1.0)]:
+for name, rpm, load in [('motor_1', 1500, 0.35), ('motor_2', 3200, 0.65), ('motor_3', 5200, 0.85), ('motor_4', 7600, 1.0)]:
     save(name, engine(rpm, 1.6, load)); print(name, rpm)

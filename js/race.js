@@ -229,7 +229,7 @@ const INTRO = 4.2; // segundos de presentación de la parrilla
 const BADW = /\b(put[ao]s?|mierda|pendej[oa]s?|idiota|est[uú]pid[oa]|imb[eé]cil|boludo|pelotudo|cabr[oó]n|co[nñ]o|joder|verga|culiao|maric[oó]n|forro|hdp|fuck|shit|bitch)\b/gi;
 // cada pista con su música: soleadas, de hielo y cristal, o de fuego y noche
 const RACE_MUSIC = { puerto: 'carrera_brisa', bosque: 'carrera_brisa', cloaca: 'carrera_brisa', circo: 'carrera_brisa', glaciar: 'carrera_hielo', vidrio: 'carrera_hielo', cumbre: 'carrera_hielo', ovni: 'carrera_hielo', canon: 'carrera_fuego', forja: 'carrera_fuego', engranajes: 'carrera_fuego', faroles: 'carrera_fuego', sombras: 'carrera_fuego' };
-const ENGINE_LOOPS = [{ k: 'motor_1', rpm: 1800 }, { k: 'motor_2', rpm: 4200 }, { k: 'motor_3', rpm: 7600 }, { k: 'motor_4', rpm: 11500 }];
+const ENGINE_LOOPS = [{ k: 'motor_1', rpm: 1500 }, { k: 'motor_2', rpm: 3200 }, { k: 'motor_3', rpm: 5200 }, { k: 'motor_4', rpm: 7600 }];
 const MAXV = 27, ACC = 17, BRAKE = 34, TURN = 2.05;
 
 // ---------- texturas hechas a mano (canvas) ----------
@@ -1840,7 +1840,7 @@ export class Race {
     const A = this.ctx.audio, c = A.ctx;
     if (this.eng) { try { for (const L of this.eng.L) if (L.src) L.src.stop(); this.eng.g.disconnect(); } catch (e) {} this.eng = null; }
     if (!on || !c) return;
-    A.smp = A.smp || {}; for (const L of ENGINE_LOOPS) A._fetch && A._fetch(`assets/sfx/kart/${L.k}.wav?v=1`, 'kart/' + L.k);
+    A.smp = A.smp || {}; for (const L of ENGINE_LOOPS) A._fetch && A._fetch(`assets/sfx/kart/${L.k}.wav?v=2`, 'kart/' + L.k);
     const f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.frequency.value = 5000; g.gain.value = 0; f.connect(g); g.connect(c.destination);
     this.eng = { f, g, rpm: 1800, L: ENGINE_LOOPS.map(L => ({ ...L, src: null, gn: null })) };
   }
@@ -1849,8 +1849,10 @@ export class Race {
     // arrancar cada bucle en cuanto su sonido está cargado
     for (const L of E.L) if (!L.src && A.smp && A.smp['kart/' + L.k]) { const s = c.createBufferSource(), gn = c.createGain(); s.buffer = A.smp['kart/' + L.k]; s.loop = true; gn.gain.value = 0; s.connect(gn); gn.connect(E.f); s.start(0, Math.random() * s.buffer.duration); L.src = s; L.gn = gn; }
     const k = clamp(Math.abs(R.v) / MAXV, 0, 1.5), thr = this._lastThr || 0;
-    let tgt = this.phase === 'count' ? (this._revs ? 4200 + Math.random() * 3600 : 1800) : 1800 + k * 9400 + (R.boostT > 0 ? 1300 : 0) + (R.air ? 1500 : 0) + (R.drift ? 500 : 0);
-    tgt = Math.min(14000, tgt * ((R.parts && R.parts.sound) || 1));
+    // como un scooter: cuatro marchas; en cada una las vueltas suben y al cambiar caen (el «ñeeen… ñeeen» al acelerar)
+    const GEARS = [0.22, 0.45, 0.72, 99], gi = GEARS.findIndex(g => k < g), g0 = gi ? GEARS[gi - 1] : 0, g1 = Math.min(GEARS[gi], 1.25), gf = clamp((k - g0) / Math.max(0.05, g1 - g0), 0, 1);
+    let tgt = this.phase === 'count' ? (this._revs ? 3600 + Math.random() * 3000 : 1500) : k < 0.04 ? 1500 : 2600 + gf * 4600 + (gi >= 3 ? (k - 0.72) * 2500 : 0) + (R.boostT > 0 ? 900 : 0) + (R.air ? 1400 : 0) + (R.drift ? 400 : 0);
+    tgt = Math.min(9500, tgt * ((R.parts && R.parts.sound) || 1));
     E.rpm += (tgt - E.rpm) * Math.min(1, dt * (tgt > E.rpm ? 7 : 4));
     const r = E.rpm, P = E.L;
     for (let i = 0; i < P.length; i++) {
