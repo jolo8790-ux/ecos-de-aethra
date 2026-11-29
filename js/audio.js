@@ -73,6 +73,11 @@ export class Audio {
     if (!this.ctx) return; this.smp = this.smp || {};
     for (const n of ['mg1', 'mg2', 'mg3', 'canon', 'cohete', 'explosion', 'explosion2', 'ko', 'choque', 'choque2', 'golpe', 'fuego', 'onda', 'especial', 'ligero1', 'ligero2', 'ligero3', 'pesado1', 'pesado2', 'pesado3', 'autocanon1', 'autocanon2', 'fusil1', 'fusil2', 'fusil3', 'caja1', 'caja2', 'dorada', 'nitro', 'lanzar']) this._fetch(`assets/sfx/arena/${n}.mp3?v=3`, 'arena/' + n);
   }
+  // un sonido cargado con _fetch, tal cual (devuelve false si todavía no está)
+  playBuf(key, vol = 1, rate = 1) {
+    if (!this.ctx || this.volume <= 0 || this.ctx.state !== 'running' || !this.smp || !this.smp[key]) return false;
+    const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = this.smp[key]; s.playbackRate.value = rate; g.gain.value = vol * this.volume; s.connect(g); g.connect(c.destination); s.start(); return true;
+  }
   // pos: {x, z} para que suene desde ahí (más bajo lejos y del lado que corresponde)
   sample(key, { vol = 1, rate = 1, pos = null, vary = 0.06, gap = 0 } = {}) {
     if (!this.ctx || this.volume <= 0 || this.ctx.state !== 'running' || !this.smp) return false;
