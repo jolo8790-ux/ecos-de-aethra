@@ -1270,7 +1270,7 @@ export class Race {
           R.pos.x -= r.x * sg * push; R.pos.z -= r.z * sg * push;
           const d = angD(R.yaw, Math.atan2(AL.t[R.ai].x, AL.t[R.ai].z)); if (Math.abs(d) > 0.12) R.yaw -= d * 0.35;
           if (T.kind === 'riesgo') { if ((R.wallT || 0) <= 0 && R.v > 6 && !((R.starT || 0) > 0)) { R.v *= 0.45; R.spin = Math.max(R.spin || 0, 0.6); R.wallT = 0.8; if (R.you) { this.ctx.audio.play('hurt'); this._flash('¡Al barro!', '#e8c890'); } } }
-          else if (R.v > 10 && (R.wallT || 0) <= 0) { R.v *= 0.8; R.wallT = 0.4; if (R.you) this.ctx.audio.play('block'); }
+          else if (R.v > 10 && (R.wallT || 0) <= 0) { R.v *= 0.8; R.wallT = 0.4; if (R.you) this._wallSfx(R); }
         }
         // trampas del atajo peligroso
         if (AL.traps) for (const tp of AL.traps) if (Math.abs(R.ai - tp.k) < 2 && Math.abs(AF.lat - tp.lat) < 1.3 && !((R.trapT || 0) > 0) && !((R.shieldT || 0) > 0) && !((R.starT || 0) > 0)) {
@@ -1278,7 +1278,7 @@ export class Race {
         }
         // puente levadizo: si está arriba no se pasa
         if (AL.bridge && this._bridgeUp(AL) && R.ai >= AL.bridge.k0 - 2 && R.ai <= AL.bridge.k1 && AF.along > -1) {
-          const k = Math.max(0, AL.bridge.k0 - 3), c = AL.c[k]; if (R.ai <= AL.bridge.k0 + 1) { R.pos.x = c.x; R.pos.z = c.z; R.ai = k; R.v = Math.min(R.v, 0) - 3; if (R.you && !this._bridgeTold) { this._bridgeTold = true; this._flash('🌉 ¡Puente levantado! Espera o da la vuelta', '#ffd0a0'); } if (R.you) this.ctx.audio.play('block'); }
+          const k = Math.max(0, AL.bridge.k0 - 3), c = AL.c[k]; if (R.ai <= AL.bridge.k0 + 1) { R.pos.x = c.x; R.pos.z = c.z; R.ai = k; R.v = Math.min(R.v, 0) - 3; if (R.you && !this._bridgeTold) { this._bridgeTold = true; this._flash('🌉 ¡Puente levantado! Espera o da la vuelta', '#ffd0a0'); } if (R.you) this._wallSfx(R); }
         }
         const idx = Math.min(T.N - 1, Math.round(AL.a + AL.u[R.ai] * (AL.b - AL.a)));
         R.i = idx; R.lat = 0; R.dist = T.d[idx]; gy = AL.c[R.ai].y; pitch = 0;
@@ -1298,7 +1298,7 @@ export class Race {
         const ty = Math.atan2(T.t[R.i].x, T.t[R.i].z), d = angD(R.yaw, ty);
         if (Math.abs(d) > 0.12) R.yaw -= d * 0.35;
         if (R.drift) R.dirty = true;
-        if (R.v > 10 && (R.wallT || 0) <= 0) { R.v *= 0.72; R.wallT = 0.4; if (R.you) { this.ctx.audio.play('block'); this.ctx.input.rumble(90, 0.4); } }
+        if (R.v > 10 && (R.wallT || 0) <= 0) { R.v *= 0.72; R.wallT = 0.4; if (R.you) { this._wallSfx(R); this.ctx.input.rumble(90, 0.4); } }
         R.lat = sg * lim;
       } else if (!T.tube && Math.abs(F.lat) > T.hw + 0.4) { R.pos.x -= T.r[R.i].x * Math.sign(F.lat) * (Math.abs(F.lat) - T.hw - 0.4); R.pos.z -= T.r[R.i].z * Math.sign(F.lat) * (Math.abs(F.lat) - T.hw - 0.4); }
       // rampa de nitro: solo con el nitro encendido se sube al carril colgante
@@ -1729,6 +1729,11 @@ export class Race {
     this.tDrift = this.tBrake = false; if (this.ctx.input.resetTouch) this.ctx.input.resetTouch(); this._wrongOn = false; this._wrongSince = 0; { const w = $('raceWrong'); if (w) w.classList.remove('on'); }
     const tip = this.ctx.input.isTouch ? 'Acelera solo · palanca: girar · DERRAPE en curvas · toca el objeto para usarlo (con FRENO, hacia atrás)' : 'W/↑ acelerar · S/↓ frenar · A/D girar · Espacio: derrape · E/J: usar objeto (con S, hacia atrás) · C: mirar atrás';
     $('raceTip').textContent = ''; $('raceTip').classList.add('hidden'); void tip; this._itemKey = null;
+  }
+  // golpe contra la baranda: un choque corto de carrocería (grabado), más fuerte cuanto más rápido
+  _wallSfx(R) {
+    const A = this.ctx.audio, v = Math.abs(R.v || 0), k = v > 22 ? 'ligero' + (2 + (Math.random() * 2 | 0)) : 'ligero1';
+    if (!(A.sample && A.sample(k, { vol: Math.min(0.75, 0.22 + v / 40), rate: 1.12, vary: 0.12, gap: 0.12 }))) A.play('land');
   }
   // ¿puede R meterse por el atajo A? Depende del tipo de atajo de la pista
   _altOk(R, A = this.track.alt) {
