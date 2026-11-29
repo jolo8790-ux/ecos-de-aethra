@@ -108,11 +108,10 @@
   body.touch .hubHead { margin-bottom: 6px; gap: 10px; } body.touch .hubHead .dot { width: 30px; height: 30px; } body.touch .hubHead b { font-size: 18px; } #hubPanel .menu { gap: 8px; width: min(520px, 92vw); }
   body.touch .modeCard { padding: 6px 9px; } body.touch .modeCard small { font-size: 10.5px; } body.touch .modeCard .mi { font-size: 21px; width: 26px; }
   body.touch .chipBtn { font-size: 13px; padding: 6px 10px; } body.touch .menuSec { margin-top: 2px; } body.touch #pause h2 { font-size: 24px; margin-bottom: 6px; } body.touch #pauseMain .btn { padding-top: 7px; padding-bottom: 7px; }
-  .diffCards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; width: min(560px, 88vw); }
-  .diffCards button { font: inherit; text-align: left; padding: 12px 14px; border-radius: 16px; border: 2px solid transparent; cursor: pointer; background: rgba(255,255,255,.92); color: #10213a; }
-  .diffCards button:hover, .diffCards button:focus { border-color: #ffe27a; outline: none; transform: translateY(-2px); }
-  .diffCards b { display: block; font-size: 19px; } .diffCards small { display: block; font-size: 13px; opacity: .8; line-height: 1.3; margin-top: 3px; }
-  .diffCards .ic { float: right; font-size: 24px; }
+  .diffCards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; width: min(560px, 88vw); }
+  .diffCards .modeCard.rec { border-color: rgba(255,214,122,.6); } .recTag { font-style: normal; font-size: 10.5px; font-weight: 800; color: #1a1200; background: #ffd27a; padding: 1px 6px; border-radius: 6px; margin-left: 4px; vertical-align: 2px; }
+  .stepTag { font-size: 11.5px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; opacity: .6; margin-bottom: 2px; }
+  body.touch .diffCards small { font-size: 11px; } body.touch .tpanel h2 { font-size: 22px; margin: 2px 0 8px; } body.touch .tpanel { padding: 12px 18px; }
   /* ---- vitrina de logros ---- */
   #trophies { justify-content: flex-start; }
   .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; width: min(900px, 94vw); margin: 10px 0 14px; }
@@ -771,66 +770,66 @@
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-  "./js/arena.js": "./js/arena.js?v=2611291622",
-  "./js/audio.js": "./js/audio.js?v=2611291622",
-  "./js/autonav.js": "./js/autonav.js?v=2611291622",
-  "./js/avatars.js": "./js/avatars.js?v=2611291622",
-  "./js/camera.js": "./js/camera.js?v=2611291622",
-  "./js/characters.js": "./js/characters.js?v=2611291622",
-  "./js/combat.js": "./js/combat.js?v=2611291622",
-  "./js/credits.js": "./js/credits.js?v=2611291622",
-  "./js/cuenta.js": "./js/cuenta.js?v=2611291622",
-  "./js/derby.js": "./js/derby.js?v=2611291622",
-  "./js/endless.js": "./js/endless.js?v=2611291622",
-  "./js/fx.js": "./js/fx.js?v=2611291622",
-  "./js/garage.js": "./js/garage.js?v=2611291622",
-  "./js/gear.js": "./js/gear.js?v=2611291622",
-  "./js/glbload.js": "./js/glbload.js?v=2611291622",
-  "./js/hazards.js": "./js/hazards.js?v=2611291622",
-  "./js/hd.js": "./js/hd.js?v=2611291622",
-  "./js/heroes.js": "./js/heroes.js?v=2611291622",
-  "./js/icons.js": "./js/icons.js?v=2611291622",
-  "./js/input.js": "./js/input.js?v=2611291622",
-  "./js/intro.js": "./js/intro.js?v=2611291622",
-  "./js/kartparts.js": "./js/kartparts.js?v=2611291622",
-  "./js/logros.js": "./js/logros.js?v=2611291622",
-  "./js/main.js": "./js/main.js?v=2611291622",
-  "./js/music.js": "./js/music.js?v=2611291622",
-  "./js/net.js": "./js/net.js?v=2611291622",
-  "./js/physics.js": "./js/physics.js?v=2611291622",
-  "./js/piezas.js": "./js/piezas.js?v=2611291622",
-  "./js/player.js": "./js/player.js?v=2611291622",
-  "./js/powers.js": "./js/powers.js?v=2611291622",
-  "./js/props.js": "./js/props.js?v=2611291622",
-  "./js/race.js": "./js/race.js?v=2611291622",
-  "./js/racehaz.js": "./js/racehaz.js?v=2611291622",
-  "./js/raceitems.js": "./js/raceitems.js?v=2611291622",
-  "./js/reef.js": "./js/reef.js?v=2611291622",
-  "./js/report.js": "./js/report.js?v=2611291622",
-  "./js/rig.js": "./js/rig.js?v=2611291622",
-  "./js/save.js": "./js/save.js?v=2611291622",
-  "./js/sea.js": "./js/sea.js?v=2611291622",
-  "./js/seafoes.js": "./js/seafoes.js?v=2611291622",
-  "./js/showroom.js": "./js/showroom.js?v=2611291622",
-  "./js/songs.js": "./js/songs.js?v=2611291622",
-  "./js/thumbs.js": "./js/thumbs.js?v=2611291622",
-  "./js/traps.js": "./js/traps.js?v=2611291622",
-  "./js/trophies.js": "./js/trophies.js?v=2611291622",
-  "./js/vfx.js": "./js/vfx.js?v=2611291622",
-  "./js/world.js": "./js/world.js?v=2611291622",
-  "./js/worldnet.js": "./js/worldnet.js?v=2611291622",
-  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2611291622",
-  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2611291622",
-  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2611291622",
-  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2611291622",
-  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2611291622",
-  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2611291622",
-  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2611291622",
-  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2611291622",
-  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2611291622",
-  "./js/zones/routegen.js": "./js/zones/routegen.js?v=2611291622",
-  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2611291622",
-  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2611291622"
+  "./js/arena.js": "./js/arena.js?v=2611291628",
+  "./js/audio.js": "./js/audio.js?v=2611291628",
+  "./js/autonav.js": "./js/autonav.js?v=2611291628",
+  "./js/avatars.js": "./js/avatars.js?v=2611291628",
+  "./js/camera.js": "./js/camera.js?v=2611291628",
+  "./js/characters.js": "./js/characters.js?v=2611291628",
+  "./js/combat.js": "./js/combat.js?v=2611291628",
+  "./js/credits.js": "./js/credits.js?v=2611291628",
+  "./js/cuenta.js": "./js/cuenta.js?v=2611291628",
+  "./js/derby.js": "./js/derby.js?v=2611291628",
+  "./js/endless.js": "./js/endless.js?v=2611291628",
+  "./js/fx.js": "./js/fx.js?v=2611291628",
+  "./js/garage.js": "./js/garage.js?v=2611291628",
+  "./js/gear.js": "./js/gear.js?v=2611291628",
+  "./js/glbload.js": "./js/glbload.js?v=2611291628",
+  "./js/hazards.js": "./js/hazards.js?v=2611291628",
+  "./js/hd.js": "./js/hd.js?v=2611291628",
+  "./js/heroes.js": "./js/heroes.js?v=2611291628",
+  "./js/icons.js": "./js/icons.js?v=2611291628",
+  "./js/input.js": "./js/input.js?v=2611291628",
+  "./js/intro.js": "./js/intro.js?v=2611291628",
+  "./js/kartparts.js": "./js/kartparts.js?v=2611291628",
+  "./js/logros.js": "./js/logros.js?v=2611291628",
+  "./js/main.js": "./js/main.js?v=2611291628",
+  "./js/music.js": "./js/music.js?v=2611291628",
+  "./js/net.js": "./js/net.js?v=2611291628",
+  "./js/physics.js": "./js/physics.js?v=2611291628",
+  "./js/piezas.js": "./js/piezas.js?v=2611291628",
+  "./js/player.js": "./js/player.js?v=2611291628",
+  "./js/powers.js": "./js/powers.js?v=2611291628",
+  "./js/props.js": "./js/props.js?v=2611291628",
+  "./js/race.js": "./js/race.js?v=2611291628",
+  "./js/racehaz.js": "./js/racehaz.js?v=2611291628",
+  "./js/raceitems.js": "./js/raceitems.js?v=2611291628",
+  "./js/reef.js": "./js/reef.js?v=2611291628",
+  "./js/report.js": "./js/report.js?v=2611291628",
+  "./js/rig.js": "./js/rig.js?v=2611291628",
+  "./js/save.js": "./js/save.js?v=2611291628",
+  "./js/sea.js": "./js/sea.js?v=2611291628",
+  "./js/seafoes.js": "./js/seafoes.js?v=2611291628",
+  "./js/showroom.js": "./js/showroom.js?v=2611291628",
+  "./js/songs.js": "./js/songs.js?v=2611291628",
+  "./js/thumbs.js": "./js/thumbs.js?v=2611291628",
+  "./js/traps.js": "./js/traps.js?v=2611291628",
+  "./js/trophies.js": "./js/trophies.js?v=2611291628",
+  "./js/vfx.js": "./js/vfx.js?v=2611291628",
+  "./js/world.js": "./js/world.js?v=2611291628",
+  "./js/worldnet.js": "./js/worldnet.js?v=2611291628",
+  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2611291628",
+  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2611291628",
+  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2611291628",
+  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2611291628",
+  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2611291628",
+  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2611291628",
+  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2611291628",
+  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2611291628",
+  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2611291628",
+  "./js/zones/routegen.js": "./js/zones/routegen.js?v=2611291628",
+  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2611291628",
+  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2611291628"
 } }
 </script>
 </head>
@@ -931,11 +930,12 @@
 
   <!-- Nueva partida: 1) nombre -->
   <div class="tpanel hidden" id="namePanel">
-    <h2>Nueva partida</h2>
-    <div class="sub" style="margin-bottom:12px">¿Cómo te llamas? Tu partida llevará tu nombre.</div>
+    <div class="stepTag">Nueva partida · paso 1 de 3</div>
+    <h2>¿Cómo te llamas?</h2>
+    <div class="sub" style="margin-bottom:12px">Tu partida llevará tu nombre.</div>
     <input id="nickInput" class="nick" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Tu nombre">
     <div class="msg" id="nameMsg"></div>
-    <div class="row2"><button class="btn small" id="bNameOk">Siguiente</button><button class="btn alt small" id="bNameBack">Volver</button></div>
+    <div class="menuFoot"><button class="btn alt small" id="bNameBack">◀ Volver</button><button class="btn small" id="bNameOk">Siguiente ▶</button></div>
   </div>
   <!-- si no queda sitio: elegir qué partida reemplazar -->
   <div class="tpanel hidden" id="replacePanel">
@@ -946,9 +946,10 @@
   </div>
   <!-- 2) dificultad -->
   <div class="tpanel hidden" id="diffPanel">
+    <div class="stepTag">Nueva partida · paso 2 de 3</div>
     <h2>Elige la dificultad</h2>
     <div class="diffCards" id="diffCards"></div>
-    <button class="btn alt small" id="bDiffBack">Volver</button>
+    <div class="menuFoot"><button class="btn alt small" id="bDiffBack">◀ Volver</button><span class="keysNote" style="margin:0">Toca una para seguir</span></div>
   </div>
 
   <!-- Continuar: partidas guardadas -->
@@ -1136,7 +1137,7 @@
 </div>
 
 <div class="overlay hidden" id="customize">
-  <h2>Personaje</h2>
+  <div class="stepTag hidden" id="custStep">Nueva partida · paso 3 de 3</div><h2>Personaje</h2>
   <div class="cwrap">
     <canvas id="cPreview" width="300" height="380"></canvas>
     <div class="copts" id="cOpts"></div>
@@ -1221,6 +1222,6 @@
   </div>
 </div>
 
-<script type="module" src="js/main.js?v=2611291622"></script>
+<script type="module" src="js/main.js?v=2611291628"></script>
 </body>
 </html>

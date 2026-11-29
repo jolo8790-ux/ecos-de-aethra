@@ -1600,7 +1600,7 @@ function showDiffPanel() {
   const box = $('diffCards'); box.innerHTML = '';
   for (const [k, name, desc, ic] of DIFF_INFO) {
     const b = document.createElement('button');
-    b.innerHTML = `<span class="ic">${ic}</span><b>${name}</b><small>${desc}</small>`;
+    b.className = 'modeCard' + (k === 'normal' ? ' rec' : ''); b.innerHTML = `<span class="mi">${ic}</span><span><b>${name}${k === 'normal' ? ' <em class="recTag">Recomendado</em>' : ''}</b><small>${desc}</small></span>`;
     b.onclick = () => { nueva.diff = k; audio.play('open'); openCustom('new'); };
     box.appendChild(b);
   }
@@ -2108,6 +2108,7 @@ function openCustom(from) {
   if (!charLib) return;
   const sv = from === 'title' ? loadSave() : from === 'new' ? null : save;
   cust.from = from; cust.cfg = { ...DEFAULT_CUSTOM, ...((sv && sv.custom) || (from === 'new' ? {} : settings.custom) || {}) };
+  $('custStep').classList.toggle('hidden', from !== 'new');
   const host = from === 'new' ? 'title' : from;
   $(host).classList.add('hidden'); $('customize').classList.remove('hidden');
   $('bCustomOk').textContent = from === 'new' ? '¡A jugar!' : 'Listo'; $('bCustomBack').classList.toggle('hidden', from !== 'new');
