@@ -1105,6 +1105,8 @@ export class Race {
     // el final va primero: nada de lo que viene después puede impedir que aparezca
     if (this.me.done && this.phase !== 'end' && !this.shown) safe('meta', () => this._finish());
     if (this.phase === 'end' && (this.endT -= dt) <= 0 && !this.shown) safe('final', () => this._showEnd());
+    // la tabla final se va completando a medida que los demás cruzan la meta
+    if (this.shown && !this.net && !this.opts.cup && this.phase === 'end') { const n = this.results.length; if (n !== this._endN) { this._endN = n; safe('tabla', () => this._endList()); } }
     if (this.phase === 'end' && this.endT < -1.5 && $('raceEnd').classList.contains('hidden')) { try { this._endList(); $('raceEndTitle').textContent = `${this.me.place}.º lugar`; } catch (e) {} $('raceEnd').classList.remove('hidden'); document.body.classList.add('raceover'); this.shown = true; }
     safe('objetos', () => {
       const T = this.track, kids = this.items.root.children;
@@ -1326,8 +1328,8 @@ export class Race {
   }
   _showEnd() {
     const C = this.ctx; this.shown = true;
-    // los que faltan llegan con el tiempo estimado
-    if (!this.net) { this.place(); for (const R of this.order) if (!R.done) { R.done = true; R.time = Math.max(this.clock + 0.1, this.clock + (this.laps * this.track.L - R.progress) / Math.max(10, MAXV * (R.skill || 0.9))); this.results.push(R); R.finishOrder = this.results.length; } }
+    // los que faltan siguen corriendo: su tiempo aparece recién cuando cruzan la meta (para la copa se usa uno estimado mientras tanto)
+    if (!this.net) { this.place(); for (const R of this.order) if (!R.done) R.est = Math.max(this.clock + 0.1, this.clock + (this.laps * this.track.L - R.progress) / Math.max(10, MAXV * (R.skill || 0.9))); }
     this.place();
     const p = this.me.place, rew = (this.opts.duel ? (p === 1 ? this.opts.duel.reward : 15) : (this.def.reward[p - 1] || 5) * (this.laps === 5 ? 2 : 1)) * (this.opts.event && this.opts.event.ecos2 ? 2 : 1);
     // primero la pantalla final (pase lo que pase con el guardado, siempre se puede salir)
@@ -1380,7 +1382,7 @@ export class Race {
     const cup = this.opts.cup, POINTS = [10, 8, 6, 5, 4, 3, 2, 1];
     if (cup.scored !== cup.round) { // (una vez por carrera)
       cup.scored = cup.round; this.place();
-      for (const R of this.order) { const pts = POINTS[R.place - 1] || 0; cup.pts[R.id] = (cup.pts[R.id] || 0) + pts; cup.time[R.id] = (cup.time[R.id] || 0) + (R.time || 0); cup.names[R.id] = R.name; cup.colors[R.id] = R.color; cup.last[R.id] = pts; }
+      for (const R of this.order) { const pts = POINTS[R.place - 1] || 0; cup.pts[R.id] = (cup.pts[R.id] || 0) + pts; cup.time[R.id] = (cup.time[R.id] || 0) + (R.time || R.est || 0); cup.names[R.id] = R.name; cup.colors[R.id] = R.color; cup.last[R.id] = pts; }
       cup.hist.push({ track: this.opts.track, place: this.me.place, time: this.me.time });
     }
     const last = cup.round + 1 >= cup.tracks.length, st = this.cupStandings(), mine = st.findIndex(x => x.id === 'me') + 1;
