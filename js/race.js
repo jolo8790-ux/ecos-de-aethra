@@ -29,6 +29,7 @@ export function trackSvg(def, cls = 'trkSvg') {
 }
 export const TRACKS = {
   puerto: {
+    atajo: 'seto',
     name: 'Gran Premio de Puerto Bruma', short: 'Puerto Bruma', icon: '⚓',
     desc: 'Muelles de tablones sobre el mar de nubes, con el faro y una subida al muelle alto.',
     w: 13,
@@ -43,6 +44,7 @@ export const TRACKS = {
     theme: { tunnel: 0x6a5a4a, cable: 0x3a2a1a, road: 'planks', curb: ['#f4f2ee', '#e8483c'], side: 0x6e4428, rail: 0x8c5a32, post: 0x5a3820, pile: 0x5e3c24, banner: '◆  GRAN PREMIO DE PUERTO BRUMA  ◆', decor: 'puerto', palette: { top: 0x7ac85a, side: 0x8a6a54 } },
   },
   bosque: {
+    atajo: 'llave',
     name: 'Circuito del Bosque Colgante', short: 'Bosque Colgante', icon: '🌳',
     desc: 'Ramas gigantes entre árboles colosales, subidas, bajadas y curvas cerradas entre hongos.',
     w: 12,
@@ -56,6 +58,7 @@ export const TRACKS = {
     theme: { tunnel: 0x5a3a22, cable: 0x3a6a2a, road: 'forest', curb: ['#ffd24a', '#3a9a4a'], side: 0x5a3a22, rail: 0x4a8a3a, post: 0x4a3018, pile: 0x5a3a22, banner: '◆  CIRCUITO DEL BOSQUE COLGANTE  ◆', decor: 'bosque', palette: { top: 0x5ab04a, side: 0x6a4a34 } },
   },
   glaciar: {
+    atajo: 'riesgo',
     name: 'Pista del Glaciar del Eco', short: 'Glaciar del Eco', icon: '❄', lock: 'bosque',
     desc: 'Hielo resbaloso entre pinos nevados: aquí se derrapa casi sin querer.',
     w: 14, grip: 0.86, slide: 1.5,
@@ -69,6 +72,7 @@ export const TRACKS = {
     theme: { tunnel: 0x9ad0ff, tunnelGlass: true, cable: 0x7aa0c8, road: 'ice', curb: ['#ffffff', '#3a7aff'], side: 0x9ac0e0, rail: 0xd8ecff, post: 0x7aa0c8, pile: 0xb8d4ee, banner: '◆  PISTA DEL GLACIAR DEL ECO  ◆', decor: 'glaciar', palette: { top: 0xf4f8ff, side: 0x9ab4d0 } },
   },
   canon: {
+    atajo: 'puente',
     name: 'Cañón del Ocaso', short: 'Cañón del Ocaso', icon: '🌄', lock: 'glaciar',
     desc: 'Al atardecer entre mesetas rojas: puente colgante sobre el abismo, túnel en la roca y dos rampas.',
     w: 13,
@@ -95,6 +99,7 @@ export const TRACKS = {
     theme: { tube: true, sections: [[0, 'concreto'], [0.26, 'ladrillo'], [0.505, 'cristal'], [0.635, 'oxido'], [0.84, 'concreto']], road: 'planks', curb: ['#ffd24a', '#2a2a2a'], side: 0x5a6a60, rail: 0x7a8a80, post: 0x4a5a50, pile: 0x4a5a50, banner: '◎  CLOACAS DE BRUMA  ◎', decor: 'cloaca', palette: { top: 0x4a6a5a, side: 0x3a4a40 } },
   },
   forja: {
+    atajo: 'peaje',
     name: 'Volcán de las Forjas', short: 'Volcán de Ignis', icon: '🌋', lock: 'cloaca',
     desc: 'Sobre un mar de lava entre volcanes humeantes: roca negra con grietas que brillan y chispas en el aire.',
     w: 13,
@@ -108,6 +113,7 @@ export const TRACKS = {
     theme: { tunnel: 0x3a2a26, cable: 0x2a1a14, road: 'basalt', curb: ['#ffb030', '#2a1a14'], side: 0x3a2a26, rail: 0x5a4440, post: 0x2a1a18, pile: 0x3a2a26, banner: '◆  VOLCÁN DE LAS FORJAS  ◆', decor: 'volcan', palette: { top: 0x5a4440, side: 0x2a1a18 } },
   },
   vidrio: {
+    atajo: 'puente',
     name: 'Espejismo de Vidrio', short: 'Espejismo de Vidrio', icon: '💎', lock: 'forja',
     desc: 'Entre ruinas de cristal que reflejan el atardecer: agujas de colores, arcos rotos y suelo que brilla.',
     w: 13,
@@ -121,6 +127,7 @@ export const TRACKS = {
     theme: { tunnel: 0xb08aff, tunnelGlass: true, cable: 0x8a6ac8, road: 'glass', curb: ['#ffffff', '#c06aff'], side: 0x8a7ab0, rail: 0xe0d0ff, post: 0x9a8ac8, pile: 0xc0b0e8, banner: '◆  ESPEJISMO DE VIDRIO  ◆', decor: 'cristales', palette: { top: 0xd8c8f0, side: 0x9a8ac8 } },
   },
   engranajes: {
+    atajo: 'doble',
     name: 'Ciudad de los Engranajes', short: 'Ciudad Engranajes', icon: '⚙', lock: 'vidrio',
     desc: 'Entre torres de latón y engranajes gigantes que giran sin parar, con vapor saliendo de las chimeneas.',
     w: 13,
@@ -134,6 +141,7 @@ export const TRACKS = {
     theme: { tunnel: 0x6a5a4a, cable: 0x3a3a40, road: 'metal', curb: ['#ffd24a', '#3a3a40'], side: 0x6a5a4a, rail: 0xc8a050, post: 0x5a4a3a, pile: 0x6a6a70, banner: '◆  CIUDAD DE LOS ENGRANAJES  ◆', decor: 'engranajes', palette: { top: 0x8a7a60, side: 0x5a4a3a } },
   },
   faroles: {
+    atajo: 'llave',
     name: 'Noche de los Faroles', short: 'Noche de Faroles', icon: '🏮', lock: 'engranajes',
     desc: 'De noche, bajo las estrellas, entre cientos de faroles que flotan y se mecen sobre el mar oscuro.',
     w: 13,
@@ -147,6 +155,7 @@ export const TRACKS = {
     theme: { tunnel: 0x3a2a4a, cable: 0x2a1a3a, road: 'planks', curb: ['#ffd27a', '#c0303a'], side: 0x4a3020, rail: 0x8a5a32, post: 0x4a3020, pile: 0x3a2418, banner: '◆  NOCHE DE LOS FAROLES  ◆', decor: 'faroles', palette: { top: 0x3a4a3a, side: 0x2a2018 } },
   },
   cumbre: {
+    atajo: 'riesgo',
     name: 'Cumbre de las Nubes', short: 'Cumbre de Nubes', icon: '☁', lock: 'faroles',
     desc: 'La pista más alta de Aethra: mármol blanco entre nubes gigantes, un arcoíris y subidas que tocan el cielo.',
     w: 13,
@@ -160,6 +169,7 @@ export const TRACKS = {
     theme: { tunnel: 0xf0f4ff, tunnelGlass: true, cable: 0xc8a050, road: 'marble', curb: ['#ffffff', '#ffc83a'], side: 0xe8eef8, rail: 0xffffff, post: 0xd8e0f0, pile: 0xe8eef8, banner: '◆  CUMBRE DE LAS NUBES  ◆', decor: 'nubes', palette: { top: 0xffffff, side: 0xd8e0f0 } },
   },
   circo: {
+    atajo: 'doble',
     name: 'Gran Circo de Aethra', short: 'Gran Circo', icon: '🎪', lock: 'cumbre',
     desc: 'Entre carpas a rayas, una noria que gira y globos de colores: cuidado con las barras giratorias y las pelotas gigantes.',
     w: 13,
@@ -173,6 +183,7 @@ export const TRACKS = {
     theme: { tunnel: 0xe8303a, cable: 0xffd24a, road: 'circo', curb: ['#ffffff', '#e8303a'], side: 0x8a3a4a, rail: 0xffd24a, post: 0xe8303a, pile: 0x6a3a4a, banner: '★  GRAN CIRCO DE AETHRA  ★', decor: 'circo', palette: { top: 0xe8a0c0, side: 0x8a3a4a } },
   },
   sombras: {
+    atajo: 'peaje',
     name: 'Reino de las Sombras', short: 'Reino de Sombras', icon: '👻', lock: 'circo',
     desc: 'Un mundo oscuro de agujas negras y cristales violetas, con ojos gigantes en el cielo, espectros y manos que salen del suelo.',
     w: 13,
@@ -186,6 +197,7 @@ export const TRACKS = {
     theme: { tunnel: 0x2a1a3a, cable: 0x5a2a8a, road: 'sombra', curb: ['#b06aff', '#140a1e'], side: 0x1a1024, rail: 0x5a3a7a, post: 0x140a1e, pile: 0x1a1024, banner: '◆  REINO DE LAS SOMBRAS  ◆', decor: 'sombras', palette: { top: 0x2a1a3a, side: 0x140a1e } },
   },
   ovni: {
+    atajo: 'riesgo',
     name: 'Base de los Ovnis', short: 'Base Ovni', icon: '🛸', lock: 'sombras',
     desc: 'De noche, bajo un planeta con anillos: platillos volantes con rayos tractores que te abducen y meteoritos que caen.',
     w: 13,
@@ -490,7 +502,7 @@ class Track {
     this.tunnels = (F.tunnels || []).map(([a, b]) => [idx(a), idx(b)]);
     this.bridges = (F.bridges || []).map(([a, b]) => [idx(a), idx(b)]);
     this.inRange = (i, list) => list.some(([a, b]) => i >= a && i <= b);
-    this.sky = null; this.alt = null; this.tube = def.tube || 0;
+    this.sky = null; this.alt = null; this.alts = []; this.tube = def.tube || 0; this.kind = def.atajo || 'seto';
     if (this.tube) { // marco del tubo: «arriba» perpendicular a la pista en cada muestra
       this.U = this.t.map((t, i) => new THREE.Vector3().crossVectors(this.r[i], t).normalize());
       this._q = new THREE.Quaternion(); this._v = new THREE.Vector3();
@@ -578,9 +590,9 @@ class Track {
   }
   // carril colgante: tramo casi recto sin otros elementos; se llega con la rampa de nitro que hay antes
   _findSky() {
-    const N = this.N, step = this.L / N, Kr = Math.round(26 / step), Ks = Math.round(62 / step), AL = this.alt;
+    const N = this.N, step = this.L / N, Kr = Math.round(26 / step), Ks = Math.round(62 / step), ALS = this.alts || [];
     const clash = (a, b) => this.tunnels.some(([t0, t1]) => t1 > a && t0 < b) || this.bridges.some(([t0, t1]) => t1 > a && t0 < b)
-      || (AL && AL.b + 20 > a && AL.a - 20 < b);
+      || ALS.some(AL => AL.b + 20 > a && AL.a - 20 < b);
     let best = null;
     for (let s0 = 60 + Kr; s0 + Ks < N - 40; s0 += 4) {
       const r = s0 - Kr, s1 = s0 + Ks; if (clash(r - 10, s1 + 25)) continue;
@@ -593,7 +605,7 @@ class Track {
   }
   // busca solo el mejor atajo: un tramo recto por dentro de una curva grande que no choque con la pista
   _findShortcut() {
-    const N = this.N, hw = this.hw; let best = null;
+    const N = this.N, hw = this.hw, cands = [];
     const busy = i => this.inRange(i, this.tunnels) || this.inRange(i, this.bridges) || this.ramps.some(r => Math.abs(r - i) < 12);
     for (let a = 40; a < N - 100; a += 4) for (let len = 50; len <= 220; len += 6) {
       const b = a + len; if (b > N - 40) continue;
@@ -608,10 +620,17 @@ class Track {
       }
       if (!ok) continue;
       const gain = along - chord; if (gain < 12) continue;
-      if (!best || gain > best.gain) best = { a, b, side, gain };
+      cands.push({ a, b, side, gain });
     }
-    this.alt = null; if (!best) return;
-    const { a, b, side } = best, A = this.c[a], B = this.c[b];
+    this.alt = null; this.alts = [];
+    cands.sort((x, y) => y.gain - x.gain);
+    const picked = []; for (const C of cands) { if (picked.length >= 2) break; if (picked.some(P => C.b + 30 > P.a && C.a - 30 < P.b)) continue; picked.push(C); }
+    for (const C of picked) this._makeAlt(C);
+    this.alt = this.alts[0] || null;
+    if (this.kind === 'doble' && this.alts.length < 2) this.kind = 'seto';
+  }
+  _makeAlt(best) {
+    const hw = this.hw, { a, b, side } = best, A = this.c[a], B = this.c[b];
     const P0 = A.clone().addScaledVector(this.r[a], side * (hw - 1.5)), P3 = B.clone().addScaledVector(this.r[b], side * (hw - 1.5));
     const P1 = P0.clone().addScaledVector(this.r[a], side * 4.5).addScaledVector(this.t[a], 9), P2 = P3.clone().addScaledVector(this.r[b], side * 4.5).addScaledVector(this.t[b], -9);
     const cur = new THREE.CatmullRomCurve3([P0, P1, P2, P3], false, 'centripetal');
@@ -620,7 +639,7 @@ class Track {
     for (let k = 0; k <= M; k++) { const p0 = alt.c[Math.max(0, k - 1)], p1 = alt.c[Math.min(M, k + 1)], t = p1.clone().sub(p0).setY(0).normalize(); alt.t.push(t); alt.r.push(new THREE.Vector3(-t.z, 0, t.x)); alt.u.push(k / M); }
     alt.near = (p, hint = -1) => { let bi = 0, bd = Infinity; const lo = hint < 0 ? 0 : Math.max(0, hint - 20), hi = hint < 0 ? M : Math.min(M, hint + 20); for (let k = lo; k <= hi; k++) { const c = alt.c[k], d = (c.x - p.x) ** 2 + (c.z - p.z) ** 2; if (d < bd) { bd = d; bi = k; } } return bi; };
     alt.frame = (p, k) => { const c = alt.c[k], dx = p.x - c.x, dz = p.z - c.z; return { y: c.y, lat: dx * alt.r[k].x + dz * alt.r[k].z, along: dx * alt.t[k].x + dz * alt.t[k].z }; };
-    this.alt = alt;
+    alt.idx = this.alts.length; alt.hedges = []; this.alts.push(alt);
   }
   // punto de la pista más cercano, buscando cerca del anterior
   near(p, hint = -1) {
@@ -642,7 +661,7 @@ class Track {
   _build() {
     if (this.tube) return this._buildTube();
     const N = this.N, hw = this.hw, root = this.root;
-    const AL = this.alt, gap = (k, sg) => AL && sg === AL.side && ((k >= AL.a - 4 && k <= AL.a + 12) || (k >= AL.b - 12 && k <= AL.b + 4)); // entradas del atajo
+    const gap = (k, sg) => this.alts.find(AL => sg === AL.side && ((k >= AL.a - 4 && k <= AL.a + 12) || (k >= AL.b - 12 && k <= AL.b + 4))) || null; // entradas de los atajos
     this.gap = gap;
     const ribbon = (offA, offB, yA, yB, vScale, mat, close = true, skip = null) => {
       const pos = [], uv = [], idx = [];
@@ -761,9 +780,25 @@ class Track {
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), new THREE.MeshBasicMaterial({ map: banner('▲ SALTO ▲'), side: THREE.DoubleSide })); sign.position.set(c.x - t.x * 10 + this.r[i].x * (hw + 1.2), c.y + 1.8, c.z - t.z * 10 + this.r[i].z * (hw + 1.2)); sign.rotation.y = Math.atan2(t.x, t.z) + Math.PI; root.add(sign);
     }
     // atajo oculto: camino estrecho con bordes bajos y matorrales que tapan la entrada
-    const A = this.alt; if (!A) return;
+    for (const A of this.alts) this._buildAlt(A);
+    this._buildSky();
+    if (this.kind === 'llave' && this.alts.length) { // la llave queda en un lugar difícil: en el carril colgante o en el aire sobre una rampa
+      let pos, high = true; const S = this.sky;
+      if (S) { const k = Math.round((S.s0 + S.s1) / 2); pos = this.c[k].clone(); pos.y += S.H + 1.1; }
+      else if (this.ramps.length) { const k = (this.ramps[0] + 9) % this.N; pos = this.c[k].clone(); pos.y += 3.4; }
+      else { const k = Math.round(this.N * 0.5), r = this.r[k]; pos = this.c[k].clone().addScaledVector(r, this.hw - 1.6); pos.y += 1; high = false; }
+      const gold = new THREE.MeshStandardMaterial({ color: 0xffd84a, emissive: 0xaa7a10, emissiveIntensity: 0.8, metalness: 0.9, roughness: 0.25 }), mesh = new THREE.Group();
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.13, 10, 20), gold); ring.position.y = 0.55; mesh.add(ring);
+      const stem = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.1, 0.16), gold); stem.position.y = -0.3; mesh.add(stem);
+      for (const y of [-0.7, -0.45]) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.14, 0.14), gold); t.position.set(0.2, y, 0); mesh.add(t); }
+      const halo = new THREE.Mesh(new THREE.SphereGeometry(1.1, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffe36a, transparent: true, opacity: 0.18, depthWrite: false })); mesh.add(halo);
+      mesh.position.copy(pos); this.root.add(mesh); this.key = { pos, high, mesh };
+    }
+  }
+  _buildAlt(A) {
+    const root = this.root, hw = this.hw, TH = this.def.theme;
     const M = A.M, pos = [], uv = [], idx = [], wpos = [], widx = [];
-    for (let k = 0; k <= M; k++) { const c = A.c[k], r = A.r[k]; pos.push(c.x - r.x * A.hw, c.y + 0.02, c.z - r.z * A.hw, c.x + r.x * A.hw, c.y + 0.02, c.z + r.z * A.hw); uv.push(0, k / 3, 1, k / 3); if (k < M) { const q = k * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } }
+    for (let k = 0; k <= M; k++) { const c = A.c[k], r = A.r[k]; pos.push(c.x - r.x * A.hw, c.y + 0.02, c.z - r.z * A.hw, c.x + r.x * A.hw, c.y + 0.02, c.z + r.z * A.hw); uv.push(0, k / 3, 1, k / 3); if (k < M && !(this.kind === 'puente' && k >= Math.round(M * 0.42) && k < Math.round(M * 0.6))) { const q = k * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     const roadTex = TH.road === 'planks' ? forestRoad() : roadOf(TH.road);
     const road = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: roadTex, color: 0xd8c8b0, roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); road.receiveShadow = true; root.add(road);
@@ -773,12 +808,29 @@ class Track {
     for (let k = 6; k < M - 6; k += 5) for (const sg of [-1, 1]) { const c = A.c[k], r = A.r[k], b2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.7 + Math.random() * 0.5, 0), bush); b2.position.set(c.x + r.x * (A.hw + 0.4) * sg, c.y + 0.35, c.z + r.z * (A.hw + 0.4) * sg); b2.castShadow = true; root.add(b2); }
     // la entrada queda tapada por un seto continuo que se puede atravesar: desde la pista parece un borde más
     const hedge = new THREE.MeshStandardMaterial({ color: TH.road === 'ice' ? 0xdff0ff : TH.road === 'sand' ? 0xb08050 : 0x2f7a34, roughness: 1, flatShading: true });
-    this.hedges = [];
+    this.hedges = this.hedges || [];
     for (const [k0, k1] of [[A.a - 4, A.a + 12], [A.b - 12, A.b + 4]]) for (let k = k0; k <= k1; k += 1) {
       const c = this.c[k], r = this.r[k], h = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75 + Math.random() * 0.25, 0), hedge);
-      h.position.set(c.x + r.x * (hw + 0.2) * A.side, c.y + 0.55 + Math.random() * 0.2, c.z + r.z * (hw + 0.2) * A.side); h.scale.set(1, 0.9, 1); h.rotation.y = Math.random() * 3; root.add(h); this.hedges.push(h);
+      h.position.set(c.x + r.x * (hw + 0.2) * A.side, c.y + 0.55 + Math.random() * 0.2, c.z + r.z * (hw + 0.2) * A.side); h.scale.set(1, 0.9, 1); h.rotation.y = Math.random() * 3; root.add(h); this.hedges.push(h); A.hedges.push(h);
     }
-    this._buildSky();
+    // tipos de atajo: trampas de barro, puente levadizo
+    if (this.kind === 'riesgo') {
+      A.traps = []; const oil = new THREE.MeshStandardMaterial({ color: 0x2a1c10, roughness: 0.15, metalness: 0.3 });
+      [0.3, 0.52, 0.75].forEach((u, j) => { const k = Math.round(M * u), c = A.c[k], r = A.r[k], lat = j % 2 ? 1.3 : -1.3, m = new THREE.Mesh(new THREE.CircleGeometry(1.25, 14), oil); m.rotation.x = -Math.PI / 2; m.scale.set(1, 1.35, 1); m.position.set(c.x + r.x * lat, c.y + 0.06, c.z + r.z * lat); root.add(m); A.traps.push({ k, lat }); });
+      for (const k of [3, M - 3]) { const c = A.c[k], sg = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), new THREE.MeshBasicMaterial({ map: banner('⚠ PELIGRO'), side: THREE.DoubleSide })); sg.position.set(c.x + A.r[k].x * (A.hw + 0.8), c.y + 1.9, c.z + A.r[k].z * (A.hw + 0.8)); sg.rotation.y = Math.atan2(A.t[k].x, A.t[k].z); root.add(sg); }
+    }
+    if (this.kind === 'puente') {
+      const k0 = Math.round(M * 0.42), k1 = Math.round(M * 0.6), c0 = A.c[k0], c1 = A.c[k1], len = Math.hypot(c1.x - c0.x, c1.z - c0.z), pv = new THREE.Group();
+      pv.position.set(c0.x, c0.y + 0.05, c0.z); pv.rotation.y = Math.atan2(c1.x - c0.x, c1.z - c0.z); root.add(pv);
+      const deck = new THREE.Group(); pv.add(deck); const wood = new THREE.MeshStandardMaterial({ color: 0x8a5a32, roughness: 0.85 });
+      for (let z = 0.4; z < len; z += 0.8) { const pl = new THREE.Mesh(new THREE.BoxGeometry(A.hw * 2, 0.18, 0.7), wood); pl.position.set(0, 0, z); pl.castShadow = true; deck.add(pl); }
+      for (const x of [-A.hw, A.hw]) { const ch = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, len), new THREE.MeshStandardMaterial({ color: 0x3a3a3a, metalness: 0.7 })); ch.position.set(x, 0.15, len / 2); deck.add(ch); }
+      const lamps = [];
+      for (const sd of [-1, 1]) { const r = A.r[k0], post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 3, 8), new THREE.MeshStandardMaterial({ color: 0x4a3a2a })); post.position.set(c0.x + r.x * (A.hw + 0.5) * sd, c0.y + 1.5, c0.z + r.z * (A.hw + 0.5) * sd); root.add(post);
+        const L = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 8), new THREE.MeshBasicMaterial({ color: 0x3aff6a })); L.position.copy(post.position).add(new THREE.Vector3(0, 1.7, 0)); root.add(L); lamps.push(L); }
+      const pit = new THREE.Mesh(new THREE.PlaneGeometry(A.hw * 2, len), new THREE.MeshBasicMaterial({ color: 0x0a0a14 })); pit.rotation.x = -Math.PI / 2; pit.position.set(0, -1.2, len / 2); pv.add(pit);
+      A.bridge = { k0, k1, deck, lamps, ang: 0 };
+    }
   }
   _buildSky() {
     const S = this.sky; if (!S) return;
@@ -1173,8 +1225,9 @@ export class Race {
     if (R.v > top + 0.1) R.v -= (R.v - top) * damp(2.5, dt);
     // derrape: gira más, carga el turbo; al soltar, sale disparado
     const canDrift = ctl.drift && R.v > 11 && Math.abs(ctl.steer) > 0.2;
-    if (canDrift && !R.drift) { R.drift = Math.sign(ctl.steer); R.charge = 0; if (R.you) this.ctx.audio.play('dodge'); }
+    if (canDrift && !R.drift) { R.drift = Math.sign(ctl.steer); R.charge = 0; R.dirty = false; if (R.you) this.ctx.audio.play('dodge'); }
     if (R.drift && (!ctl.drift || R.v < 8)) {
+      if (R.charge > 3.1 && !R.dirty) { R.boostT = Math.max(R.boostT, 2.1 * M.boost); R.v = Math.max(R.v, MAXV * 1.16); if (R.you) this._flash('🌈 ¡ULTRA TURBO!', '#e0b0ff'); }
       if (R.charge > 0.9) { R.boostT = Math.max(R.boostT, (R.charge > 1.8 ? 1.25 : 0.75) * M.boost); R.v = Math.max(R.v, MAXV * 1.05); if (R.you) { this.ctx.audio.play('dash'); this.ctx.input.rumble(140, 0.5); } }
       R.drift = 0; R.charge = 0;
     }
@@ -1193,15 +1246,21 @@ export class Race {
     }
     // pegado a la pista (o al atajo oculto si te metiste por el hueco de la barandilla)
     R.i = T.near(R.pos, R.i);
-    let F = T.frame(R.pos, R.i); const lim = T.hw - 1.0, AL = T.alt;
+    let F = T.frame(R.pos, R.i); const lim = T.hw - 1.0;
     let gy = F.y, pitch = Math.atan2(T.t[R.i].y, Math.hypot(T.t[R.i].x, T.t[R.i].z));
-    const altOk = AL && this._altOk(R);
-    if (AL && altOk && !R.onAlt && Math.abs(F.lat) > lim - 0.4 && T.gap(R.i, Math.sign(F.lat))) {
-      const k = AL.near(R.pos), AF = AL.frame(R.pos, k);
-      if ((k < 16 || k > AL.M - 16) && Math.abs(AF.lat) < AL.hw + 1.5) { R.onAlt = true; R.ai = k; if ((R.nitroT || 0) > 0 || (R.starT || 0) > 0) { this.ctx.audio.play('dash'); this._hedgeHit(R); } if (R.you && !this._altSeen) { this._altSeen = true; this._flash('¡Atajo secreto!'); } }
+    const G = T.alts.length && Math.abs(F.lat) > lim - 0.4 ? T.gap(R.i, Math.sign(F.lat)) : null, altOk = !!G && this._altOk(R, G);
+    if (G && altOk && !R.onAlt) {
+      const k = G.near(R.pos), AF = G.frame(R.pos, k);
+      if ((k < 16 || k > G.M - 16) && Math.abs(AF.lat) < G.hw + 1.5) {
+        R.onAlt = true; R.ai = k; R.alt = G; const brk = (R.nitroT || 0) > 0 || (R.starT || 0) > 0;
+        if (brk && T.kind !== 'riesgo' && T.kind !== 'puente') { this.ctx.audio.play('dash'); this._hedgeHit(R); }
+        else if (T.kind === 'peaje') { R.item = null; R.uses = 0; if (R.you) { this.ctx.audio.play('unlock'); this._flash('🎟 Peaje pagado con tu objeto', '#ffe9a0'); } }
+        if (R.you && !this._altSeen) { this._altSeen = true; this._flash(T.kind === 'riesgo' ? '⚠ ¡Atajo peligroso!' : '¡Atajo secreto!'); }
+      }
     }
     let onAlt = false;
     if (R.onAlt) {
+      const AL = R.alt || T.alt;
       R.ai = AL.near(R.pos, R.ai); const AF = AL.frame(R.pos, R.ai), ends = R.ai < 6 || R.ai > AL.M - 6;
       if ((ends && Math.abs(F.lat) < lim) || (R.ai === 0 && AF.along < -0.5) || (R.ai === AL.M && AF.along > 0.5)) R.onAlt = false;
       else {
@@ -1210,22 +1269,35 @@ export class Race {
           const sg = Math.sign(AF.lat), r = AL.r[R.ai], push = Math.abs(AF.lat) - al;
           R.pos.x -= r.x * sg * push; R.pos.z -= r.z * sg * push;
           const d = angD(R.yaw, Math.atan2(AL.t[R.ai].x, AL.t[R.ai].z)); if (Math.abs(d) > 0.12) R.yaw -= d * 0.35;
-          if (R.v > 10 && (R.wallT || 0) <= 0) { R.v *= 0.8; R.wallT = 0.4; if (R.you) this.ctx.audio.play('block'); }
+          if (T.kind === 'riesgo') { if ((R.wallT || 0) <= 0 && R.v > 6 && !((R.starT || 0) > 0)) { R.v *= 0.45; R.spin = Math.max(R.spin || 0, 0.6); R.wallT = 0.8; if (R.you) { this.ctx.audio.play('hurt'); this._flash('¡Al barro!', '#e8c890'); } } }
+          else if (R.v > 10 && (R.wallT || 0) <= 0) { R.v *= 0.8; R.wallT = 0.4; if (R.you) this.ctx.audio.play('block'); }
+        }
+        // trampas del atajo peligroso
+        if (AL.traps) for (const tp of AL.traps) if (Math.abs(R.ai - tp.k) < 2 && Math.abs(AF.lat - tp.lat) < 1.3 && !((R.trapT || 0) > 0) && !((R.shieldT || 0) > 0) && !((R.starT || 0) > 0)) {
+          R.trapT = 1; R.v *= 0.5; R.spin = Math.max(R.spin || 0, 0.7); if (R.you) { this.ctx.audio.play('splash'); this.ctx.input.rumble(140, 0.5); }
+        }
+        // puente levadizo: si está arriba no se pasa
+        if (AL.bridge && this._bridgeUp(AL) && R.ai >= AL.bridge.k0 - 2 && R.ai <= AL.bridge.k1 && AF.along > -1) {
+          const k = Math.max(0, AL.bridge.k0 - 3), c = AL.c[k]; if (R.ai <= AL.bridge.k0 + 1) { R.pos.x = c.x; R.pos.z = c.z; R.ai = k; R.v = Math.min(R.v, 0) - 3; if (R.you && !this._bridgeTold) { this._bridgeTold = true; this._flash('🌉 ¡Puente levantado! Espera o da la vuelta', '#ffd0a0'); } if (R.you) this.ctx.audio.play('block'); }
         }
         const idx = Math.min(T.N - 1, Math.round(AL.a + AL.u[R.ai] * (AL.b - AL.a)));
         R.i = idx; R.lat = 0; R.dist = T.d[idx]; gy = AL.c[R.ai].y; pitch = 0;
       }
     }
+    R.trapT = (R.trapT || 0) - dt;
+    // llave del atajo
+    if (T.key && !R.key && Math.hypot(R.pos.x - T.key.pos.x, R.pos.z - T.key.pos.z) < 2.6 && (!T.key.high || R.air || R.onSky)) { R.key = true; if (R.you) { this.ctx.audio.play('crystal'); this._flash('🗝 ¡Llave! El atajo secreto se abre para ti', '#ffe36a'); } }
     if (!onAlt) {
       R.lat = F.lat; R.dist = F.dist;
       if (T.tube) { // dentro del tubo: al pasar por el techo se sigue por el otro lado
         if (Math.abs(F.lat) > T.hw) { const sh = -Math.sign(F.lat) * 2 * T.hw, r = T.r[R.i]; R.pos.x += r.x * sh; R.pos.z += r.z * sh; F.lat += sh; R.lat = F.lat; if (R.you && this.camPos) { this.camPos.x += r.x * sh; this.camPos.z += r.z * sh; } }
-      } else if (Math.abs(F.lat) > lim && !(altOk && T.gap(R.i, Math.sign(F.lat)))) { // choca con la barandilla (o con el seto cerrado del atajo): rebota hacia dentro
-        if (R.you && AL && !this._hedgeTold && T.gap(R.i, Math.sign(F.lat)) && Math.abs(F.lat) > lim + 0.2) { this._hedgeTold = true; this._flash(R.place === 1 && R.lap === this.laps - 1 ? '🌿 El líder no puede usar el atajo' : '🌿 Seto cerrado: ábrelo con nitro o en la última vuelta', '#bff5c0'); }
+      } else if (Math.abs(F.lat) > lim && !altOk) { // choca con la barandilla (o con el seto cerrado del atajo): rebota hacia dentro
+        if (R.you && G && !this._hedgeTold && Math.abs(F.lat) > lim + 0.2) { this._hedgeTold = true; this._flash(this._altWhy(R, G), '#bff5c0'); }
         const sg = Math.sign(F.lat), r = T.r[R.i], push = Math.abs(F.lat) - lim;
         R.pos.x -= r.x * sg * push; R.pos.z -= r.z * sg * push;
         const ty = Math.atan2(T.t[R.i].x, T.t[R.i].z), d = angD(R.yaw, ty);
         if (Math.abs(d) > 0.12) R.yaw -= d * 0.35;
+        if (R.drift) R.dirty = true;
         if (R.v > 10 && (R.wallT || 0) <= 0) { R.v *= 0.72; R.wallT = 0.4; if (R.you) { this.ctx.audio.play('block'); this.ctx.input.rumble(90, 0.4); } }
         R.lat = sg * lim;
       } else if (!T.tube && Math.abs(F.lat) > T.hw + 0.4) { R.pos.x -= T.r[R.i].x * Math.sign(F.lat) * (Math.abs(F.lat) - T.hw - 0.4); R.pos.z -= T.r[R.i].z * Math.sign(F.lat) * (Math.abs(F.lat) - T.hw - 0.4); }
@@ -1565,8 +1637,8 @@ export class Race {
       if (R.rainbow) R.flameMat.color.setHSL((this.clock * 1.5) % 1, 1, 0.6);
       const fl = R.boostT > 0 ? 0.9 : 0; R.flameMat.opacity += (fl - R.flameMat.opacity) * damp(12, dt);
       const fs = (R.parts && R.parts.flame) || 1; for (const f of R.flames) f.scale.set(fs * 0.9 + 0.1, (0.7 + Math.random() * 0.6 + fl) * fs, fs * 0.9 + 0.1);
-      const lv = R.charge > 1.8 ? 2 : R.charge > 0.9 ? 1 : 0;
-      R.sparkMat.color.setHex(lv === 2 ? 0xff8a30 : lv === 1 ? ((R.parts && R.parts.spark) || 0x6ad0ff) : 0xffffff);
+      const lv = R.charge > 3.1 && !R.dirty ? 3 : R.charge > 1.8 ? 2 : R.charge > 0.9 ? 1 : 0;
+      R.sparkMat.color.setHex(lv === 3 ? new THREE.Color().setHSL((performance.now() / 600) % 1, 0.9, 0.62).getHex() : lv === 2 ? 0xff8a30 : lv === 1 ? ((R.parts && R.parts.spark) || 0x6ad0ff) : 0xffffff);
       R.sparkMat.opacity = R.drift ? (lv ? 0.95 : 0.45) * (0.6 + Math.random() * 0.4) : 0;
       for (const s of R.sparks) { s.scale.setScalar(0.6 + Math.random() * (lv + 0.5) * 0.6); s.rotation.set(Math.random() * 6, Math.random() * 6, 0); }
     }
@@ -1658,19 +1730,39 @@ export class Race {
     const tip = this.ctx.input.isTouch ? 'Acelera solo · palanca: girar · DERRAPE en curvas · toca el objeto para usarlo (con FRENO, hacia atrás)' : 'W/↑ acelerar · S/↓ frenar · A/D girar · Espacio: derrape · E/J: usar objeto (con S, hacia atrás) · C: mirar atrás';
     $('raceTip').textContent = ''; $('raceTip').classList.add('hidden'); void tip; this._itemKey = null;
   }
-  // ¿puede R meterse por el atajo? Rompiendo el seto con nitro o estrella, o en la última vuelta si no va primero
-  _altOk(R) {
-    if (R.onAlt) return true;
-    if ((R.nitroT || 0) > 0 || (R.starT || 0) > 0) return true;
-    return R.lap === this.laps - 1 && (R.place || 9) > 1;
+  // ¿puede R meterse por el atajo A? Depende del tipo de atajo de la pista
+  _altOk(R, A = this.track.alt) {
+    if (R.onAlt) return true; if (!A) return false;
+    const T = this.track, brk = (R.nitroT || 0) > 0 || (R.starT || 0) > 0, lap = Math.max(0, R.lap);
+    switch (T.kind) {
+      case 'riesgo': case 'puente': return true;
+      case 'peaje': return brk || (!!R.item && !(R.roll > 0));
+      case 'llave': return brk || !!R.key;
+      case 'doble': return brk || A.idx === lap % 2;
+      default: return brk || (R.lap === this.laps - 1 && (R.place || 9) > 1);
+    }
   }
+  _altWhy(R, A) {
+    switch (this.track.kind) {
+      case 'peaje': return '🎟 Peaje: necesitas un objeto para pasar (o nitro)';
+      case 'llave': return '🗝 Cerrado: busca la llave de la pista (o rómpelo con nitro)';
+      case 'doble': return '🔀 Esta vuelta está abierta la otra entrada (mira el mapa)';
+      default: return R.place === 1 && R.lap === this.laps - 1 ? '🌿 El líder no puede usar el atajo' : '🌿 Seto cerrado: ábrelo con nitro o en la última vuelta';
+    }
+  }
+  _bridgeUp(A) { const t = (this.clock + A.idx * 3) % 9; return t > 5.5; }
   _hedgeHit(R) { const H = this.track.hedges; if (!H || !H.length) return; let best = null, bd = 1e9; for (const h of H) { const d = h.position.distanceToSquared(R.pos); if (d < bd) { bd = d; best = h; } } if (best && bd < 100) for (const h of H) if (h.position.distanceToSquared(best.position) < 30) h.userData.hit = 1.2; }
-  // los setos se bajan cuando el atajo está abierto para ti, y se sacuden al romperlos con nitro
+  // setos que se bajan cuando el atajo está abierto para ti, puente que sube y baja, llave que gira
   _hedgeTick(dt) {
-    const H = this.track.hedges, me = this.me; if (!H || !H.length || !me) return;
-    const open = this._altOk(me) && !((me.nitroT || 0) > 0 || (me.starT || 0) > 0), tgt = open ? 0.35 : 0.9;
-    if (open && !this._altOpenTold && me.lap === this.laps - 1) { this._altOpenTold = true; setTimeout(() => this._flash && this._flash('🌿 ¡Se abrió el atajo secreto!', '#bff5c0'), 1400); }
-    for (const h of H) { const hy = h.userData.hit || 0; h.userData.hit = Math.max(0, hy - dt); const y = h.scale.y + (tgt - h.scale.y) * Math.min(1, dt * 3); h.scale.set(1, y, 1); if (hy > 0) h.rotation.z = Math.sin(hy * 30) * 0.25 * hy; }
+    const T = this.track, me = this.me; if (!me) return;
+    for (const A of T.alts) {
+      const always = T.kind === 'riesgo' || T.kind === 'puente', open = always || (this._altOk(me, A) && !((me.nitroT || 0) > 0 || (me.starT || 0) > 0)), tgt = always ? 0.3 : open ? 0.35 : 0.9;
+      for (const h of A.hedges) { const hy = h.userData.hit || 0; h.userData.hit = Math.max(0, hy - dt); const y = h.scale.y + (tgt - h.scale.y) * Math.min(1, dt * 3); h.scale.set(1, y, 1); if (hy > 0) h.rotation.z = Math.sin(hy * 30) * 0.25 * hy; }
+      if (A.bridge) { const up = this._bridgeUp(A), B = A.bridge; B.ang += ((up ? 1.15 : 0) - B.ang) * Math.min(1, dt * 2.5); B.deck.rotation.x = -B.ang; for (const L of B.lamps) L.material.color.setHex(up ? 0xff3a2a : 0x3aff6a); }
+      if (open && !always && A.open !== true && me.lap >= 0 && this.phase === 'race' && (T.kind === 'doble' || (T.kind === 'seto' && me.lap === this.laps - 1))) this._flash(T.kind === 'doble' ? '🔀 ¡Cambió el atajo abierto!' : '🌿 ¡Se abrió el atajo secreto!', '#bff5c0');
+      A.open = open;
+    }
+    if (T.key) { T.key.mesh.rotation.y += dt * 2; T.key.mesh.visible = !me.key; }
   }
   // minimapa: la pista vista desde arriba y un punto de color por corredor (el tuyo con flecha)
   _mapInit() {
@@ -1690,7 +1782,8 @@ export class Race {
   _mapTick() {
     const M = this._map; if (!M) return; const now = performance.now(); if (now - M.t < 50) return; M.t = now;
     const g = M.ctx; g.clearRect(0, 0, M.S, M.S); g.drawImage(M.bg, 0, 0);
-    const AL = this.track.alt; if (AL && this.me && (this._altSeen || this._altOk(this.me))) { g.beginPath(); AL.c.forEach((p, i) => { const [a, b] = M.P(p.x, p.z); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.lineWidth = 6; g.setLineDash([8, 6]); g.strokeStyle = this._altOk(this.me) ? 'rgba(140,255,150,.95)' : 'rgba(255,255,255,.35)'; g.stroke(); g.setLineDash([]); }
+    for (const AL of this.track.alts) if (this.me && (this._altSeen || this._altOk(this.me, AL) || this.track.kind === 'doble')) { const op = this._altOk(this.me, AL) && !(AL.bridge && this._bridgeUp(AL)); g.beginPath(); AL.c.forEach((p, i) => { const [a, b] = M.P(p.x, p.z); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.lineWidth = 6; g.setLineDash([8, 6]); g.strokeStyle = op ? 'rgba(140,255,150,.95)' : 'rgba(255,255,255,.35)'; g.stroke(); g.setLineDash([]); }
+    if (this.track.key && this.me && !this.me.key) { const [kx, kz] = M.P(this.track.key.pos.x, this.track.key.pos.z); g.beginPath(); g.arc(kx, kz, 8, 0, Math.PI * 2); g.fillStyle = '#ffd84a'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#000'; g.stroke(); }
     const hex = c => '#' + (c >>> 0 & 0xffffff).toString(16).padStart(6, '0'), me = this.me;
     const list = this.racers.filter(R => R !== me).sort((a, b) => (b.place || 0) - (a.place || 0));
     for (const R of list) { const [x, y] = M.P(R.pos.x, R.pos.z); g.beginPath(); g.arc(x, y, 12, 0, Math.PI * 2); g.fillStyle = hex(R.color ?? 0xcccccc); g.fill(); g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.7)'; g.stroke(); }
@@ -1709,15 +1802,15 @@ export class Race {
     $('raceTime').textContent = fmt(this.clock);
     const kmh = Math.round(Math.abs(R.v) * 4.2);
     $('raceSpeed').innerHTML = `${kmh}<small> km/h</small>`;
-    const lv = R.drift ? (R.charge > 1.8 ? 2 : R.charge > 0.9 ? 1 : 0) : -1;
+    const lv = R.drift ? (R.charge > 3.1 && !R.dirty ? 3 : R.charge > 1.8 ? 2 : R.charge > 0.9 ? 1 : 0) : -1;
     $('raceTurbo').className = lv < 0 ? '' : 'lv' + lv;
     // contramano: si vas en sentido contrario un momento, aparece la señal
-    { const T = this.track, AL = T.alt, tv = R.onAlt && AL ? AL.t[R.ai] : T.t[R.i], head = R.yaw + (R.v < 0 ? Math.PI : 0);
+    { const T = this.track, AL = R.alt || T.alt, tv = R.onAlt && AL ? AL.t[R.ai] : T.t[R.i], head = R.yaw + (R.v < 0 ? Math.PI : 0);
       const bad = this.phase === 'race' && !R.done && !(R.spin > 0) && Math.abs(R.v) > 2 && Math.abs(angD(head, Math.atan2(tv.x, tv.z))) > 1.9, now = performance.now();
       if (bad) { this._wrongSince = this._wrongSince || now; this._rightSince = 0; } else { this._rightSince = this._rightSince || now; if (now - this._rightSince > 250) this._wrongSince = 0; }
       const show = !!this._wrongSince && now - this._wrongSince > 700;
       if (show !== this._wrongOn) { this._wrongOn = show; $('raceWrong').classList.toggle('on', show); if (show) { this.ctx.audio.play('beep'); this.ctx.input.rumble(120, 0.4); } } }
-    { const tt = lv === 2 ? '🔥 SUPER TURBO' : lv === 1 ? '⚡ TURBO' : lv === 0 ? 'derrapando…' : ''; if (tt !== this._turboTxt) { this._turboTxt = tt; $('raceTurbo').textContent = tt; } }
+    { const tt = lv === 3 ? '🌈 ULTRA TURBO' : lv === 2 ? (R.dirty ? '🔥 SUPER TURBO' : '🔥 SUPER TURBO · ¡aguanta!')  : lv === 1 ? '⚡ TURBO' : lv === 0 ? 'derrapando…' : ''; if (tt !== this._turboTxt) { this._turboTxt = tt; $('raceTurbo').textContent = tt; } }
     // mini clasificación
     $('raceBoard').innerHTML = this.order.slice(0, 8).map(o => `<div class="${o.you ? 'me' : ''}"><b>${o.place}</b> <i style="background:#${o.color.toString(16).padStart(6, '0')}"></i>${o.name.replace(/[<>&]/g, '').slice(0, 12)}</div>`).join('');
     if (this.phase === 'race' && this.clock > 7) $('raceTip').classList.add('fade');

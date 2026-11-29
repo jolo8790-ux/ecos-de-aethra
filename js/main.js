@@ -3244,6 +3244,7 @@ function openRace(from) {
   raceUI.from = from; audio.play('open'); loadKarts();
   $(from).classList.add('hidden'); $('raceMenu').classList.remove('hidden'); refreshRaceMenu();
 }
+const ATAJO = { seto: '🌿 Atajo con seto: rómpelo con nitro o estrella, o se abre en la última vuelta si no vas primero', llave: '🗝 Atajo con llave: búscala en el aire (rampa o carril colgante) y se abre para ti', peaje: '🎟 Atajo con peaje: pasas pagando con el objeto que lleves', puente: '🌉 Atajo con puente levadizo: cruza cuando la luz esté verde', doble: '🔀 Atajo doble: cada vuelta se abre una entrada distinta (mira el mapa)', riesgo: '⚠ Atajo peligroso: siempre abierto, pero sin barandas y con manchas de barro' };
 function refreshRaceMenu() {
   const sv = save || {}, best = (sv.race || {})[recKey(raceUI.track, raceUI.laps)];
   // modo: carrera suelta, copa (contra la CPU) o torneo semanal (con todos)
@@ -3302,7 +3303,7 @@ function refreshRaceMenu() {
     row.appendChild(b);
   }
   { const selB = row.querySelector('.sel'); if (selB) requestAnimationFrame(() => { const a = selB.getBoundingClientRect(), r = row.getBoundingClientRect(); row.scrollLeft += (a.left + a.width / 2) - (r.left + r.width / 2); }); }
-  tb.insertAdjacentHTML('beforeend', `<div class="raceCard">${trackSvg(T)}<div><b>${T.name}</b><small>${T.desc}</small>${best ? `<em>Tu récord: ${fmt(best.time)} · ${best.place}.º lugar</em>` : '<em>Aún sin récord en esta pista</em>'}</div></div>`);
+  tb.insertAdjacentHTML('beforeend', `<div class="raceCard">${trackSvg(T)}<div><b>${T.name}</b><small>${T.desc}</small>${ATAJO[T.atajo] ? `<small class="atajoTip">${ATAJO[T.atajo]}</small>` : ''}${best ? `<em>Tu récord: ${fmt(best.time)} · ${best.place}.º lugar</em>` : '<em>Aún sin récord en esta pista</em>'}</div></div>`);
   const opts = (box, list, key, label) => {
     box.innerHTML = '';
     for (const v of list) { const b = document.createElement('button'); b.className = 'btn alt small' + (raceUI[key] === v ? ' sel' : ''); b.textContent = label(v); b.onclick = () => { raceUI[key] = v; audio.play('uiMove'); refreshRaceMenu(); }; box.appendChild(b); }
