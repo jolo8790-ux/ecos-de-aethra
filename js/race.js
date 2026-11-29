@@ -1195,9 +1195,10 @@ export class Race {
     R.i = T.near(R.pos, R.i);
     let F = T.frame(R.pos, R.i); const lim = T.hw - 1.0, AL = T.alt;
     let gy = F.y, pitch = Math.atan2(T.t[R.i].y, Math.hypot(T.t[R.i].x, T.t[R.i].z));
-    if (AL && !R.onAlt && Math.abs(F.lat) > lim - 0.4 && T.gap(R.i, Math.sign(F.lat))) {
+    const altOk = AL && this._altOk(R);
+    if (AL && altOk && !R.onAlt && Math.abs(F.lat) > lim - 0.4 && T.gap(R.i, Math.sign(F.lat))) {
       const k = AL.near(R.pos), AF = AL.frame(R.pos, k);
-      if ((k < 16 || k > AL.M - 16) && Math.abs(AF.lat) < AL.hw + 1.5) { R.onAlt = true; R.ai = k; if (R.you && !this._altSeen) { this._altSeen = true; this._flash('¡Atajo secreto!'); } }
+      if ((k < 16 || k > AL.M - 16) && Math.abs(AF.lat) < AL.hw + 1.5) { R.onAlt = true; R.ai = k; if ((R.nitroT || 0) > 0 || (R.starT || 0) > 0) { this.ctx.audio.play('dash'); this._hedgeHit(R); } if (R.you && !this._altSeen) { this._altSeen = true; this._flash('¡Atajo secreto!'); } }
     }
     let onAlt = false;
     if (R.onAlt) {
@@ -1219,7 +1220,8 @@ export class Race {
       R.lat = F.lat; R.dist = F.dist;
       if (T.tube) { // dentro del tubo: al pasar por el techo se sigue por el otro lado
         if (Math.abs(F.lat) > T.hw) { const sh = -Math.sign(F.lat) * 2 * T.hw, r = T.r[R.i]; R.pos.x += r.x * sh; R.pos.z += r.z * sh; F.lat += sh; R.lat = F.lat; if (R.you && this.camPos) { this.camPos.x += r.x * sh; this.camPos.z += r.z * sh; } }
-      } else if (Math.abs(F.lat) > lim && !(AL && T.gap(R.i, Math.sign(F.lat)))) { // choca con la barandilla: rebota hacia dentro
+      } else if (Math.abs(F.lat) > lim && !(altOk && T.gap(R.i, Math.sign(F.lat)))) { // choca con la barandilla (o con el seto cerrado del atajo): rebota hacia dentro
+        if (R.you && AL && !this._hedgeTold && T.gap(R.i, Math.sign(F.lat)) && Math.abs(F.lat) > lim + 0.2) { this._hedgeTold = true; this._flash(R.place === 1 && R.lap === this.laps - 1 ? '🌿 El líder no puede usar el atajo' : '🌿 Seto cerrado: ábrelo con nitro o en la última vuelta', '#bff5c0'); }
         const sg = Math.sign(F.lat), r = T.r[R.i], push = Math.abs(F.lat) - lim;
         R.pos.x -= r.x * sg * push; R.pos.z -= r.z * sg * push;
         const ty = Math.atan2(T.t[R.i].x, T.t[R.i].z), d = angD(R.yaw, ty);
@@ -1656,6 +1658,20 @@ export class Race {
     const tip = this.ctx.input.isTouch ? 'Acelera solo · palanca: girar · DERRAPE en curvas · toca el objeto para usarlo (con FRENO, hacia atrás)' : 'W/↑ acelerar · S/↓ frenar · A/D girar · Espacio: derrape · E/J: usar objeto (con S, hacia atrás) · C: mirar atrás';
     $('raceTip').textContent = ''; $('raceTip').classList.add('hidden'); void tip; this._itemKey = null;
   }
+  // ¿puede R meterse por el atajo? Rompiendo el seto con nitro o estrella, o en la última vuelta si no va primero
+  _altOk(R) {
+    if (R.onAlt) return true;
+    if ((R.nitroT || 0) > 0 || (R.starT || 0) > 0) return true;
+    return R.lap === this.laps - 1 && (R.place || 9) > 1;
+  }
+  _hedgeHit(R) { const H = this.track.hedges; if (!H || !H.length) return; let best = null, bd = 1e9; for (const h of H) { const d = h.position.distanceToSquared(R.pos); if (d < bd) { bd = d; best = h; } } if (best && bd < 100) for (const h of H) if (h.position.distanceToSquared(best.position) < 30) h.userData.hit = 1.2; }
+  // los setos se bajan cuando el atajo está abierto para ti, y se sacuden al romperlos con nitro
+  _hedgeTick(dt) {
+    const H = this.track.hedges, me = this.me; if (!H || !H.length || !me) return;
+    const open = this._altOk(me) && !((me.nitroT || 0) > 0 || (me.starT || 0) > 0), tgt = open ? 0.35 : 0.9;
+    if (open && !this._altOpenTold && me.lap === this.laps - 1) { this._altOpenTold = true; setTimeout(() => this._flash && this._flash('🌿 ¡Se abrió el atajo secreto!', '#bff5c0'), 1400); }
+    for (const h of H) { const hy = h.userData.hit || 0; h.userData.hit = Math.max(0, hy - dt); const y = h.scale.y + (tgt - h.scale.y) * Math.min(1, dt * 3); h.scale.set(1, y, 1); if (hy > 0) h.rotation.z = Math.sin(hy * 30) * 0.25 * hy; }
+  }
   // minimapa: la pista vista desde arriba y un punto de color por corredor (el tuyo con flecha)
   _mapInit() {
     const cv = $('raceMap'); if (!cv) return; const T = this.track, S = cv.width, pad = 22;
@@ -1668,13 +1684,13 @@ export class Race {
     const path = pts => { g.beginPath(); pts.forEach((p, i) => { const [a, b] = P(p.x, p.z); i ? g.lineTo(a, b) : g.moveTo(a, b); }); };
     g.lineJoin = g.lineCap = 'round';
     path(T.c); g.closePath(); g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 17; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.78)'; g.lineWidth = 10; g.stroke();
-    if (T.alt) { path(T.alt.c); g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 6; g.setLineDash([8, 6]); g.stroke(); g.setLineDash([]); }
     { const a = T.c[0], [mx, mz] = P(a.x, a.z), r = T.r[0]; g.strokeStyle = '#ffd24a'; g.lineWidth = 5; g.beginPath(); g.moveTo(mx - r.x * 12, mz - r.z * 12); g.lineTo(mx + r.x * 12, mz + r.z * 12); g.stroke(); }
     this._map = { cv, ctx: cv.getContext('2d'), bg, P, S, t: 0 };
   }
   _mapTick() {
     const M = this._map; if (!M) return; const now = performance.now(); if (now - M.t < 50) return; M.t = now;
     const g = M.ctx; g.clearRect(0, 0, M.S, M.S); g.drawImage(M.bg, 0, 0);
+    const AL = this.track.alt; if (AL && this.me && (this._altSeen || this._altOk(this.me))) { g.beginPath(); AL.c.forEach((p, i) => { const [a, b] = M.P(p.x, p.z); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.lineWidth = 6; g.setLineDash([8, 6]); g.strokeStyle = this._altOk(this.me) ? 'rgba(140,255,150,.95)' : 'rgba(255,255,255,.35)'; g.stroke(); g.setLineDash([]); }
     const hex = c => '#' + (c >>> 0 & 0xffffff).toString(16).padStart(6, '0'), me = this.me;
     const list = this.racers.filter(R => R !== me).sort((a, b) => (b.place || 0) - (a.place || 0));
     for (const R of list) { const [x, y] = M.P(R.pos.x, R.pos.z); g.beginPath(); g.arc(x, y, 12, 0, Math.PI * 2); g.fillStyle = hex(R.color ?? 0xcccccc); g.fill(); g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.7)'; g.stroke(); }
@@ -1682,7 +1698,8 @@ export class Race {
       g.beginPath(); g.moveTo(0, 17); g.lineTo(11, -10); g.lineTo(0, -4); g.lineTo(-11, -10); g.closePath();
       g.fillStyle = hex(me.color ?? 0xffd24a); g.fill(); g.lineWidth = 4; g.strokeStyle = '#fff'; g.stroke(); g.restore(); }
   }
-  _hudTick() {
+  _hudTick(dt = 1 / 60) {
+    this._hedgeTick(dt);
     if (!this._map || this._map.track !== this.track) { this._mapInit(); if (this._map) this._map.track = this.track; }
     this._mapTick();
     const R = this.me, n = this.racers.length;

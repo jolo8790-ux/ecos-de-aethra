@@ -1624,6 +1624,7 @@ $('bContinue').onclick = () => {
 };
 $('bSlotsBack').onclick = () => titlePanel(null);
 function openHub() {
+  setTimeout(() => { try { if ($('hubPanel').classList.contains('hidden')) return; const sv = loadSave(); if (sv) { save = sv; storeOf(save); checkAmigos(); } } catch (e) {} }, 400);
   const sv = loadSave(); if (!sv) { refreshTitle(); return; }
   const Z = ZONES_BASE[sv.zone] || ZONES[sv.zone];
   $('hubHead').innerHTML = `<span class="dot" style="background:${lookColor(sv)}"></span><span><b>${escapeHtml(slotName(sv, getSlot()))}</b><small>${Z ? Z.subtitle + ' · ' + Z.title : ''} · ${diffName(sv.difficulty || settings.difficulty)} · ⏱ ${fmtTime(sv.playTime || 0)}</small></span>`;
@@ -2194,7 +2195,7 @@ $('customize').addEventListener('keydown', e => { if (e.key === 'Escape') closeC
 
 function pause() {
   if (state === 'play' || state === 'dialog') {
-    state = 'pause'; showOverlay('pause'); showPausePanel('main');
+    state = 'pause'; showOverlay('pause'); showPausePanel('main'); setTimeout(() => { try { checkAmigos(); } catch (e) {} }, 300);
     $('bRestartCh').classList.toggle('hidden', !challenge); $('bSaveMenu').classList.toggle('hidden', !!challenge);
     writeSave(save);
   } else if (state === 'pause') resume();
@@ -3701,7 +3702,7 @@ async function amigoVitrina(body, F) {
   $('bAmBack').onclick = () => { vitUI.friend = null; audio.play('uiMove'); amigosTab(body); };
   body.querySelectorAll('.vitCard[data-k]').forEach(c => c.onclick = () => { const k = c.dataset.k, ms = T.filter(x => x.k === k).map(x => x.m); if (vitUI.viewer) vitUI.viewer.show(k, ms.length ? Math.min(...ms) : 1); $('vitName').innerHTML = `${trophyById(k).name}<small>de ${esc2(r.nick || F.nick)}</small>`; });
 }
-function updAmigosBadge(n) { const b = $('bRaceAmigos'); if (b) b.innerHTML = '👥 Amigos' + (n ? ` <span class="amBadge">${n}</span>` : ''); }
+function updAmigosBadge(n) { for (const b of document.querySelectorAll('.amigosBtn')) b.innerHTML = '👥 Amigos' + (n ? ` <span class="amBadge">${n}</span>` : ''); }
 async function checkAmigos() { if (!save) return; if (!Cuenta.ok && !(await syncCuenta())) return; const L = await amigosLista(); if (L.ok) updAmigosBadge(L.recibidas.length); }
 $('bVitBack').onclick = () => { vitUI.friend = null; audio.play('uiMove'); $('vitrina').classList.add('hidden'); $(vitUI.from).classList.remove('hidden'); if (vitUI.viewer) vitUI.viewer.pause(); if (vitUI.from === 'raceMenu') refreshRaceMenu(); };
 $('bRaceBack').onclick = () => { $('raceMenu').classList.add('hidden'); $(raceUI.from).classList.remove('hidden'); };
@@ -3918,6 +3919,16 @@ $('bRaceTrack').onclick = raceChangeTrack; $('bRaceTrack2').onclick = raceChange
 $('bRaceMenu').onclick = raceToMenu; $('bRaceMenu2').onclick = raceToMenu;
 $('bRacePauseMenu').onclick = () => { if (challenge) { toast('Termina o sal del desafío antes de ir a las Carreras'); return; } openRace('pause'); };
 $('bHubRace').onclick = () => { audio.unlock(); openRace('title'); };
+// amigos y vitrina a la vista: desde la partida (inicio) y desde la pausa
+function openSocial(from, tab) {
+  if (from === 'title') { const sv = loadSave(); if (!sv) return; save = sv; storeOf(save); applyPartida(); }
+  if (!save) { toast('Crea o carga una partida primero'); return; }
+  vitUI.tab = tab; openVitrina(from);
+}
+$('bHubAmigos').onclick = () => { audio.unlock(); openSocial('title', 'amigos'); };
+$('bHubVit').onclick = () => { audio.unlock(); openSocial('title', 'trofeos'); };
+$('bPauseAmigos').onclick = () => openSocial('pause', 'amigos');
+$('bPauseVit').onclick = () => openSocial('pause', 'trofeos');
 
 // ajustar la vista al tamaño real de la pantalla. En iPhone (sobre todo dentro de otras apps) al girar el aviso de
 // "resize" puede llegar tarde o con medidas viejas, y el juego quedaba dibujado en un pedazo: se revisa también en cada cuadro.
