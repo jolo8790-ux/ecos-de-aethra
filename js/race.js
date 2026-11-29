@@ -229,7 +229,8 @@ const INTRO = 4.2; // segundos de presentación de la parrilla
 const BADW = /\b(put[ao]s?|mierda|pendej[oa]s?|idiota|est[uú]pid[oa]|imb[eé]cil|boludo|pelotudo|cabr[oó]n|co[nñ]o|joder|verga|culiao|maric[oó]n|forro|hdp|fuck|shit|bitch)\b/gi;
 // cada pista con su música: soleadas, de hielo y cristal, o de fuego y noche
 const RACE_MUSIC = { puerto: 'carrera_brisa', bosque: 'carrera_brisa', cloaca: 'carrera_brisa', circo: 'carrera_brisa', glaciar: 'carrera_hielo', vidrio: 'carrera_hielo', cumbre: 'carrera_hielo', ovni: 'carrera_hielo', canon: 'carrera_fuego', forja: 'carrera_fuego', engranajes: 'carrera_fuego', faroles: 'carrera_fuego', sombras: 'carrera_fuego' };
-const ENGINE_LOOPS = [{ k: 'motor_1', rpm: 2500 }, { k: 'motor_2', rpm: 3500 }, { k: 'motor_3', rpm: 4700 }, { k: 'motor_4', rpm: 6000 }];
+// bucles sacados de la grabación de motor de dos tiempos que eligió Jorge: ralentí y cuatro tonos de la aceleración
+const ENGINE_LOOPS = [{ k: 'motor_0', rpm: 2200 }, { k: 'motor_1', rpm: 2700 }, { k: 'motor_2', rpm: 3720 }, { k: 'motor_3', rpm: 4800 }, { k: 'motor_4', rpm: 5880 }];
 const MAXV = 27, ACC = 17, BRAKE = 34, TURN = 2.05;
 
 // ---------- texturas hechas a mano (canvas) ----------
@@ -1840,7 +1841,7 @@ export class Race {
     const A = this.ctx.audio, c = A.ctx;
     if (this.eng) { try { for (const L of this.eng.L) if (L.src) L.src.stop(); if (this.eng.osc) this.eng.osc.stop(); if (this.eng.lfo) this.eng.lfo.stop(); this.eng.g.disconnect(); } catch (e) {} this.eng = null; }
     if (!on || !c) return;
-    A.smp = A.smp || {}; for (const L of ENGINE_LOOPS) A._fetch && A._fetch(`assets/sfx/kart/${L.k}.wav?v=4`, 'kart/' + L.k);
+    A.smp = A.smp || {}; for (const L of ENGINE_LOOPS) A._fetch && A._fetch(`assets/sfx/kart/${L.k}.wav?v=5`, 'kart/' + L.k);
     const f = c.createBiquadFilter(), g = c.createGain(), mix = c.createGain(); f.type = 'lowpass'; f.frequency.value = 5000; g.gain.value = 0; g.connect(c.destination);
     // cada motor del taller con su propio carácter: el bucle base pasa por una cadena distinta
     const mo = (this.me && this.me.parts && this.me.parts.ids && this.me.parts.ids.motor) || 'std', E = { f, g, mix, mo, rpm: 2500, L: ENGINE_LOOPS.map(L => ({ ...L, src: null, gn: null })) };
@@ -1867,7 +1868,7 @@ export class Race {
     const k = clamp(Math.abs(R.v) / MAXV, 0, 1.5), thr = this._lastThr || 0;
     // como un scooter: cuatro marchas; en cada una las vueltas suben y al cambiar caen (el «ñeeen… ñeeen» al acelerar)
     const GEARS = [0.22, 0.45, 0.72, 99], gi = GEARS.findIndex(g => k < g), g0 = gi ? GEARS[gi - 1] : 0, g1 = Math.min(GEARS[gi], 1.25), gf = clamp((k - g0) / Math.max(0.05, g1 - g0), 0, 1);
-    let tgt = this.phase === 'count' ? (this._revs ? 4000 + Math.random() * 2200 : 2400) : k < 0.04 ? 2400 : 2900 + gf * 3300 + (gi >= 3 ? (k - 0.72) * 2000 : 0) + (R.boostT > 0 ? 700 : 0) + (R.air ? 1100 : 0) + (R.drift ? 300 : 0);
+    let tgt = this.phase === 'count' ? (this._revs ? 4000 + Math.random() * 2200 : 2200) : k < 0.04 ? 2200 : 2800 + gf * 3300 + (gi >= 3 ? (k - 0.72) * 2000 : 0) + (R.boostT > 0 ? 700 : 0) + (R.air ? 1100 : 0) + (R.drift ? 300 : 0);
     tgt = Math.min(8500, tgt * (0.75 + 0.25 * ((R.parts && R.parts.sound) || 1)));
     E.rpm += (tgt - E.rpm) * Math.min(1, dt * (tgt > E.rpm ? 7 : 4));
     const r = E.rpm, P = E.L;
