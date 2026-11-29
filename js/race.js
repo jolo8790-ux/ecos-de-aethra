@@ -1641,7 +1641,35 @@ export class Race {
     const tip = this.ctx.input.isTouch ? 'Acelera solo · palanca: girar · DERRAPE en curvas · toca el objeto para usarlo (con FRENO, hacia atrás)' : 'W/↑ acelerar · S/↓ frenar · A/D girar · Espacio: derrape · E/J: usar objeto (con S, hacia atrás) · C: mirar atrás';
     $('raceTip').textContent = ''; $('raceTip').classList.add('hidden'); void tip; this._itemKey = null;
   }
+  // minimapa: la pista vista desde arriba y un punto de color por corredor (el tuyo con flecha)
+  _mapInit() {
+    const cv = $('raceMap'); if (!cv) return; const T = this.track, S = cv.width, pad = 22;
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const p of T.c) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+    const sc = (S - pad * 2) / Math.max(x1 - x0, z1 - z0, 1), ox = (S - (x1 - x0) * sc) / 2, oz = (S - (z1 - z0) * sc) / 2;
+    const P = (x, z) => [ox + (x - x0) * sc, oz + (z - z0) * sc];
+    const bg = document.createElement('canvas'); bg.width = bg.height = S; const g = bg.getContext('2d');
+    g.fillStyle = 'rgba(10,14,34,.38)'; g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 2, 0, Math.PI * 2); g.fill();
+    const path = pts => { g.beginPath(); pts.forEach((p, i) => { const [a, b] = P(p.x, p.z); i ? g.lineTo(a, b) : g.moveTo(a, b); }); };
+    g.lineJoin = g.lineCap = 'round';
+    path(T.c); g.closePath(); g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 17; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.78)'; g.lineWidth = 10; g.stroke();
+    if (T.alt) { path(T.alt.c); g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 6; g.setLineDash([8, 6]); g.stroke(); g.setLineDash([]); }
+    { const a = T.c[0], [mx, mz] = P(a.x, a.z), r = T.r[0]; g.strokeStyle = '#ffd24a'; g.lineWidth = 5; g.beginPath(); g.moveTo(mx - r.x * 12, mz - r.z * 12); g.lineTo(mx + r.x * 12, mz + r.z * 12); g.stroke(); }
+    this._map = { cv, ctx: cv.getContext('2d'), bg, P, S, t: 0 };
+  }
+  _mapTick() {
+    const M = this._map; if (!M) return; const now = performance.now(); if (now - M.t < 50) return; M.t = now;
+    const g = M.ctx; g.clearRect(0, 0, M.S, M.S); g.drawImage(M.bg, 0, 0);
+    const hex = c => '#' + (c >>> 0 & 0xffffff).toString(16).padStart(6, '0'), me = this.me;
+    const list = this.racers.filter(R => R !== me).sort((a, b) => (b.place || 0) - (a.place || 0));
+    for (const R of list) { const [x, y] = M.P(R.pos.x, R.pos.z); g.beginPath(); g.arc(x, y, 12, 0, Math.PI * 2); g.fillStyle = hex(R.color ?? 0xcccccc); g.fill(); g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.7)'; g.stroke(); }
+    if (me) { const [x, y] = M.P(me.pos.x, me.pos.z), a = me.yaw; g.save(); g.translate(x, y); g.rotate(-a); g.scale(1.35, 1.35);
+      g.beginPath(); g.moveTo(0, 17); g.lineTo(11, -10); g.lineTo(0, -4); g.lineTo(-11, -10); g.closePath();
+      g.fillStyle = hex(me.color ?? 0xffd24a); g.fill(); g.lineWidth = 4; g.strokeStyle = '#fff'; g.stroke(); g.restore(); }
+  }
   _hudTick() {
+    if (!this._map || this._map.track !== this.track) { this._mapInit(); if (this._map) this._map.track = this.track; }
+    this._mapTick();
     const R = this.me, n = this.racers.length;
     const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
     $('racePlace').innerHTML = `${R.place}<small>.º/${n}</small>`;
