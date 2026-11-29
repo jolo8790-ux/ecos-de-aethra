@@ -14,7 +14,7 @@ const writeSave = s => challenge ? true : writeSaveRaw(s);
 import { FX } from './fx.js';
 import { loadCharacterLibrary, createCharacter, customLook, CUSTOM, DEFAULT_CUSTOM, auraOf } from './characters.js';
 import { loadProps } from './props.js';
-import { Race, TRACKS, RACE_LAPS, driverLook } from './race.js';
+import { Race, TRACKS, RACE_LAPS, driverLook, recKey, trackSvg } from './race.js';
 import { Derby, ARENAS, arenaById, arenaFromCode, publicArena, ROUND_ON, VEHICLES, UPGRADES, DPAINTS, derbyGarage, upOf, loadVehicleModels, loadVehicleModelsDone, vehicleOk, buildVehicle } from './derby.js';
 import { Cuenta, codeOf, conectar, recuperar, guardarDatos, copaInicio, copaFin, apuestaEntrar, apuestaFin, apuestaEstado, fromServer, setNick, amigosLista, amigosPedir, amigosResponder, amigosQuitar, amigosVitrina, setSala, setAvatar } from './cuenta.js';
 import { AVATARS, AVATAR_LOCKS, avatarOk, avatarSrc } from './avatars.js';
@@ -3244,7 +3244,7 @@ function openRace(from) {
   $(from).classList.add('hidden'); $('raceMenu').classList.remove('hidden'); refreshRaceMenu();
 }
 function refreshRaceMenu() {
-  const sv = save || {}, best = (sv.race || {})[raceUI.track + '_' + raceUI.laps];
+  const sv = save || {}, best = (sv.race || {})[recKey(raceUI.track, raceUI.laps)];
   // modo: carrera suelta, copa (contra la CPU) o torneo semanal (con todos)
   $('raceMode').innerHTML = [['suelta', '🏁 Carrera'], ['evento', '🎟 Evento'], ['mision', '⚔ Misiones'], ['copa', '🏆 Copas'], ['torneo', '🌐 Torneo'], ['derby', '💥 Destrucción']].map(([m, t]) => `<button class="btn alt small${raceUI.mode === m ? ' sel' : ''}" data-m="${m}">${t}</button>`).join('');
   $('raceMode').querySelectorAll('button').forEach(b => b.onclick = () => { raceUI.mode = b.dataset.m; audio.play('uiMove'); refreshRaceMenu(); });
@@ -3294,12 +3294,12 @@ function refreshRaceMenu() {
   for (const [id, TT] of Object.entries(TRACKS)) {
     const locked = TT.lock && !retoOk(sv, TT.lock), b = document.createElement('button');
     b.className = 'trackCard' + (raceUI.track === id ? ' sel' : '') + (locked ? ' locked' : '');
-    b.innerHTML = `<span class="ic">${locked ? '🔒' : TT.icon}</span><b>${locked ? '???' : TT.short}</b>${locked ? `<small>${RETOS[TT.lock].text}</small>` : ''}`;
+    b.innerHTML = `<span class="ic">${locked ? '🔒' : TT.icon}</span>${locked ? '' : trackSvg(TT, 'trkMini')}<b>${locked ? '???' : TT.short}</b>${locked ? `<small>${RETOS[TT.lock].text}</small>` : ''}`;
     b.onclick = () => { if (locked) { audio.play('powerFail'); toast(`🔒 ${RETOS[TT.lock].text}`); return; } raceUI.track = id; audio.play('uiMove'); refreshRaceMenu(); };
     row.appendChild(b);
   }
   { const selB = row.querySelector('.sel'); if (selB) requestAnimationFrame(() => { const a = selB.getBoundingClientRect(), r = row.getBoundingClientRect(); row.scrollLeft += (a.left + a.width / 2) - (r.left + r.width / 2); }); }
-  tb.insertAdjacentHTML('beforeend', `<div class="raceCard"><span class="ic">${T.icon}</span><div><b>${T.name}</b><small>${T.desc}</small>${best ? `<em>Tu récord: ${fmt(best.time)} · ${best.place}.º lugar</em>` : '<em>Aún sin récord en esta pista</em>'}</div></div>`);
+  tb.insertAdjacentHTML('beforeend', `<div class="raceCard">${trackSvg(T)}<div><b>${T.name}</b><small>${T.desc}</small>${best ? `<em>Tu récord: ${fmt(best.time)} · ${best.place}.º lugar</em>` : '<em>Aún sin récord en esta pista</em>'}</div></div>`);
   const opts = (box, list, key, label) => {
     box.innerHTML = '';
     for (const v of list) { const b = document.createElement('button'); b.className = 'btn alt small' + (raceUI[key] === v ? ' sel' : ''); b.textContent = label(v); b.onclick = () => { raceUI[key] = v; audio.play('uiMove'); refreshRaceMenu(); }; box.appendChild(b); }

@@ -18,6 +18,15 @@ const damp = (k, dt) => 1 - Math.exp(-k * dt);
 
 // ---------- pistas ----------
 // p: puntos de control [x, z, altura]; w: ancho; boosts: placas de impulso (fracción de la vuelta)
+// clave del récord de cada pista: las pistas rediseñadas (v2) empiezan sin récord, el de su forma vieja ya no vale
+export const recKey = (track, laps) => track + '_' + laps + (track === 'puerto' ? '' : '_v2');
+// silueta de la pista vista desde arriba (para el menú)
+export function trackSvg(def, cls = 'trkSvg') {
+  const pts = def.p.map(([x, z]) => new THREE.Vector3(x, 0, z)), cur = new THREE.CatmullRomCurve3(pts, true, 'centripetal'), P = cur.getSpacedPoints(160);
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (const p of P) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+  const pad = 14, w = x1 - x0 + pad * 2, h = z1 - z0 + pad * 2, d = P.map((p, i) => (i ? 'L' : 'M') + (p.x - x0 + pad).toFixed(1) + ' ' + (p.z - z0 + pad).toFixed(1)).join('') + 'Z', s = P[0];
+  return `<svg class="${cls}" viewBox="0 0 ${w.toFixed(0)} ${h.toFixed(0)}"><path d="${d}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="13" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><circle cx="${(s.x - x0 + pad).toFixed(1)}" cy="${(s.z - z0 + pad).toFixed(1)}" r="7" fill="#ffd24a"/></svg>`;
+}
 export const TRACKS = {
   puerto: {
     name: 'Gran Premio de Puerto Bruma', short: 'Puerto Bruma', icon: '⚓',
@@ -37,59 +46,59 @@ export const TRACKS = {
     name: 'Circuito del Bosque Colgante', short: 'Bosque Colgante', icon: '🌳',
     desc: 'Ramas gigantes entre árboles colosales, subidas, bajadas y curvas cerradas entre hongos.',
     w: 12,
-    p: [[0, 0, 0], [40, 0, 2], [70, -15, 6], [78, -45, 9], [55, -70, 7], [25, -62, 4], [10, -85, 5], [-15, -110, 9], [-50, -100, 11], [-70, -70, 8], [-55, -40, 4], [-75, -15, 2], [-60, 12, 0.5], [-30, 18, 0]],
-    boosts: [0.04, 0.3, 0.55, 0.8], items: [0.14, 0.42, 0.68, 0.9],
+    p: [[0, 0, 0], [45, 0, 1.5], [90, -5, 4.4], [115, -35, 7.3], [100, -70, 8.6], [60, -80, 6.9], [45, -110, 4.7], [70, -140, 4.7], [60, -170, 6.4], [20, -178, 9.3], [-20, -165, 10.8], [-35, -130, 9.2], [-15, -100, 6.8], [-30, -65, 3.9], [-75, -55, 2], [-95, -25, 0.8], [-70, 2, 0.2], [-35, 5, 0]],
+    boosts: [0.04, 0.375, 0.645, 0.76], items: [0.14, 0.42, 0.68, 0.9],
     sky: { top: 0x3a8a6a, bottom: 0xffe0a0, fog: 0xc8e0b0, fogNear: 70, fogFar: 240 },
     light: { hemiSky: 0xfff4d0, hemiGround: 0x3a5a2a, sun: 0xffe8b0 },
     water: { y: -14, color: 0xc8e8b8 },
     reward: [70, 40, 22, 12],
-    feat: { ramps: [0.78], tunnels: [[0.18, 0.27]], bridges: [[0.48, 0.58]] },
+    feat: { ramps: [0.76], tunnels: [[0.18, 0.27]], bridges: [[0.48, 0.58]] },
     theme: { tunnel: 0x5a3a22, cable: 0x3a6a2a, road: 'forest', curb: ['#ffd24a', '#3a9a4a'], side: 0x5a3a22, rail: 0x4a8a3a, post: 0x4a3018, pile: 0x5a3a22, banner: '◆  CIRCUITO DEL BOSQUE COLGANTE  ◆', decor: 'bosque', palette: { top: 0x5ab04a, side: 0x6a4a34 } },
   },
   glaciar: {
     name: 'Pista del Glaciar del Eco', short: 'Glaciar del Eco', icon: '❄', lock: 'bosque',
     desc: 'Hielo resbaloso entre pinos nevados: aquí se derrapa casi sin querer.',
     w: 14, grip: 0.86, slide: 1.5,
-    p: [[0, 0, 0], [55, 0, 0], [95, -20, 1], [105, -60, 3], [80, -95, 4], [40, -90, 2], [20, -60, 1], [-10, -55, 2], [-30, -90, 5], [-70, -100, 6], [-100, -70, 4], [-95, -30, 2], [-60, -10, 1], [-30, 10, 0]],
-    boosts: [0.08, 0.36, 0.62, 0.88], items: [0.2, 0.5, 0.78],
+    p: [[0, 0, 0], [60, 0, 0], [110, 0, 1.1], [130, -20, 2.4], [120, -45, 3.3], [70, -60, 3.1], [20, -80, 1.3], [-20, -110, 2.5], [-50, -140, 5.1], [-80, -140, 5.8], [-95, -110, 4.9], [-90, -60, 2.7], [-80, -20, 1.4], [-50, 5, 0.4]],
+    boosts: [0.08, 0.36, 0.555, 0.91], items: [0.2, 0.5, 0.78],
     sky: { top: 0x6a9ad8, bottom: 0xf0f6ff, fog: 0xe8f0fa, fogNear: 70, fogFar: 260 },
     light: { hemiSky: 0xf4f8ff, hemiGround: 0x8aa0c0, sun: 0xffffff },
     water: { y: -8, color: 0xeef6ff },
     reward: [80, 45, 25, 14],
-    feat: { ramps: [0.6], tunnels: [[0.28, 0.4]], bridges: [[0.7, 0.82]] },
+    feat: { ramps: [0.555], tunnels: [[0.28, 0.4]], bridges: [[0.7, 0.82]] },
     theme: { tunnel: 0x9ad0ff, tunnelGlass: true, cable: 0x7aa0c8, road: 'ice', curb: ['#ffffff', '#3a7aff'], side: 0x9ac0e0, rail: 0xd8ecff, post: 0x7aa0c8, pile: 0xb8d4ee, banner: '◆  PISTA DEL GLACIAR DEL ECO  ◆', decor: 'glaciar', palette: { top: 0xf4f8ff, side: 0x9ab4d0 } },
   },
   canon: {
     name: 'Cañón del Ocaso', short: 'Cañón del Ocaso', icon: '🌄', lock: 'glaciar',
     desc: 'Al atardecer entre mesetas rojas: puente colgante sobre el abismo, túnel en la roca y dos rampas.',
     w: 13,
-    p: [[0, 0, 0], [50, 0, 2], [90, -15, 6], [110, -50, 10], [95, -90, 12], [55, -110, 9], [15, -100, 6], [-10, -75, 8], [-40, -60, 12], [-80, -75, 10], [-110, -50, 6], [-105, -10, 3], [-70, 15, 1], [-35, 15, 0]],
-    boosts: [0.07, 0.34, 0.6, 0.9], items: [0.16, 0.44, 0.74],
+    p: [[0, 0, 0], [50, 0, 1.4], [100, -8, 3.9], [122, -45, 6.7], [118, -105, 10.4], [100, -148, 11.9], [62, -150, 10.4], [45, -115, 8.5], [38, -75, 6.5], [0, -58, 7.3], [-38, -75, 10], [-45, -115, 11.5], [-62, -150, 10.2], [-100, -148, 7.7], [-118, -105, 4.8], [-122, -45, 2.2], [-100, -8, 0.9], [-50, 0, 0]],
+    boosts: [0.07, 0.245, 0.6, 0.91], items: [0.16, 0.44, 0.74],
     sky: { top: 0x4a2a7a, bottom: 0xffa060, fog: 0xf0a878, fogNear: 80, fogFar: 290 },
     light: { hemiSky: 0xffe0c0, hemiGround: 0x7a3a3a, sun: 0xffc080 },
     water: { y: -26, color: 0xc0704a },
     reward: [90, 50, 28, 15],
-    feat: { ramps: [0.27, 0.83], tunnels: [[0.5, 0.58]], bridges: [[0.62, 0.72]] },
+    feat: { ramps: [0.245, 0.755], tunnels: [[0.5, 0.58]], bridges: [[0.62, 0.72]] },
     theme: { tunnel: 0x9a4a32, cable: 0x5a3020, road: 'sand', curb: ['#ffe2a8', '#d0603a'], side: 0x9a5a3a, rail: 0xc08a5a, post: 0x7a4a2a, pile: 0xa06a4a, banner: '◆  CAÑÓN DEL OCASO  ◆', decor: 'ruinas', palette: { top: 0xe0a060, side: 0xb0603a } },
   },
   cloaca: {
     name: 'Cloacas de Bruma', short: 'Cloacas de Bruma', icon: '🌀', lock: 'canon', tube: 6,
     desc: 'Dentro de un tubo cerrado: corre por el suelo, las paredes o el techo. Rampas, tubo de cristal bajo el mar y babosas que giran.',
     w: 2 * Math.PI * 6,
-    p: [[0, 0, 0], [70, 0, 2], [130, -15, 6], [165, -65, 8], [150, -125, 4], [95, -150, 0], [35, -135, -4], [-10, -100, -2], [-60, -115, 2], [-120, -95, 6], [-140, -40, 4], [-100, 5, 1], [-50, 8, 0]],
-    boosts: [0.06, 0.3, 0.52, 0.78, 0.92], items: [0.16, 0.42, 0.66, 0.86],
+    p: [[0, 0, 0], [60, -5, 1.7], [115, 8, 4.9], [150, -30, 7.1], [145, -90, 5.9], [110, -125, 2.7], [60, -112, -0.6], [0, -95, -3.7], [-60, -112, -1.1], [-110, -125, 2.6], [-145, -90, 5.7], [-150, -30, 4.1], [-115, 8, 1.7], [-60, -5, 0.2]],
+    boosts: [0.06, 0.3, 0.52, 0.89], items: [0.16, 0.42, 0.66, 0.86],
     sky: { top: 0x0a2a3a, bottom: 0x2a6a7a, fog: 0x1a3a3a, fogNear: 30, fogFar: 160 },
     light: { hemiSky: 0xd0fff0, hemiGround: 0x8ab0a0, sun: 0xc0ffe0 },
     water: { y: -22, color: 0x2a7a8a },
     reward: [110, 60, 34, 18],
-    feat: { ramps: [0.22, 0.47, 0.71] },
+    feat: { ramps: [0.105, 0.43, 0.6] },
     theme: { tube: true, sections: [[0, 'concreto'], [0.28, 'ladrillo'], [0.5, 'cristal'], [0.62, 'oxido'], [0.84, 'concreto']], road: 'planks', curb: ['#ffd24a', '#2a2a2a'], side: 0x5a6a60, rail: 0x7a8a80, post: 0x4a5a50, pile: 0x4a5a50, banner: '◎  CLOACAS DE BRUMA  ◎', decor: 'cloaca', palette: { top: 0x4a6a5a, side: 0x3a4a40 } },
   },
   forja: {
     name: 'Volcán de las Forjas', short: 'Volcán de Ignis', icon: '🌋', lock: 'cloaca',
     desc: 'Sobre un mar de lava entre volcanes humeantes: roca negra con grietas que brillan y chispas en el aire.',
     w: 13,
-    p: [[0, 0, 0], [60, 0, 3], [110, -20, 8], [125, -70, 12], [95, -110, 10], [45, -100, 6], [20, -130, 4], [-30, -150, 2], [-80, -125, 5], [-95, -75, 9], [-92, -40, 6], [-78, -8, 3], [-45, 8, 0]],
+    p: [[0, 0, 0], [55, 0, 2.7], [110, 0, 7.6], [132, -22, 10], [118, -48, 11.8], [70, -55, 9.9], [35, -65, 7.1], [25, -100, 4.8], [25, -145, 2.9], [0, -168, 2.5], [-35, -165, 4.3], [-55, -140, 6.5], [-58, -90, 7.5], [-60, -40, 3.3], [-48, -5, 0.2]],
     boosts: [0.08, 0.36, 0.62, 0.88], items: [0.17, 0.46, 0.74],
     sky: { top: 0x1a0606, bottom: 0xff6a2a, fog: 0x4a1c10, fogNear: 70, fogFar: 260 },
     light: { hemiSky: 0xffb48a, hemiGround: 0x3a1208, sun: 0xffb070 },
@@ -102,91 +111,91 @@ export const TRACKS = {
     name: 'Espejismo de Vidrio', short: 'Espejismo de Vidrio', icon: '💎', lock: 'forja',
     desc: 'Entre ruinas de cristal que reflejan el atardecer: agujas de colores, arcos rotos y suelo que brilla.',
     w: 13,
-    p: [[0, 0, 0], [55, 5, 2], [100, -10, 0], [120, -55, -3], [100, -95, 0], [65, -108, 4], [30, -118, 8], [-15, -128, 6], [-60, -110, 3], [-100, -80, 0], [-110, -35, 2], [-75, -5, 1], [-35, 5, 0]],
-    boosts: [0.07, 0.33, 0.58, 0.86], items: [0.15, 0.44, 0.72],
+    p: [[0, 0, 0], [64, 0, 1.8], [74, -16, 1.1], [104, -34, -0.3], [118, -42, -1.2], [138, -74, -2.6], [130, -110, -0.4], [102, -130, 2.8], [72, -150, 6.4], [60, -154, 7.7], [32, -174, 6.8], [8, -174, 5.7], [-20, -154, 3.7], [-32, -150, 3], [-62, -130, 1], [-90, -110, 0.6], [-98, -74, 2], [-78, -42, 1.2], [-64, -34, 0.9], [-34, -16, 0.1], [-24, 0, 0]],
+    boosts: [0.06, 0.32, 0.58, 0.88], items: [0.15, 0.44, 0.72],
     sky: { top: 0x6a4aa8, bottom: 0xffc8a0, fog: 0xf0c8d8, fogNear: 90, fogFar: 300 },
     light: { hemiSky: 0xfff0ff, hemiGround: 0x8a6aa0, sun: 0xffe0c8 },
     water: { y: -18, color: 0xffe0f0 },
     reward: [130, 72, 40, 22],
-    feat: { ramps: [0.24, 0.7], tunnels: [[0.4, 0.48]], bridges: [[0.8, 0.9]] },
+    feat: { ramps: [0.185, 0.7], tunnels: [[0.4, 0.48]], bridges: [[0.8, 0.9]] },
     theme: { tunnel: 0xb08aff, tunnelGlass: true, cable: 0x8a6ac8, road: 'glass', curb: ['#ffffff', '#c06aff'], side: 0x8a7ab0, rail: 0xe0d0ff, post: 0x9a8ac8, pile: 0xc0b0e8, banner: '◆  ESPEJISMO DE VIDRIO  ◆', decor: 'cristales', palette: { top: 0xd8c8f0, side: 0x9a8ac8 } },
   },
   engranajes: {
     name: 'Ciudad de los Engranajes', short: 'Ciudad Engranajes', icon: '⚙', lock: 'vidrio',
     desc: 'Entre torres de latón y engranajes gigantes que giran sin parar, con vapor saliendo de las chimeneas.',
     w: 13,
-    p: [[0, 0, 0], [70, 0, 0], [105, -15, 3], [112, -60, 6], [97, -90, 6], [88, -124, 3], [45, -145, 0], [-15, -140, 0], [-60, -118, 4], [-72, -82, 8], [-100, -55, 6], [-105, -15, 2], [-60, 5, 0]],
-    boosts: [0.09, 0.35, 0.6, 0.87], items: [0.16, 0.45, 0.73],
+    p: [[0, 0, 0], [60, 0, 0], [120, -10, 0.7], [145, -45, 2.9], [138, -85, 4.6], [132, -135, 6], [100, -152, 5.8], [72, -125, 3.6], [58, -88, 1.9], [25, -84, 0.5], [8, -125, 0], [-20, -152, 0], [-52, -135, 0.9], [-65, -92, 3.2], [-100, -88, 5.5], [-120, -130, 7.7], [-148, -125, 6.7], [-158, -75, 4], [-140, -25, 1.4], [-98, 2, 0.1], [-45, 5, 0]],
+    boosts: [0.09, 0.235, 0.6, 0.91], items: [0.16, 0.45, 0.73],
     sky: { top: 0x3a4a5a, bottom: 0xd8b888, fog: 0xb8a888, fogNear: 80, fogFar: 280 },
     light: { hemiSky: 0xfff0d8, hemiGround: 0x5a4a3a, sun: 0xffe0b0 },
     water: { y: -20, color: 0x8a9aa0 },
     reward: [140, 78, 44, 24],
-    feat: { ramps: [0.28, 0.76], tunnels: [[0.5, 0.57]], bridges: [[0.64, 0.72]] },
+    feat: { ramps: [0.2, 0.785], tunnels: [[0.5, 0.57]], bridges: [[0.64, 0.72]] },
     theme: { tunnel: 0x6a5a4a, cable: 0x3a3a40, road: 'metal', curb: ['#ffd24a', '#3a3a40'], side: 0x6a5a4a, rail: 0xc8a050, post: 0x5a4a3a, pile: 0x6a6a70, banner: '◆  CIUDAD DE LOS ENGRANAJES  ◆', decor: 'engranajes', palette: { top: 0x8a7a60, side: 0x5a4a3a } },
   },
   faroles: {
     name: 'Noche de los Faroles', short: 'Noche de Faroles', icon: '🏮', lock: 'engranajes',
     desc: 'De noche, bajo las estrellas, entre cientos de faroles que flotan y se mecen sobre el mar oscuro.',
     w: 13,
-    p: [[0, 0, 0], [50, -5, 2], [85, -35, 5], [95, -75, 7], [100, -112, 4], [68, -140, 1], [20, -125, -2], [-25, -140, 0], [-70, -120, 4], [-80, -80, 8], [-115, -50, 5], [-100, -10, 2], [-50, 5, 0]],
-    boosts: [0.08, 0.34, 0.6, 0.86], items: [0.16, 0.45, 0.72],
+    p: [[0, 0, 0], [50, 0, 1.4], [95, -10, 3.1], [110, -38, 4.6], [85, -62, 5.9], [45, -78, 6.4], [36, -100, 5], [69, -124, 2.9], [80, -155, 1.3], [74, -187, -0.1], [52, -213, -1.6], [19, -228, -1.2], [-19, -228, -0.1], [-52, -213, 1.8], [-74, -187, 3.7], [-80, -155, 5.9], [-69, -124, 7.9], [-36, -100, 6], [-45, -78, 4.9], [-85, -62, 2.9], [-110, -38, 1.5], [-95, -10, 0.7], [-50, 0, 0]],
+    boosts: [0.08, 0.22, 0.6, 0.91], items: [0.16, 0.45, 0.72],
     sky: { top: 0x05051a, bottom: 0x2a1a4a, fog: 0x1a1430, fogNear: 60, fogFar: 240 },
     light: { hemiSky: 0x8a8aff, hemiGround: 0x2a1a3a, sun: 0xffc88a },
     water: { y: -16, color: 0x1a2a5a },
     reward: [150, 84, 48, 26],
-    feat: { ramps: [0.26, 0.78], tunnels: [[0.44, 0.52]], bridges: [[0.62, 0.7]] },
+    feat: { ramps: [0.215, 0.78], tunnels: [[0.44, 0.52]], bridges: [[0.62, 0.7]] },
     theme: { tunnel: 0x3a2a4a, cable: 0x2a1a3a, road: 'planks', curb: ['#ffd27a', '#c0303a'], side: 0x4a3020, rail: 0x8a5a32, post: 0x4a3020, pile: 0x3a2418, banner: '◆  NOCHE DE LOS FAROLES  ◆', decor: 'faroles', palette: { top: 0x3a4a3a, side: 0x2a2018 } },
   },
   cumbre: {
     name: 'Cumbre de las Nubes', short: 'Cumbre de Nubes', icon: '☁', lock: 'faroles',
     desc: 'La pista más alta de Aethra: mármol blanco entre nubes gigantes, un arcoíris y subidas que tocan el cielo.',
     w: 13,
-    p: [[0, 0, 0], [60, 0, 4], [115, -25, 10], [130, -80, 16], [90, -120, 20], [30, -105, 14], [0, -140, 10], [-50, -150, 6], [-100, -120, 3], [-120, -70, 6], [-108, -35, 10], [-90, -3, 6], [-45, 10, 2]],
-    boosts: [0.07, 0.32, 0.57, 0.84], items: [0.15, 0.43, 0.7],
+    p: [[0, 0, 0], [55, 0, 2.8], [101, -9, 5.7], [115, -41, 8.3], [110, -92, 12.2], [103, -138, 15.8], [74, -161, 17.8], [18, -164, 19.1], [-37, -164, 15.1], [-87, -155, 11.7], [-109, -129, 9.5], [-87, -109, 7.7], [-28, -109, 4.9], [14, -99, 3.2], [20, -75, 3.8], [-18, -57, 5.6], [-87, -55, 9.1], [-110, -35, 6.6], [-94, -4, 4.2], [-46, 5, 1.5]],
+    boosts: [0.07, 0.225, 0.59, 0.91], items: [0.15, 0.43, 0.7],
     sky: { top: 0x3a8aff, bottom: 0xe8f4ff, fog: 0xf0f6ff, fogNear: 100, fogFar: 340 },
     light: { hemiSky: 0xffffff, hemiGround: 0xa0b8d8, sun: 0xfff4e0 },
     water: { y: -30, color: 0xf8fbff },
     reward: [170, 96, 54, 30],
-    feat: { ramps: [0.22, 0.6, 0.9], tunnels: [[0.4, 0.47]], bridges: [[0.7, 0.8]] },
+    feat: { ramps: [0.22, 0.6], tunnels: [[0.4, 0.47]], bridges: [[0.7, 0.8]] },
     theme: { tunnel: 0xf0f4ff, tunnelGlass: true, cable: 0xc8a050, road: 'marble', curb: ['#ffffff', '#ffc83a'], side: 0xe8eef8, rail: 0xffffff, post: 0xd8e0f0, pile: 0xe8eef8, banner: '◆  CUMBRE DE LAS NUBES  ◆', decor: 'nubes', palette: { top: 0xffffff, side: 0xd8e0f0 } },
   },
   circo: {
     name: 'Gran Circo de Aethra', short: 'Gran Circo', icon: '🎪', lock: 'cumbre',
     desc: 'Entre carpas a rayas, una noria que gira y globos de colores: cuidado con las barras giratorias y las pelotas gigantes.',
     w: 13,
-    p: [[0, 0, 0], [55, 0, 1], [100, -12, 3], [118, -55, 4], [95, -95, 2], [55, -110, 0], [20, -95, 2], [-15, -120, 4], [-60, -130, 2], [-100, -105, 0], [-112, -60, 2], [-90, -20, 1], [-45, 5, 0]],
-    boosts: [0.08, 0.33, 0.58, 0.85], items: [0.16, 0.44, 0.72],
+    p: [[0, 0, 0], [45, -3, 0.9], [85, -20, 3], [105, -55, 3.9], [100, -95, 2.1], [75, -125, 0.1], [35, -140, 2.4], [-10, -140, 3.3], [-50, -125, 1.2], [-75, -95, 0.6], [-82, -55, 1.7], [-70, -20, 0.8], [-40, 0, 0]],
+    boosts: [0.08, 0.33, 0.58, 0.91], items: [0.16, 0.44, 0.72],
     sky: { top: 0x3a2a7a, bottom: 0xffa8c8, fog: 0xe8b0d0, fogNear: 90, fogFar: 300 },
     light: { hemiSky: 0xfff0f8, hemiGround: 0x8a5a7a, sun: 0xffe0d0 },
     water: { y: -18, color: 0xf0c8e8 },
     reward: [180, 100, 58, 32],
-    feat: { ramps: [0.27, 0.74], tunnels: [[0.45, 0.52]], bridges: [[0.62, 0.7]] },
+    feat: { ramps: [0.27, 0.775], tunnels: [[0.45, 0.52]], bridges: [[0.62, 0.7]] },
     theme: { tunnel: 0xe8303a, cable: 0xffd24a, road: 'circo', curb: ['#ffffff', '#e8303a'], side: 0x8a3a4a, rail: 0xffd24a, post: 0xe8303a, pile: 0x6a3a4a, banner: '★  GRAN CIRCO DE AETHRA  ★', decor: 'circo', palette: { top: 0xe8a0c0, side: 0x8a3a4a } },
   },
   sombras: {
     name: 'Reino de las Sombras', short: 'Reino de Sombras', icon: '👻', lock: 'circo',
     desc: 'Un mundo oscuro de agujas negras y cristales violetas, con ojos gigantes en el cielo, espectros y manos que salen del suelo.',
     w: 13,
-    p: [[0, 0, 0], [50, -4, 3], [92, -25, 7], [110, -68, 9], [82, -105, 5], [40, -95, 2], [5, -125, 0], [-40, -140, 3], [-85, -120, 7], [-108, -78, 4], [-112, -38, 1], [-95, 2, 3], [-50, 8, 0]],
+    p: [[0, 0, 0], [55, -2, 2.4], [100, -18, 5.1], [122, -50, 7.3], [100, -78, 8.4], [60, -78, 7.8], [30, -95, 5.6], [25, -130, 3.7], [45, -160, 1.9], [85, -170, 0.6], [105, -198, 0.7], [75, -222, 2.5], [20, -220, 5.6], [-40, -200, 5.2], [-85, -160, 2.2], [-100, -110, 2], [-85, -55, 1.7], [-50, -15, 0]],
     boosts: [0.07, 0.32, 0.58, 0.84], items: [0.15, 0.43, 0.71],
     sky: { top: 0x05000c, bottom: 0x3a1a5a, fog: 0x1a0a2a, fogNear: 50, fogFar: 220 },
     light: { hemiSky: 0xb08aff, hemiGround: 0x1a0a24, sun: 0xd0a0ff },
     water: { y: -20, color: 0x1a0a2a },
     reward: [190, 106, 62, 34],
-    feat: { ramps: [0.25, 0.79], tunnels: [[0.4, 0.48]], bridges: [[0.6, 0.68]] },
+    feat: { ramps: [0.25, 0.87], tunnels: [[0.4, 0.48]], bridges: [[0.6, 0.68]] },
     theme: { tunnel: 0x2a1a3a, cable: 0x5a2a8a, road: 'sombra', curb: ['#b06aff', '#140a1e'], side: 0x1a1024, rail: 0x5a3a7a, post: 0x140a1e, pile: 0x1a1024, banner: '◆  REINO DE LAS SOMBRAS  ◆', decor: 'sombras', palette: { top: 0x2a1a3a, side: 0x140a1e } },
   },
   ovni: {
     name: 'Base de los Ovnis', short: 'Base Ovni', icon: '🛸', lock: 'sombras',
     desc: 'De noche, bajo un planeta con anillos: platillos volantes con rayos tractores que te abducen y meteoritos que caen.',
     w: 13,
-    p: [[0, 0, 0], [60, 0, 2], [112, -18, 6], [128, -65, 8], [100, -102, 5], [60, -92, 9], [30, -125, 6], [-20, -142, 2], [-70, -128, 0], [-108, -95, 3], [-118, -50, 6], [-90, -12, 3], [-45, 6, 0]],
-    boosts: [0.08, 0.34, 0.6, 0.86], items: [0.16, 0.45, 0.73],
+    p: [[0, 0, 0], [60, 0, 1.8], [115, -10, 5.2], [150, -42, 7.3], [120, -68, 6.9], [80, -72, 5.7], [55, -105, 8.8], [25, -140, 6.1], [-25, -140, 2.6], [-55, -105, 0.7], [-80, -72, 1.1], [-120, -68, 3.3], [-150, -42, 5.6], [-115, -10, 3.6], [-60, 0, 0.5]],
+    boosts: [0.08, 0.38, 0.6, 0.86], items: [0.16, 0.45, 0.73],
     sky: { top: 0x020a14, bottom: 0x0a3a3a, fog: 0x0a2a2a, fogNear: 70, fogFar: 260 },
     light: { hemiSky: 0x8affd8, hemiGround: 0x0a2a2a, sun: 0xc8fff0 },
     water: { y: -18, color: 0x0a3a3a },
     reward: [200, 112, 66, 36],
-    feat: { ramps: [0.22, 0.56, 0.88], tunnels: [[0.42, 0.49]], bridges: [[0.66, 0.74]] },
+    feat: { ramps: [0.31, 0.62, 0.88], tunnels: [[0.42, 0.49]], bridges: [[0.66, 0.74]] },
     theme: { tunnel: 0x3a4a5a, tunnelGlass: true, cable: 0x6affc8, road: 'neon', curb: ['#6affc8', '#0a1a24'], side: 0x1a2a34, rail: 0x6affc8, post: 0x2a3a44, pile: 0x1a2a34, banner: '◆  BASE DE LOS OVNIS  ◆', decor: 'ovni', palette: { top: 0x2a4a4a, side: 0x1a2a34 } },
   },
 };
@@ -807,9 +816,13 @@ class Track {
     let s = seed; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
     const isl = [], houses = [], trees = [], lights = [], props = [], pines = [], bigTrees = [], mushrooms = [];
     const theme = this.def.theme.decor;
+    // el decorado se reparte alrededor de la pista, sea cual sea su forma (las medidas originales eran para pistas de ~240 × 160 centradas en z = −60)
+    let bx0 = Infinity, bx1 = -Infinity, bz0 = Infinity, bz1 = -Infinity; for (const c of this.c) { bx0 = Math.min(bx0, c.x); bx1 = Math.max(bx1, c.x); bz0 = Math.min(bz0, c.z); bz1 = Math.max(bz1, c.z); }
+    const mx = (bx0 + bx1) / 2, mz = (bz0 + bz1) / 2, sx = Math.max(1, (bx1 - bx0) / 240), sz = Math.max(1, (bz1 - bz0) / 160);
+    const DX = (a, w) => mx + (a + rnd() * w) * sx, DZ = (a, w) => mz + (a + rnd() * w + 60) * sz;
     const clear = (x, z, R) => { for (let i = 0; i < this.N; i += 4) { const c = this.c[i]; if (Math.hypot(c.x - x, c.z - z) < this.hw + R + 3) return false; } return true; };
     for (let n = 0; n < 220 && isl.length < 14; n++) {
-      const x = -130 + rnd() * 260, z = -140 + rnd() * 190, w = 10 + rnd() * 16, d = 10 + rnd() * 14;
+      const x = DX(-130, 260), z = DZ(-140, 190), w = 10 + rnd() * 16, d = 10 + rnd() * 14;
       if (!clear(x, z, Math.hypot(w, d) / 2)) continue;
       if (isl.some(o => Math.hypot(o.x - x, o.z - z) < (o.w + w) / 2 + 4)) continue;
       const top = (theme === 'bosque' ? -6 : -2.6) + rnd() * 2;
@@ -824,7 +837,7 @@ class Track {
     const EMPTY = { islands: [], houses: [], trees: [], lighthouses: [], props: [], pines: [], bigTrees: [], mushrooms: [], snow: 0 };
     const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, ...o }), add = m => { this.root.add(m); return m; };
     const B = (c, o = {}) => new THREE.MeshBasicMaterial({ color: c, ...o });
-    const spots = (n, R, near = false, tries = 500) => { const out = []; for (let k = 0; k < tries && out.length < n; k++) { const x = -170 + rnd() * 340, z = -200 + rnd() * 260; if (!clear(x, z, R)) continue; if (near && clear(x, z, R + 18)) continue; if (out.some(o => Math.hypot(o.x - x, o.z - z) < R * 2)) continue; out.push({ x, z }); } return out; };
+    const spots = (n, R, near = false, tries = 500) => { const out = []; for (let k = 0; k < tries && out.length < n; k++) { const x = DX(-170, 340), z = DZ(-200, 260); if (!clear(x, z, R)) continue; if (near && clear(x, z, R + 18)) continue; if (out.some(o => Math.hypot(o.x - x, o.z - z) < R * 2)) continue; out.push({ x, z }); } return out; };
     const wy = this.def.water.y;
     this.spinners = []; this.bobs = [];
     if (theme === 'volcan') { // volcanes humeantes y pilares de basalto saliendo de la lava
@@ -861,7 +874,7 @@ class Track {
       sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false })));
       const moon = add(new THREE.Mesh(new THREE.SphereGeometry(14, 20, 14), new THREE.MeshBasicMaterial({ color: 0xfff4d0, fog: false }))); moon.position.set(-120, 120, -280);
       const lampCols = [0xff8a3a, 0xffc04a, 0xff5a5a];
-      for (let k = 0; k < 70; k++) { const x = -160 + rnd() * 320, z = -200 + rnd() * 260; if (!clear(x, z, 1)) continue;
+      for (let k = 0; k < 70; k++) { const x = DX(-160, 320), z = DZ(-200, 260); if (!clear(x, z, 1)) continue;
         const g = new THREE.Group(), col = lampCols[k % 3]; const body = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.45, 1.1, 10), new THREE.MeshBasicMaterial({ color: col }));
         const glow = new THREE.Mesh(new THREE.SphereGeometry(1.2, 10, 8), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending })); g.add(body, glow);
         g.position.set(x, 3 + rnd() * 25, z); add(g); this.bobs.push({ m: g, y0: g.position.y, a: 0.8 + rnd(), sp: 0.4 + rnd() * 0.5 }); }
@@ -897,14 +910,14 @@ class Track {
           const cab = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.6, 1.6), M([0xe8303a, 0x3a6aff, 0xffd24a, 0x5ad05a][k % 4])); cab.position.set(Math.cos(a) * Rw, Math.sin(a) * Rw - 1, 0); g.add(cab); }
         g.position.set(x, wy + 34, z); g.rotation.y = rnd() * 3; g.rotation.order = 'YXZ'; add(g); g.userData.sp = 0.15; this.spinners.push(g);
         for (const s of [-1, 1]) { const leg = add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 34, 6), M(0xd8d8e0))); leg.position.set(x + s * 6, wy + 17, z); leg.rotation.z = s * 0.18; } });
-      for (let k = 0; k < 40; k++) { const x = -160 + rnd() * 320, z = -200 + rnd() * 260; if (!clear(x, z, 2)) continue; const g = new THREE.Group();
+      for (let k = 0; k < 40; k++) { const x = DX(-160, 320), z = DZ(-200, 260); if (!clear(x, z, 2)) continue; const g = new THREE.Group();
         g.add(new THREE.Mesh(new THREE.SphereGeometry(0.9, 12, 10), M([0xe8303a, 0x3a6aff, 0xffd24a, 0x5ad05a, 0xff8ad0][k % 5], { roughness: 0.3 })));
         const str = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 3, 4), M(0xffffff)); str.position.y = -2.3; g.add(str); g.position.set(x, 4 + rnd() * 20, z); add(g); this.bobs.push({ m: g, y0: g.position.y, a: 1.2, sp: 0.5 + rnd() * 0.5 }); }
       return EMPTY;
     }
     if (theme === 'sombras') { // agujas negras, cristales violetas y ojos enormes en el cielo
       for (const { x, z } of spots(26, 3)) { const h = 20 + rnd() * 40, m = add(new THREE.Mesh(new THREE.ConeGeometry(1.5 + rnd() * 2.5, h, 5), M(0x0e0814, { roughness: 0.9, flatShading: true }))); m.position.set(x, wy + h / 2, z); m.rotation.y = rnd() * 3; }
-      for (let k = 0; k < 30; k++) { const x = -160 + rnd() * 320, z = -200 + rnd() * 260; if (!clear(x, z, 2)) continue; const c = add(new THREE.Mesh(new THREE.OctahedronGeometry(0.8 + rnd() * 1.2, 0), M(0xb06aff, { emissive: 0x7a2aff, emissiveIntensity: 1, roughness: 0.2 }))); c.scale.y = 1.8; c.position.set(x, 2 + rnd() * 18, z); this.bobs.push({ m: c, y0: c.position.y, a: 1, sp: 0.6 + rnd() * 0.4 }); }
+      for (let k = 0; k < 30; k++) { const x = DX(-160, 320), z = DZ(-200, 260); if (!clear(x, z, 2)) continue; const c = add(new THREE.Mesh(new THREE.OctahedronGeometry(0.8 + rnd() * 1.2, 0), M(0xb06aff, { emissive: 0x7a2aff, emissiveIntensity: 1, roughness: 0.2 }))); c.scale.y = 1.8; c.position.set(x, 2 + rnd() * 18, z); this.bobs.push({ m: c, y0: c.position.y, a: 1, sp: 0.6 + rnd() * 0.4 }); }
       [[-90, 70, -240], [110, 90, -220], [0, 120, -300]].forEach(([x, y, z], k) => { const g = new THREE.Group(); const w = new THREE.Mesh(new THREE.SphereGeometry(10 + k * 3, 24, 16), B(0xf0e8ff, { fog: false })); w.scale.z = 0.4; g.add(w);
         const iris = new THREE.Mesh(new THREE.CircleGeometry(5 + k, 24), B(0xa04aff, { fog: false })); iris.position.z = 4.2 + k * 1.3; g.add(iris); const pup = new THREE.Mesh(new THREE.CircleGeometry(2.4 + k * 0.5, 20), B(0x05000c, { fog: false })); pup.position.z = 4.3 + k * 1.3; g.add(pup);
         g.position.set(x, y, z); g.lookAt(0, 0, -60); add(g); this.bobs.push({ m: g, y0: y, a: 2, sp: 0.3 + k * 0.1 }); });
@@ -915,7 +928,7 @@ class Track {
       sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xd8fff0, size: 1.6, sizeAttenuation: false, fog: false })));
       const pl = add(new THREE.Mesh(new THREE.SphereGeometry(40, 32, 20), M(0x3a8a7a, { emissive: 0x1a4a3a, emissiveIntensity: 0.6, fog: false }))); pl.position.set(140, 110, -330);
       const ring = add(new THREE.Mesh(new THREE.RingGeometry(52, 78, 48), B(0x8affd8, { transparent: true, opacity: 0.45, side: THREE.DoubleSide, fog: false }))); ring.position.copy(pl.position); ring.rotation.set(1.2, 0.3, 0);
-      for (let k = 0; k < 9; k++) { const x = -180 + rnd() * 360, z = -240 + rnd() * 300; if (!clear(x, z, 8)) continue; const g = new THREE.Group();
+      for (let k = 0; k < 9; k++) { const x = DX(-180, 360), z = DZ(-240, 300); if (!clear(x, z, 8)) continue; const g = new THREE.Group();
         const d = new THREE.Mesh(new THREE.SphereGeometry(4, 20, 8), M(0xb8c0c8, { metalness: 0.8, roughness: 0.25 })); d.scale.y = 0.28; g.add(d);
         const dome = new THREE.Mesh(new THREE.SphereGeometry(1.8, 14, 8, 0, 6.3, 0, Math.PI / 2), M(0x6affc8, { transparent: true, opacity: 0.7, emissive: 0x2aaa7a, emissiveIntensity: 0.8 })); dome.position.y = 0.7; g.add(dome);
         for (let q = 0; q < 8; q++) { const l = new THREE.Mesh(new THREE.SphereGeometry(0.25, 6, 5), B(q % 2 ? 0xffd24a : 0x6affc8)); const a = q / 8 * 6.28; l.position.set(Math.cos(a) * 3.6, -0.2, Math.sin(a) * 3.6); g.add(l); }
@@ -930,12 +943,12 @@ class Track {
       const cols = [0xc8603a, 0xe08a50, 0xa84a32, 0xf0b070];
       this._mesas = 0; this._cols = 0;
       for (let n = 0; n < 400 && this._mesas < 16; n++) {
-        const x = -160 + rnd() * 320, z = -190 + rnd() * 250, R = 8 + rnd() * 12; if (!clear(x, z, R + 3)) continue;
+        const x = DX(-160, 320), z = DZ(-190, 250), R = 8 + rnd() * 12; if (!clear(x, z, R + 3)) continue;
         this._mesas = (this._mesas || 0) + 1; const H = 18 + rnd() * 26, base = this.def.water.y;
         for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(R * (1 - k * 0.06), R * (1.05 - k * 0.05), H / 4, 7, 1), new THREE.MeshStandardMaterial({ color: cols[k], roughness: 1, flatShading: true })); m.position.set(x, base + H / 8 + k * H / 4, z); m.rotation.y = rnd() * 3; m.castShadow = true; this.root.add(m); }
       }
       for (let n = 0; n < 120 && (this._cols || 0) < 16; n++) {
-        const x = -130 + rnd() * 260, z = -150 + rnd() * 200; if (!clear(x, z, 2) || clear(x, z, 9)) continue;
+        const x = DX(-130, 260), z = DZ(-150, 200); if (!clear(x, z, 2) || clear(x, z, 9)) continue;
         this._cols = (this._cols || 0) + 1; const i = this.near(new THREE.Vector3(x, 0, z)), c = this.c[i], h = 2 + rnd() * 5;
         const col = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.8, h, 10), new THREE.MeshStandardMaterial({ color: 0xf0e0c0, roughness: 0.8 })); col.position.set(x, c.y - 1 + h / 2, z); col.castShadow = true; this.root.add(col);
         const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, c.y + 1 - this.def.water.y, 8), new THREE.MeshStandardMaterial({ color: 0xa06a4a })); pil.position.set(x, (c.y - 1 + this.def.water.y) / 2, z); this.root.add(pil);
@@ -943,7 +956,7 @@ class Track {
       return { islands: [], houses: [], trees: [], lighthouses: [], props: [], pines: [], bigTrees: [], mushrooms: [], snow: 0 };
     }
     if (theme === 'bosque') { // árboles colosales que suben desde el fondo junto a la pista
-      for (let n = 0; n < 160 && bigTrees.length < 9; n++) { const x = -120 + rnd() * 240, z = -150 + rnd() * 190; if (clear(x, z, 4) && !clear(x, z, 14)) bigTrees.push({ x, z, y: -30, r: 2.4 + rnd() * 1.4, h: 60 + rnd() * 20 }); }
+      for (let n = 0; n < 160 && bigTrees.length < 9; n++) { const x = DX(-120, 240), z = DZ(-150, 190); if (clear(x, z, 4) && !clear(x, z, 14)) bigTrees.push({ x, z, y: -30, r: 2.4 + rnd() * 1.4, h: 60 + rnd() * 20 }); }
     }
     return { islands: isl, houses, trees, lighthouses: lights, props, pines, bigTrees, mushrooms, snow: theme === 'glaciar' ? 500 : 0 };
   }
@@ -1330,7 +1343,7 @@ export class Race {
       C.addEcos(rew);
       const sv = C.getSave();
       if (sv) {
-        sv.race = sv.race || {}; const key = this.opts.track + '_' + this.laps;
+        sv.race = sv.race || {}; const key = recKey(this.opts.track, this.laps);
         const prev = sv.race[key];
         if (!prev || this.me.time < prev.time) sv.race[key] = { time: this.me.time, place: p };
         const r = sv.race, t = this.opts.track;
