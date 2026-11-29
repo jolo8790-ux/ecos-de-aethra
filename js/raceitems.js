@@ -13,14 +13,19 @@ export const ITEMS = {
   cohete: { icon: '🚀', name: 'Cohete' },
   guiado: { icon: '🎯', name: 'Cohete teledirigido' },
   escudo: { icon: '🫧', name: 'Burbuja escudo' },
+  reloj: { icon: '⏳', name: 'Reloj lento' },      // el tiempo va lento para todos los demás un momento
+  rayo: { icon: '⚡', name: 'Rayo' },              // un rayo a cada rival a la vez
+  estrella: { icon: '🌟', name: 'Estrella' },      // intocable y brillante: atropellas a quien tocas y aceleras más
 };
 // lo que toca según el puesto: adelante, cosas para defenderse; atrás, para remontar
-function roll(place, n) {
+function roll(place, n, only) {
   const k = n > 1 ? (place - 1) / (n - 1) : 0; // 0 = primero, 1 = último
   const w = {
     nitro: 3, escudo: 2.4 - k * 1.6, bomba: 3 - k * 1.4, cohete: 2.2,
     guiado: 0.2 + k * 3.2, nitro3: 0.1 + k * 3,
+    reloj: 0.1 + k * 1.3, rayo: k > 0.55 ? k * 1.1 : 0.04, estrella: 0.1 + k * 1.5,
   };
+  if (only) for (const id of Object.keys(w)) if (!only[id]) w[id] = 0; else w[id] = Math.max(0.3, w[id]) * only[id]; // eventos: solo ciertos objetos (y con su peso)
   let s = 0; for (const v of Object.values(w)) s += Math.max(0, v);
   let r = Math.random() * s;
   for (const [id, v] of Object.entries(w)) { r -= Math.max(0, v); if (r <= 0) return id; }
@@ -28,7 +33,7 @@ function roll(place, n) {
 }
 
 function rollGold() { // cajas doradas del carril colgante: solo objetos buenos
-  const w = { nitro3: 3, guiado: 3, escudo: 2, cohete: 2 }; let r = Math.random() * 10;
+  const w = { nitro3: 2.5, guiado: 2.5, escudo: 1.5, cohete: 1.5, estrella: 1.2, reloj: 0.8 }; let r = Math.random() * 10;
   for (const [id, v] of Object.entries(w)) { r -= v; if (r <= 0) return id; } return 'nitro3';
 }
 function goldTex() {
@@ -90,7 +95,7 @@ export class RaceItems {
         if (Math.hypot(R.pos.x - B.m.position.x, R.pos.z - B.m.position.z) < 2.1 && Math.abs(R.pos.y - B.m.position.y) < 2.5) { // la caja se rompe siempre; da objeto si tienes la mano libre
           B.t = B.gold ? 6 : 3; this._pop(B.m.position, 0xffd24a, B.gold ? 2 : 1.2); this._shards(B.m.position);
           if (R.you) race.ctx.audio.play(R.item || R.roll > 0 ? 'crack' : 'crystal');
-          if (!R.item && !(R.roll > 0) && !R.remote && !R.duel) { R.roll = R.you ? 1.0 : 0.4; R.rollFor = B.gold ? rollGold() : roll(R.place, race.racers.length); if (B.gold && R.you) race._flash('¡Caja dorada!', '#ffd24a'); }
+          if (!R.item && !(R.roll > 0) && !R.remote && !R.duel) { R.roll = R.you ? 1.0 : 0.4; R.rollFor = B.gold || race.opts.allGold ? rollGold() : roll(R.place, race.racers.length, race.opts.items); if (B.gold && R.you) race._flash('¡Caja dorada!', '#ffd24a'); }
         }
       }
     }
@@ -99,6 +104,9 @@ export class RaceItems {
       R.inv = Math.max(0, (R.inv || 0) - dt);
       if (R.shieldT > 0) { R.shieldT -= dt; if (!R.bubble) { R.bubble = new THREE.Mesh(new THREE.SphereGeometry(1.9, 20, 14), this.shield); R.bubble.position.y = 0.9; R.root.add(R.bubble); } R.bubble.scale.setScalar(1 + Math.sin(time * 6) * 0.04); }
       else if (R.bubble) { R.root.remove(R.bubble); R.bubble = null; }
+      if (R.starT > 0) this._starTick(R, dt, time); else if (R.star) { R.root.remove(R.star); R.star = null; }
+      if (R.slowT > 0) { R.slowT -= dt; if (!R.clockFx) { R.clockFx = this._clockSprite(); R.root.add(R.clockFx); } R.clockFx.rotation.y = time * 2; }
+      else if (R.clockFx) { R.root.remove(R.clockFx); R.clockFx = null; }
       if (!R.you && !R.remote && R.item && race.phase === 'race') this._cpuThink(R, dt);
       if (R.duel && !R.remote) this._bomber(R, dt);
     }
@@ -128,7 +136,50 @@ export class RaceItems {
     else if (id === 'bomba') this._fire(R, 'bomba', back);
     else if (id === 'cohete') this._fire(R, 'cohete', back);
     else if (id === 'guiado') this._fire(R, 'guiado', false);
+    else if (id === 'estrella') { R.starT = 7; R.boostT = Math.max(R.boostT, 0.8); R.v = Math.max(R.v, 27 * 1.15); R.spin = 0; R.stunT = 0; if (R.you) { A.play('unlock'); race.ctx.input.rumble(200, 0.6); race._flash('🌟 ¡Estrella! Atropella a quien toques', '#fff27a'); } }
+    else if (id === 'reloj') { this.slowAll(R); if (race.net) race.net.event({ t: 'slow', ep: race.ep, o: R.id }); }
+    else if (id === 'rayo') { this.boltAll(R); if (race.net) race.net.event({ t: 'rayo', ep: race.ep, o: R.id }); }
     if (--R.uses <= 0) R.item = null;
+  }
+  // reloj: el tiempo va lento para todos los demás (cada equipo lo aplica a los suyos)
+  slowAll(by) {
+    const race = this.race;
+    for (const R of race.racers) if (R !== by && !R.remote && !R.done && !(R.starT > 0)) { R.slowT = 3.2; if (R.you) { race._flash('⏳ ¡El tiempo va lento!', '#9ad8ff'); race.ctx.audio.play('crystal'); this._tint('rgba(120,170,255,.28)', 3.2); } }
+    if (by.you) { race._flash('⏳ ¡Los demás van en cámara lenta!', '#9ad8ff'); race.ctx.audio.play('energy'); }
+  }
+  // rayo: cae a la vez sobre cada rival (se ve en todos; el daño lo cuenta cada uno para los suyos)
+  boltAll(by) {
+    const race = this.race, A = race.ctx.audio;
+    for (const R of race.racers) { if (R === by || R.done) continue; this._bolt(R.pos);
+      if (!R.remote) this.hit(R, by, true, 'rayo'); }
+    this._tint('rgba(230,240,255,.6)', 0.12);
+    if (!(A.sample && A.sample('canon', { vol: 0.8, rate: 1.35 }))) A.play('slam');
+    if (by.you) race._flash('⚡ ¡Rayo para todos!', '#d8ecff');
+  }
+  _bolt(p) {
+    const pts = []; for (let k = 0; k <= 7; k++) pts.push(new THREE.Vector3(p.x + (k && k < 7 ? (Math.random() - 0.5) * 1.6 : 0), p.y + 26 - k * 3.6, p.z + (k && k < 7 ? (Math.random() - 0.5) * 1.6 : 0)));
+    const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0), 20, 0.18, 4), new THREE.MeshBasicMaterial({ color: 0xe8f4ff, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.root.add(m); this.booms.push({ m, t: 0, dur: 0.35, r: 0.7, a: 1 }); this._pop(p.clone().setY(p.y + 1), 0xbfe0ff, 2.6);
+  }
+  _tint(col, dur) { const el = document.getElementById('raceTint') || (() => { const d = document.createElement('div'); d.id = 'raceTint'; d.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:4;transition:opacity .25s;opacity:0'; document.body.appendChild(d); return d; })();
+    el.style.background = col; el.style.opacity = 1; clearTimeout(this._tintT); this._tintT = setTimeout(() => { el.style.opacity = 0; }, dur * 1000); }
+  _clockSprite() { // reloj de arena que flota sobre quien va lento
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'); c.font = '52px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('⏳', 32, 36);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); s.scale.setScalar(1.3); s.position.y = 3.2; return s;
+  }
+  // estrella: brilla de colores, es intocable y atropella (lo decide el dueño del que brilla)
+  _starTick(R, dt, time) {
+    const race = this.race; R.starT -= dt;
+    if (!R.star) { R.star = new THREE.Mesh(new THREE.SphereGeometry(1.75, 18, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending })); R.star.position.y = 0.9; R.root.add(R.star); }
+    R.star.material.color.setHSL((time * 1.6) % 1, 1, 0.6); R.star.scale.setScalar(1 + Math.sin(time * 14) * 0.08); R.star.material.opacity = R.starT < 1.2 && Math.sin(time * 30) > 0 ? 0.12 : 0.38;
+    if ((R._sparkT = (R._sparkT || 0) - dt) <= 0) { R._sparkT = 0.05; this._pop(R.pos.clone().setY(R.pos.y + 0.6 + Math.random()), new THREE.Color().setHSL(Math.random(), 1, 0.65).getHex(), 0.5); }
+    if (R.remote) return;
+    for (const O of race.racers) { if (O === R || O.done || O.starT > 0 || O.inv > 0) continue;
+      if (Math.hypot(O.pos.x - R.pos.x, O.pos.z - R.pos.z) < 2.3 && Math.abs(O.pos.y - R.pos.y) < 2) {
+        if (O.remote) { if (race.net && !O.gone) race.net.event({ t: 'hit', ep: race.ep, v: O.id, o: R.id, k: null }); O.inv = 1; if (R.you) this._hitFx(O); }
+        else this.hit(O, R, false, null);
+        if (R.you) race.ctx.input.rumble(120, 0.5);
+        this._pop(O.pos.clone().setY(O.pos.y + 1), 0xfff27a, 2); } }
   }
   // el villano de la misión: no necesita cajas; cuando te supera, va sembrando bombas detrás de él
   _bomber(R, dt) {
@@ -151,7 +202,8 @@ export class RaceItems {
     const behind = race.racers.filter(o => o !== R && o.progress < R.progress && R.progress - o.progress < 14);
     const id = R.item;
     let go = false, back = false;
-    if (id === 'nitro' || id === 'nitro3' || id === 'guiado') go = true;
+    if (id === 'nitro' || id === 'nitro3' || id === 'guiado' || id === 'estrella' || id === 'reloj') go = true;
+    else if (id === 'rayo') go = R.place > 1;
     else if (id === 'escudo') go = behind.length > 0 || Math.random() < 0.15;
     else if (id === 'bomba') { if (behind.length) { go = true; back = true; } else if (ahead.some(o => o.progress - R.progress < 22)) go = true; }
     else if (id === 'cohete') { go = ahead.some(o => { const d = Math.atan2(o.pos.x - R.pos.x, o.pos.z - R.pos.z); return Math.abs(angD(d, R.yaw)) < 0.18; }) || (behind.length && Math.random() < 0.3 && (back = true)); }
@@ -220,7 +272,7 @@ export class RaceItems {
       for (const B of this.boxes) { if (B.t > 0) continue; const by = B.m.position.y, sy = S.g.position.y;
         if (Math.hypot(B.m.position.x - S.pos.x, B.m.position.z - S.pos.z) < 1.7 && Math.abs(by - sy) < 2.2) { B.t = B.gold ? 6 : 3; this._pop(B.m.position, 0xffd24a, 1.2); this._shards(B.m.position);
           const me = race.me; if (me && Math.hypot(me.pos.x - S.pos.x, me.pos.z - S.pos.z) < 40) race.ctx.audio.play('crack');
-          const O = S.owner; if (!S.remote && O && !O.remote && !O.item && !(O.roll > 0)) { O.roll = O.you ? 1.0 : 0.4; O.rollFor = B.gold ? rollGold() : roll(O.place, race.racers.length); if (O.you) { race.ctx.audio.play('crystal'); race._flash(B.gold ? '¡Caja dorada!' : '¡Caja!', '#ffd24a'); } } } }
+          const O = S.owner; if (!S.remote && O && !O.remote && !O.item && !(O.roll > 0)) { O.roll = O.you ? 1.0 : 0.4; O.rollFor = B.gold || race.opts.allGold ? rollGold() : roll(O.place, race.racers.length, race.opts.items); if (O.you) { race.ctx.audio.play('crystal'); race._flash(B.gold ? '¡Caja dorada!' : '¡Caja!', '#ffd24a'); } } } }
       let hit = null;
       if (T.tube) { if (Math.abs(F.lat) > T.hw) { const r = T.r[S.i], sh = -Math.sign(F.lat) * 2 * T.hw; S.pos.x += r.x * sh; S.pos.z += r.z * sh; } }
       else if (Math.abs(F.lat) > T.hw - 0.4) { if (S.kind === 'bomba') { const r = T.r[S.i], sg = Math.sign(F.lat); S.pos.x -= r.x * sg * 0.6; S.pos.z -= r.z * sg * 0.6; S.yaw = Math.atan2(T.t[S.i].x, T.t[S.i].z); } else hit = 'wall'; }
@@ -257,13 +309,14 @@ export class RaceItems {
   // kind: 'quema' (queda negro), 'aplasta' (queda plano un momento) o 'congela' (queda dentro de un bloque de hielo)
   hit(R, by, fromNet = false, kind = null) {
     const race = this.race;
-    if (R.inv > 0) return;
+    if (R.inv > 0 || R.starT > 0) return;
     if (R.shieldT > 0) { R.shieldT = 0; R.inv = 0.8; this._pop(R.pos.clone().setY(R.pos.y + 1), 0x9fe3ff, 2.4); if (R.you) race.ctx.audio.play('reflect'); return; }
     R.inv = 2.2; R.drift = 0; R.charge = 0; R.boostT = 0;
     if (kind === 'aplasta') { R.stunT = 0.9; R.v = 0; R.fx = kind; R.fxT = 1.0; }
+    else if (kind === 'rayo') { R.spin = 0.8; R.v *= 0.35; R.inv = 1.2; R.fx = 'quema'; R.fxT = 0.8; }
     else if (kind === 'congela') { R.stunT = 1.5; R.v *= 0.2; R.fx = kind; R.fxT = 1.7; this._pop(R.pos.clone().setY(R.pos.y + 1), 0xbff0ff, 2.2); }
     else { R.spin = 1.1; R.v *= 0.25; if (kind === 'quema') { R.fx = kind; R.fxT = 2.4; } }
-    if (R.you) { race.ctx.audio.play(kind === 'congela' ? 'crystal' : kind === 'aplasta' ? 'slam' : 'hurt'); race.ctx.input.rumble(260, 0.9); race._flash(kind === 'congela' ? '¡Congelado!' : kind === 'aplasta' ? '¡Aplastado!' : kind === 'quema' ? '¡Quemado!' : '¡Te dieron!', '#ff8a7a'); }
+    if (R.you) { race.ctx.audio.play(kind === 'congela' ? 'crystal' : kind === 'aplasta' ? 'slam' : 'hurt'); race.ctx.input.rumble(260, 0.9); race._flash(kind === 'rayo' ? '⚡ ¡Te cayó un rayo!' : kind === 'congela' ? '¡Congelado!' : kind === 'aplasta' ? '¡Aplastado!' : kind === 'quema' ? '¡Quemado!' : '¡Te dieron!', '#ff8a7a'); }
     else if (by && by.you) { race._flash(`¡Le diste a ${R.name}!`, '#7affa0'); const sv = race.ctx.getSave(); if (sv) { sv.race = sv.race || {}; sv.race.hits = (sv.race.hits || 0) + 1; } }
   }
   // pedacitos de colores al romper una caja

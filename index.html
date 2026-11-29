@@ -594,6 +594,17 @@
   .raceUnl { margin-top: 6px; color: #ffd27a; font-weight: 800; font-size: 16px; }
   body.touch .trackCard { min-width: 0; padding: 3px 10px; flex-direction: row; gap: 6px; } body.touch .trackCard .ic { font-size: 18px; } body.touch .trackCard small { display: none; }
   body.touch #raceTracks .raceCard { display: none; }
+  body.touch #raceTracks .raceCard.evCard { display: flex; }
+  .evCard { flex-wrap: nowrap; } .evCard > div { flex: 1; }
+  .evTime { font-style: normal; font-size: 12px; font-weight: 700; color: #ffd27a; background: rgba(0,0,0,.3); border-radius: 8px; padding: 1px 7px; margin-left: 6px; white-space: nowrap; }
+  .evBar { position: relative; height: 18px; border-radius: 9px; background: rgba(0,0,0,.35); margin: 6px 0 4px; overflow: hidden; }
+  .evBar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ff7ab8, #ffd24a); border-radius: 9px; }
+  .evBar span { position: relative; display: block; text-align: center; font-size: 12px; font-weight: 800; line-height: 18px; text-shadow: 0 1px 2px #000; }
+  .evPrize { display: flex; gap: 8px; align-items: center; margin: 3px 0; padding: 3px 8px; border-radius: 10px; background: rgba(255,255,255,.06); }
+  .evPrize > span { font-size: 18px; width: 24px; text-align: center; } .evPrize b { font-size: 13px; } .evPrize small { display: block; font-size: 11px; opacity: .8; }
+  .evPrize.got { background: rgba(122,255,160,.15); } .evPrize.got > span { color: #7affa0; }
+  body.touch .evPrize { margin: 1px 0; padding: 1px 6px; } body.touch .evCard small { font-size: 10.5px; }
+  .swatch.locked { opacity: .55; }
   body.raceCupMode .raceSoon { display: none; }
   body.touch .torList { max-height: 92px; overflow-y: auto; }
   body.raceCupMode:not(.touch) #raceTracks .trackRow { justify-content: center; }
@@ -695,61 +706,61 @@
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-  "./js/arena.js": "./js/arena.js?v=2611290037",
-  "./js/audio.js": "./js/audio.js?v=2611290037",
-  "./js/autonav.js": "./js/autonav.js?v=2611290037",
-  "./js/camera.js": "./js/camera.js?v=2611290037",
-  "./js/characters.js": "./js/characters.js?v=2611290037",
-  "./js/combat.js": "./js/combat.js?v=2611290037",
-  "./js/credits.js": "./js/credits.js?v=2611290037",
-  "./js/derby.js": "./js/derby.js?v=2611290037",
-  "./js/endless.js": "./js/endless.js?v=2611290037",
-  "./js/fx.js": "./js/fx.js?v=2611290037",
-  "./js/garage.js": "./js/garage.js?v=2611290037",
-  "./js/gear.js": "./js/gear.js?v=2611290037",
-  "./js/glbload.js": "./js/glbload.js?v=2611290037",
-  "./js/hazards.js": "./js/hazards.js?v=2611290037",
-  "./js/hd.js": "./js/hd.js?v=2611290037",
-  "./js/heroes.js": "./js/heroes.js?v=2611290037",
-  "./js/icons.js": "./js/icons.js?v=2611290037",
-  "./js/input.js": "./js/input.js?v=2611290037",
-  "./js/intro.js": "./js/intro.js?v=2611290037",
-  "./js/logros.js": "./js/logros.js?v=2611290037",
-  "./js/main.js": "./js/main.js?v=2611290037",
-  "./js/music.js": "./js/music.js?v=2611290037",
-  "./js/net.js": "./js/net.js?v=2611290037",
-  "./js/physics.js": "./js/physics.js?v=2611290037",
-  "./js/piezas.js": "./js/piezas.js?v=2611290037",
-  "./js/player.js": "./js/player.js?v=2611290037",
-  "./js/powers.js": "./js/powers.js?v=2611290037",
-  "./js/props.js": "./js/props.js?v=2611290037",
-  "./js/race.js": "./js/race.js?v=2611290037",
-  "./js/racehaz.js": "./js/racehaz.js?v=2611290037",
-  "./js/raceitems.js": "./js/raceitems.js?v=2611290037",
-  "./js/reef.js": "./js/reef.js?v=2611290037",
-  "./js/report.js": "./js/report.js?v=2611290037",
-  "./js/rig.js": "./js/rig.js?v=2611290037",
-  "./js/save.js": "./js/save.js?v=2611290037",
-  "./js/sea.js": "./js/sea.js?v=2611290037",
-  "./js/seafoes.js": "./js/seafoes.js?v=2611290037",
-  "./js/showroom.js": "./js/showroom.js?v=2611290037",
-  "./js/songs.js": "./js/songs.js?v=2611290037",
-  "./js/traps.js": "./js/traps.js?v=2611290037",
-  "./js/vfx.js": "./js/vfx.js?v=2611290037",
-  "./js/world.js": "./js/world.js?v=2611290037",
-  "./js/worldnet.js": "./js/worldnet.js?v=2611290037",
-  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2611290037",
-  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2611290037",
-  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2611290037",
-  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2611290037",
-  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2611290037",
-  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2611290037",
-  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2611290037",
-  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2611290037",
-  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2611290037",
-  "./js/zones/routegen.js": "./js/zones/routegen.js?v=2611290037",
-  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2611290037",
-  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2611290037"
+  "./js/arena.js": "./js/arena.js?v=2611290135",
+  "./js/audio.js": "./js/audio.js?v=2611290135",
+  "./js/autonav.js": "./js/autonav.js?v=2611290135",
+  "./js/camera.js": "./js/camera.js?v=2611290135",
+  "./js/characters.js": "./js/characters.js?v=2611290135",
+  "./js/combat.js": "./js/combat.js?v=2611290135",
+  "./js/credits.js": "./js/credits.js?v=2611290135",
+  "./js/derby.js": "./js/derby.js?v=2611290135",
+  "./js/endless.js": "./js/endless.js?v=2611290135",
+  "./js/fx.js": "./js/fx.js?v=2611290135",
+  "./js/garage.js": "./js/garage.js?v=2611290135",
+  "./js/gear.js": "./js/gear.js?v=2611290135",
+  "./js/glbload.js": "./js/glbload.js?v=2611290135",
+  "./js/hazards.js": "./js/hazards.js?v=2611290135",
+  "./js/hd.js": "./js/hd.js?v=2611290135",
+  "./js/heroes.js": "./js/heroes.js?v=2611290135",
+  "./js/icons.js": "./js/icons.js?v=2611290135",
+  "./js/input.js": "./js/input.js?v=2611290135",
+  "./js/intro.js": "./js/intro.js?v=2611290135",
+  "./js/logros.js": "./js/logros.js?v=2611290135",
+  "./js/main.js": "./js/main.js?v=2611290135",
+  "./js/music.js": "./js/music.js?v=2611290135",
+  "./js/net.js": "./js/net.js?v=2611290135",
+  "./js/physics.js": "./js/physics.js?v=2611290135",
+  "./js/piezas.js": "./js/piezas.js?v=2611290135",
+  "./js/player.js": "./js/player.js?v=2611290135",
+  "./js/powers.js": "./js/powers.js?v=2611290135",
+  "./js/props.js": "./js/props.js?v=2611290135",
+  "./js/race.js": "./js/race.js?v=2611290135",
+  "./js/racehaz.js": "./js/racehaz.js?v=2611290135",
+  "./js/raceitems.js": "./js/raceitems.js?v=2611290135",
+  "./js/reef.js": "./js/reef.js?v=2611290135",
+  "./js/report.js": "./js/report.js?v=2611290135",
+  "./js/rig.js": "./js/rig.js?v=2611290135",
+  "./js/save.js": "./js/save.js?v=2611290135",
+  "./js/sea.js": "./js/sea.js?v=2611290135",
+  "./js/seafoes.js": "./js/seafoes.js?v=2611290135",
+  "./js/showroom.js": "./js/showroom.js?v=2611290135",
+  "./js/songs.js": "./js/songs.js?v=2611290135",
+  "./js/traps.js": "./js/traps.js?v=2611290135",
+  "./js/vfx.js": "./js/vfx.js?v=2611290135",
+  "./js/world.js": "./js/world.js?v=2611290135",
+  "./js/worldnet.js": "./js/worldnet.js?v=2611290135",
+  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2611290135",
+  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2611290135",
+  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2611290135",
+  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2611290135",
+  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2611290135",
+  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2611290135",
+  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2611290135",
+  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2611290135",
+  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2611290135",
+  "./js/zones/routegen.js": "./js/zones/routegen.js?v=2611290135",
+  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2611290135",
+  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2611290135"
 } }
 </script>
 </head>
@@ -1119,6 +1130,6 @@
   </div>
 </div>
 
-<script type="module" src="js/main.js?v=2611290037"></script>
+<script type="module" src="js/main.js?v=2611290135"></script>
 </body>
 </html>

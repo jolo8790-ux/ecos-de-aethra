@@ -996,14 +996,14 @@ export class Race {
     const mine = sv.hero || 'lia';
     // rivales: héroes y villanos (nunca el mismo piloto que llevas tú)
     const G0 = garageOf(sv), myDriver = G0.driver || 'hero';
-    const pool = DRIVERS.filter(d => d.id !== 'hero' && d.id !== myDriver && !(myDriver === 'hero' && d.look === mine)).map(d => d.id).sort(() => Math.random() - 0.5);
+    const pool = DRIVERS.filter(d => d.id !== 'hero' && !String(d.lock || '').startsWith('ev_') && d.id !== myDriver && !(myDriver === 'hero' && d.look === mine)).map(d => d.id).sort(() => Math.random() - 0.5);
     const level = LEVEL[sv.difficulty || 'normal'] || LEVEL.normal;
     const duel = opts.duel || null, n = duel ? 1 : clamp(opts.rivals ?? 5, 1, 7);
     this.racers = [];
     this.net = opts.net || null; this.isHost = !!opts.isHost; this.ep = opts.ep || 0; this.netSeen = {};
     const G = garageOf(sv), P = PAINTS.find(p => p.id === G.paint) || PAINTS[0];
     const PT = { spark: partOf(sv, 'llantas').spark, sound: partOf(sv, 'motor').sound, flame: partOf(sv, 'turbo').flame };
-    const me = new Racer(this, { id: 'me', name: sv.name || 'Tú', you: true, color: COLORS[0], paint: P.color, kartId: G.kart, trail: G.trail, mods: kartMods(kartPoints(sv)), look: driverLook(sv, myDriver), skill: 1, parts: PT });
+    const me = new Racer(this, { id: 'me', name: sv.name || 'Tú', you: true, color: COLORS[0], paint: P.color ?? kartById(G.kart).tint ?? null, kartId: G.kart, trail: G.trail, mods: kartMods(kartPoints(sv)), look: driverLook(sv, myDriver), skill: 1, parts: PT });
     let grid = [];
     if (opts.online) { // carrera en línea: la parrilla la decide el anfitrión (jugadores por orden y luego la CPU)
       me.id = opts.myId;
@@ -1022,7 +1022,7 @@ export class Race {
       const D = DRIVERS.find(d => d.id === duel.villain), V = new Racer(this, { id: 'villano', name: D.name, color: COLORS[1], kartId: duel.kart, paint: duel.paint ?? null, trail: duel.trail || 'fuego', look: driverLook(sv, duel.villain), skill: level * duel.skill, lane: 0.3 });
       V.mods = kartMods(KARTS.find(k => k.id === duel.kart).stats); V.duel = duel; V.bombT = 2.5; V.lead = false; grid.push(V);
     }
-    if (!opts.online && !duel) for (let k = 0; k < n; k++) { const h = cupR ? cupR[k % cupR.length] : pool[k % pool.length], D = DRIVERS.find(d => d.id === h); grid.push(new Racer(this, { id: 'cpu' + k, name: D.name, color: COLORS[(k + 1) % COLORS.length], kartId: others[k % others.length].id, paint: null, trail: ['fuego', 'hielo', 'veneno', 'dorada'][k % 4], look: driverLook(sv, h), skill: level * (0.94 + 0.08 * (k / Math.max(1, n - 1))), lane: ((k % 3) - 1) * 0.45 })); }
+    if (!opts.online && !duel) for (let k = 0; k < n; k++) { const h = cupR ? cupR[k % cupR.length] : pool[k % pool.length], D = DRIVERS.find(d => d.id === h); grid.push(new Racer(this, { id: 'cpu' + k, name: D.name, color: COLORS[(k + 1) % COLORS.length], kartId: others[k % others.length].id, paint: null, trail: ['fuego', 'hielo', 'veneno', 'dorada'][k % 4], look: driverLook(sv, h), skill: level * ((opts.cup && opts.cup.skill) || opts.cpuSkill || 1) * (0.94 + 0.08 * (k / Math.max(1, n - 1))), lane: ((k % 3) - 1) * 0.45 })); }
     // la jugadora sale desde el medio de la parrilla
     if (!opts.online) grid.splice(Math.min(grid.length, Math.floor(n * 0.6)), 0, me);
     // en la copa, desde la 2.ª carrera la parrilla va al revés de la clasificación (el líder sale el último)
@@ -1143,10 +1143,10 @@ export class Race {
       R.v -= R.v * damp(3, dt); R.drift = 0;
     } else R.spinA = 0;
     if (R.stunT > 0) { R.stunT -= dt; ctl = { steer: 0, throttle: 0, brake: 0, drift: false }; R.v -= R.v * damp(8, dt); R.drift = 0; }
-    const M = R.mods; const top = MAXV * M.vel * (R.you && !R.done ? 1 : R.done ? 0.5 : R.skillNow || R.skill) * (R.boostT > 0 ? 1.42 : 1) * (R.bump > 0 ? 0.7 : 1);
+    const M = R.mods; const top = MAXV * M.vel * (R.you && !R.done ? 1 : R.done ? 0.5 : R.skillNow || R.skill) * (R.boostT > 0 ? 1.42 : 1) * (R.bump > 0 ? 0.7 : 1) * (R.slowT > 0 ? 0.55 : 1) * (R.starT > 0 ? 1.14 : 1);
     if (ctl.brake && R.v > 0.5) R.v -= BRAKE * dt;
     else if (ctl.brake) R.v = Math.max(-8, R.v - ACC * 0.6 * dt); // marcha atrás
-    else if (ctl.throttle) R.v += (R.v < top ? ACC * M.acc * (R.boostT > 0 ? 1.8 : 1) * (1 - R.v / (top * 1.15)) * 1.6 : -ACC * 0.8) * dt * ctl.throttle;
+    else if (ctl.throttle) R.v += (R.v < top ? ACC * M.acc * (R.boostT > 0 ? 1.8 : 1) * (R.starT > 0 ? 1.6 : 1) * (R.slowT > 0 ? 0.6 : 1) * (1 - R.v / (top * 1.15)) * 1.6 : -ACC * 0.8) * dt * ctl.throttle;
     else R.v -= Math.sign(R.v) * Math.min(Math.abs(R.v), 6 * dt);
     if (R.v > top + 0.1) R.v -= (R.v - top) * damp(2.5, dt);
     // derrape: gira más, carga el turbo; al soltar, sale disparado
@@ -1309,7 +1309,7 @@ export class Race {
     // los que faltan llegan con el tiempo estimado
     if (!this.net) { this.place(); for (const R of this.order) if (!R.done) { R.done = true; R.time = Math.max(this.clock + 0.1, this.clock + (this.laps * this.track.L - R.progress) / Math.max(10, MAXV * (R.skill || 0.9))); this.results.push(R); R.finishOrder = this.results.length; } }
     this.place();
-    const p = this.me.place, rew = this.opts.duel ? (p === 1 ? this.opts.duel.reward : 15) : (this.def.reward[p - 1] || 5) * (this.laps === 5 ? 2 : 1);
+    const p = this.me.place, rew = (this.opts.duel ? (p === 1 ? this.opts.duel.reward : 15) : (this.def.reward[p - 1] || 5) * (this.laps === 5 ? 2 : 1)) * (this.opts.event && this.opts.event.ecos2 ? 2 : 1);
     // primero la pantalla final (pase lo que pase con el guardado, siempre se puede salir)
     $('raceEndTitle').innerHTML = p === 1 ? ICO.cup + '¡Primer lugar!' : p <= 3 ? ICO.medal + `¡Podio! ${p}.º lugar` : `${p}.º lugar`;
     $('raceEndSub').textContent = `${this.def.name} · ${this.laps} vueltas · +${rew} Ecos`;
@@ -1329,6 +1329,9 @@ export class Race {
         r.races = (r.races || 0) + 1;
         if (p <= 3) { r.podiums = (r.podiums || 0) + 1; (r.podiumAt = r.podiumAt || {})[t] = true; }
         if (p === 1) { r.wins = (r.wins || 0) + 1; (r.wonAt = r.wonAt || {})[t] = true; if (this.laps === 5) r.won5 = (r.won5 || 0) + 1; }
+        if (this.opts.event && this.opts.event.ends > Date.now() - 6e5) { // evento: fichas por terminar (y más por el podio)
+          const E = this.opts.event, gain = p === 1 ? 3 : p <= 3 ? 2 : 1, ev = r.evPts = r.evPts || {}; ev[E.id] = (ev[E.id] || 0) + gain;
+          $('raceEndSub').innerHTML += `<div class="raceUnl">${E.icon} +${gain} ${gain === 1 ? 'ficha' : 'fichas'} del evento «${E.name}» · llevas ${ev[E.id]}</div>`; }
         this.newUnlocks = this.ctx.unlocksAfter ? this.ctx.unlocksAfter() : [];
         if (this.opts.duel && p === 1) { const d = r.duels = r.duels || {}; d[this.opts.duel.id] = (d[this.opts.duel.id] || 0) + 1; }
         if (this.ctx.onFinish && !this.opts.cup) setTimeout(() => { try { this.ctx.onFinish(); } catch (e) {} }, 4000);
@@ -1435,14 +1438,14 @@ export class Race {
   // ---------- en línea ----------
   // estado de un kart en una lista corta: posición, giro, velocidad, vuelta, distancia, banderas y tiempo
   _pack(R) {
-    const f = (R.drift > 0 ? 1 : 0) | (R.drift < 0 ? 2 : 0) | (R.boostT > 0 ? 4 : 0) | (R.spin > 0 ? 8 : 0) | (R.shieldT > 0 ? 16 : 0) | (R.done ? 32 : 0);
+    const f = (R.drift > 0 ? 1 : 0) | (R.drift < 0 ? 2 : 0) | (R.boostT > 0 ? 4 : 0) | (R.spin > 0 ? 8 : 0) | (R.shieldT > 0 ? 16 : 0) | (R.done ? 32 : 0) | (R.starT > 0 ? 64 : 0);
     const r2 = v => Math.round(v * 100) / 100;
     return [r2(R.pos.x), r2(R.pos.y), r2(R.pos.z), r2(R.yaw), r2(R.v), R.lap, r2(R.dist), f, R.done ? r2(R.time) : 0];
   }
   _unpack(R, a) {
     if (!Array.isArray(a) || a.length < 9) return;
     R.net = { x: +a[0], y: +a[1], z: +a[2], yaw: +a[3] }; R.v = +a[4] || 0; R.lap = a[5] | 0; R.dist = +a[6] || 0;
-    const f = a[7] | 0; R.drift = f & 1 ? 1 : f & 2 ? -1 : 0; R.boostT = f & 4 ? 0.3 : 0; R.spin = f & 8 ? 0.5 : 0; R.shieldT = f & 16 ? 1 : 0;
+    const f = a[7] | 0; R.drift = f & 1 ? 1 : f & 2 ? -1 : 0; R.boostT = f & 4 ? 0.3 : 0; R.spin = f & 8 ? 0.5 : 0; R.shieldT = f & 16 ? 1 : 0; R.starT = f & 64 ? 0.4 : 0;
     if (f & 32 && !R.done) { R.done = true; R.time = +a[8] || this.clock; this.results.push(R); R.finishOrder = 50 + R.time; }
     R.seenT = this.clock;
   }
@@ -1479,6 +1482,8 @@ export class Race {
     const owner = id => this.racers.find(R => R.id === id);
     if (ev.t === 'shot') this.items.remoteShot(ev, owner(ev.o));
     else if (ev.t === 'boom') this.items.remoteBoom(ev);
+    else if (ev.t === 'slow') { const O = owner(ev.o); if (O) this.items.slowAll(O); }
+    else if (ev.t === 'rayo') { const O = owner(ev.o); if (O) this.items.boltAll(O); }
     else if (ev.t === 'hit') { const V = owner(ev.v); if (V && !V.remote) this.items.hit(V, owner(ev.o), true, ev.k || null); }
   }
   _plate(R) {
@@ -1646,7 +1651,7 @@ export class Race {
     // mini clasificación
     $('raceBoard').innerHTML = this.order.slice(0, 8).map(o => `<div class="${o.you ? 'me' : ''}"><b>${o.place}</b> <i style="background:#${o.color.toString(16).padStart(6, '0')}"></i>${o.name.replace(/[<>&]/g, '').slice(0, 12)}</div>`).join('');
     if (this.phase === 'race' && this.clock > 7) $('raceTip').classList.add('fade');
-    const el = $('raceItem'), id = R.roll > 0 ? Object.keys(ITEMS)[Math.floor(this.clock * 14) % 6] : R.item;
+    const el = $('raceItem'), id = R.roll > 0 ? Object.keys(ITEMS)[Math.floor(this.clock * 14) % Object.keys(ITEMS).length] : R.item;
     const txt = id ? ITEMS[id].icon : '', key = (R.roll > 0 ? 'r' : '') + txt + (R.uses || 0);
     if (key !== this._itemKey) { this._itemKey = key; el.innerHTML = id ? `<span>${R.item === 'nitro3' && R.roll <= 0 ? '🔥'.repeat(R.uses) : txt}</span><small>${R.roll > 0 ? '…' : ITEMS[id].name}</small>` : '<span class="q">?</span>'; el.classList.toggle('full', !!id && R.roll <= 0); }
   }

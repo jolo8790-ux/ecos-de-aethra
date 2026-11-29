@@ -98,7 +98,11 @@ export const LOOKS = {
     { from: [28, 44], minSat: 0.4, minLight: 0.45, to: 22, sat: 0.4, light: 0.38 },
   ] },
 };
-LOOKS.vaelor_piloto = { ...LOOKS.vaelor, scale: 1.08 }; // en las carreras, a la escala de los demás pilotos (el jefe final sigue siendo enorme)
+LOOKS.vaelor_piloto = { ...LOOKS.vaelor, scale: 1.08 };
+// pilotos de los eventos por tiempo limitado
+LOOKS.kael_neon = { model: 'kael', scale: 1.0, recolor: [{ from: [70, 185], to: 305, sat: 1, light: 1.1 }], recolorHD: [{ from: [120, 205], minSat: 0.08, to: 305, sat: 1, light: 1.15 }] };
+LOOKS.marta_tormenta = { model: 'marta', scale: 1.0, hat: 'captain', recolor: [{ from: [230, 320], to: 50, sat: 1, light: 1.1 }], recolorHD: [{ from: [195, 240], minSat: 0.35, to: 50, sat: 1, light: 1.15 }] };
+LOOKS.tomas_oro = { model: 'tomas', scale: 1.0, recolor: [{ from: [0, 360], minSat: 0, maxSat: 0.15, to: 44, setSat: 0.7, light: 1.05 }], recolorHD: [{ from: [170, 260], minSat: 0, maxSat: 0.45, to: 44, setSat: 0.75, light: 1.05 }] }; // en las carreras, a la escala de los demás pilotos (el jefe final sigue siendo enorme)
 
 const findBone = (root, name) => { let b = null; root.traverse(o => { if (!b && o.isBone && o.name === name) b = o; }); return b; };
 
