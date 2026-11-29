@@ -54,3 +54,12 @@ export const apuestaFin = (ep, gana) => withTok('/apuesta/fin', { ep, gana });
 export const apuestaEstado = ep => withTok('/apuesta/estado', { ep });
 // los trofeos del servidor, en el formato de la partida
 export const fromServer = L => (L || []).map(t => ({ u: t.u, k: t.k, m: t.m, d: t.d, ...(t.f ? { f: t.f } : {}), ...(t.estado ? { e: t.estado } : {}), srv: 1 }));
+// ---------- amigos ----------
+export const setNick = nick => withTok('/cuenta/nick', { nick });
+export const amigosLista = () => Cuenta.ok ? withTok('/amigos/lista') : Promise.resolve({ ok: false, error: 'sin cuenta' });
+export const amigosPedir = a => withTok('/amigos/pedir', { a });
+export const amigosResponder = (codigo, si) => withTok('/amigos/responder', { codigo, si });
+export const amigosQuitar = codigo => withTok('/amigos/quitar', { codigo });
+export const amigosVitrina = codigo => withTok('/amigos/vitrina', { codigo });
+export const setSala = sala => Cuenta.ok ? withTok('/amigos/sala', { sala }) : Promise.resolve({ ok: false });
+export const setAvatar = avatar => Cuenta.ok ? withTok('/cuenta/avatar', { avatar }) : Promise.resolve({ ok: false });

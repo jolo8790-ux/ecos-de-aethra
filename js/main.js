@@ -16,7 +16,8 @@ import { loadCharacterLibrary, createCharacter, customLook, CUSTOM, DEFAULT_CUST
 import { loadProps } from './props.js';
 import { Race, TRACKS, RACE_LAPS, driverLook } from './race.js';
 import { Derby, ARENAS, arenaById, arenaFromCode, publicArena, ROUND_ON, VEHICLES, UPGRADES, DPAINTS, derbyGarage, upOf, loadVehicleModels, loadVehicleModelsDone, vehicleOk } from './derby.js';
-import { Cuenta, codeOf, conectar, recuperar, guardarDatos, copaInicio, copaFin, apuestaEntrar, apuestaFin, apuestaEstado, fromServer } from './cuenta.js';
+import { Cuenta, codeOf, conectar, recuperar, guardarDatos, copaInicio, copaFin, apuestaEntrar, apuestaFin, apuestaEstado, fromServer, setNick, amigosLista, amigosPedir, amigosResponder, amigosQuitar, amigosVitrina, setSala, setAvatar } from './cuenta.js';
+import { AVATARS, AVATAR_LOCKS, avatarOk, avatarSrc } from './avatars.js';
 import { TROPHIES, MEDALS, trophyById, trophiesOf, addTrophy, trophyLabel, TrophyViewer } from './trophies.js';
 import { KARTS, STATS, UP_COST, PAINTS, TRAILS, PARTS, DRIVERS, RETOS, retoOk, newUnlocks, garageOf, kartById, kartPoints, EVENTS, currentEvent, evPoints } from './garage.js';
 import { loadPropIds, loadPropSeq, hasProp } from './props.js';
@@ -3232,6 +3233,7 @@ function torneoHTML(sv) {
     <ol class="torList">${rows.length ? rows.map((r, k) => `<li class="${r.yo ? 'me' : ''}"><b>${k + 1}.º</b><span>${esc(r.nombre)}</span><small>${esc(r.zonaNombre || '')}</small><em>${r.pts} pts · ${fmtT(r.tiempo)}</em></li>`).join('') : '<li class="empty">Nadie ha corrido todavía. ¡Sé el primero!</li>'}</ol>`;
 }
 function openRace(from) {
+  setTimeout(() => { try { checkAmigos(); } catch (e) {} }, 300);
   if (endless.active && from === 'pause') stopEndless();
   const sv = from === 'title' ? loadSave() : save; if (!sv) { toast('Crea o carga una partida para correr'); return; }
   if (from === 'title') { save = sv; storeOf(save); applyPartida(); applyHero(); }
@@ -3592,7 +3594,7 @@ function openVitrina(from = 'raceMenu') {
 function buildVitrina() {
   const sv = save || {}, T = trophiesOf(sv), A = achievements(sv), okN = A.filter(a => a.ok).length;
   $('vitSub').innerHTML = `${T.length} ${T.length === 1 ? 'trofeo' : 'trofeos'} · ${okN} de ${A.length} logros · desafíos ganados: ${(sv.race || {}).betWins || 0}`;
-  const tabs = [['trofeos', '🏆', 'Trofeos'], ['logros', '⭐', 'Logros'], ['desafios', '🎲', 'Desafíos'], ['cuenta', '🔑', 'Cuenta']];
+  const tabs = [['trofeos', '🏆', 'Trofeos'], ['amigos', '👥', 'Amigos'], ['logros', '⭐', 'Logros'], ['desafios', '🎲', 'Desafíos'], ['cuenta', '🔑', 'Cuenta']];
   $('vitTabs').innerHTML = tabs.map(([id, ic, n]) => `<button class="${vitUI.tab === id ? 'sel' : ''}" data-t="${id}"><b>${ic}</b><small>${n}</small></button>`).join('');
   $('vitTabs').querySelectorAll('button').forEach(b => b.onclick = () => { vitUI.tab = b.dataset.t; audio.play('uiMove'); buildVitrina(); });
   const body = $('vitBody'); body.innerHTML = '';
@@ -3613,6 +3615,8 @@ function buildVitrina() {
       + (mine.length ? mine.map(x => `<div>${MEDALS[x.m].icon} ${MEDALS[x.m].name} · ${new Date(x.d).toLocaleDateString()}${x.f ? ` · 🎲 ganado a ${x.f.replace(/[<>&]/g, '')}` : ''}</div>`).join('') : '<div>Aún no tienes ninguno de este.</div>') + '</div>');
   } else if (vitUI.tab === 'logros') {
     body.innerHTML = A.map(a => `<div class="achRow${a.ok ? ' ok' : ''}"><span>${a.ok ? '✔' : a.ic}</span><div><b>${a.t}</b>${!a.ok && a.p ? `<small>${a.p}</small>` : ''}</div></div>`).join('');
+  } else if (vitUI.tab === 'amigos') {
+    amigosTab(body);
   } else if (vitUI.tab === 'cuenta') {
     body.innerHTML = `<div class="vitList"><div><b>🔑 Tu cuenta de jugador</b></div>
       <div>${Cuenta.ok ? `✔ Conectada: tus trofeos están guardados en el servidor y tu partida (con tus logros) se respalda sola.${Cuenta.guardado ? ` Última copia: ${new Date(Cuenta.guardado).toLocaleString()}.` : ''}` : `✖ Sin conexión con el servidor${Cuenta.err ? ` (${String(Cuenta.err).replace(/[<>&]/g, '')})` : ''}. Tus trofeos siguen aquí y se guardarán cuando vuelva la conexión.`}</div>
@@ -3635,7 +3639,57 @@ function buildVitrina() {
   }
 }
 $('bRaceVit').onclick = () => openVitrina('raceMenu');
-$('bVitBack').onclick = () => { audio.play('uiMove'); $('vitrina').classList.add('hidden'); $(vitUI.from).classList.remove('hidden'); if (vitUI.viewer) vitUI.viewer.pause(); if (vitUI.from === 'raceMenu') refreshRaceMenu(); };
+$('bRaceAmigos').onclick = () => { vitUI.tab = 'amigos'; openVitrina('raceMenu'); };
+// ---------- Amigos: nick, código de amigo, solicitudes, salas y vitrinas ----------
+const esc2 = t => String(t ?? '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+async function amigosTab(body) {
+  if (!Cuenta.ok) { body.innerHTML = '<div class="vitList"><div>Conectando con tu cuenta… (los amigos necesitan conexión)</div></div>'; if (!(await syncCuenta())) { if (vitUI.tab === 'amigos') body.innerHTML = '<div class="vitList"><div>✖ Sin conexión con el servidor: inténtalo más tarde.</div></div>'; return; } }
+  if (vitUI.friend) return amigoVitrina(body, vitUI.friend);
+  body.innerHTML = '<div class="vitList"><div>Cargando tus amigos…</div></div>';
+  const L = await amigosLista(); if (vitUI.tab !== 'amigos' || vitUI.friend) return;
+  if (!L.ok) { body.innerHTML = `<div class="vitList"><div>✖ ${esc2(L.error || 'No se pudo cargar')}</div></div>`; return; }
+  const sug = (save.name || 'Jugador').replace(/[^A-Za-z0-9_áéíóúñÁÉÍÓÚÑ]/g, '').slice(0, 16);
+  const row = (A, btns) => `<div class="amRow"><span class="amAvW"><img class="amAv" src="${avatarSrc(A.avatar)}" alt=""><span class="dot ${A.enLinea ? 'on' : ''}"></span></span><div><b>${esc2(A.nick)}</b><small>${A.enLinea ? 'en línea' : 'desconectado'} · 🏆 ${A.trofeos} · código ${esc2(A.codigo)}${A.sala ? ` · 🏁 en la sala <b>${esc2(A.sala)}</b>` : ''}</small></div><span class="amBtns">${btns}</span></div>`;
+  body.innerHTML = `<div class="vitList">
+      <div class="amMe"><img class="amAvBig" src="${avatarSrc(save.avatar)}" alt=""><div><b>👤 Tu perfil</b><br><button class="btn alt small" id="bAmAv">${vitUI.avOpen ? 'Cerrar galería' : '🖼 Cambiar avatar'}</button></div></div>
+      ${vitUI.avOpen ? `<div class="avGrid">${AVATARS.map(A => { const ok = avatarOk(save, A.id); return `<button class="avPick${save.avatar === A.id || (!save.avatar && A.id === 'exploradora') ? ' on' : ''}${ok ? '' : ' locked'}" data-av="${A.id}" title="${esc2(ok ? A.name : '🔒 ' + AVATAR_LOCKS[A.id].t)}"><img src="${avatarSrc(A.id)}" alt=""><small>${ok ? esc2(A.name) : '🔒 ' + esc2(AVATAR_LOCKS[A.id].t)}</small></button>`; }).join('')}</div>` : ''}
+      <div>Nick: <input id="amNick" maxlength="16" value="${esc2(L.yo.nick || '')}" placeholder="${esc2(sug || 'TuNick')}" autocomplete="off"> <button class="btn small" id="bAmNick">${L.yo.nick ? 'Cambiar' : 'Guardar'}</button>${L.yo.nick ? '' : '<br><small>Elige un nick único para que tus amigos te encuentren.</small>'}</div>
+      <div>Tu código de amigo: <b class="vitCode">${esc2(L.yo.codigo)}</b> <button class="btn alt small" id="bAmCopy">Copiar</button></div>
+      <div>Agregar amigo: <input id="amAdd" maxlength="16" placeholder="Nick o código" autocomplete="off"> <button class="btn small" id="bAmAdd">Enviar solicitud</button></div>
+      <div id="amMsg"></div></div>
+    ${L.recibidas.length ? `<div class="vitList"><div><b>📩 Solicitudes recibidas</b></div>${L.recibidas.map(A => row(A, `<button class="btn small" data-si="${esc2(A.codigo)}">✔ Aceptar</button><button class="btn alt small" data-no="${esc2(A.codigo)}">✖</button>`)).join('')}</div>` : ''}
+    <div class="vitList"><div><b>👥 Tus amigos (${L.amigos.length})</b></div>${L.amigos.length ? L.amigos.map(A => row(A, `${A.sala ? `<button class="btn small" data-join="${esc2(A.sala)}">Unirse</button>` : ''}<button class="btn alt small" data-vit="${esc2(A.codigo)}" data-n="${esc2(A.nick)}">🏆 Vitrina</button><button class="btn alt small" data-del="${esc2(A.codigo)}" data-n="${esc2(A.nick)}">Quitar</button>`)).join('') : '<div>Todavía no tienes amigos agregados. Pásales tu nick o tu código.</div>'}</div>
+    ${L.enviadas.length ? `<div class="vitList"><div><b>📤 Esperando respuesta</b></div>${L.enviadas.map(A => row(A, '')).join('')}</div>` : ''}`;
+  for (const id of ['amNick', 'amAdd']) { const el = $(id); el.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') (id === 'amNick' ? $('bAmNick') : $('bAmAdd')).click(); }; el.onkeyup = e => e.stopPropagation(); }
+  const msg = (t, ok = true) => { const m = $('amMsg'); if (m) { m.textContent = t; m.style.color = ok ? '#7affa0' : '#ff9a8a'; } };
+  $('bAmNick').onclick = async () => { const r = await setNick($('amNick').value.trim()); if (r.ok) { audio.play('unlock'); toast(`Tu nick ahora es ${r.nick}`); amigosTab(body); } else msg('✖ ' + (r.error || 'No se pudo'), false); };
+  $('bAmAv').onclick = () => { vitUI.avOpen = !vitUI.avOpen; audio.play('uiMove'); amigosTab(body); };
+  body.querySelectorAll('[data-av]').forEach(b => b.onclick = () => { const id = b.dataset.av; if (!avatarOk(save, id)) { audio.play('powerFail'); toast('🔒 ' + AVATAR_LOCKS[id].t); return; }
+    save.avatar = id; writeSave(save); setAvatar(id); audio.play('unlock'); toast(`Avatar: ${AVATARS.find(a => a.id === id).name}`); vitUI.avOpen = false; amigosTab(body); });
+  if (L.yo.avatar !== (save.avatar || null) && save.avatar) setAvatar(save.avatar); else if (L.yo.avatar && !save.avatar) { save.avatar = L.yo.avatar; writeSave(save); }
+  $('bAmCopy').onclick = () => { try { navigator.clipboard.writeText(L.yo.codigo); toast('Código de amigo copiado'); } catch (e) { toast(L.yo.codigo); } };
+  $('bAmAdd').onclick = async () => { const v = $('amAdd').value.trim(); if (!v) return; const r = await amigosPedir(v); if (r.ok) { audio.play('uiMove'); toast(r.msg); amigosTab(body); } else msg('✖ ' + (r.error || 'No se pudo'), false); };
+  body.querySelectorAll('[data-si],[data-no]').forEach(b => b.onclick = async () => { const si = !!b.dataset.si, r = await amigosResponder(b.dataset.si || b.dataset.no, si); toast(r.ok ? r.msg : r.error || 'No se pudo'); if (si && r.ok) audio.play('unlock'); amigosTab(body); });
+  body.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = '¿Seguro?'; return; } await amigosQuitar(b.dataset.del); toast(`${b.dataset.n} ya no está en tu lista`); amigosTab(body); });
+  body.querySelectorAll('[data-vit]').forEach(b => b.onclick = () => { vitUI.friend = { codigo: b.dataset.vit, nick: b.dataset.n }; audio.play('uiMove'); amigosTab(body); });
+  body.querySelectorAll('[data-join]').forEach(b => b.onclick = () => { // entra a la sala de carreras de tu amigo
+    raceUI.mode = 'suelta'; raceUI.who = 'online'; raceUI.code = b.dataset.join; $('vitrina').classList.add('hidden'); if (vitUI.viewer) vitUI.viewer.pause(); openLobby(); });
+  updAmigosBadge(L.recibidas.length);
+}
+async function amigoVitrina(body, F) {
+  body.innerHTML = `<div class="vitList"><div><button class="btn alt small" id="bAmBack">← Amigos</button> <b>🏆 Vitrina de ${esc2(F.nick)}</b></div><div>Cargando…</div></div>`;
+  $('bAmBack').onclick = () => { vitUI.friend = null; audio.play('uiMove'); amigosTab(body); };
+  const r = await amigosVitrina(F.codigo); if (vitUI.friend !== F) return;
+  const T = r.ok ? r.trofeos : [];
+  const cards = TROPHIES.map(X => { const mine = T.filter(x => x.k === X.id), cnt = [1, 2, 3].map(m => { const n = mine.filter(x => x.m === m).length; return n ? `${MEDALS[m].icon}${n > 1 ? '×' + n : ''}` : ''; }).join(' ');
+    return `<div class="vitCard${mine.length ? '' : ' none'}" data-k="${X.id}"><img src="assets/trophies/${X.id}.webp" alt=""><b>${X.name}</b><small>${mine.length ? cnt : 'sin ganar'}</small></div>`; }).join('');
+  body.innerHTML = `<div class="vitList"><div><button class="btn alt small" id="bAmBack">← Amigos</button> <b>🏆 Vitrina de ${esc2(r.nick || F.nick)}</b> · ${T.length} ${T.length === 1 ? 'trofeo' : 'trofeos'}</div>${r.ok ? '' : `<div>✖ ${esc2(r.error || 'No se pudo cargar')}</div>`}</div><div class="vitGrid">${cards}</div>`;
+  $('bAmBack').onclick = () => { vitUI.friend = null; audio.play('uiMove'); amigosTab(body); };
+  body.querySelectorAll('.vitCard[data-k]').forEach(c => c.onclick = () => { const k = c.dataset.k, ms = T.filter(x => x.k === k).map(x => x.m); if (vitUI.viewer) vitUI.viewer.show(k, ms.length ? Math.min(...ms) : 1); $('vitName').innerHTML = `${trophyById(k).name}<small>de ${esc2(r.nick || F.nick)}</small>`; });
+}
+function updAmigosBadge(n) { const b = $('bRaceAmigos'); if (b) b.innerHTML = '👥 Amigos' + (n ? ` <span class="amBadge">${n}</span>` : ''); }
+async function checkAmigos() { if (!save) return; if (!Cuenta.ok && !(await syncCuenta())) return; const L = await amigosLista(); if (L.ok) updAmigosBadge(L.recibidas.length); }
+$('bVitBack').onclick = () => { vitUI.friend = null; audio.play('uiMove'); $('vitrina').classList.add('hidden'); $(vitUI.from).classList.remove('hidden'); if (vitUI.viewer) vitUI.viewer.pause(); if (vitUI.from === 'raceMenu') refreshRaceMenu(); };
 $('bRaceBack').onclick = () => { $('raceMenu').classList.add('hidden'); $(raceUI.from).classList.remove('hidden'); };
 $('raceCode').onkeydown = e => e.stopPropagation();
 $('raceCode').oninput = e => { raceUI.code = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); if (raceUI.mode === 'derby' && raceUI.code) { raceUI.dArena = raceUI._dA = arenaFromCode(raceUI.code).id; refreshRaceMenu(); } };
@@ -3671,7 +3725,7 @@ async function openLobby() {
   $('bRaceGo').disabled = false; $('raceNetMsg').textContent = '';
   if (!net) { $('raceNetMsg').textContent = 'No se pudo abrir la sala. Prueba otra vez.'; return; }
   if (net.kind === 'local') toast('Sin conexión al servidor: sala local entre pestañas de este navegador.');
-  lobby.net = net; lobby.log = []; $('lobbyLog').innerHTML = '';
+  lobby.net = net; lobby.log = []; $('lobbyLog').innerHTML = ''; setSala(code); // los amigos ven en qué sala estás
   net.onEvent((from, ev) => { if (ev && ev.t === 'go') lobbyGo(from, ev); else if (race.active) race.onNet(from, ev); });
   net.onChat((from, text) => { const p = net.peers().find(x => x.id === from); const nm = (p && p.pres && p.pres.n) || 'Alguien'; if (race.active && race.net) race._chatAdd(nm, '#9fe3ff', text); else lobbyChat(nm, text); });
   showLobby();
@@ -3695,7 +3749,7 @@ $('lobbyInput').onkeyup = e => e.stopPropagation();
 $('bLobbySend').onclick = () => { lobbySay($('lobbyInput').value); $('lobbyInput').value = ''; };
 function myEntry() {
   const G = garageOf(save), P = PAINTS.find(p => p.id === G.paint) || PAINTS[0];
-  return { n: (save.name || 'Jugador').slice(0, 16), k: G.kart, d: G.driver || 'hero', h: save.hero || 'lia', c: save.custom || {}, pa: P.color ?? kartById(G.kart).tint ?? null, tr: G.trail };
+  return { n: (save.name || 'Jugador').slice(0, 16), av: save.avatar || 'exploradora', k: G.kart, d: G.driver || 'hero', h: save.hero || 'lia', c: save.custom || {}, pa: P.color ?? kartById(G.kart).tint ?? null, tr: G.trail };
 }
 function lobbyTick() {
   const N = lobby.net; if (!N || race.active) return;
@@ -3706,7 +3760,7 @@ function lobbyTick() {
   const known = lobby.known || (lobby.known = new Set());
   for (const p of ps) if (!p.me && !known.has(p.id)) { known.add(p.id); lobbyChat('', `${(p.pres && p.pres.n) || 'Alguien'} entró a la sala`, true); }
   $('lobbyList').innerHTML = ps.slice(0, 8).map(p => { const P = p.me ? myEntry() : p.pres || {}; const K = kartById(P.k); const D = DRIVERS.find(d => d.id === P.d) || DRIVERS[0];
-    const bt = p.me ? myBet : P.bet; return `<li class="${p.me ? 'me' : ''}">${p.id === host ? '👑' : '🏎'} <b>${String(P.n || 'Jugador').replace(/[<>&]/g, '')}</b><small>${K.name} · ${D.id === 'hero' ? 'su héroe' : D.name}${p.pres && p.pres.s === 'race' ? ' · corriendo' : ''}</small>${bt && TROPHIES.some(t => t.id === bt.k) ? `<em class="lobbyBetTag">🎲 apuesta ${trophyLabel(bt)}</em>` : ''}</li>`; }).join('')
+    const bt = p.me ? myBet : P.bet; return `<li class="${p.me ? 'me' : ''}"><img class="lobAv" src="${avatarSrc(P.av)}" alt="">${p.id === host ? '👑' : ''} <b>${String(P.n || 'Jugador').replace(/[<>&]/g, '')}</b><small>${K.name} · ${D.id === 'hero' ? 'su héroe' : D.name}${p.pres && p.pres.s === 'race' ? ' · corriendo' : ''}</small>${bt && TROPHIES.some(t => t.id === bt.k) ? `<em class="lobbyBetTag">🎲 apuesta ${trophyLabel(bt)}</em>` : ''}</li>`; }).join('')
     + (ps.length > 8 ? `<li><small>+${ps.length - 8} esperando (máximo 8 por carrera)</small></li>` : '');
   const hp = ps.find(p => p.id === host), hs = iAmHost ? { tr: raceUI.track, lp: raceUI.laps, cpu: raceUI.rivals } : (hp && hp.pres && hp.pres.hs) || null;
   const TT = hs && TRACKS[hs.tr];
@@ -3785,7 +3839,7 @@ async function lobbyGo(from, ev) {
   if (mineB && mineB.pid && Cuenta.ok) { const T = trophiesOf(save).find(t => t.u === mineB.u); if (T) T.e = 'A'; apuestaEntrar(betEp, mineB.u, bets.length).then(r => { if (!r.ok && T) delete T.e; }); }
   race.start({ track: ev.tr, laps: ev.lp, from: raceUI.from, online: true, net: N, isHost: from === N.me, ep: ev.ep, grid: ev.g, myId: N.me, bets, betEp });
 }
-function closeLobby() { clearInterval(lobby.timer); if (lobby.net) { try { lobby.net.close(); } catch (e) {} } lobby.net = null; lobby.known = null; $('raceLobby').classList.add('hidden'); }
+function closeLobby() { setSala(null); clearInterval(lobby.timer); if (lobby.net) { try { lobby.net.close(); } catch (e) {} } lobby.net = null; lobby.known = null; $('raceLobby').classList.add('hidden'); }
 $('bLobbyLeave').onclick = () => { closeLobby(); $('raceMenu').classList.remove('hidden'); refreshRaceMenu(); };
 function backToLobby() { // después de una carrera en línea
   const keep = lobby.net; leaveRace(true);
