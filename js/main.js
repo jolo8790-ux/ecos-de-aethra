@@ -23,7 +23,8 @@ import { KARTS, STATS, UP_COST, PAINTS, TRAILS, PARTS, DRIVERS, RETOS, retoOk, n
 import { loadPropIds, loadPropSeq, hasProp } from './props.js';
 import { Showroom } from './showroom.js';
 import { thumbInto } from './thumbs.js';
-import { kartPartMesh } from './kartparts.js';
+import { kartPartThumb } from './kartparts.js';
+import { preloadParts, partReady, PART_IDS, DERBY_PARTS, onPartLoaded } from './partmodels.js';
 import { newSave, loadSave, peekSave, getSlot, setSlot, SLOTS, freeSlot, listSaves, writeSlot, deleteSave, writeSave as writeSaveRaw, loadSettings, writeSettings, exportCode, importCode } from './save.js';
 import puertoBruma from './zones/puerto_bruma.js';
 import bosqueColgante from './zones/bosque_colgante.js';
@@ -3466,6 +3467,7 @@ function buildTaller() {
       row.appendChild(b); body.appendChild(row);
     }
   } else if (tallUI.tab === 'piezas') {
+    preloadParts(Object.values(PART_IDS).flatMap(o => Object.values(o)));
     body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:0 0 4px">Las piezas sirven en todos tus karts. Las de 🔒 se ganan con retos de carrera.</div>`);
     for (const [cat, C] of Object.entries(PARTS)) {
       body.insertAdjacentHTML('beforeend', `<div class="partHead">${C.icon} ${C.name}</div>`);
@@ -3475,7 +3477,7 @@ function buildTaller() {
         const trying = tallUI.tryPart && tallUI.tryPart.cat === cat && tallUI.tryPart.id === P.id;
         b.className = 'partCard' + (on ? ' on' : '') + (locked ? ' locked' : '') + (trying ? ' try' : '');
         b.innerHTML = `<img class="pThumb" alt="">` + (locked ? `<b>🔒 ${P.name}</b><small>${RETOS[P.lock].text}</small><em>${trying ? '👁 En el kart' : '👁 Toca para verla'}</em>` : `<b>${P.name}</b><small>${P.desc}</small><em>${on ? '✔ Puesta' : own ? 'Tuya · ponérsela' : trying ? `👁 Probándola · toca para comprar ✧ ${P.cost}` : `✧ ${P.cost} · toca para probar`}</em>`);
-        thumbInto(b.querySelector('img'), 'kp:' + key, () => kartPartMesh(cat, P.id), cat === 'llantas' ? { dir: [1, 0.35, 0.5] } : cat === 'motor' ? { dir: [0.9, 0.7, 1.1] } : { dir: [0.7, 0.45, -1.3] });
+        thumbInto(b.querySelector('img'), 'kp:' + key + ':' + partReady((PART_IDS[cat] || {})[P.id]), () => kartPartThumb(cat, P.id), cat === 'llantas' ? { dir: [1, 0.35, 0.5] } : cat === 'motor' ? { dir: [0.9, 0.7, 1.1] } : { dir: [0.7, 0.45, -1.3] });
         b.onclick = () => {
           if (locked || (!own && !trying)) { tallUI.tryPart = trying ? null : { cat, id: P.id }; audio.play('uiMove'); if (locked) toast(`🔒 ${RETOS[P.lock].text}`); else toast('👁 Mírala en tu kart · toca otra vez para comprarla'); buildTaller(); return; }
           if (!own) { if (!buy(P.cost, () => G.ownParts.push(key))) return; } else audio.play('open');
@@ -3518,7 +3520,11 @@ function buildTaller() {
   }
 }
 // el taller en modo Destrucción: el vehículo elegido en el menú flota en la vitrina (aquí no se cambia)
+// cuando llega un modelo de pieza, el taller abierto se vuelve a dibujar (miniaturas y vehículo)
+let _tallRefresh = 0;
+onPartLoaded(() => { clearTimeout(_tallRefresh); _tallRefresh = setTimeout(() => { if (!$('taller').classList.contains('hidden')) buildTaller(); }, 250); });
 function buildTallerDerby() {
+  preloadParts(DERBY_PARTS);
   const sv = save, G = garageOf(sv), DG = derbyGarage(sv), ecos = sv.ecos || 0, V = VEHICLES.find(v => v.id === raceUI.vehicle) || VEHICLES[0], up = upOf(sv, V.id);
   const pt = DPAINTS.find(p => p.id === (DG.paint[V.id] || 'orig')) || DPAINTS[0];
   $('tallSub').innerHTML = `Tienes <b class="ecoTag">✧ ${ecos} Ecos</b><span class="long">. Ganas Ecos destrozando en la arena y en todo el juego.</span>`;
@@ -3541,7 +3547,7 @@ function buildTallerDerby() {
     UPGRADES.forEach((U, k) => { const lv = up[k], cost = U.cost[lv], row = document.createElement('div'); row.className = 'statRow up3';
       const tl = Math.min(3, lv + 1), ua = up.slice(); ua[k] = tl; const on = tallUI.tryUp && tallUI.tryUp.join('') === ua.join('');
       row.innerHTML = `<button class="upThumb${on ? ' on' : ''}" title="Ver en el vehículo"><img alt=""><span>${lv >= 3 ? 'Nivel 3' : `👁 Nivel ${tl}`}</span></button><div><b>${U.icon} ${U.name}</b><small>${U.desc}</small><div class="bars" style="margin-top:4px;max-width:150px">${[0, 1, 2].map(i => `<i class="${i < lv ? 'up' : ''}"></i>`).join('')}</div></div>`;
-      if (ready) thumbInto(row.querySelector('img'), 'dv:' + V.id + ':' + pt.c + ':' + ua.join(''), () => buildVehicle(V, pt.c, ua).root, VIEW[k]);
+      if (ready) thumbInto(row.querySelector('img'), 'dv:' + V.id + ':' + pt.c + ':' + ua.join('') + ':' + DERBY_PARTS.every(partReady), () => buildVehicle(V, pt.c, ua).root, VIEW[k]);
       row.querySelector('.upThumb').onclick = () => { tallUI.tryUp = on || lv >= 3 && !tallUI.tryUp ? null : ua; if (lv >= 3) tallUI.tryUp = null; audio.play('uiMove'); buildTaller(); };
       const b = document.createElement('button'); b.className = 'btn small' + (cost != null && ecos >= cost ? '' : ' alt'); b.textContent = lv >= 3 ? 'Al máximo' : `✧ ${cost}`; b.disabled = lv >= 3;
       b.onclick = () => { if (ecos < cost) { audio.play('powerFail'); toast(`Te faltan ${cost - ecos} Ecos`); return; } sv.ecos = ecos - cost; audio.play('unlock'); const u = DG.up[V.id] = DG.up[V.id] || {}; u[U.id] = lv + 1; tallUI.tryUp = null; save2(`${U.name} nivel ${lv + 1}`); };
@@ -3718,6 +3724,9 @@ $('bRaceGo').onclick = async () => {
   if (raceUI.mode === 'copa') cup = newCup(CUPS.find(c => c.id === raceUI.cupId) || CUPS[0]);
   if (raceUI.mode === 'torneo') { if (!TOR.ev) { toast('El torneo todavía no cargó'); return; } cup = newCup(CUPS.find(c => c.id === TOR.ev.cup) || CUPS[0], TOR.ev); }
   if (cup) cup.ticketP = copaInicio(cup.event ? 'torneo' : cup.id).catch(() => null);
+  const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+  if (raceUI.mode === 'derby') { $('bRaceGo').textContent = 'Preparando piezas…'; await withTimeout(preloadParts(DERBY_PARTS), 6000); }
+  else { const G = garageOf(save), pp = G.parts || {}; $('bRaceGo').textContent = 'Cargando piezas…'; await withTimeout(preloadParts([PART_IDS.llantas[pp.llantas], PART_IDS.motor[pp.motor], PART_IDS.turbo[pp.turbo]]), 6000); }
   $('bRaceGo').textContent = 'Cargando karts…'; await loadKartNow(garageOf(save).kart); loadKarts(); $('bRaceGo').textContent = '¡A correr!';
   if (state === 'pause') writeSave(save);
   $('raceMenu').classList.add('hidden'); showOverlay(null);
@@ -3968,3 +3977,14 @@ window.__aethra = { settleBets: R => settleBets(R), openVitrina: f => openVitrin
     for (let i = 0; i < n; i++) { if (press && i === 0) input._pressed.add(press); simulate(1 / 60); input.endFrame(); }
   },
 };
+
+// sonido propio de cada botón de los menús: pestañas y opciones al costado, aceptar, volver
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('button'); if (!b || b.disabled || b.dataset.nosnd != null) return;
+  if (state !== 'title' && state !== 'pause' && !document.querySelector('.overlay:not(.hidden)')) return; // en pleno juego, los botones táctiles no suenan
+  const txt = b.textContent || '';
+  const kind = /Volver|Listo|Cancelar|Cerrar|Quitar|Mis partidas|^\s*◀/.test(txt) ? 'back'
+    : b.closest('.raceOpts, #tallTabs, .vitTabs, #vitTabs, .trackRow, .swatches, .partGrid, .diffCards, .chipRow, .pauseGrid') && !b.closest('.diffCards') ? 'uiTab' : 'uiSel';
+  audio.play(kind);
+}, true);
+

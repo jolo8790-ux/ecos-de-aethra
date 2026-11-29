@@ -1,6 +1,7 @@
 // Las piezas del taller se ven en el kart: tapacubos y clavos en las llantas, el motor a la vista atrás y las toberas del turbo.
 // Cada kart se mide una vez con rayos para pegar las piezas a su forma (sus ruedas, su cola y su lomo).
 import * as THREE from 'three';
+import { PART_IDS, partClone, loadPart, onPartLoaded } from './partmodels.js';
 
 const rc = new THREE.Raycaster(), o = new THREE.Vector3(), d = new THREE.Vector3(), probes = {};
 const S = (c, x = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: x.r ?? 0.35, metalness: x.m ?? 0.8, emissive: x.e || 0, emissiveIntensity: x.ei ?? 1, transparent: !!x.t, opacity: x.t || 1 });
@@ -101,11 +102,31 @@ export function addKartParts(kart, ids = {}, key = '') {
   if (!kart) return null; const old = kart.getObjectByName('piezas'); if (old) kart.remove(old);
   const L = ids.llantas || 'std', Mo = ids.motor || 'std', T = ids.turbo || 'std';
   if (L === 'std' && Mo === 'std' && T === 'std') return null;
+  const need = [PART_IDS.llantas[L], PART_IDS.motor[Mo], PART_IDS.turbo[T]].filter(Boolean), missing = need.filter(id => !partClone(id));
+  if (missing.length) { // se dibujan las piezas simples y, cuando llegan los modelos, se cambian solas
+    let left = missing.length; const off = onPartLoaded(id => { if (missing.includes(id) && --left <= 0) { off(); if (kart.parent || kart.userData.keepParts) addKartParts(kart, ids, key); } });
+    missing.forEach(loadPart);
+  }
   const P = probeKart(kart, key), g = new THREE.Group(); g.name = 'piezas';
-  if (L !== 'std') for (const w of P.wheels) for (const sd of [-1, 1]) { const h = hubPart(L, w.r); h.position.set(sd * (w.x + 0.01), P.y0 + w.r, w.z); if (sd < 0) h.rotation.y = Math.PI; g.add(h); }
-  if (Mo !== 'std') { const m = motorPart(Mo); m.position.set(0, P.motor.y - 0.04, P.motor.z); m.scale.setScalar(0.9); g.add(m); }
-  if (T !== 'std') { for (const x of [-0.3, 0.3]) { const t = turboPart(T); t.position.set(x, P.turbo.y, P.turbo.z - 0.12); g.add(t); }
-    if (T === 'nitro') { const b = nitroBottles(); b.position.set(0, P.motor.y - 0.02, P.motor.z + (Mo !== 'std' ? 0.5 : 0)); b.scale.setScalar(0.85); g.add(b); } }
+  const M = (id, size) => { const m = partClone(id); if (!m) return null; m.scale.setScalar(size); m.userData.dim = m.userData.size.clone().multiplyScalar(size); return m; };
+  if (L !== 'std') for (const w of P.wheels) for (const sd of [-1, 1]) {
+    const m = M(PART_IDS.llantas[L], w.r * 2 * 1.1);
+    if (m) { m.position.set(sd * (w.x - m.userData.dim.x * 0.32), P.y0 + w.r, w.z); if (sd < 0) m.rotation.y = Math.PI; g.add(m); }
+    else { const h = hubPart(L, w.r); h.position.set(sd * (w.x + 0.01), P.y0 + w.r, w.z); if (sd < 0) h.rotation.y = Math.PI; g.add(h); }
+  }
+  if (Mo !== 'std') { const m = M(PART_IDS.motor[Mo], 0.85);
+    if (m) { m.position.set(0, P.motor.y + m.userData.dim.y / 2 - 0.06, P.motor.z); g.add(m); }
+    else { const p = motorPart(Mo); p.position.set(0, P.motor.y - 0.04, P.motor.z); p.scale.setScalar(0.9); g.add(p); } }
+  if (T !== 'std') {
+    if (T === 'doble' && partClone('tu_doble')) { const m = M('tu_doble', 0.85); m.position.set(0, P.turbo.y + 0.02, P.turbo.z - m.userData.dim.z * 0.35); g.add(m); }
+    else if (T === 'nitro' && partClone('tu_nitro')) { const m = M('tu_nitro', 0.72); m.position.set(0, P.motor.y + m.userData.dim.y / 2 - 0.04, P.motor.z + (Mo !== 'std' ? 0.62 : 0)); g.add(m);
+      for (const x of [-0.3, 0.3]) { const t = turboPart('nitro'); t.position.set(x, P.turbo.y, P.turbo.z - 0.12); g.add(t); } }
+    else for (const x of [-0.3, 0.3]) { const m = T !== 'doble' && T !== 'nitro' ? M(PART_IDS.turbo[T], 0.5) : null;
+      if (m) { m.position.set(x, P.turbo.y, P.turbo.z - m.userData.dim.z * 0.3); g.add(m); }
+      else { const t = turboPart(T); t.position.set(x, P.turbo.y, P.turbo.z - 0.12); g.add(t); if (T === 'nitro' && x > 0) { const b = nitroBottles(); b.position.set(0, P.motor.y - 0.02, P.motor.z + (Mo !== 'std' ? 0.5 : 0)); b.scale.setScalar(0.85); g.add(b); } } }
+  }
   g.traverse(m => { if (m.isMesh) m.userData.kartPart = true; });
   kart.add(g); return { group: g, turbo: P.turbo };
 }
+// miniatura de la tienda: el modelo real de la pieza si ya está, si no la versión simple
+export function kartPartThumb(cat, id) { const pid = (PART_IDS[cat] || {})[id]; const m = pid && partClone(pid); return m || kartPartMesh(cat, id); }

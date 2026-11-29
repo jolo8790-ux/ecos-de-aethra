@@ -227,6 +227,9 @@ const ICO = {
 };
 const INTRO = 4.2; // segundos de presentación de la parrilla
 const BADW = /\b(put[ao]s?|mierda|pendej[oa]s?|idiota|est[uú]pid[oa]|imb[eé]cil|boludo|pelotudo|cabr[oó]n|co[nñ]o|joder|verga|culiao|maric[oó]n|forro|hdp|fuck|shit|bitch)\b/gi;
+// cada pista con su música: soleadas, de hielo y cristal, o de fuego y noche
+const RACE_MUSIC = { puerto: 'carrera_brisa', bosque: 'carrera_brisa', cloaca: 'carrera_brisa', circo: 'carrera_brisa', glaciar: 'carrera_hielo', vidrio: 'carrera_hielo', cumbre: 'carrera_hielo', ovni: 'carrera_hielo', canon: 'carrera_fuego', forja: 'carrera_fuego', engranajes: 'carrera_fuego', faroles: 'carrera_fuego', sombras: 'carrera_fuego' };
+const ENGINE_LOOPS = [{ k: 'motor_1', rpm: 1800 }, { k: 'motor_2', rpm: 4200 }, { k: 'motor_3', rpm: 7600 }, { k: 'motor_4', rpm: 11500 }];
 const MAXV = 27, ACC = 17, BRAKE = 34, TURN = 2.05;
 
 // ---------- texturas hechas a mano (canvas) ----------
@@ -1123,7 +1126,7 @@ export class Race {
     $('raceEndTitle').textContent = ''; $('raceEndSub').textContent = ''; $('raceEndList').innerHTML = ''; this.shown = false; this._errs = 0;
     document.body.classList.toggle('netrace', !!this.net); this._chatClose();
     if (this.net) { $('chatLog').innerHTML = ''; $('chatBtn').classList.remove('hidden'); $('chatBtn').textContent = this.ctx.input.isTouch ? '💬' : '💬 Chat (T)'; }
-    C.music.play('arena', { fade: 1.2 });
+    C.music.play(RACE_MUSIC[this.opts.track] || 'carrera_brisa', { fade: 1.2 });
     this.place(); this._sync(0.016);
   }
 
@@ -1147,6 +1150,7 @@ export class Race {
     for (const R of this.racers) {
       if (R.remote) { this._remoteTick(R, dt); continue; }
       const ctl = R.you && !R.done ? this._myControls() : this._cpu(R, dt);
+      if (R.you) this._lastThr = ctl.throttle || 0;
       if (!go) { if (R.you) this._revs = this._myControls().throttle; ctl.throttle = 0; ctl.brake = 0; ctl.drift = false; ctl.steer = 0; ctl.use = false; R.v = 0; } // quietos en su caja hasta que se apaguen las luces
       if (R.you && ctl.use && this.phase === 'race') this.items.use(R, ctl.back);
       this._drive(R, ctl, dt);
@@ -1831,24 +1835,37 @@ export class Race {
   _flash(text, color) { const el = $('raceMsg'); el.textContent = text; el.style.color = color; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
 
   // ---------- motor (sonido continuo) ----------
+  // motor de verdad: cuatro bucles grabados (sintetizados por explosiones) a distintas rpm que se mezclan y se aceleran
   _engine(on) {
     const A = this.ctx.audio, c = A.ctx;
-    if (this.eng) { try { this.eng.o1.stop(); this.eng.o2.stop(); this.eng.g.disconnect(); } catch (e) {} this.eng = null; }
+    if (this.eng) { try { for (const L of this.eng.L) if (L.src) L.src.stop(); this.eng.g.disconnect(); } catch (e) {} this.eng = null; }
     if (!on || !c) return;
-    const o1 = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
-    o1.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 700; g.gain.value = 0;
-    o1.connect(f); o2.connect(f); f.connect(g); g.connect(c.destination); o1.start(); o2.start();
-    this.eng = { o1, o2, f, g };
+    A.smp = A.smp || {}; for (const L of ENGINE_LOOPS) A._fetch && A._fetch(`assets/sfx/kart/${L.k}.wav?v=1`, 'kart/' + L.k);
+    const f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.frequency.value = 5000; g.gain.value = 0; f.connect(g); g.connect(c.destination);
+    this.eng = { f, g, rpm: 1800, L: ENGINE_LOOPS.map(L => ({ ...L, src: null, gn: null })) };
   }
-  _engineTick() {
-    if (!this.eng) return; const A = this.ctx.audio, c = A.ctx, R = this.me, k = clamp(Math.abs(R.v) / MAXV, 0, 1.5);
-    const rev = this.phase === 'count' ? (this._revs ? 0.55 + Math.random() * 0.15 : 0.08) : k;
-    const f = (48 + rev * 95 + (R.boostT > 0 ? 25 : 0)) * ((R.parts && R.parts.sound) || 1);
-    this.eng.o1.frequency.setTargetAtTime(f, c.currentTime, 0.05); this.eng.o2.frequency.setTargetAtTime(f * 0.5, c.currentTime, 0.05);
-    this.eng.f.frequency.setTargetAtTime(500 + rev * 1400, c.currentTime, 0.08);
-    const vol = this.paused ? 0 : (0.022 + rev * 0.03) * (A.volume ?? 0.7);
-    this.eng.g.gain.setTargetAtTime(vol, c.currentTime, 0.08);
+  _engineTick(dt = 1 / 60) {
+    const E = this.eng; if (!E) return; const A = this.ctx.audio, c = A.ctx, R = this.me; if (!R) return;
+    // arrancar cada bucle en cuanto su sonido está cargado
+    for (const L of E.L) if (!L.src && A.smp && A.smp['kart/' + L.k]) { const s = c.createBufferSource(), gn = c.createGain(); s.buffer = A.smp['kart/' + L.k]; s.loop = true; gn.gain.value = 0; s.connect(gn); gn.connect(E.f); s.start(0, Math.random() * s.buffer.duration); L.src = s; L.gn = gn; }
+    const k = clamp(Math.abs(R.v) / MAXV, 0, 1.5), thr = this._lastThr || 0;
+    let tgt = this.phase === 'count' ? (this._revs ? 4200 + Math.random() * 3600 : 1800) : 1800 + k * 9400 + (R.boostT > 0 ? 1300 : 0) + (R.air ? 1500 : 0) + (R.drift ? 500 : 0);
+    tgt = Math.min(14000, tgt * ((R.parts && R.parts.sound) || 1));
+    E.rpm += (tgt - E.rpm) * Math.min(1, dt * (tgt > E.rpm ? 7 : 4));
+    const r = E.rpm, P = E.L;
+    for (let i = 0; i < P.length; i++) {
+      const L = P[i]; if (!L.src) continue;
+      let w = 0; const lo = P[i - 1], hi = P[i + 1];
+      if (r <= L.rpm) w = lo ? clamp((r - lo.rpm) / (L.rpm - lo.rpm), 0, 1) : 1; else w = hi ? clamp((hi.rpm - r) / (hi.rpm - L.rpm), 0, 1) : 1;
+      w = Math.sin(w * Math.PI / 2); // mezcla de igual potencia
+      L.gn.gain.setTargetAtTime(w, c.currentTime, 0.04);
+      L.src.playbackRate.setTargetAtTime(clamp(r / L.rpm, 0.55, 1.9), c.currentTime, 0.03);
+    }
+    E.f.frequency.setTargetAtTime(1800 + thr * 3200 + k * 1500, c.currentTime, 0.08);
+    const vol = this.paused ? 0 : (0.1 + k * 0.08 + thr * 0.04) * (A.volume ?? 0.7);
+    E.g.gain.setTargetAtTime(vol, c.currentTime, 0.08);
   }
+
 
   togglePause() {
     if (!this.active || this.phase === 'end' && this.shown) return;

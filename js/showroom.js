@@ -1,5 +1,6 @@
 // Vitrina del Taller: el kart flota y gira sobre un pedestal de luz para verlo en detalle.
 // Se puede girar arrastrando con el dedo o el ratón. Al pintar o mejorar, cambia en vivo.
+import { partsVersion } from './partmodels.js';
 import * as THREE from 'three';
 import { makeKart, seatDriver, rigWheel } from './race.js';
 import { buildVehicle, vehicleById } from './derby.js';
@@ -62,7 +63,7 @@ export class Showroom {
   }
   // un vehículo de la arena de destrucción (más grande que un kart: se achica para que entre igual)
   showVehicle(vid, paint, opts = {}) {
-    const up = opts.up || [0, 0, 0], key = 'v:' + vid + ':' + paint + ':' + up.join('') + ':' + (opts.lookKey || '') + ':' + !!opts.lib + ':' + !!opts.loading;
+    const up = opts.up || [0, 0, 0], key = 'v:' + vid + ':' + paint + ':' + up.join('') + ':' + partsVersion() + ':' + (opts.lookKey || '') + ':' + !!opts.lib + ':' + !!opts.loading;
     this.waiting = !!opts.loading; this._loadUI(!!opts.loading);
     if (opts.loading) { if (this.kart) { this.holder.remove(this.kart); this.kart = null; } this.key = key; return; }
     if (key === this.key) return; this.key = key;

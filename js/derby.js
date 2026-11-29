@@ -8,6 +8,7 @@ import { seatDriver, driverLook } from './race.js';
 import { garageOf, DRIVERS } from './garage.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { glbBuffer, LOW_MEM, shrinkTextures } from './glbload.js';
+import { partClone } from './partmodels.js';
 import { SERVER } from './net.js';
 export const ROUND_ON = 300; // en la arena pública: rondas de 5 minutos, iguales para todos (por la hora)
 const httpURL = p => SERVER.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:') + p;
@@ -254,28 +255,33 @@ export function addUpgradeParts(B, V, up, paint = null) {
   const g = new THREE.Group(); g.name = 'mejoras'; B.body.add(g);
   const [bl, mo, em] = up.map(x => clamp(x | 0, 0, 3)), { W, L, H, y0 } = P;
   const add = (m, x, y, z) => { m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; }, put = m => { m.castShadow = true; g.add(m); return m; };
+  const PM = id => partClone(id), fit = (m, sx, sy, sz) => { const z = m.userData.size; m.scale.set(sx / z.x, sy / z.y, sz / z.z); return m; }, uni = (m, k) => { m.scale.setScalar(k); m.userData.dim = m.userData.size.clone().multiplyScalar(k); return m; };
   const rivets = (x, y, z, n, len, sd) => { for (let i = 0; i < n; i++) { const r = cyl(0.045, 0.045, 0.05, U.chrome, 6); r.rotation.z = Math.PI / 2; add(r, x + sd * 0.04, y, z - len / 2 + len * (i + 0.5) / n); } };
   // BLINDAJE: placas laterales remachadas → + parrilla blindada delante y atrás → + faldones, placas dobles y escudo del arma
   if (bl) {
     const ph = H * (low ? 0.2 + 0.07 * bl : 0.14 + 0.04 * bl), pl = L * (low ? 0.34 + 0.11 * bl : 0.26 + 0.07 * bl), py = y0 + H * (low ? 0.32 : 0.56);
     for (const sd of [-1, 1]) { const x = sd * ((low ? Math.max(P.sideLo, P.sideMid) : P.sideMid) + 0.06);
-      add(box(0.1, ph, pl, U.plate), x, py, -L * 0.02); rivets(x, py + ph / 2 - 0.08, -L * 0.02, 4 + 2 * bl, pl * 0.9, sd); rivets(x, py - ph / 2 + 0.08, -L * 0.02, 4 + 2 * bl, pl * 0.9, sd);
+      { const mp = PM('dv_placa'); if (mp) add(fit(mp, 0.12, ph, pl), x, py, -L * 0.02); else { add(box(0.1, ph, pl, U.plate), x, py, -L * 0.02); rivets(x, py + ph / 2 - 0.08, -L * 0.02, 4 + 2 * bl, pl * 0.9, sd); rivets(x, py - ph / 2 + 0.08, -L * 0.02, 4 + 2 * bl, pl * 0.9, sd); } }
       if (bl >= 3 && low) { add(box(0.12, H * 0.16, L * 0.8, U.dark), x + sd * 0.05, y0 + H * 0.1, 0); for (let i = 0; i < 6; i++) add(box(0.13, H * 0.16, 0.18, U.hazard), x + sd * 0.06, y0 + H * 0.1, -L * 0.36 + i * L * 0.144);
         } if (bl >= 3) { const top = add(box(0.1, ph * 0.55, pl * 0.7, U.plate2), x - sd * 0.02, py + ph * 0.62, -L * 0.02); top.rotation.z = sd * 0.35; } }
     if (bl >= 2) { const gw = W * 0.78, gh = H * 0.32;
-      add(box(gw, gh, 0.1, U.plate2), 0, P.yLo, P.front + 0.06); for (let i = 0; i < 4; i++) add(box(gw * 0.92, 0.05, 0.06, U.chrome), 0, P.yLo - gh * 0.36 + i * gh * 0.24, P.front + 0.13);
+      { const mp = PM('dv_placa'); if (mp) { fit(mp, 0.12, gh, gw).rotation.y = Math.PI / 2; add(mp, 0, P.yLo, P.front + 0.08); } else { add(box(gw, gh, 0.1, U.plate2), 0, P.yLo, P.front + 0.06); for (let i = 0; i < 4; i++) add(box(gw * 0.92, 0.05, 0.06, U.chrome), 0, P.yLo - gh * 0.36 + i * gh * 0.24, P.front + 0.13); } }
       add(box(gw, gh * 0.9, 0.1, U.plate), 0, y0 + H * 0.35, P.back - 0.06); }
     if (bl >= 3 && B.gun && B.gun.children.length) { const sh = box(0.75, 0.42, 0.06, U.plate); sh.position.set(0, 0.08, 0.32); B.gun.add(sh); for (const x of [-0.25, 0.25]) { const r = cyl(0.04, 0.04, 0.05, U.chrome, 6); r.rotation.x = Math.PI / 2; r.position.set(x, 0.2, 0.36); B.gun.add(r); } }
   }
   // MOTOR: escapes cromados → + chimeneas laterales → + compresor sobre el capó y llamas en las chimeneas
   if (mo) {
-    for (const sd of [-1, 1]) { const x = sd * W * 0.28, y = y0 + H * 0.28; const p = cyl(0.09, 0.11, 0.7, U.chrome, 12); p.rotation.x = Math.PI / 2; add(p, x, y, P.back - 0.22);
-      const tip = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.035, 6, 14), U.glow); add(tip, x, y, P.back - 0.58);
+    const pipes = PM('tu_doble'); if (pipes) { uni(pipes, W * 0.55); add(pipes, 0, y0 + H * 0.3, P.back - pipes.userData.dim.z * 0.25); }
+    const stacks = mo >= 2 && PM('dv_chimeneas');
+    for (const sd of [-1, 1]) { const x = sd * W * 0.28, y = y0 + H * 0.28; if (!pipes) { const p = cyl(0.09, 0.11, 0.7, U.chrome, 12); p.rotation.x = Math.PI / 2; add(p, x, y, P.back - 0.22); }
+      if (!pipes) { const tip = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.035, 6, 14), U.glow); add(tip, x, y, P.back - 0.58); }
       if (mo >= 2) { const sx = sd * (P.sideMid + 0.16), h = (P.top - y0) * 0.55 + 0.35, z = -L * 0.22;
-        add(cyl(0.1, 0.1, h, U.chrome, 12), sx, y0 + H * 0.35 + h / 2, z); add(cyl(0.13, 0.11, 0.14, U.dark, 12), sx, y0 + H * 0.35 + h, z);
+        if (stacks) { const m = sd < 0 ? stacks : PM('dv_chimeneas'); uni(m, h * 1.1).rotation.y = Math.PI / 2; add(m, sx + sd * 0.05, y0 + H * 0.35 + h * 0.55, z); }
+        else { add(cyl(0.1, 0.1, h, U.chrome, 12), sx, y0 + H * 0.35 + h / 2, z); add(cyl(0.13, 0.11, 0.14, U.dark, 12), sx, y0 + H * 0.35 + h, z); }
         put(tube(new THREE.Vector3(sx, y0 + H * 0.35, z), new THREE.Vector3(sd * (P.sideMid - 0.05), y0 + H * 0.3, z + 0.3), 0.08, U.chrome));
-        if (mo >= 3) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.55, 10), U.hot); f.userData.flame = 1; add(f, sx, y0 + H * 0.35 + h + 0.32, z); } } }
-    if (mo >= 3) { const hy = P.hood, hz = Math.min(P.hoodZ, P.front - 0.6);
+        if (mo >= 3) for (const dz of stacks ? [-0.26 * h, 0.26 * h] : [0]) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.55, 10), U.hot); f.userData.flame = 1; add(f, sx + sd * 0.05, y0 + H * 0.35 + h * 1.1 + 0.3, z + dz); } } }
+    const blower = mo >= 3 && PM('dv_compresor'); if (blower) { uni(blower, 0.95); add(blower, 0, P.hood + blower.userData.dim.y / 2 - 0.06, Math.min(P.hoodZ, P.front - 0.6)); }
+    if (mo >= 3 && !blower) { const hy = P.hood, hz = Math.min(P.hoodZ, P.front - 0.6);
       add(box(0.62, 0.32, 0.55, U.chrome), 0, hy + 0.16, hz); add(box(0.7, 0.08, 0.6, U.dark), 0, hy + 0.34, hz);
       const scoop = add(box(0.5, 0.26, 0.36, U.dark), 0, hy + 0.5, hz + 0.05); scoop.rotation.x = -0.15;
       for (const x of [-0.2, 0.2]) { const b = cyl(0.07, 0.07, 0.16, U.glow, 10); add(b, x, hy + 0.66, hz + 0.05); }
@@ -283,11 +289,13 @@ export function addUpgradeParts(B, V, up, paint = null) {
   }
   // EMBESTIDA: defensa de tubo → + púas → + pala en cuña con púas grandes
   if (em) { const zf = P.front + 0.2, y = P.yLo, bw = Math.min(W * 0.98, P.sideLo * 2 + 0.1);
-    const bar = cyl(0.09, 0.09, bw, U.chrome, 12); bar.rotation.z = Math.PI / 2; add(bar, 0, y, zf);
-    const bar2 = cyl(0.07, 0.07, bw * 0.8, U.chrome, 12); bar2.rotation.z = Math.PI / 2; add(bar2, 0, y + H * 0.16, zf - 0.04);
-    for (const x of [-bw * 0.38, bw * 0.38]) { put(tube(new THREE.Vector3(x, y - 0.05, zf), new THREE.Vector3(x, y + H * 0.18, zf - 0.04), 0.07, U.chrome)); put(tube(new THREE.Vector3(x, y, zf), new THREE.Vector3(x, y, P.front - 0.15), 0.08, U.dark)); }
-    if (em >= 2) for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.45, 8), U.chrome); c.rotation.x = Math.PI / 2; add(c, -bw * 0.4 + i * bw * 0.2, y, zf + 0.28); }
-    if (em >= 3) { const pw = W * 0.6, ph = Math.min(H * 0.4, 1.05), pz = zf + 0.5;
+    const bull = em >= 2 && PM('dv_defensa'); if (bull) { uni(bull, bw * 1.02); add(bull, 0, y + 0.05, zf - 0.1 + bull.userData.dim.z * 0.35); }
+    if (!bull) { const bar = cyl(0.09, 0.09, bw, U.chrome, 12); bar.rotation.z = Math.PI / 2; add(bar, 0, y, zf);
+      const bar2 = cyl(0.07, 0.07, bw * 0.8, U.chrome, 12); bar2.rotation.z = Math.PI / 2; add(bar2, 0, y + H * 0.16, zf - 0.04);
+      for (const x of [-bw * 0.38, bw * 0.38]) { put(tube(new THREE.Vector3(x, y - 0.05, zf), new THREE.Vector3(x, y + H * 0.18, zf - 0.04), 0.07, U.chrome)); put(tube(new THREE.Vector3(x, y, zf), new THREE.Vector3(x, y, P.front - 0.15), 0.08, U.dark)); } }
+    if (em >= 2 && !bull) for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.45, 8), U.chrome); c.rotation.x = Math.PI / 2; add(c, -bw * 0.4 + i * bw * 0.2, y, zf + 0.28); }
+    const plow = em >= 3 && PM('dv_pala'); if (plow) { uni(plow, Math.min(W * 1.05, H * 0.62 / plow.userData.size.y)); add(plow, 0, y0 + plow.userData.dim.y / 2 + 0.05, zf + (bull ? bull.userData.dim.z * 0.7 : 0.3) + plow.userData.dim.z * 0.45); }
+    if (em >= 3 && !plow) { const pw = W * 0.6, ph = Math.min(H * 0.4, 1.05), pz = zf + 0.5;
       for (const sd of [-1, 1]) { const b = add(box(pw, ph, 0.12, U.plate2), sd * pw * 0.47, y0 + ph / 2 + 0.05, pz - 0.22); b.rotation.y = -sd * 0.42; b.rotation.x = -0.12;
         const e = cyl(0.05, 0.05, pw, U.chrome, 8); e.rotation.z = Math.PI / 2; b.add(e); e.position.set(0, ph / 2, 0.02); const e2 = e.clone(); e2.position.y = -ph / 2 + 0.03; b.add(e2);
         for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.7, 8), U.steel); c.rotation.x = Math.PI / 2; add(c, sd * (0.15 + i * pw * 0.32), y0 + ph * 0.45 + 0.05, pz + 0.18 - i * 0.18); } }

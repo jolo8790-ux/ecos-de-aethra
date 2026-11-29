@@ -14,6 +14,7 @@ const VOICES = {
   stomp: { f: ['growl'], p: 0.25, vol: 0.5, gap: 2 },
 };
 
+const UI_SND = { uiMove: ['mover', 0.55], uiTab: ['lado', 0.6], uiSel: ['aceptar', 0.5], open: ['abrir', 0.45], back: ['atras', 0.55] };
 export class Audio {
   constructor() { this.ctx = null; this.volume = 0.7; this.voices = 0; this.listener = null; this.surface = 'grass'; this._last = {}; this._streak = { t: 0, n: 0 }; this._burst = { t: 0, n: 0 }; }
   unlock() {
@@ -22,7 +23,7 @@ export class Audio {
         // en el teléfono, un búfer de audio más grande: si el dibujo tarda un poco, el sonido no se corta
         const AC = window.AudioContext || window.webkitAudioContext;
         try { this.ctx = new AC({ latencyHint: LOW_MEM ? 'playback' : 'interactive' }); } catch (e) { this.ctx = new AC(); }
-        this._buffers();
+        this._buffers(); this.smp = this.smp || {}; for (const n of ['mover', 'lado', 'aceptar', 'atras', 'abrir']) this._fetch(`assets/sfx/ui/${n}.wav?v=1`, 'ui/' + n);
       }
       if (this.ctx.state === 'suspended') this.ctx.resume();
     } catch (e) { this.ctx = null; }
@@ -148,6 +149,8 @@ export class Audio {
 
   play(name, pos) {
     if (!this.ctx || this.volume <= 0 || this.ctx.state !== 'running') return;
+    // sonidos de los menús (grabados): uno por gesto y sin repetirse si el botón ya sonó
+    { const U = UI_SND[name]; if (U && this.smp && this.smp['ui/' + U[0]]) { if (!this._throttle('ui', name === 'uiMove' ? 0.045 : 0.09)) return; const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = this.smp['ui/' + U[0]]; s.playbackRate.value = 1 + (Math.random() - 0.5) * 0.04; g.gain.value = U[1] * this.volume; s.connect(g); g.connect(c.destination); s.start(); return; } }
     // que muchos sonidos a la vez no saturen el audio (se notaba como cortes): como mucho unos pocos por instante
     { const t = this.ctx.currentTime; if (t - this._burst.t > 0.08) { this._burst.t = t; this._burst.n = 0; }
       const essential = name === 'hurt' || name === 'ko' || name === 'fragment' || name === 'unlock';
