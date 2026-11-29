@@ -6,13 +6,13 @@ import { glbBuffer, LOW_MEM, shrinkTextures } from './glbload.js';
 
 // giro para dejar cada pieza «mirando» como la usa el juego
 const ROT = {
-  ll_agarre: [0, Math.PI / 2, 0], ll_todoterreno: [0, Math.PI / 2, 0], ll_hielo: [0, Math.PI / 2, 0], ll_tormenta: [0, Math.PI / 2, 0], ll_garras: [0, Math.PI / 2, 0],
+  ll_agarre: [0, Math.PI / 2, 0], ll_todoterreno: [0, Math.PI / 2, 0], ll_hielo: [0, Math.PI / 2, 0], ll_tormenta: [0, Math.PI / 2, 0], ll_garras: [0, Math.PI / 2, 0], ll_std: [0, Math.PI / 2, 0], tu_std: [0, Math.PI, 0],
   tu_doble: [0, Math.PI, 0], tu_dorado: [0, Math.PI, 0], tu_cosmico: [0, Math.PI, 0], tu_cristal: [-Math.PI / 2, 0, 0],
   dv_placa: [0, Math.PI / 2, 0],
 };
-export const PART_IDS = { llantas: { agarre: 'll_agarre', todoterreno: 'll_todoterreno', hielo: 'll_hielo', tormenta: 'll_tormenta', garras: 'll_garras' },
-  motor: { vapor: 'mo_vapor', rayo: 'mo_rayo', lava: 'mo_lava', eco: 'mo_eco', espectral: 'mo_espectral' },
-  turbo: { doble: 'tu_doble', cristal: 'tu_cristal', nitro: 'tu_nitro', dorado: 'tu_dorado', cosmico: 'tu_cosmico' } };
+export const PART_IDS = { llantas: { std: 'll_std', agarre: 'll_agarre', todoterreno: 'll_todoterreno', hielo: 'll_hielo', tormenta: 'll_tormenta', garras: 'll_garras' },
+  motor: { std: 'mo_std', vapor: 'mo_vapor', rayo: 'mo_rayo', lava: 'mo_lava', eco: 'mo_eco', espectral: 'mo_espectral' },
+  turbo: { std: 'tu_std', doble: 'tu_doble', cristal: 'tu_cristal', nitro: 'tu_nitro', dorado: 'tu_dorado', cosmico: 'tu_cosmico' } };
 export const DERBY_PARTS = ['dv_chimeneas', 'dv_compresor', 'dv_defensa', 'dv_pala', 'dv_placa', 'tu_doble'];
 const cache = {}, loading = {}, waiters = new Set();
 let ver = 0; export const partsVersion = () => ver;

@@ -44,5 +44,24 @@ def save(name, x):
     # WAV a 22 kHz: los mp3 agregan silencio al principio y al final, y el bucle haría «clic»
     from scipy.io import wavfile; y = signal.resample_poly(x, 1, 2); wavfile.write(wav, SR // 2, (np.clip(y, -1, 1) * 32767).astype(np.int16))
 
-for name, rpm, load in [('motor_1', 1500, 0.35), ('motor_2', 3200, 0.65), ('motor_3', 5200, 0.85), ('motor_4', 7600, 1.0)]:
-    save(name, engine(rpm, 1.6, load)); print(name, rpm)
+# Timbre de referencia: envolvente espectral media (dB por bandas logarítmicas de 60 a 9000 Hz) medida en una grabación
+# de una Vespa clásica andando (solo como guía de ecualización; no se usa ningún sonido de la grabación).
+REF = [24.5, 24.5, 25.1, 21.2, 17.8, 16.4, 15.1, 16.1, 16.5, 14.2, 10.4, 14.4, 15, 11.7, 7.7, 8.4, 9, 9, 11.3, 10.4, 11.7, 11.9, 7.4, 7.4, 4.7, 6.4, 7, 3.8, 0.8, 2.1, -1.2, -4.2, -5.5, -5.2, -7.2, -9.4, -10.2, -11, -8.8, -13.6]
+EDGES = [60 * (9000 / 60) ** (i / 40) for i in range(41)]
+def bands(y):
+    N = 4096; acc = np.zeros(40); n = 0
+    for s0 in range(0, len(y) - N, N // 2):
+        w = y[s0:s0 + N] * np.hanning(N); P = np.abs(np.fft.rfft(w)) ** 2
+        for b in range(40):
+            i0 = round(EDGES[b] * N / SR); i1 = max(i0 + 1, round(EDGES[b + 1] * N / SR)); acc[b] += 10 * np.log10(P[i0:i1].mean() + 1e-12)
+        n += 1
+    return acc / n
+def match(y, it=3):
+    for _ in range(it):
+        d = np.array(REF) - bands(y); d -= d.mean(); d = np.convolve(d, [0.25, 0.5, 0.25], 'same')
+        cf = [np.sqrt(EDGES[b] * EDGES[b + 1]) for b in range(40)]
+        f = [0] + cf + [SR / 2]; g = [10 ** (d[0] / 20)] + [10 ** (v / 20) for v in d] + [10 ** (d[-1] / 20) * 0.5]
+        h = signal.firwin2(2047, np.array(f) / (SR / 2), g); y = signal.fftconvolve(np.concatenate([y[-1023:], y, y[:1023]]), h, 'valid')[:len(y)]
+    return y / (np.max(np.abs(y)) + 1e-9) * 0.9
+for name, rpm, load in [('motor_1', 2500, 0.4), ('motor_2', 3500, 0.65), ('motor_3', 4700, 0.85), ('motor_4', 6000, 1.0)]:
+    y = match(engine(rpm, 1.6, load)); save(name, y); print(name, rpm, 'dif media dB', round(float(np.abs(np.array(REF) - bands(y) - (np.array(REF) - bands(y)).mean()).mean()), 1))

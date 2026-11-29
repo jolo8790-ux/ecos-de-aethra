@@ -229,7 +229,7 @@ const INTRO = 4.2; // segundos de presentación de la parrilla
 const BADW = /\b(put[ao]s?|mierda|pendej[oa]s?|idiota|est[uú]pid[oa]|imb[eé]cil|boludo|pelotudo|cabr[oó]n|co[nñ]o|joder|verga|culiao|maric[oó]n|forro|hdp|fuck|shit|bitch)\b/gi;
 // cada pista con su música: soleadas, de hielo y cristal, o de fuego y noche
 const RACE_MUSIC = { puerto: 'carrera_brisa', bosque: 'carrera_brisa', cloaca: 'carrera_brisa', circo: 'carrera_brisa', glaciar: 'carrera_hielo', vidrio: 'carrera_hielo', cumbre: 'carrera_hielo', ovni: 'carrera_hielo', canon: 'carrera_fuego', forja: 'carrera_fuego', engranajes: 'carrera_fuego', faroles: 'carrera_fuego', sombras: 'carrera_fuego' };
-const ENGINE_LOOPS = [{ k: 'motor_1', rpm: 1500 }, { k: 'motor_2', rpm: 3200 }, { k: 'motor_3', rpm: 5200 }, { k: 'motor_4', rpm: 7600 }];
+const ENGINE_LOOPS = [{ k: 'motor_1', rpm: 2500 }, { k: 'motor_2', rpm: 3500 }, { k: 'motor_3', rpm: 4700 }, { k: 'motor_4', rpm: 6000 }];
 const MAXV = 27, ACC = 17, BRAKE = 34, TURN = 2.05;
 
 // ---------- texturas hechas a mano (canvas) ----------
@@ -1838,21 +1838,37 @@ export class Race {
   // motor de verdad: cuatro bucles grabados (sintetizados por explosiones) a distintas rpm que se mezclan y se aceleran
   _engine(on) {
     const A = this.ctx.audio, c = A.ctx;
-    if (this.eng) { try { for (const L of this.eng.L) if (L.src) L.src.stop(); this.eng.g.disconnect(); } catch (e) {} this.eng = null; }
+    if (this.eng) { try { for (const L of this.eng.L) if (L.src) L.src.stop(); if (this.eng.osc) this.eng.osc.stop(); if (this.eng.lfo) this.eng.lfo.stop(); this.eng.g.disconnect(); } catch (e) {} this.eng = null; }
     if (!on || !c) return;
-    A.smp = A.smp || {}; for (const L of ENGINE_LOOPS) A._fetch && A._fetch(`assets/sfx/kart/${L.k}.wav?v=2`, 'kart/' + L.k);
-    const f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.frequency.value = 5000; g.gain.value = 0; f.connect(g); g.connect(c.destination);
-    this.eng = { f, g, rpm: 1800, L: ENGINE_LOOPS.map(L => ({ ...L, src: null, gn: null })) };
+    A.smp = A.smp || {}; for (const L of ENGINE_LOOPS) A._fetch && A._fetch(`assets/sfx/kart/${L.k}.wav?v=3`, 'kart/' + L.k);
+    const f = c.createBiquadFilter(), g = c.createGain(), mix = c.createGain(); f.type = 'lowpass'; f.frequency.value = 5000; g.gain.value = 0; g.connect(c.destination);
+    // cada motor del taller con su propio carácter: el bucle base pasa por una cadena distinta
+    const mo = (this.me && this.me.parts && this.me.parts.ids && this.me.parts.ids.motor) || 'std', E = { f, g, mix, mo, rpm: 2500, L: ENGINE_LOOPS.map(L => ({ ...L, src: null, gn: null })) };
+    let head = mix;
+    if (mo === 'lava') { const sh = c.createWaveShaper(), cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; cv[i] = Math.tanh(x * 3.2); } sh.curve = cv; const ls = c.createBiquadFilter(); ls.type = 'lowshelf'; ls.frequency.value = 220; ls.gain.value = 9; head.connect(sh); sh.connect(ls); head = ls; }
+    if (mo === 'vapor' || mo === 'espectral') { const tr = c.createGain(), lfo = c.createOscillator(), dep = c.createGain(); tr.gain.value = 0.6; dep.gain.value = mo === 'vapor' ? 0.45 : 0.3; lfo.frequency.value = mo === 'vapor' ? 3 : 5.5; lfo.connect(dep); dep.connect(tr.gain); lfo.start(); head.connect(tr); head = tr; E.lfo = lfo; }
+    if (mo === 'espectral') { const d = c.createDelay(1), fb = c.createGain(), hp = c.createBiquadFilter(); d.delayTime.value = 0.19; fb.gain.value = 0.42; hp.type = 'highpass'; hp.frequency.value = 380; head.connect(d); d.connect(fb); fb.connect(d); d.connect(hp); hp.connect(f); }
+    if (mo === 'rayo' || mo === 'eco') { const o = c.createOscillator(), og = c.createGain(), bp = c.createBiquadFilter(); o.type = mo === 'rayo' ? 'sawtooth' : 'sine'; bp.type = 'bandpass'; bp.Q.value = mo === 'rayo' ? 3 : 1; og.gain.value = mo === 'rayo' ? 0.28 : 0.16; o.connect(bp); bp.connect(og); og.connect(f); o.start(); E.osc = o; E.oscBp = bp; mix.gain.value = mo === 'rayo' ? 0.55 : 0.75; }
+    head.connect(f); f.connect(g);
+    this.eng = E;
+  }
+  // en el taller: al elegir un motor se oye un acelerón con su sonido propio
+  previewEngine(mo, sound = 1) {
+    if (this.active || !this.ctx.audio.ctx) return; clearInterval(this._pvT); if (this.eng) this._engine(false);
+    const keep = this.me, keepPh = this.phase, R = { v: 0, parts: { ids: { motor: mo }, sound }, boostT: 0 };
+    this.me = R; this.phase = 'race'; this._engine(true); let t = 0;
+    this._pvT = setInterval(() => { t += 1 / 30; R.v = MAXV * (t < 1.3 ? Math.min(1, t / 1.1) : Math.max(0, 1 - (t - 1.3) / 0.9)); this._lastThr = t < 1.3 ? 1 : 0;
+      this._engineTick(1 / 30); if (t > 2.6) { clearInterval(this._pvT); this._engine(false); this.me = keep; this.phase = keepPh; } }, 33);
   }
   _engineTick(dt = 1 / 60) {
     const E = this.eng; if (!E) return; const A = this.ctx.audio, c = A.ctx, R = this.me; if (!R) return;
     // arrancar cada bucle en cuanto su sonido está cargado
-    for (const L of E.L) if (!L.src && A.smp && A.smp['kart/' + L.k]) { const s = c.createBufferSource(), gn = c.createGain(); s.buffer = A.smp['kart/' + L.k]; s.loop = true; gn.gain.value = 0; s.connect(gn); gn.connect(E.f); s.start(0, Math.random() * s.buffer.duration); L.src = s; L.gn = gn; }
+    for (const L of E.L) if (!L.src && A.smp && A.smp['kart/' + L.k]) { const s = c.createBufferSource(), gn = c.createGain(); s.buffer = A.smp['kart/' + L.k]; s.loop = true; gn.gain.value = 0; s.connect(gn); gn.connect(E.mix); s.start(0, Math.random() * s.buffer.duration); L.src = s; L.gn = gn; }
     const k = clamp(Math.abs(R.v) / MAXV, 0, 1.5), thr = this._lastThr || 0;
     // como un scooter: cuatro marchas; en cada una las vueltas suben y al cambiar caen (el «ñeeen… ñeeen» al acelerar)
     const GEARS = [0.22, 0.45, 0.72, 99], gi = GEARS.findIndex(g => k < g), g0 = gi ? GEARS[gi - 1] : 0, g1 = Math.min(GEARS[gi], 1.25), gf = clamp((k - g0) / Math.max(0.05, g1 - g0), 0, 1);
-    let tgt = this.phase === 'count' ? (this._revs ? 3600 + Math.random() * 3000 : 1500) : k < 0.04 ? 1500 : 2600 + gf * 4600 + (gi >= 3 ? (k - 0.72) * 2500 : 0) + (R.boostT > 0 ? 900 : 0) + (R.air ? 1400 : 0) + (R.drift ? 400 : 0);
-    tgt = Math.min(9500, tgt * ((R.parts && R.parts.sound) || 1));
+    let tgt = this.phase === 'count' ? (this._revs ? 4000 + Math.random() * 2200 : 2400) : k < 0.04 ? 2400 : 2900 + gf * 3300 + (gi >= 3 ? (k - 0.72) * 2000 : 0) + (R.boostT > 0 ? 700 : 0) + (R.air ? 1100 : 0) + (R.drift ? 300 : 0);
+    tgt = Math.min(8500, tgt * (0.75 + 0.25 * ((R.parts && R.parts.sound) || 1)));
     E.rpm += (tgt - E.rpm) * Math.min(1, dt * (tgt > E.rpm ? 7 : 4));
     const r = E.rpm, P = E.L;
     for (let i = 0; i < P.length; i++) {
@@ -1863,7 +1879,9 @@ export class Race {
       L.gn.gain.setTargetAtTime(w, c.currentTime, 0.04);
       L.src.playbackRate.setTargetAtTime(clamp(r / L.rpm, 0.55, 1.9), c.currentTime, 0.03);
     }
-    E.f.frequency.setTargetAtTime(1800 + thr * 3200 + k * 1500, c.currentTime, 0.08);
+    E.f.frequency.setTargetAtTime((E.mo === 'eco' ? 1400 : E.mo === 'vapor' ? 1200 : 1800) + thr * 3200 + k * 1500, c.currentTime, 0.08);
+    const fire = r / 60; if (E.osc) { const m = E.mo === 'rayo' ? 9 : 6; E.osc.frequency.setTargetAtTime(fire * m, c.currentTime, 0.05); E.oscBp.frequency.setTargetAtTime(fire * m, c.currentTime, 0.05); }
+    if (E.lfo) E.lfo.frequency.setTargetAtTime(E.mo === 'vapor' ? fire / 8 : 5.5, c.currentTime, 0.1);
     const vol = this.paused ? 0 : (0.1 + k * 0.08 + thr * 0.04) * (A.volume ?? 0.7);
     E.g.gain.setTargetAtTime(vol, c.currentTime, 0.08);
   }

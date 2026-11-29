@@ -3479,6 +3479,7 @@ function buildTaller() {
         b.innerHTML = `<img class="pThumb" alt="">` + (locked ? `<b>🔒 ${P.name}</b><small>${RETOS[P.lock].text}</small><em>${trying ? '👁 En el kart' : '👁 Toca para verla'}</em>` : `<b>${P.name}</b><small>${P.desc}</small><em>${on ? '✔ Puesta' : own ? 'Tuya · ponérsela' : trying ? `👁 Probándola · toca para comprar ✧ ${P.cost}` : `✧ ${P.cost} · toca para probar`}</em>`);
         thumbInto(b.querySelector('img'), 'kp:' + key + ':' + partReady((PART_IDS[cat] || {})[P.id]), () => kartPartThumb(cat, P.id), cat === 'llantas' ? { dir: [1, 0.35, 0.5] } : cat === 'motor' ? { dir: [0.9, 0.7, 1.1] } : { dir: [0.7, 0.45, -1.3] });
         b.onclick = () => {
+          if (cat === 'motor') { audio.unlock(); try { race.previewEngine(P.id, P.sound || 1); } catch (e) {} }
           if (locked || (!own && !trying)) { tallUI.tryPart = trying ? null : { cat, id: P.id }; audio.play('uiMove'); if (locked) toast(`🔒 ${RETOS[P.lock].text}`); else toast('👁 Mírala en tu kart · toca otra vez para comprarla'); buildTaller(); return; }
           if (!own) { if (!buy(P.cost, () => G.ownParts.push(key))) return; } else audio.play('open');
           tallUI.tryPart = null; G.parts[cat] = P.id; save2(true, `${C.name}: ${P.name}`);
