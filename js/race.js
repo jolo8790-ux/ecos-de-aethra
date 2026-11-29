@@ -6,6 +6,7 @@ import { createCharacter, recolor } from './characters.js';
 import { HEROES, heroById, heroLook, heroUnlocked } from './heroes.js';
 import { prop, hasProp } from './props.js';
 import { RaceItems, ITEMS } from './raceitems.js';
+import { loadTrophy, trophyMesh } from './trophies.js';
 import { buildHazards, tickHazards } from './racehaz.js';
 import { KARTS, kartById, garageOf, kartPoints, kartMods, PAINTS, TRAILS, DRIVERS, partOf, retoOk } from './garage.js';
 
@@ -1317,6 +1318,7 @@ export class Race {
     $('bRaceAgain').innerHTML = this.net ? ICO.globe + ' Volver a la sala' : ICO.rep + ' Repetir carrera';
     if (this.opts.cup) try { this._cupEnd(); } catch (e) { console.warn('copa', e); }
     if (this.opts.duel) try { this._duelEnd(); } catch (e) { console.warn('misión', e); }
+    if (this.opts.bets && this.ctx.onBets) try { const m = this.ctx.onBets(this); if (m) $('raceEndSub').innerHTML += `<div class="raceUnl">${m}</div>`; } catch (e) { console.warn('desafío', e); }
     $('raceEnd').classList.remove('hidden'); $('racePause').classList.add('hidden'); document.body.classList.add('raceover');
     try {
       C.addEcos(rew);
@@ -1401,6 +1403,8 @@ export class Race {
     for (const sg of [-1, 1]) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 10, 24, Math.PI * 1.2), gold); h.position.set(sg * 0.72, 1.18, 0); h.rotation.z = sg > 0 ? -Math.PI * 0.6 : Math.PI * 1.6; tro.add(h); }
     const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe08a, emissiveIntensity: 1 })); star.position.y = 1.75; tro.add(star);
     tro.scale.setScalar(0.34); g.add(tro); this.trophy = tro; // el campeón lo levanta con las dos manos
+    if (this.opts.cup) loadTrophy(this.opts.cup.event ? 'torneo' : this.opts.cup.id).then(base => { if (!base || this.trophy !== tro) return; // el trofeo 3D propio de esta copa
+      tro.clear(); const m = trophyMesh(base, 1); m.scale.setScalar(1.9); tro.add(m); });
     // confeti
     const N = 420, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), pal = [0xffd24a, 0xff5a6a, 0x5ad0ff, 0x8aff7a, 0xc08aff, 0xffffff].map(h => new THREE.Color(h));
     for (let k = 0; k < N; k++) { pos[k * 3] = (Math.random() - 0.5) * 16; pos[k * 3 + 1] = Math.random() * 14; pos[k * 3 + 2] = (Math.random() - 0.5) * 10; const cc = pal[k % pal.length]; col.set([cc.r, cc.g, cc.b], k * 3); }

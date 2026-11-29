@@ -16,6 +16,7 @@ import { loadCharacterLibrary, createCharacter, customLook, CUSTOM, DEFAULT_CUST
 import { loadProps } from './props.js';
 import { Race, TRACKS, RACE_LAPS, driverLook } from './race.js';
 import { Derby, ARENAS, arenaById, arenaFromCode, publicArena, ROUND_ON, VEHICLES, UPGRADES, DPAINTS, derbyGarage, upOf, loadVehicleModels, loadVehicleModelsDone, vehicleOk } from './derby.js';
+import { TROPHIES, MEDALS, trophyById, trophiesOf, addTrophy, trophyLabel, TrophyViewer } from './trophies.js';
 import { KARTS, STATS, UP_COST, PAINTS, TRAILS, PARTS, DRIVERS, RETOS, retoOk, newUnlocks, garageOf, kartById, kartPoints, EVENTS, currentEvent, evPoints } from './garage.js';
 import { loadPropIds, loadPropSeq, hasProp } from './props.js';
 import { Showroom } from './showroom.js';
@@ -3105,7 +3106,7 @@ $('bHubArena').onclick = () => { audio.unlock(); openArena('title'); };
 const race = new Race({
   scene, camera, world, audio, music, input, player, toast, renderer,
   charLib: () => charLib, getSave: () => save, save: () => { if (save) writeSave(save); }, unlocksAfter: () => save ? newUnlocks(save) : [],
-  onFinish: () => maybeAskOpinion('carrera'),
+  onFinish: () => maybeAskOpinion('carrera'), onBets: R => settleBets(R),
   onError: (where, e) => { reportError('carrera:' + where, e); const el = $('raceErr'); if (!el) return; $('raceErrMsg').textContent = 'Algo falló en la carrera. Ya nos llegó el aviso.'; el.classList.remove('hidden'); },
   addEcos: n => { addEcos(n); if (save) writeSave(save); },
   loadRaceZone(Z) {
@@ -3550,6 +3551,63 @@ $('tallPrev').onclick = () => tallStep(-1);
 $('tallNext').onclick = () => tallStep(1);
 $('bTallBack').onclick = () => { if (showroom) showroom.stop(); $('taller').classList.add('hidden'); $(tallUI.from).classList.remove('hidden'); refreshRaceMenu(); };
 $('bRaceTaller').onclick = () => { $('raceMenu').classList.add('hidden'); openTaller('raceMenu'); };
+// ---------- Vitrina: trofeos 3D, logros y desafíos ----------
+const vitUI = { tab: 'trofeos', sel: null, viewer: null, from: 'raceMenu' };
+function achievements(sv) {
+  const r = sv.race || {}, d = sv.derby || {}, T = trophiesOf(sv), cups = r.cups || {}, ev = r.evPts || {};
+  const L = [];
+  for (const [id, X] of Object.entries(RETOS)) if (!id.startsWith('ev_')) L.push({ ic: '🏁', t: X.text, ok: X.ok(r) });
+  L.push({ ic: '🏆', t: 'Gana tu primer trofeo', ok: T.length >= 1 }, { ic: '🥇', t: 'Junta 5 trofeos de oro', ok: T.filter(x => x.m === 1).length >= 5, p: `${T.filter(x => x.m === 1).length}/5` },
+    { ic: '🗂', t: 'Ten un trofeo de cada copa', ok: CUPS.every(C => T.some(x => x.k === C.id)), p: `${CUPS.filter(C => T.some(x => x.k === C.id)).length}/${CUPS.length}` },
+    { ic: '👑', t: 'Gana la Copa Leyenda', ok: cups.leyenda === 1 }, { ic: '🌐', t: 'Sube al podio en el Torneo semanal', ok: T.some(x => x.k === 'torneo') },
+    { ic: '🎲', t: 'Gana un desafío de trofeos en línea', ok: (r.betWins || 0) >= 1 }, { ic: '🎲', t: 'Gana 5 desafíos de trofeos', ok: (r.betWins || 0) >= 5, p: `${r.betWins || 0}/5` },
+    { ic: '⚔', t: 'Vence a los 4 villanos de las Misiones', ok: DUELS.every(D => (r.duels || {})[D.id]), p: `${DUELS.filter(D => (r.duels || {})[D.id]).length}/4` },
+    { ic: '🎟', t: 'Gana un premio de un evento', ok: Object.values(ev).some(v => v >= 3) }, { ic: '🌟', t: 'Completa un evento (10 fichas)', ok: Object.values(ev).some(v => v >= 10) },
+    { ic: '💥', t: 'Destroza 15 vehículos en la arena', ok: (d.kills || 0) >= 15, p: `${Math.min(15, d.kills || 0)}/15` }, { ic: '💥', t: 'Destroza 100 vehículos en la arena', ok: (d.kills || 0) >= 100, p: `${Math.min(100, d.kills || 0)}/100` },
+    { ic: '🏟', t: 'Gana 10 partidas en la arena', ok: (d.wins || 0) >= 10, p: `${Math.min(10, d.wins || 0)}/10` });
+  return L;
+}
+function openVitrina(from = 'raceMenu') {
+  vitUI.from = from; audio.play('open'); $(from).classList.add('hidden'); $('vitrina').classList.remove('hidden');
+  if (!vitUI.viewer) { try { vitUI.viewer = new TrophyViewer($('vitCanvas')); } catch (e) { console.warn('vitrina 3D', e); } } else vitUI.viewer.resume();
+  buildVitrina();
+}
+function buildVitrina() {
+  const sv = save || {}, T = trophiesOf(sv), A = achievements(sv), okN = A.filter(a => a.ok).length;
+  $('vitSub').innerHTML = `${T.length} ${T.length === 1 ? 'trofeo' : 'trofeos'} · ${okN} de ${A.length} logros · desafíos ganados: ${(sv.race || {}).betWins || 0}`;
+  const tabs = [['trofeos', '🏆', 'Trofeos'], ['logros', '⭐', 'Logros'], ['desafios', '🎲', 'Desafíos']];
+  $('vitTabs').innerHTML = tabs.map(([id, ic, n]) => `<button class="${vitUI.tab === id ? 'sel' : ''}" data-t="${id}"><b>${ic}</b><small>${n}</small></button>`).join('');
+  $('vitTabs').querySelectorAll('button').forEach(b => b.onclick = () => { vitUI.tab = b.dataset.t; audio.play('uiMove'); buildVitrina(); });
+  const body = $('vitBody'); body.innerHTML = '';
+  const best = k => { const ms = T.filter(x => x.k === k).map(x => x.m); return ms.length ? Math.min(...ms) : 0; };
+  if (!vitUI.sel) vitUI.sel = (T[0] && T[0].k) || 'brisa';
+  const S = trophyById(vitUI.sel), bm = best(S.id);
+  if (vitUI.viewer) vitUI.viewer.show(S.id, bm || 1);
+  $('vitName').innerHTML = `${S.name}<small>${bm ? `Tu mejor: ${MEDALS[bm].icon} ${MEDALS[bm].name}` : 'Todavía no lo tienes'}</small>`;
+  if (vitUI.tab === 'trofeos') {
+    const g = document.createElement('div'); g.className = 'vitGrid'; body.appendChild(g);
+    for (const X of TROPHIES) { const mine = T.filter(x => x.k === X.id), b = document.createElement('button');
+      const cnt = [1, 2, 3].map(m => { const n = mine.filter(x => x.m === m).length; return n ? `${MEDALS[m].icon}${n > 1 ? '×' + n : ''}` : ''; }).join(' ');
+      b.className = 'vitCard' + (vitUI.sel === X.id ? ' sel' : '') + (mine.length ? '' : ' none');
+      b.innerHTML = `<img src="assets/trophies/${X.id}.webp" alt=""><b>${X.name}</b><small>${mine.length ? cnt : '🔒 sin ganar'}</small>`;
+      b.onclick = () => { vitUI.sel = X.id; audio.play('uiMove'); buildVitrina(); }; g.appendChild(b); }
+    const mine = T.filter(x => x.k === S.id).sort((a, b) => a.m - b.m || b.d - a.d), C = CUPS.find(c => c.id === S.id);
+    body.insertAdjacentHTML('beforeend', `<div class="vitList"><div><b>${S.icon} ${S.name}</b> · ${S.desc} ${S.id === 'torneo' ? 'Se gana subiendo al podio del Torneo semanal.' : C ? `Se gana subiendo al podio de la ${C.name} (cada podio es un trofeo nuevo).` : ''}</div>`
+      + (mine.length ? mine.map(x => `<div>${MEDALS[x.m].icon} ${MEDALS[x.m].name} · ${new Date(x.d).toLocaleDateString()}${x.f ? ` · 🎲 ganado a ${x.f.replace(/[<>&]/g, '')}` : ''}</div>`).join('') : '<div>Aún no tienes ninguno de este.</div>') + '</div>');
+  } else if (vitUI.tab === 'logros') {
+    body.innerHTML = A.map(a => `<div class="achRow${a.ok ? ' ok' : ''}"><span>${a.ok ? '✔' : a.ic}</span><div><b>${a.t}</b>${!a.ok && a.p ? `<small>${a.p}</small>` : ''}</div></div>`).join('');
+  } else {
+    const log = (sv.race || {}).betLog || [];
+    body.innerHTML = `<div class="vitList"><div><b>🎲 Desafíos de trofeos</b></div>
+      <div>1. Entra a <b>Carreras → Carrera → En línea</b> y abre una sala con un código. Pásaselo a tus amigos.</div>
+      <div>2. En la sala, cada uno elige un trofeo de su vitrina en «Apostar un trofeo». Hace falta que apuesten al menos dos.</div>
+      <div>3. Al terminar la carrera, el que llegue mejor de los que apostaron <b>se lleva todos los trofeos apostados</b>. Los demás pierden el suyo.</div>
+      <div>Los trofeos ganados en desafíos aparecen en tu vitrina con el nombre de quien lo perdió. ¡Puedes volver a apostarlos!</div></div>
+      <div class="vitList"><div><b>Tus últimos desafíos</b></div>${log.length ? log.map(l => `<div>${l.w ? '✔ Ganaste' : '✖ Perdiste'}: ${l.t} · ${new Date(l.d).toLocaleDateString()}</div>`).join('') : '<div>Todavía no jugaste ningún desafío.</div>'}</div>`;
+  }
+}
+$('bRaceVit').onclick = () => openVitrina('raceMenu');
+$('bVitBack').onclick = () => { audio.play('uiMove'); $('vitrina').classList.add('hidden'); $(vitUI.from).classList.remove('hidden'); if (vitUI.viewer) vitUI.viewer.pause(); if (vitUI.from === 'raceMenu') refreshRaceMenu(); };
 $('bRaceBack').onclick = () => { $('raceMenu').classList.add('hidden'); $(raceUI.from).classList.remove('hidden'); };
 $('raceCode').onkeydown = e => e.stopPropagation();
 $('raceCode').oninput = e => { raceUI.code = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); if (raceUI.mode === 'derby' && raceUI.code) { raceUI.dArena = raceUI._dA = arenaFromCode(raceUI.code).id; refreshRaceMenu(); } };
@@ -3590,12 +3648,13 @@ async function openLobby() {
   showLobby();
   loadKarts();
 }
+$('lobbyBet').onchange = () => { audio.play('uiMove'); lobbyTick(); };
 function showLobby() {
   $('raceMenu').classList.add('hidden'); $('pause').classList.add('hidden'); $('title').classList.add('hidden'); $('raceLobby').classList.remove('hidden');
   $('lobbyCode').textContent = '· ' + raceUI.code;
   const q = $('lobbyQuick'); q.innerHTML = '';
   for (const t of ['¡Hola! 👋', '¡Listo!', '¡Vamos!', '¿Una más?', '😂', '🔥']) { const b = document.createElement('button'); b.textContent = t; b.onclick = () => lobbySay(t); q.appendChild(b); }
-  clearInterval(lobby.timer); lobby.timer = setInterval(lobbyTick, 100); lobbyTick();
+  lobbyBetOptions(); clearInterval(lobby.timer); lobby.timer = setInterval(lobbyTick, 100); lobbyTick();
 }
 function lobbyChat(name, text, sys = false) {
   const el = document.createElement('div'); if (sys) { el.className = 'sys'; el.textContent = text; } else { const b = document.createElement('b'); b.textContent = name + ': '; el.append(b, document.createTextNode(text)); }
@@ -3612,18 +3671,41 @@ function myEntry() {
 function lobbyTick() {
   const N = lobby.net; if (!N || race.active) return;
   const host = lobbyHostId(), iAmHost = host === N.me;
-  N.set({ ...myEntry(), s: 'lobby', hs: iAmHost ? { tr: raceUI.track, lp: raceUI.laps, cpu: raceUI.rivals } : null });
+  const myBet = lobbyBet(); N.set({ ...myEntry(), s: 'lobby', bet: myBet, hs: iAmHost ? { tr: raceUI.track, lp: raceUI.laps, cpu: raceUI.rivals } : null });
   N.tick(0.1);
   const ps = N.peers().filter(p => p.me || (p.pres && p.pres.s)).sort((a, b) => a.id < b.id ? -1 : 1);
   const known = lobby.known || (lobby.known = new Set());
   for (const p of ps) if (!p.me && !known.has(p.id)) { known.add(p.id); lobbyChat('', `${(p.pres && p.pres.n) || 'Alguien'} entró a la sala`, true); }
   $('lobbyList').innerHTML = ps.slice(0, 8).map(p => { const P = p.me ? myEntry() : p.pres || {}; const K = kartById(P.k); const D = DRIVERS.find(d => d.id === P.d) || DRIVERS[0];
-    return `<li class="${p.me ? 'me' : ''}">${p.id === host ? '👑' : '🏎'} <b>${String(P.n || 'Jugador').replace(/[<>&]/g, '')}</b><small>${K.name} · ${D.id === 'hero' ? 'su héroe' : D.name}${p.pres && p.pres.s === 'race' ? ' · corriendo' : ''}</small></li>`; }).join('')
+    const bt = p.me ? myBet : P.bet; return `<li class="${p.me ? 'me' : ''}">${p.id === host ? '👑' : '🏎'} <b>${String(P.n || 'Jugador').replace(/[<>&]/g, '')}</b><small>${K.name} · ${D.id === 'hero' ? 'su héroe' : D.name}${p.pres && p.pres.s === 'race' ? ' · corriendo' : ''}</small>${bt && TROPHIES.some(t => t.id === bt.k) ? `<em class="lobbyBetTag">🎲 apuesta ${trophyLabel(bt)}</em>` : ''}</li>`; }).join('')
     + (ps.length > 8 ? `<li><small>+${ps.length - 8} esperando (máximo 8 por carrera)</small></li>` : '');
   const hp = ps.find(p => p.id === host), hs = iAmHost ? { tr: raceUI.track, lp: raceUI.laps, cpu: raceUI.rivals } : (hp && hp.pres && hp.pres.hs) || null;
   const TT = hs && TRACKS[hs.tr];
   $('lobbyInfo').innerHTML = (TT ? `${TT.icon} <b>${TT.name}</b> · ${hs.lp} vueltas · ${hs.cpu ? `hasta ${hs.cpu} de la CPU` : 'sin CPU'}` : 'Esperando al anfitrión…') + `<br>${ps.length} ${ps.length === 1 ? 'jugador' : 'jugadores'} en la sala · ${iAmHost ? 'eres el anfitrión 👑: elige la pista en el menú y da la salida' : 'el anfitrión 👑 da la salida'}`;
   $('bLobbyGo').classList.toggle('hidden', !iAmHost);
+  const bettors = ps.filter(p => { const b = p.me ? myBet : p.pres && p.pres.bet; return b && TROPHIES.some(t => t.id === b.k); });
+  $('lobbyBetInfo').innerHTML = bettors.length >= 2 ? `🎲 <b>Desafío de trofeos:</b> apuestan ${bettors.length}. El que llegue mejor de ellos se lleva todos los trofeos apostados; los demás pierden el suyo.`
+    : bettors.length === 1 ? '🎲 Hay una apuesta: falta que alguien más apueste un trofeo para que haya desafío.' : '🎲 Apuesta un trofeo de tu vitrina para armar un desafío: el mejor de los que apuestan se lleva los trofeos de los demás.';
+}
+function lobbyBet() { const v = $('lobbyBet').value; if (!v) return null; const T = trophiesOf(save).find(t => t.u === v); return T ? { u: T.u, k: T.k, m: T.m } : null; }
+function lobbyBetOptions() {
+  const sel = $('lobbyBet'), cur = sel.value, list = trophiesOf(save).slice().sort((a, b) => a.k < b.k ? -1 : a.k > b.k ? 1 : a.m - b.m);
+  sel.innerHTML = '<option value="">Sin apuesta</option>' + list.map(T => `<option value="${T.u}">${trophyLabel(T)}${T.f ? ' (de ' + T.f.replace(/[<>&"]/g, '') + ')' : ''}</option>`).join('');
+  sel.value = list.some(T => T.u === cur) ? cur : ''; sel.disabled = !list.length; if (!list.length) sel.innerHTML = '<option value="">Aún no tienes trofeos (gánalos en las Copas)</option>';
+}
+// desafío de trofeos: al terminar, el mejor de los que apostaron se lleva los trofeos de los demás
+function settleBets(R) {
+  const B = R.opts.bets; if (!Array.isArray(B) || B.length < 2) return '';
+  const me = R.me, mine = B.find(b => b.id === me.id); if (!mine) return '';
+  const pl = id => { const X = R.racers.find(x => x.id === id); return X ? (X.done ? X.finishOrder || X.place : 50 + (X.place || 9)) : 99; };
+  const win = B.slice().sort((a, b) => pl(a.id) - pl(b.id))[0], r = (save.race = save.race || {}), log = r.betLog = r.betLog || [];
+  const nm = x => String(x.n || 'Jugador').replace(/[<>&]/g, '');
+  let msg;
+  if (win.id === me.id) { const got = B.filter(b => b.id !== me.id); for (const b of got) addTrophy(save, b.k, b.m, b.n); r.betWins = (r.betWins || 0) + 1;
+    msg = `🎲 ¡Ganaste el desafío! Te llevas ${got.map(b => `${trophyLabel(b)} de ${nm(b)}`).join(', ')}.`; log.unshift({ w: 1, t: got.map(b => trophyLabel(b) + ' de ' + nm(b)).join(', '), d: Date.now() }); }
+  else { const L = trophiesOf(save), i = L.findIndex(t => t.u === mine.u); if (i >= 0) L.splice(i, 1); r.betLosses = (r.betLosses || 0) + 1;
+    msg = `🎲 Perdiste el desafío: ${nm(win)} se lleva tu ${trophyLabel(mine)}.`; log.unshift({ w: 0, t: trophyLabel(mine) + ' → ' + nm(win), d: Date.now() }); }
+  log.length = Math.min(log.length, 12); writeSave(save); return msg;
 }
 $('bLobbyGo').onclick = () => { // el anfitrión arma la parrilla y da la salida
   const N = lobby.net; if (!N || lobbyHostId() !== N.me) return;
@@ -3636,7 +3718,8 @@ $('bLobbyGo').onclick = () => { // el anfitrión arma la parrilla y da la salida
   for (let k = 0; k < nCpu; k++) { const D = drv[k % drv.length]; grid.push({ id: 'cpu' + k, cpu: 1, n: D.name, d: D.id, k: (kartsLeft[k % kartsLeft.length] || KARTS[k % 8]).id, pa: null, tr: ['fuego', 'hielo', 'veneno', 'dorada'][k % 4], sk: lvl / 0.92 * (0.94 + 0.08 * k / Math.max(1, nCpu - 1)), ln: ((k % 3) - 1) * 0.45 }); }
   // mezcla: jugadores repartidos por la parrilla
   for (let i = grid.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [grid[i], grid[j]] = [grid[j], grid[i]]; }
-  const ev = { t: 'go', tr: raceUI.track, lp: raceUI.laps, ep: Math.floor(Math.random() * 1e9), g: grid };
+  const bets = ps.map(p => ({ id: p.id, n: p.me ? myEntry().n : p.pres.n, b: p.me ? lobbyBet() : p.pres.bet })).filter(x => x.b && TROPHIES.some(t => t.id === x.b.k)).map(x => ({ id: x.id, n: x.n, u: x.b.u, k: x.b.k, m: x.b.m }));
+  const ev = { t: 'go', tr: raceUI.track, lp: raceUI.laps, ep: Math.floor(Math.random() * 1e9), g: grid, bets: bets.length >= 2 ? bets : null };
   N.event(ev); N.tick(1); // sale ya
   lobbyGo(N.me, ev);
 };
@@ -3651,7 +3734,9 @@ async function lobbyGo(from, ev) {
   if (endless.active) { if (endless.inZone) stopEndlessInZone(true); else stopEndless(); }
   if (state === 'pause') writeSave(save);
   state = 'race';
-  race.start({ track: ev.tr, laps: ev.lp, from: raceUI.from, online: true, net: N, isHost: from === N.me, ep: ev.ep, grid: ev.g, myId: N.me });
+  const bets = Array.isArray(ev.bets) && ev.bets.length >= 2 ? ev.bets.filter(b => b && TROPHIES.some(t => t.id === b.k)).slice(0, 8) : null;
+  if (bets && bets.some(b => b.id === N.me)) { const mine = bets.find(b => b.id === N.me); if (!trophiesOf(save).some(t => t.u === mine.u)) bets.splice(bets.indexOf(mine), 1); } // por si ya no lo tengo
+  race.start({ track: ev.tr, laps: ev.lp, from: raceUI.from, online: true, net: N, isHost: from === N.me, ep: ev.ep, grid: ev.g, myId: N.me, bets });
 }
 function closeLobby() { clearInterval(lobby.timer); if (lobby.net) { try { lobby.net.close(); } catch (e) {} } lobby.net = null; lobby.known = null; $('raceLobby').classList.add('hidden'); }
 $('bLobbyLeave').onclick = () => { closeLobby(); $('raceMenu').classList.remove('hidden'); refreshRaceMenu(); };
@@ -3691,10 +3776,11 @@ $('bRaceAgain').onclick = () => {
 function cupFinish(cup) {
   const st = race.cupStandings(), place = st.findIndex(x => x.id === 'me') + 1, rew = cup.reward[place - 1] || 40;
   race.showPodium();
-  addEcos(rew); const r = (save.race = save.race || {}); r.cups = r.cups || {}; if (!r.cups[cup.id] || place < r.cups[cup.id]) r.cups[cup.id] = place; writeSave(save);
+  addEcos(rew); const r = (save.race = save.race || {}); r.cups = r.cups || {}; if (!r.cups[cup.id] || place < r.cups[cup.id]) r.cups[cup.id] = place;
+  trophiesOf(save); let newT = null; if (place <= 3) newT = addTrophy(save, cup.event ? 'torneo' : cup.id, place); writeSave(save);
   const champ = st[0], dl = cup.event ? 'del ' + cup.event.name.replace(/[<>&]/g, '') : 'de la ' + cup.name;
   $('raceEndTitle').innerHTML = place === 1 ? `🥇 ¡Campeón ${dl}!` : place <= 3 ? `${place === 2 ? '🥈' : '🥉'} ¡${place}.º lugar ${dl}!` : `${place}.º lugar ${dl}`;
-  $('raceEndSub').innerHTML = `${place <= 3 ? '¡Subiste al podio! ' : `Ganó ${champ.name.replace(/[<>&]/g, '')}. `}Premio: +${rew} Ecos${cup.event ? ' · enviando tu resultado al torneo…' : ''}`;
+  $('raceEndSub').innerHTML = `${place <= 3 ? '¡Subiste al podio! ' : `Ganó ${champ.name.replace(/[<>&]/g, '')}. `}Premio: +${rew} Ecos${cup.event ? ' · enviando tu resultado al torneo…' : ''}${newT ? `<div class="raceUnl">🏆 Nuevo trofeo en tu vitrina: ${trophyLabel(newT)}</div>` : ''}`;
   $('raceEndList').innerHTML = st.map((x, k) => `<li class="${x.id === 'me' ? 'me' : ''}"><b>${k < 3 ? ['🥇', '🥈', '🥉'][k] : (k + 1) + '.º'}</b> <span>${x.name.replace(/[<>&]/g, '')}</span> <em>${x.pts} pts</em></li>`).join('');
   $('bRaceAgain').innerHTML = '✔ Terminar';
   setTimeout(() => $('raceEnd').classList.remove('hidden'), 4500); setTimeout(() => maybeAskOpinion('copa'), 16000);
@@ -3727,7 +3813,7 @@ frame();
 
 // gancho para pruebas automáticas
 // step(n): avanza n pasos de 1/60 s sin depender de la velocidad de dibujo (para pruebas en máquinas lentas)
-window.__aethra = {
+window.__aethra = { settleBets: R => settleBets(R), openVitrina: f => openVitrina(f),
   get worldNet() { return worldNet; },
   music, renderer, auto, navLog, nav, autoTarget: () => autoTarget(), get focus() { return focus; },
   player, cam, world, input, get state() { return state; }, get save() { return save; }, startGame, newSave, loadZone,

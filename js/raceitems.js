@@ -104,6 +104,7 @@ export class RaceItems {
       R.inv = Math.max(0, (R.inv || 0) - dt);
       if (R.shieldT > 0) { R.shieldT -= dt; if (!R.bubble) { R.bubble = new THREE.Mesh(new THREE.SphereGeometry(1.9, 20, 14), this.shield); R.bubble.position.y = 0.9; R.root.add(R.bubble); } R.bubble.scale.setScalar(1 + Math.sin(time * 6) * 0.04); }
       else if (R.bubble) { R.root.remove(R.bubble); R.bubble = null; }
+      if (R._glT > 0) R._glT -= dt;
       if (R.starT > 0) this._starTick(R, dt, time); else if (R.star) { R.root.remove(R.star); R.star = null; }
       if (R.slowT > 0) { R.slowT -= dt; if (!R.clockFx) { R.clockFx = this._clockSprite(); R.root.add(R.clockFx); } R.clockFx.rotation.y = time * 2; }
       else if (R.clockFx) { R.root.remove(R.clockFx); R.clockFx = null; }
@@ -144,14 +145,14 @@ export class RaceItems {
   // reloj: el tiempo va lento para todos los demás (cada equipo lo aplica a los suyos)
   slowAll(by) {
     const race = this.race;
-    for (const R of race.racers) if (R !== by && !R.remote && !R.done && !(R.starT > 0)) { R.slowT = 3.2; if (R.you) { race._flash('⏳ ¡El tiempo va lento!', '#9ad8ff'); race.ctx.audio.play('crystal'); this._tint('rgba(120,170,255,.28)', 3.2); } }
+    for (const R of race.racers) if (R !== by && !R.remote && !R.done && !(R.starT > 0)) { if (R.shieldT > 0) { this._glint(R); continue; } R.slowT = 3.2; if (R.you) { race._flash('⏳ ¡El tiempo va lento!', '#9ad8ff'); race.ctx.audio.play('crystal'); this._tint('rgba(120,170,255,.28)', 3.2); } }
     if (by.you) { race._flash('⏳ ¡Los demás van en cámara lenta!', '#9ad8ff'); race.ctx.audio.play('energy'); }
   }
   // rayo: cae a la vez sobre cada rival (se ve en todos; el daño lo cuenta cada uno para los suyos)
   boltAll(by) {
     const race = this.race, A = race.ctx.audio;
     for (const R of race.racers) { if (R === by || R.done) continue; this._bolt(R.pos);
-      if (!R.remote) this.hit(R, by, true, 'rayo'); }
+      if (R.shieldT > 0) this._glint(R); else if (!R.remote) this.hit(R, by, true, 'rayo'); }
     this._tint('rgba(230,240,255,.6)', 0.12);
     if (!(A.sample && A.sample('canon', { vol: 0.8, rate: 1.35 }))) A.play('slam');
     if (by.you) race._flash('⚡ ¡Rayo para todos!', '#d8ecff');
@@ -163,6 +164,7 @@ export class RaceItems {
   }
   _tint(col, dur) { const el = document.getElementById('raceTint') || (() => { const d = document.createElement('div'); d.id = 'raceTint'; d.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:4;transition:opacity .25s;opacity:0'; document.body.appendChild(d); return d; })();
     el.style.background = col; el.style.opacity = 1; clearTimeout(this._tintT); this._tintT = setTimeout(() => { el.style.opacity = 0; }, dur * 1000); }
+  _glint(R) { this._pop(R.pos.clone().setY(R.pos.y + 1), 0xcff4ff, 2.2); if (R.you) { this.race.ctx.audio.play('reflect'); this.race._flash('🫧 ¡La burbuja te protegió!', '#9fe3ff'); } }
   _clockSprite() { // reloj de arena que flota sobre quien va lento
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'); c.font = '52px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('⏳', 32, 36);
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); s.scale.setScalar(1.3); s.position.y = 3.2; return s;
@@ -175,9 +177,10 @@ export class RaceItems {
     if ((R._sparkT = (R._sparkT || 0) - dt) <= 0) { R._sparkT = 0.05; this._pop(R.pos.clone().setY(R.pos.y + 0.6 + Math.random()), new THREE.Color().setHSL(Math.random(), 1, 0.65).getHex(), 0.5); }
     if (R.remote) return;
     for (const O of race.racers) { if (O === R || O.done || O.starT > 0 || O.inv > 0) continue;
+      if (O.shieldT > 0) { if (Math.hypot(O.pos.x - R.pos.x, O.pos.z - R.pos.z) < 2.3 && !(O._glT > 0)) { O._glT = 0.6; this._glint(O); } continue; } // la burbuja aguanta la estrella
       if (Math.hypot(O.pos.x - R.pos.x, O.pos.z - R.pos.z) < 2.3 && Math.abs(O.pos.y - R.pos.y) < 2) {
-        if (O.remote) { if (race.net && !O.gone) race.net.event({ t: 'hit', ep: race.ep, v: O.id, o: R.id, k: null }); O.inv = 1; if (R.you) this._hitFx(O); }
-        else this.hit(O, R, false, null);
+        if (O.remote) { if (race.net && !O.gone) race.net.event({ t: 'hit', ep: race.ep, v: O.id, o: R.id, k: 'estrella' }); O.inv = 1; if (R.you) this._hitFx(O); }
+        else this.hit(O, R, false, 'estrella');
         if (R.you) race.ctx.input.rumble(120, 0.5);
         this._pop(O.pos.clone().setY(O.pos.y + 1), 0xfff27a, 2); } }
   }
@@ -310,6 +313,7 @@ export class RaceItems {
   hit(R, by, fromNet = false, kind = null) {
     const race = this.race;
     if (R.inv > 0 || R.starT > 0) return;
+    if (R.shieldT > 0 && (kind === 'rayo' || kind === 'estrella')) { this._glint(R); return; } // la burbuja aguanta el rayo y la estrella sin romperse
     if (R.shieldT > 0) { R.shieldT = 0; R.inv = 0.8; this._pop(R.pos.clone().setY(R.pos.y + 1), 0x9fe3ff, 2.4); if (R.you) race.ctx.audio.play('reflect'); return; }
     R.inv = 2.2; R.drift = 0; R.charge = 0; R.boostT = 0;
     if (kind === 'aplasta') { R.stunT = 0.9; R.v = 0; R.fx = kind; R.fxT = 1.0; }
