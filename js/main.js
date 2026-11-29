@@ -2305,7 +2305,7 @@ function qualityLevel() { const q = settings.quality || 'auto'; return q === 'au
 function applyQuality() {
   const k = qualityLevel(); if (k === qualityNow) return; qualityNow = k;
   const Q = QUALITY[k];
-  renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? PHONE_RATIO[k] : Q.ratio)); renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? PHONE_RATIO[k] : Q.ratio)); renderer.setSize(innerWidth, innerHeight); if (window.__fitView) window.__fitView(true);
   renderer.domElement.style.filter = Q.grade ? '' : 'saturate(1.55) contrast(1.24) brightness(.92)'; // sin la corrección de color, la imagen se ve deslavada: un filtro barato la compensa
   const typ = Q.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
   if (renderer.shadowMap.enabled !== Q.shadows || renderer.shadowMap.type !== typ) {
@@ -2383,6 +2383,7 @@ let fpsAcc = 0, fpsN = 0, fps = 0;
 
 let frameErrors = 0;
 function frame() {
+  if ((frame.n = (frame.n || 0) + 1) % 15 === 0 && window.__fitView) window.__fitView();
   requestAnimationFrame(frame);
   const realDt = Math.min(clock.getDelta(), 0.25);
   if (glLost) return;
@@ -3916,11 +3917,22 @@ $('bRaceMenu').onclick = raceToMenu; $('bRaceMenu2').onclick = raceToMenu;
 $('bRacePauseMenu').onclick = () => { if (challenge) { toast('Termina o sal del desafío antes de ir a las Carreras'); return; } openRace('pause'); };
 $('bHubRace').onclick = () => { audio.unlock(); openRace('title'); };
 
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-  if (composer) composer.setSize(innerWidth, innerHeight);
-});
+// ajustar la vista al tamaño real de la pantalla. En iPhone (sobre todo dentro de otras apps) al girar el aviso de
+// "resize" puede llegar tarde o con medidas viejas, y el juego quedaba dibujado en un pedazo: se revisa también en cada cuadro.
+const viewSize = () => { const de = document.documentElement, vv = window.visualViewport;
+  return [Math.round(Math.max(innerWidth || 0, de.clientWidth || 0, vv ? vv.width : 0)) || 1, Math.round(Math.max(innerHeight || 0, de.clientHeight || 0, vv ? vv.height : 0)) || 1]; };
+let fitW = 0, fitH = 0;
+function fitView(force) {
+  const [w, h] = viewSize(); if (!force && w === fitW && h === fitH) return; fitW = w; fitH = h;
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  renderer.setSize(w, h); if (composer) composer.setSize(w, h);
+  const cs = renderer.domElement.style; cs.width = '100vw'; cs.height = '100dvh';
+}
+window.__fitView = fitView;
+addEventListener('resize', () => fitView(true));
+addEventListener('orientationchange', () => { for (const t of [100, 350, 800, 1500]) setTimeout(() => fitView(true), t); });
+if (window.visualViewport) visualViewport.addEventListener('resize', () => fitView());
+document.addEventListener('fullscreenchange', () => setTimeout(() => fitView(true), 120));
 
 frame();
 
