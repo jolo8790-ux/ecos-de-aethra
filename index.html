@@ -81,6 +81,27 @@
   .hubHead .dot { width: 46px; height: 46px; border-radius: 50%; border: 3px solid #fff; flex: none; }
   .hubHead b { font-size: 26px; display: block; text-align: left; } .hubHead small { display: block; text-align: left; opacity: .8; }
   #hubPanel .menu { margin: 0; }
+  .menuSec { font-size: 12px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; opacity: .62; text-align: left; margin: 6px 2px -4px; }
+  .modeGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .modeCard { font: inherit; color: #fff; display: flex; gap: 10px; align-items: center; text-align: left; padding: 10px 12px; border-radius: 14px; border: 2px solid rgba(255,255,255,.16); background: rgba(255,255,255,.08); cursor: pointer; transition: background .15s, border-color .15s, transform .1s; }
+  .modeCard:hover, .modeCard:focus-visible { background: rgba(127,211,255,.18); border-color: #7fd3ff; outline: none; } .modeCard:active { transform: scale(.97); }
+  .modeCard .mi { font-size: 26px; flex: none; width: 34px; text-align: center; } .modeCard b { display: block; font-size: 15px; } .modeCard small { display: block; font-size: 11.5px; opacity: .72; line-height: 1.25; }
+  .chipRow { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .chipBtn { font: inherit; font-size: 14px; font-weight: 700; color: #fff; padding: 8px 12px; border-radius: 12px; border: 2px solid rgba(255,255,255,.14); background: rgba(255,255,255,.08); cursor: pointer; transition: background .15s, border-color .15s; }
+  .chipBtn:hover, .chipBtn:focus-visible { background: rgba(127,211,255,.18); border-color: #7fd3ff; outline: none; }
+  .pauseGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .pauseGrid.three { grid-template-columns: 1fr 1fr 1fr; } .pauseGrid .chipBtn { text-align: left; } .pauseGrid .hidden { display: none; }
+  body.touch #title:has(.tpanel:not(.hidden)) #titleCredit { display: none; }
+  .modeSub { font-size: 14px !important; margin: 2px 0 8px !important; min-height: 1.2em; }
+  .actionBar { position: sticky; bottom: -24px; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 10px; width: min(1100px, 100%); margin: 10px auto -24px; padding: 10px 14px 14px; background: linear-gradient(180deg, rgba(8,14,32,0), rgba(8,14,32,.92) 30%); border-radius: 0; }
+  .actionBar .abMid { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; } .actionBar #bRaceGo { min-width: 190px; }
+  body.touch .actionBar { padding: 6px 10px 8px; gap: 6px; } body.touch .actionBar .btn { padding: 6px 14px; font-size: 15px; } body.touch .actionBar #bRaceGo { min-width: 150px; } body.touch .actionBar .chipBtn { font-size: 12.5px; padding: 5px 8px; }
+  .menuFoot { display: flex; gap: 10px; justify-content: space-between; margin-top: 6px; } .menuFoot .btn.warn { opacity: .8; font-size: 13px; padding: 6px 14px; }
+  #pauseMain { width: min(560px, 94vw); gap: 8px; }
+  body.touch .pauseGrid { grid-template-columns: repeat(3, 1fr); } body.touch .pauseGrid .chipBtn { font-size: 12.5px; padding: 6px 8px; }
+  body.touch #title:has(.tpanel:not(.hidden)) h1 { font-size: 30px; margin: 0; } body.touch #title:has(.tpanel:not(.hidden)) h1 + p, body.touch #title:has(.tpanel:not(.hidden)) .tagline { display: none; }
+  body.touch .hubHead { margin-bottom: 6px; gap: 10px; } body.touch .hubHead .dot { width: 30px; height: 30px; } body.touch .hubHead b { font-size: 18px; } #hubPanel .menu { gap: 8px; width: min(520px, 92vw); }
+  body.touch .modeCard { padding: 6px 9px; } body.touch .modeCard small { font-size: 10.5px; } body.touch .modeCard .mi { font-size: 21px; width: 26px; }
+  body.touch .chipBtn { font-size: 13px; padding: 6px 10px; } body.touch .menuSec { margin-top: 2px; } body.touch #pause h2 { font-size: 24px; margin-bottom: 6px; } body.touch #pauseMain .btn { padding-top: 7px; padding-bottom: 7px; }
   .diffCards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; width: min(560px, 88vw); }
   .diffCards button { font: inherit; text-align: left; padding: 12px 14px; border-radius: 16px; border: 2px solid transparent; cursor: pointer; background: rgba(255,255,255,.92); color: #10213a; }
   .diffCards button:hover, .diffCards button:focus { border-color: #ffe27a; outline: none; transform: translateY(-2px); }
@@ -744,66 +765,66 @@
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-  "./js/arena.js": "./js/arena.js?v=2611291418",
-  "./js/audio.js": "./js/audio.js?v=2611291418",
-  "./js/autonav.js": "./js/autonav.js?v=2611291418",
-  "./js/avatars.js": "./js/avatars.js?v=2611291418",
-  "./js/camera.js": "./js/camera.js?v=2611291418",
-  "./js/characters.js": "./js/characters.js?v=2611291418",
-  "./js/combat.js": "./js/combat.js?v=2611291418",
-  "./js/credits.js": "./js/credits.js?v=2611291418",
-  "./js/cuenta.js": "./js/cuenta.js?v=2611291418",
-  "./js/derby.js": "./js/derby.js?v=2611291418",
-  "./js/endless.js": "./js/endless.js?v=2611291418",
-  "./js/fx.js": "./js/fx.js?v=2611291418",
-  "./js/garage.js": "./js/garage.js?v=2611291418",
-  "./js/gear.js": "./js/gear.js?v=2611291418",
-  "./js/glbload.js": "./js/glbload.js?v=2611291418",
-  "./js/hazards.js": "./js/hazards.js?v=2611291418",
-  "./js/hd.js": "./js/hd.js?v=2611291418",
-  "./js/heroes.js": "./js/heroes.js?v=2611291418",
-  "./js/icons.js": "./js/icons.js?v=2611291418",
-  "./js/input.js": "./js/input.js?v=2611291418",
-  "./js/intro.js": "./js/intro.js?v=2611291418",
-  "./js/kartparts.js": "./js/kartparts.js?v=2611291418",
-  "./js/logros.js": "./js/logros.js?v=2611291418",
-  "./js/main.js": "./js/main.js?v=2611291418",
-  "./js/music.js": "./js/music.js?v=2611291418",
-  "./js/net.js": "./js/net.js?v=2611291418",
-  "./js/physics.js": "./js/physics.js?v=2611291418",
-  "./js/piezas.js": "./js/piezas.js?v=2611291418",
-  "./js/player.js": "./js/player.js?v=2611291418",
-  "./js/powers.js": "./js/powers.js?v=2611291418",
-  "./js/props.js": "./js/props.js?v=2611291418",
-  "./js/race.js": "./js/race.js?v=2611291418",
-  "./js/racehaz.js": "./js/racehaz.js?v=2611291418",
-  "./js/raceitems.js": "./js/raceitems.js?v=2611291418",
-  "./js/reef.js": "./js/reef.js?v=2611291418",
-  "./js/report.js": "./js/report.js?v=2611291418",
-  "./js/rig.js": "./js/rig.js?v=2611291418",
-  "./js/save.js": "./js/save.js?v=2611291418",
-  "./js/sea.js": "./js/sea.js?v=2611291418",
-  "./js/seafoes.js": "./js/seafoes.js?v=2611291418",
-  "./js/showroom.js": "./js/showroom.js?v=2611291418",
-  "./js/songs.js": "./js/songs.js?v=2611291418",
-  "./js/thumbs.js": "./js/thumbs.js?v=2611291418",
-  "./js/traps.js": "./js/traps.js?v=2611291418",
-  "./js/trophies.js": "./js/trophies.js?v=2611291418",
-  "./js/vfx.js": "./js/vfx.js?v=2611291418",
-  "./js/world.js": "./js/world.js?v=2611291418",
-  "./js/worldnet.js": "./js/worldnet.js?v=2611291418",
-  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2611291418",
-  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2611291418",
-  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2611291418",
-  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2611291418",
-  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2611291418",
-  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2611291418",
-  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2611291418",
-  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2611291418",
-  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2611291418",
-  "./js/zones/routegen.js": "./js/zones/routegen.js?v=2611291418",
-  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2611291418",
-  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2611291418"
+  "./js/arena.js": "./js/arena.js?v=2611291433",
+  "./js/audio.js": "./js/audio.js?v=2611291433",
+  "./js/autonav.js": "./js/autonav.js?v=2611291433",
+  "./js/avatars.js": "./js/avatars.js?v=2611291433",
+  "./js/camera.js": "./js/camera.js?v=2611291433",
+  "./js/characters.js": "./js/characters.js?v=2611291433",
+  "./js/combat.js": "./js/combat.js?v=2611291433",
+  "./js/credits.js": "./js/credits.js?v=2611291433",
+  "./js/cuenta.js": "./js/cuenta.js?v=2611291433",
+  "./js/derby.js": "./js/derby.js?v=2611291433",
+  "./js/endless.js": "./js/endless.js?v=2611291433",
+  "./js/fx.js": "./js/fx.js?v=2611291433",
+  "./js/garage.js": "./js/garage.js?v=2611291433",
+  "./js/gear.js": "./js/gear.js?v=2611291433",
+  "./js/glbload.js": "./js/glbload.js?v=2611291433",
+  "./js/hazards.js": "./js/hazards.js?v=2611291433",
+  "./js/hd.js": "./js/hd.js?v=2611291433",
+  "./js/heroes.js": "./js/heroes.js?v=2611291433",
+  "./js/icons.js": "./js/icons.js?v=2611291433",
+  "./js/input.js": "./js/input.js?v=2611291433",
+  "./js/intro.js": "./js/intro.js?v=2611291433",
+  "./js/kartparts.js": "./js/kartparts.js?v=2611291433",
+  "./js/logros.js": "./js/logros.js?v=2611291433",
+  "./js/main.js": "./js/main.js?v=2611291433",
+  "./js/music.js": "./js/music.js?v=2611291433",
+  "./js/net.js": "./js/net.js?v=2611291433",
+  "./js/physics.js": "./js/physics.js?v=2611291433",
+  "./js/piezas.js": "./js/piezas.js?v=2611291433",
+  "./js/player.js": "./js/player.js?v=2611291433",
+  "./js/powers.js": "./js/powers.js?v=2611291433",
+  "./js/props.js": "./js/props.js?v=2611291433",
+  "./js/race.js": "./js/race.js?v=2611291433",
+  "./js/racehaz.js": "./js/racehaz.js?v=2611291433",
+  "./js/raceitems.js": "./js/raceitems.js?v=2611291433",
+  "./js/reef.js": "./js/reef.js?v=2611291433",
+  "./js/report.js": "./js/report.js?v=2611291433",
+  "./js/rig.js": "./js/rig.js?v=2611291433",
+  "./js/save.js": "./js/save.js?v=2611291433",
+  "./js/sea.js": "./js/sea.js?v=2611291433",
+  "./js/seafoes.js": "./js/seafoes.js?v=2611291433",
+  "./js/showroom.js": "./js/showroom.js?v=2611291433",
+  "./js/songs.js": "./js/songs.js?v=2611291433",
+  "./js/thumbs.js": "./js/thumbs.js?v=2611291433",
+  "./js/traps.js": "./js/traps.js?v=2611291433",
+  "./js/trophies.js": "./js/trophies.js?v=2611291433",
+  "./js/vfx.js": "./js/vfx.js?v=2611291433",
+  "./js/world.js": "./js/world.js?v=2611291433",
+  "./js/worldnet.js": "./js/worldnet.js?v=2611291433",
+  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2611291433",
+  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2611291433",
+  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2611291433",
+  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2611291433",
+  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2611291433",
+  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2611291433",
+  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2611291433",
+  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2611291433",
+  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2611291433",
+  "./js/zones/routegen.js": "./js/zones/routegen.js?v=2611291433",
+  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2611291433",
+  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2611291433"
 } }
 </script>
 </head>
@@ -934,14 +955,20 @@
   <div class="tpanel hidden" id="hubPanel">
     <div class="hubHead" id="hubHead"></div>
     <div class="menu">
-      <button class="btn" id="bHubPlay">Jugar</button>
-      <button class="btn alt" id="bHubArena">⚔ Arena multijugador</button><button class="btn alt" id="bHubRace">🏁 Carreras</button>
-      <button class="btn alt" id="bHubEndless">∞ Aethra sin fin: el mapa que nunca se acaba</button>
-      <button class="btn alt" id="bHubCh">Desafíos: Cristales del Cielo</button>
-      <div class="row2"><button class="btn alt small" id="bHubHeroes">Héroes</button><button class="btn alt small" id="bHubPow">Poderes</button><button class="btn alt small" id="bHubMis">Misiones</button><button class="btn alt small" id="bHubArm">🛒 Tienda</button></div>
-      <div class="row2"><button class="btn alt small" id="bHubLogros">Logros</button><button class="btn alt small" id="bHubCustom">Aspecto</button></div>
+      <button class="btn" id="bHubPlay">▶ Jugar la aventura</button>
+      <div class="menuSec">Otros modos de juego</div>
+      <div class="modeGrid">
+        <button class="modeCard" id="bHubRace"><span class="mi">🏁</span><span><b>Carreras</b><small>Karts, copas, eventos y destrucción</small></span></button>
+        <button class="modeCard" id="bHubArena"><span class="mi">⚔️</span><span><b>Arena</b><small>Peleas con amigos, en línea o en la misma pantalla</small></span></button>
+        <button class="modeCard" id="bHubCh"><span class="mi">💎</span><span><b>Cristales del Cielo</b><small>Desafíos contra reloj</small></span></button>
+        <button class="modeCard" id="bHubEndless"><span class="mi">♾️</span><span><b>Aethra sin fin</b><small>Un mapa que nunca se acaba</small></span></button>
+      </div>
+      <div class="menuSec">Tu héroe</div>
+      <div class="chipRow">
+        <button class="chipBtn" id="bHubHeroes">🧝 Héroe</button><button class="chipBtn" id="bHubCustom">🎨 Aspecto</button><button class="chipBtn" id="bHubPow">✨ Poderes</button><button class="chipBtn" id="bHubMis">🧩 Misiones</button><button class="chipBtn" id="bHubArm">🛒 Tienda</button><button class="chipBtn" id="bHubLogros">🏅 Logros</button>
+      </div>
       <div class="row2 hidden" id="hubExtras"></div>
-      <div class="row2"><button class="btn warn small" id="bHubDelete">Borrar partida</button><button class="btn alt small" id="bHubBack">Volver</button></div>
+      <div class="menuFoot"><button class="btn alt small" id="bHubBack">◀ Mis partidas</button><button class="btn warn small" id="bHubDelete">Borrar partida</button></div>
     </div>
   </div>
   <div class="tpanel hidden" id="challengesPanel">
@@ -950,7 +977,7 @@
     <div id="challengeList" class="chList"></div>
     <button class="btn alt small" id="bChallengesBack">Volver</button>
   </div>
-  <p style="position:absolute;bottom:10px;font-size:12px;opacity:.55">Personajes: KayKit Adventurers de Kay Lousberg (CC0)</p>
+  <p id="titleCredit" style="position:absolute;bottom:10px;font-size:12px;opacity:.55">Personajes: KayKit Adventurers de Kay Lousberg (CC0)</p>
 </div>
 
 <!-- Vitrina de logros de la partida: trofeos, medallas e insignias -->
@@ -997,8 +1024,8 @@
 </div>
 <div class="overlay hidden" id="raceMenu">
   <h2>🏁 Carreras de Aethra</h2>
-  <div class="sub">Karts por las pistas de cada isla.</div>
   <div class="raceOpts" id="raceMode"></div>
+  <div class="sub modeSub" id="raceModeSub"></div>
   <div id="raceTracks"></div>
   <div class="sub" style="margin:4px 0 2px;font-size:15px" id="raceLapsLbl">Vueltas</div>
   <div class="raceOpts" id="raceLaps"></div>
@@ -1009,7 +1036,7 @@
   <div class="raceOpts" id="raceRivals"></div>
   <div class="raceSoon">Cajas ❓ en la pista: 🔥 nitro · 💣 bomba · 🚀 cohete · 🎯 teledirigido · 🫧 escudo<br>Cada pista tiene rampas, túnel y puente colgante… y esconde secretos: un atajo tapado y un carril colgante al que solo llegas saltando con nitro</div>
   <div class="raceKartRow" id="raceKart"></div>
-  <div class="arenaRow"><button class="btn" id="bRaceGo">¡A correr!</button><button class="btn alt small" id="bRaceTaller">🔧 Taller</button><button class="btn alt small" id="bRaceVit">🏆 Vitrina</button><button class="btn alt small" id="bRaceAmigos">👥 Amigos</button><button class="btn alt small" id="bRaceBack">Volver</button></div>
+  <div class="actionBar"><button class="btn alt small" id="bRaceBack">◀ Volver</button><span class="abMid"><button class="chipBtn" id="bRaceTaller">🔧 Taller</button><button class="chipBtn" id="bRaceVit">🏆 Vitrina</button><button class="chipBtn" id="bRaceAmigos">👥 Amigos</button></span><button class="btn" id="bRaceGo">¡A correr!</button></div>
 </div>
 <div class="overlay hidden" id="arenaMenu">
   <h2>Arena de Aethra</h2>
@@ -1027,9 +1054,8 @@
       <div class="keysNote" style="margin-top:8px">Comparte el código: quien abra este juego en claude.ai y escriba el mismo código entra en tu sala. El primero en entrar es el anfitrión y elige el modo.</div>
       <div class="sub" id="arenaNetMsg" style="margin:6px 0 0;font-size:14px"></div>
     </div>
-    <div class="arenaRow"><button class="btn alt small" id="bArenaHero">Mi héroe: …</button><button class="btn alt small" id="bArenaPow">Mis poderes</button><button class="btn alt small" id="bArenaLook">Aspecto</button></div>
-    <div class="arenaRow"><button class="btn" id="bArenaGo">¡A la Arena!</button><button class="btn alt small" id="bArenaBack">Volver</button></div>
   </div>
+  <div class="actionBar"><button class="btn alt small" id="bArenaBack">◀ Volver</button><span class="abMid"><button class="chipBtn" id="bArenaHero">Mi héroe: …</button><button class="chipBtn" id="bArenaPow">✨ Mis poderes</button><button class="chipBtn" id="bArenaLook">🎨 Aspecto</button></span><button class="btn" id="bArenaGo">¡A la Arena!</button></div>
 </div>
 
 
@@ -1116,20 +1142,23 @@
   <div class="menu" id="pauseMain">
     <button class="btn" id="bResume">Continuar</button>
     <button class="btn alt hidden" id="bRestartCh">Reiniciar desafío</button>
-    <button class="btn alt" id="bHeroesPause">Cambiar de héroe</button>
-    <button class="btn alt" id="bCustomPause">Aspecto</button>
-    <button class="btn alt" id="bArmPause">🛒 Tienda</button>
-    <button class="btn alt" id="bPowPause">Poderes especiales</button>
-    <button class="btn alt" id="bMisPause">Misiones y piezas</button>
-    <button class="btn alt" id="bArenaPause">Arena multijugador</button><button class="btn alt" id="bRacePauseMenu">🏁 Carreras</button>
-    <button class="btn alt" id="bEndlessPause">∞ Aethra sin fin</button>
-    <button class="btn alt" id="bLogrosPause">Logros</button>
-    <button class="btn alt" id="bSettings">Ajustes</button>
-    <button class="btn alt bFull">⛶ Pantalla completa</button>
-    <button class="btn alt" id="bReportPause">Reportar un problema</button>
-    <button class="btn alt" id="bControls">Controles</button>
-    <button class="btn alt" id="bSaveMenu">Guardar o cargar partida</button>
-    <button class="btn warn" id="bTitle">Menú de inicio</button>
+    <div class="menuSec">Tu héroe</div>
+    <div class="pauseGrid">
+      <button class="chipBtn" id="bHeroesPause">🧝 Cambiar de héroe</button><button class="chipBtn" id="bCustomPause">🎨 Aspecto</button>
+      <button class="chipBtn" id="bPowPause">✨ Poderes especiales</button><button class="chipBtn" id="bMisPause">🧩 Misiones y piezas</button>
+      <button class="chipBtn" id="bArmPause">🛒 Tienda</button><button class="chipBtn" id="bLogrosPause">🏅 Logros</button>
+    </div>
+    <div class="menuSec">Otros modos de juego</div>
+    <div class="pauseGrid three">
+      <button class="chipBtn" id="bRacePauseMenu">🏁 Carreras</button><button class="chipBtn" id="bArenaPause">⚔️ Arena</button><button class="chipBtn" id="bEndlessPause">♾️ Aethra sin fin</button>
+    </div>
+    <div class="menuSec">Opciones</div>
+    <div class="pauseGrid">
+      <button class="chipBtn" id="bSettings">⚙️ Ajustes</button><button class="chipBtn" id="bControls">🎮 Controles</button>
+      <button class="chipBtn" id="bSaveMenu">💾 Guardar o cargar</button><button class="chipBtn bFull">⛶ Pantalla completa</button>
+      <button class="chipBtn" id="bReportPause">🐞 Reportar un problema</button>
+    </div>
+    <button class="btn warn small" id="bTitle" style="margin-top:4px">Salir al menú de inicio</button>
   </div>
   <div class="panel hidden" id="settingsPanel">
     <label>Sensibilidad de cámara <input type="range" id="sSens" min="0.3" max="2.5" step="0.1"></label>
@@ -1184,6 +1213,6 @@
   </div>
 </div>
 
-<script type="module" src="js/main.js?v=2611291418"></script>
+<script type="module" src="js/main.js?v=2611291433"></script>
 </body>
 </html>

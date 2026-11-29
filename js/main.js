@@ -2026,7 +2026,7 @@ function menuNav() {
   }
   // ✕ (PlayStation) o A (Xbox) acepta
   if (input.pressed('jump') && el.tagName === 'BUTTON') { audio.play('open'); el.click(); }
-  if (input.pressed('dodge')) { audio.play('back'); const back = items.find(b => /Volver|Listo|Continuar|Seguir/.test(b.textContent) && b.tagName === 'BUTTON'); if (back && state !== 'title') back.click(); else if (back && /Volver/.test(back.textContent)) back.click(); }
+  if (input.pressed('dodge')) { audio.play('back'); const back = items.find(b => /Volver|Listo|Continuar|Seguir|Mis partidas/.test(b.textContent) && b.tagName === 'BUTTON'); if (back && state !== 'title') back.click(); else if (back && /Volver/.test(back.textContent)) back.click(); }
 }
 
 // ---------- desafíos: Cristales del Cielo ----------
@@ -3246,9 +3246,11 @@ function openRace(from) {
 function refreshRaceMenu() {
   const sv = save || {}, best = (sv.race || {})[recKey(raceUI.track, raceUI.laps)];
   // modo: carrera suelta, copa (contra la CPU) o torneo semanal (con todos)
-  $('raceMode').innerHTML = [['suelta', '🏁 Carrera'], ['evento', '🎟 Evento'], ['mision', '⚔ Misiones'], ['copa', '🏆 Copas'], ['torneo', '🌐 Torneo'], ['derby', '💥 Destrucción']].map(([m, t]) => `<button class="btn alt small${raceUI.mode === m ? ' sel' : ''}" data-m="${m}">${t}</button>`).join('');
+  $('raceMode').innerHTML = [['suelta', '🏁 Carrera'], ['copa', '🏆 Copas'], ['mision', '⚔ Misiones'], ['evento', '🎟 Evento'], ['torneo', '🌐 Torneo'], ['derby', '💥 Destrucción']].map(([m, t]) => `<button class="btn alt small${raceUI.mode === m ? ' sel' : ''}" data-m="${m}">${t}</button>`).join('');
   $('raceMode').querySelectorAll('button').forEach(b => b.onclick = () => { raceUI.mode = b.dataset.m; audio.play('uiMove'); refreshRaceMenu(); });
   document.body.classList.toggle('raceCupMode', raceUI.mode !== 'suelta');
+  $('raceModeSub').textContent = ({ suelta: 'Elige pista, vueltas y rivales: contra la CPU o con amigos en línea.', copa: 'Varias pistas seguidas: suma puntos en cada carrera y llévate el trofeo.', mision: 'Duelos uno contra uno contra los villanos de Aethra.', evento: 'Por tiempo limitado: gana fichas y premios que no vuelven.', torneo: 'La copa de la semana: todos corren la misma y se clasifican en una tabla.', derby: 'Arenas de choques: destroza a los rivales con tu vehículo y sus armas.' })[raceUI.mode] || '';
+  $('taller') && ($('bRaceTaller').innerHTML = raceUI.mode === 'derby' ? '🔧 Taller de vehículos' : '🔧 Taller de karts');
   $('raceLapsLbl').textContent = 'Vueltas';  $('raceLapsLbl').classList.toggle('hidden', raceUI.mode === 'derby'); $('raceCpuNote').classList.toggle('hidden', raceUI.mode === 'derby');
   if (raceUI.mode !== 'suelta') {
     const tb = $('raceTracks'); tb.innerHTML = '';
