@@ -1,0 +1,111 @@
+// Las piezas del taller se ven en el kart: tapacubos y clavos en las llantas, el motor a la vista atrás y las toberas del turbo.
+// Cada kart se mide una vez con rayos para pegar las piezas a su forma (sus ruedas, su cola y su lomo).
+import * as THREE from 'three';
+
+const rc = new THREE.Raycaster(), o = new THREE.Vector3(), d = new THREE.Vector3(), probes = {};
+const S = (c, x = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: x.r ?? 0.35, metalness: x.m ?? 0.8, emissive: x.e || 0, emissiveIntensity: x.ei ?? 1, transparent: !!x.t, opacity: x.t || 1 });
+const ADD = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
+const mesh = (g, m, x = 0, y = 0, z = 0) => { const k = new THREE.Mesh(g, m); k.position.set(x, y, z); k.castShadow = true; return k; };
+
+// ---------- cómo se ve cada pieza (un grupo centrado en su punto de anclaje) ----------
+// llantas: tapacubo que mira hacia afuera (+x), r = radio de la rueda
+function hubPart(id, r) {
+  const g = new THREE.Group(), C = { agarre: 0x5aff6a, todoterreno: 0xffc83a, hielo: 0xd8f4ff, tormenta: 0x6ac8ff, garras: 0xff5a20 }[id] || 0xcccccc;
+  const disc = mesh(new THREE.CylinderGeometry(r * 0.56, r * 0.6, 0.06, 18), S(id === 'hielo' ? 0xe8f6ff : id === 'garras' ? 0x2a1a14 : 0xd8dde2, { r: 0.25, m: 0.9 })); disc.rotation.z = Math.PI / 2; g.add(disc);
+  const ring = mesh(new THREE.TorusGeometry(r * 0.5, r * 0.07, 8, 24), S(C, { e: C, ei: id === 'tormenta' || id === 'garras' ? 2.2 : 0.9, m: 0.5 })); ring.rotation.y = Math.PI / 2; ring.position.x = 0.04; g.add(ring);
+  const cap = mesh(new THREE.SphereGeometry(r * 0.16, 12, 8), S(C, { e: C, ei: 0.6 })); cap.position.x = 0.05; g.add(cap);
+  const n = id === 'todoterreno' ? 6 : id === 'agarre' ? 5 : 0;
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = mesh(new THREE.BoxGeometry(0.05, r * 0.34, r * 0.09), S(0x30343a)); b.position.set(0.04, Math.cos(a) * r * 0.32, Math.sin(a) * r * 0.32); b.rotation.x = -a; g.add(b); }
+  if (id === 'hielo') for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, c = mesh(new THREE.ConeGeometry(r * 0.08, r * 0.3, 6), S(0xf4fbff, { r: 0.1, m: 0.9 })); c.position.set(-0.02, Math.cos(a) * r * 0.98, Math.sin(a) * r * 0.98); c.rotation.x = -a; g.add(c); }
+  if (id === 'garras') for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2, c = mesh(new THREE.ConeGeometry(r * 0.12, r * 0.55, 6), S(0xffe0c0, { r: 0.3, m: 0.6 })); c.position.set(0.12, Math.cos(a) * r * 0.32, Math.sin(a) * r * 0.32); c.rotation.set(-a, 0, -Math.PI / 2 + 0.5); g.add(c); }
+  if (id === 'tormenta') for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.4, b = mesh(new THREE.BoxGeometry(0.03, r * 0.42, 0.05), ADD(0x9ae0ff)); b.position.set(0.07, Math.cos(a) * r * 0.3, Math.sin(a) * r * 0.3); b.rotation.x = -a + 0.5; g.add(b); }
+  return g;
+}
+// motor: se apoya sobre el lomo trasero (y = 0 es la superficie), mira hacia +z
+function motorPart(id) {
+  const g = new THREE.Group();
+  if (id === 'vapor') { const brass = S(0xc8963a, { r: 0.3, m: 0.9 });
+    const b = mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.62, 16), brass, 0, 0.24, 0); b.rotation.z = Math.PI / 2; g.add(b);
+    for (const x of [-0.22, 0, 0.22]) { const r = mesh(new THREE.TorusGeometry(0.225, 0.025, 6, 18), S(0x5a3a1a), x, 0.24, 0); r.rotation.y = Math.PI / 2; g.add(r); }
+    g.add(mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.42, 10), S(0x2a2a2a), 0.12, 0.62, -0.05)); g.add(mesh(new THREE.CylinderGeometry(0.1, 0.06, 0.08, 10), S(0x2a2a2a), 0.12, 0.86, -0.05));
+    g.add(mesh(new THREE.SphereGeometry(0.07, 10, 8), S(0xe8e0d0, { e: 0x804020, ei: 0.4 }), -0.18, 0.5, 0.05));
+  } else if (id === 'rayo') { g.add(mesh(new THREE.BoxGeometry(0.56, 0.26, 0.46), S(0x3a4250), 0, 0.13, 0));
+    for (const x of [-0.17, 0.17]) { for (let k = 0; k < 4; k++) g.add(mesh(new THREE.TorusGeometry(0.07, 0.022, 6, 14), S(0xc87a3a, { m: 0.9 }), x, 0.32 + k * 0.06, 0).rotateX(Math.PI / 2));
+      g.add(mesh(new THREE.SphereGeometry(0.08, 12, 10), S(0x9ad8ff, { e: 0x6ac8ff, ei: 2.5 }), x, 0.6, 0)); }
+    const arc = mesh(new THREE.BoxGeometry(0.34, 0.025, 0.025), ADD(0xbfe8ff), 0, 0.6, 0); g.add(arc);
+  } else if (id === 'lava') { g.add(mesh(new THREE.BoxGeometry(0.6, 0.3, 0.5), S(0x1a1412, { r: 0.8, m: 0.3 }), 0, 0.15, 0));
+    for (let k = 0; k < 4; k++) g.add(mesh(new THREE.BoxGeometry(0.62, 0.03, 0.04), S(0xff6a1a, { e: 0xff4a0a, ei: 2.6 }), 0, 0.06 + k * 0.065, 0.26));
+    for (const x of [-0.2, 0, 0.2]) g.add(mesh(new THREE.ConeGeometry(0.05, 0.16, 6), S(0x2a1a14), x, 0.38, -0.05));
+    g.add(mesh(new THREE.SphereGeometry(0.11, 10, 8), S(0xffa040, { e: 0xff6a10, ei: 2.2 }), 0, 0.33, 0.1));
+  } else if (id === 'eco') { g.add(mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.12, 8), S(0x2a3a40), 0, 0.06, 0));
+    const cr = mesh(new THREE.OctahedronGeometry(0.24, 0), S(0x6af0e0, { e: 0x2ac8c0, ei: 1.6, r: 0.1, m: 0.2, t: 0.85 }), 0, 0.42, 0); cr.scale.y = 1.5; g.add(cr);
+    for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2, s = mesh(new THREE.OctahedronGeometry(0.08, 0), S(0x9afff0, { e: 0x2ac8c0, ei: 1.4, m: 0.2 }), Math.cos(a) * 0.24, 0.18, Math.sin(a) * 0.24); s.scale.y = 1.6; g.add(s); }
+  } else if (id === 'espectral') { g.add(mesh(new THREE.BoxGeometry(0.5, 0.2, 0.42), S(0x2a3a34, { t: 0.7 }), 0, 0.1, 0));
+    for (const x of [-0.14, 0.14]) g.add(mesh(new THREE.ConeGeometry(0.12, 0.5, 10), ADD(0x7affc0), x, 0.45, 0));
+    g.add(mesh(new THREE.SphereGeometry(0.1, 10, 8), S(0xb0ffd8, { e: 0x5affb0, ei: 2 }), 0, 0.3, 0.12));
+  }
+  return g;
+}
+// turbo: una tobera que mira hacia atrás (-z); y el nitro lleva botellas
+function turboPart(id) {
+  const g = new THREE.Group(), C = { doble: 0xdfe4ea, cristal: 0x8af0ff, nitro: 0x3a7aff, dorado: 0xffc83a, cosmico: 0xb07aff }[id] || 0xcccccc;
+  const glass = id === 'cristal' || id === 'cosmico';
+  const n = mesh(new THREE.CylinderGeometry(0.1, 0.075, 0.42, 14, 1, true), glass ? S(C, { e: C, ei: 0.8, r: 0.1, m: 0.3, t: 0.85 }) : S(C, { r: 0.18, m: 1 })); n.rotation.x = Math.PI / 2; n.material.side = THREE.DoubleSide; g.add(n);
+  const lip = mesh(new THREE.TorusGeometry(0.1, 0.025, 8, 18), S(C, { e: C, ei: id === 'doble' ? 0.2 : 1.8 }), 0, 0, -0.21); g.add(lip);
+  if (id !== 'doble') { const core = mesh(new THREE.CircleGeometry(0.08, 14), ADD(id === 'nitro' ? 0x6ab0ff : C), 0, 0, -0.2); core.rotation.y = Math.PI; g.add(core); }
+  if (id === 'cosmico') for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, s = mesh(new THREE.OctahedronGeometry(0.03, 0), S(0xffffff, { e: 0xd8b0ff, ei: 2.5 }), Math.cos(a) * 0.15, Math.sin(a) * 0.15, -0.1); g.add(s); }
+  if (id === 'dorado') for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, f = mesh(new THREE.BoxGeometry(0.02, 0.07, 0.25), S(0xffd84a, { r: 0.2, m: 1 }), Math.cos(a) * 0.105, Math.sin(a) * 0.105, 0.02); f.rotation.z = a; g.add(f); }
+  return g;
+}
+function nitroBottles() {
+  const g = new THREE.Group(), blue = S(0x2a5aff, { r: 0.3, m: 0.7 });
+  for (const x of [-0.13, 0.13]) { const b = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.5, 14), blue, x, 0.25, 0); g.add(b); g.add(mesh(new THREE.SphereGeometry(0.1, 12, 8, 0, 6.3, 0, 1.6), blue, x, 0.5, 0));
+    g.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.08, 8), S(0xdddddd), x, 0.62, 0)); g.add(mesh(new THREE.BoxGeometry(0.205, 0.08, 0.205), S(0xffffff, { m: 0.2 }), x, 0.3, 0)); }
+  return g;
+}
+// una pieza sola, para la miniatura de la tienda
+export function kartPartMesh(cat, id) {
+  if (!id || id === 'std') { const g = new THREE.Group(); g.add(mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 18), S(0x8a9098)).rotateZ(Math.PI / 2)); return g; }
+  if (cat === 'llantas') { const g = new THREE.Group(), tire = mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 24), S(0x1c1a18, { r: 0.95, m: 0 })); tire.rotation.z = Math.PI / 2; g.add(tire); const h = hubPart(id, 0.42); h.position.x = 0.15; g.add(h); return g; }
+  if (cat === 'motor') return motorPart(id);
+  const g = new THREE.Group(); for (const x of [-0.18, 0.18]) { const t = turboPart(id); t.position.x = x; g.add(t); }
+  if (id === 'nitro') { const b = nitroBottles(); b.position.set(0, -0.2, 0.35); g.add(b); }
+  return g;
+}
+
+// ---------- medir el kart ----------
+function probeKart(kart, key) {
+  if (key && probes[key]) return probes[key];
+  const par = kart.parent; if (par) par.remove(kart); const keep = kart.matrix.clone(); kart.position.set(0, 0, 0); kart.rotation.set(0, 0, 0); kart.scale.set(1, 1, 1); kart.updateMatrixWorld(true);
+  try { return measure(kart, key); } finally { keep.decompose(kart.position, kart.quaternion, kart.scale); if (par) par.add(kart); }
+}
+function measure(kart, key) { const meshes = []; kart.traverse(m => { if (m.isMesh && !m.userData.kartPart) meshes.push(m); });
+  const bb = new THREE.Box3(); for (const m of meshes) bb.expandByObject(m);
+  const cast = (ox, oy, oz, dx, dy, dz) => { rc.set(o.set(ox, oy, oz), d.set(dx, dy, dz)); rc.far = 60; const h = rc.intersectObjects(meshes, false)[0]; return h ? h.point : null; };
+  const y0 = bb.min.y, H = bb.max.y - y0, L = bb.max.z - bb.min.z;
+  // ruedas: lo más ancho a ras de piso, buscado adelante y atrás
+  const N = 28, ext = [];
+  for (let i = 0; i <= N; i++) { const z = bb.min.z + L * (0.04 + 0.92 * i / N); let e = 0; for (const yy of [0.12, 0.2, 0.28]) { const p = cast(30, y0 + H * yy, z, -1, 0, 0); if (p) e = Math.max(e, p.x); } ext.push({ z, e }); }
+  const pick = (a, b) => ext.filter(q => q.z >= a && q.z <= b).reduce((m, q) => q.e > m.e + 0.005 ? q : m, { z: (a + b) / 2, e: 0 });
+  const mz = (bb.min.z + bb.max.z) / 2, wf = pick(mz + L * 0.05, bb.max.z), wr = pick(bb.min.z, mz - L * 0.05);
+  const radius = w => { let top = y0 + H * 0.2; for (let k = 2; k <= 16; k++) { const y = y0 + H * k * 0.03, p = cast(30, y, w.z, -1, 0, 0); if (p && p.x >= w.e - 0.07) top = y; else if (k > 4) break; } return Math.max(0.16, Math.min(0.5, (top - y0) / 2 + 0.02)); };
+  const rf = radius(wf), rr = radius(wr);
+  const back = (y, x) => { const p = cast(x, y, -30, 0, 0, 1); return p ? p.z : bb.min.z; };
+  const yT = y0 + H * 0.36, tz = Math.min(back(yT, -0.3), back(yT, 0.3));
+  // lomo trasero: la superficie un poco por delante de la cola, sin el asiento
+  let mzB = bb.min.z + L * 0.16, my = y0 + H * 0.3; { const p = cast(0, y0 + H * 0.5, mzB, 0, -1, 0); if (p) my = p.y; }
+  const P = { y0, H, L, wheels: [{ z: wf.z, x: wf.e, r: rf }, { z: wr.z, x: wr.e, r: rr }], turbo: { y: yT, z: tz }, motor: { y: my, z: mzB } };
+  if (key) probes[key] = P; return P;
+}
+export function addKartParts(kart, ids = {}, key = '') {
+  if (!kart) return null; const old = kart.getObjectByName('piezas'); if (old) kart.remove(old);
+  const L = ids.llantas || 'std', Mo = ids.motor || 'std', T = ids.turbo || 'std';
+  if (L === 'std' && Mo === 'std' && T === 'std') return null;
+  const P = probeKart(kart, key), g = new THREE.Group(); g.name = 'piezas';
+  if (L !== 'std') for (const w of P.wheels) for (const sd of [-1, 1]) { const h = hubPart(L, w.r); h.position.set(sd * (w.x + 0.01), P.y0 + w.r, w.z); if (sd < 0) h.rotation.y = Math.PI; g.add(h); }
+  if (Mo !== 'std') { const m = motorPart(Mo); m.position.set(0, P.motor.y - 0.04, P.motor.z); m.scale.setScalar(0.9); g.add(m); }
+  if (T !== 'std') { for (const x of [-0.3, 0.3]) { const t = turboPart(T); t.position.set(x, P.turbo.y, P.turbo.z - 0.12); g.add(t); }
+    if (T === 'nitro') { const b = nitroBottles(); b.position.set(0, P.motor.y - 0.02, P.motor.z + (Mo !== 'std' ? 0.5 : 0)); b.scale.setScalar(0.85); g.add(b); } }
+  g.traverse(m => { if (m.isMesh) m.userData.kartPart = true; });
+  kart.add(g); return { group: g, turbo: P.turbo };
+}

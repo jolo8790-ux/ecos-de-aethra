@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { createCharacter, recolor } from './characters.js';
 import { HEROES, heroById, heroLook, heroUnlocked } from './heroes.js';
 import { prop, hasProp } from './props.js';
+import { addKartParts } from './kartparts.js';
 import { RaceItems, ITEMS } from './raceitems.js';
 import { loadTrophy, trophyMesh } from './trophies.js';
 import { buildHazards, tickHazards } from './racehaz.js';
@@ -400,7 +401,12 @@ export function rigWheel(ch, parent, oldWheel) {
 }
 export const driverLook = (sv, id) => { const D = DRIVERS.find(d => d.id === id) || DRIVERS[0]; return D.look === 'mine' ? heroLook((sv && sv.hero) || 'lia', (sv && sv.custom) || {}) : heroLook(D.look, {}); };
 // kart listo para mostrar: el modelo de Artlist (con la carrocería repintada si paint no es null) o el hecho con formas
-export function makeKart(kartId, paint = null, fallback = 0x3aa0ff) {
+export function makeKart(kartId, paint = null, fallback = 0x3aa0ff, parts = null) {
+  const made = makeKart0(kartId, paint, fallback);
+  if (parts) try { addKartParts(made.kart, parts, kartId + ':' + made.art); } catch (e) { console.warn('piezas', e); }
+  return made;
+}
+function makeKart0(kartId, paint, fallback) {
   const K = kartById(kartId), id = hasProp(K.model) ? K.model : hasProp('kart') ? 'kart' : null;
   if (!id) return { kart: buildKart(paint ?? fallback), art: false };
   const kart = prop(id, { w: 2.25 }, { rotY: 0 });
@@ -952,7 +958,7 @@ class Racer {
     this.root = new THREE.Group(); race.root.add(this.root);
     this.body = new THREE.Group(); this.root.add(this.body);
     const K = kartById(this.kartId); this.mods = this.mods || kartMods(K.stats);
-    const made = makeKart(this.kartId, this.paint === undefined ? this.color : this.paint, this.color); let kart = made.kart; this.artKart = made.art;
+    const made = makeKart(this.kartId, this.paint === undefined ? this.color : this.paint, this.color, this.parts && this.parts.ids); let kart = made.kart; this.artKart = made.art;
     this.kart = kart; this.body.add(kart);
     // piloto: el héroe sentado en el kart
     const lib = C.charLib();
@@ -1003,7 +1009,7 @@ export class Race {
     this.racers = [];
     this.net = opts.net || null; this.isHost = !!opts.isHost; this.ep = opts.ep || 0; this.netSeen = {};
     const G = garageOf(sv), P = PAINTS.find(p => p.id === G.paint) || PAINTS[0];
-    const PT = { spark: partOf(sv, 'llantas').spark, sound: partOf(sv, 'motor').sound, flame: partOf(sv, 'turbo').flame };
+    const PT = { spark: partOf(sv, 'llantas').spark, sound: partOf(sv, 'motor').sound, flame: partOf(sv, 'turbo').flame, ids: { llantas: partOf(sv, 'llantas').id, motor: partOf(sv, 'motor').id, turbo: partOf(sv, 'turbo').id } };
     const me = new Racer(this, { id: 'me', name: sv.name || 'Tú', you: true, color: COLORS[0], paint: P.color ?? kartById(G.kart).tint ?? null, kartId: G.kart, trail: G.trail, mods: kartMods(kartPoints(sv)), look: driverLook(sv, myDriver), skill: 1, parts: PT });
     let grid = [];
     if (opts.online) { // carrera en línea: la parrilla la decide el anfitrión (jugadores por orden y luego la CPU)

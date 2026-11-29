@@ -15,13 +15,15 @@ import { FX } from './fx.js';
 import { loadCharacterLibrary, createCharacter, customLook, CUSTOM, DEFAULT_CUSTOM, auraOf } from './characters.js';
 import { loadProps } from './props.js';
 import { Race, TRACKS, RACE_LAPS, driverLook } from './race.js';
-import { Derby, ARENAS, arenaById, arenaFromCode, publicArena, ROUND_ON, VEHICLES, UPGRADES, DPAINTS, derbyGarage, upOf, loadVehicleModels, loadVehicleModelsDone, vehicleOk } from './derby.js';
+import { Derby, ARENAS, arenaById, arenaFromCode, publicArena, ROUND_ON, VEHICLES, UPGRADES, DPAINTS, derbyGarage, upOf, loadVehicleModels, loadVehicleModelsDone, vehicleOk, buildVehicle } from './derby.js';
 import { Cuenta, codeOf, conectar, recuperar, guardarDatos, copaInicio, copaFin, apuestaEntrar, apuestaFin, apuestaEstado, fromServer, setNick, amigosLista, amigosPedir, amigosResponder, amigosQuitar, amigosVitrina, setSala, setAvatar } from './cuenta.js';
 import { AVATARS, AVATAR_LOCKS, avatarOk, avatarSrc } from './avatars.js';
 import { TROPHIES, MEDALS, trophyById, trophiesOf, addTrophy, trophyLabel, TrophyViewer } from './trophies.js';
 import { KARTS, STATS, UP_COST, PAINTS, TRAILS, PARTS, DRIVERS, RETOS, retoOk, newUnlocks, garageOf, kartById, kartPoints, EVENTS, currentEvent, evPoints } from './garage.js';
 import { loadPropIds, loadPropSeq, hasProp } from './props.js';
 import { Showroom } from './showroom.js';
+import { thumbInto } from './thumbs.js';
+import { kartPartMesh } from './kartparts.js';
 import { newSave, loadSave, peekSave, getSlot, setSlot, SLOTS, freeSlot, listSaves, writeSlot, deleteSave, writeSave as writeSaveRaw, loadSettings, writeSettings, exportCode, importCode } from './save.js';
 import puertoBruma from './zones/puerto_bruma.js';
 import bosqueColgante from './zones/bosque_colgante.js';
@@ -3333,8 +3335,9 @@ function arenaRankHTML() {
 }
 // ---------- Destrucción: menú y salida ----------
 function derbyMenu(sv) {
-  const tb = $('raceTracks'); tb.innerHTML = '';
+  const tb = $('raceTracks'), keepX = (tb.querySelector('.trackRow') || {}).scrollLeft || 0; tb.innerHTML = '';
   const row = document.createElement('div'); row.className = 'trackRow'; tb.appendChild(row);
+  requestAnimationFrame(() => { row.scrollLeft = keepX; const sel = row.querySelector('.sel'); if (sel) { const r = row.getBoundingClientRect(), c = sel.getBoundingClientRect(); if (c.left < r.left || c.right > r.right) row.scrollLeft += (c.left + c.width / 2) - (r.left + r.width / 2); } });
   const bar = (v, max) => `<i class="stbar"><b style="width:${Math.round(v / max * 100)}%"></b></i>`;
   for (const V of VEHICLES) { const ok = vehicleOk(sv, V), b = document.createElement('button'); b.className = 'trackCard' + (raceUI.vehicle === V.id ? ' sel' : '') + (ok ? '' : ' locked');
     b.innerHTML = `<img class="vThumb" src="assets/vehicles/${V.id}.webp" alt=""><b>${ok ? '' : '🔒 '}${V.name}</b>${ok ? '' : `<small>${V.lock.text}</small>`}`; b.onclick = () => { raceUI.vehicle = V.id; audio.play('uiMove'); refreshRaceMenu(); }; row.appendChild(b); }
@@ -3396,7 +3399,7 @@ function openTaller(from = 'raceMenu') {
   tallUI.derby = from === 'raceMenu' && raceUI.mode === 'derby'; if (tallUI.derby && !['mejoras', 'pintura', 'pilotos'].includes(tallUI.tab)) tallUI.tab = 'mejoras';
   $('taller').querySelector('h2').textContent = tallUI.derby ? '🔧 Taller de la Chatarrería' : '🔧 Taller de karts';
   $(from).classList.add('hidden'); $('taller').classList.remove('hidden');
-  if (!showroom) { try { showroom = new Showroom($('tallCanvas')); } catch (e) { console.warn('vitrina', e); } }
+  if (!showroom) { try { showroom = new Showroom($('tallCanvas')); window.__aethraShowroom = showroom; } catch (e) { console.warn('vitrina', e); } }
   buildTaller(); if (showroom) showroom.start();
   if (tallUI.derby) loadVehicleModels().then(() => { if (!$('taller').classList.contains('hidden') && showroom) { showroom.key = ''; buildTaller(); } }); else loadKarts();
 }
@@ -3418,10 +3421,10 @@ function buildTaller() {
   const ready = hasProp(V.model);
   if (!ready) loadKartNow(V.id).then(() => { if (!$('taller').classList.contains('hidden') && showroom) { showroom.key = ''; buildTaller(); } });
   if (showroom) showroom.show(V.id, (mine ? colorOf(PAINTS)(G.paint) : null) ?? V.tint ?? null, mine ? colorOf(TRAILS)(G.trail) : 0xffa040,
-    { loading: !ready, locked: secretLocked, lib: charLib, look: driverLook(sv, D.id), lookKey: D.id, lockedDriver: !driverOk(sv, D) });
+    { loading: !ready, locked: secretLocked, lib: charLib, look: driverLook(sv, D.id), lookKey: D.id, lockedDriver: !driverOk(sv, D), parts: tallUI.tryPart ? { ...G.parts, [tallUI.tryPart.cat]: tallUI.tryPart.id } : G.parts });
   const tabs = [['karts', '🏎', 'Karts'], ['mejoras', '⚙', 'Mejoras'], ['piezas', '🛞', 'Piezas'], ['pintura', '🎨', 'Pintura'], ['estela', '🔥', 'Estela'], ['pilotos', '🧑‍✈️', 'Pilotos']];
   $('tallTabs').innerHTML = tabs.map(([id, ic, n]) => `<button class="${tallUI.tab === id ? 'sel' : ''}" data-t="${id}"><b>${ic}</b><small>${n}</small></button>`).join('');
-  $('tallTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tallUI.tab = b.dataset.t; tallUI.driverView = null; audio.play('uiMove'); buildTaller(); });
+  $('tallTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tallUI.tab = b.dataset.t; tallUI.driverView = null; tallUI.tryPart = tallUI.tryUp = null; audio.play('uiMove'); buildTaller(); });
   const body = $('tallBody'); body.innerHTML = '';
   { const K = kartById(G.kart), Dn = DRIVERS.find(d => d.id === (G.driver || 'hero')) || DRIVERS[0], Pn = PAINTS.find(p => p.id === G.paint) || PAINTS[0], Tn = TRAILS.find(t => t.id === G.trail) || TRAILS[0];
     $('tallSum').innerHTML = `Llevas: <b>${K.name}</b> · ${Dn.id === 'hero' ? (sv.name || 'tu héroe') : Dn.name} · pintura ${Pn.name.toLowerCase()} · estela ${Tn.name.toLowerCase()}`; }
@@ -3463,12 +3466,14 @@ function buildTaller() {
       const box = document.createElement('div'); box.className = 'partGrid'; body.appendChild(box);
       for (const P of C.list) {
         const key = cat + ':' + P.id, own = G.ownParts.includes(key), on = G.parts[cat] === P.id, locked = P.lock && !retoOk(sv, P.lock), b = document.createElement('button');
-        b.className = 'partCard' + (on ? ' on' : '') + (locked ? ' locked' : '');
-        b.innerHTML = locked ? `<b>🔒 ???</b><small>${RETOS[P.lock].text}</small>` : `<b>${P.name}</b><small>${P.desc}</small><em>${on ? '✔ Puesta' : own ? 'Tuya · ponérsela' : `✧ ${P.cost}`}</em>`;
+        const trying = tallUI.tryPart && tallUI.tryPart.cat === cat && tallUI.tryPart.id === P.id;
+        b.className = 'partCard' + (on ? ' on' : '') + (locked ? ' locked' : '') + (trying ? ' try' : '');
+        b.innerHTML = `<img class="pThumb" alt="">` + (locked ? `<b>🔒 ${P.name}</b><small>${RETOS[P.lock].text}</small><em>${trying ? '👁 En el kart' : '👁 Toca para verla'}</em>` : `<b>${P.name}</b><small>${P.desc}</small><em>${on ? '✔ Puesta' : own ? 'Tuya · ponérsela' : trying ? `👁 Probándola · toca para comprar ✧ ${P.cost}` : `✧ ${P.cost} · toca para probar`}</em>`);
+        thumbInto(b.querySelector('img'), 'kp:' + key, () => kartPartMesh(cat, P.id), cat === 'llantas' ? { dir: [1, 0.35, 0.5] } : cat === 'motor' ? { dir: [0.9, 0.7, 1.1] } : { dir: [0.7, 0.45, -1.3] });
         b.onclick = () => {
-          if (locked) { audio.play('powerFail'); toast(`🔒 ${RETOS[P.lock].text}`); return; }
+          if (locked || (!own && !trying)) { tallUI.tryPart = trying ? null : { cat, id: P.id }; audio.play('uiMove'); if (locked) toast(`🔒 ${RETOS[P.lock].text}`); else toast('👁 Mírala en tu kart · toca otra vez para comprarla'); buildTaller(); return; }
           if (!own) { if (!buy(P.cost, () => G.ownParts.push(key))) return; } else audio.play('open');
-          G.parts[cat] = P.id; save2(true, `${C.name}: ${P.name}`);
+          tallUI.tryPart = null; G.parts[cat] = P.id; save2(true, `${C.name}: ${P.name}`);
         };
         box.appendChild(b);
       }
@@ -3514,20 +3519,26 @@ function buildTallerDerby() {
   $('tallName').innerHTML = `${V.name}<small>${V.perk ? '★ ' + V.perk : 'Vehículo de la arena'}</small>`;
   $('tallPrev').style.visibility = $('tallNext').style.visibility = 'hidden';
   const dId = tallUI.tab === 'pilotos' && tallUI.driverView ? tallUI.driverView : (G.driver || 'hero'), D = DRIVERS.find(d => d.id === dId) || DRIVERS[0];
-  if (showroom) { const ready = loadVehicleModelsDone(); showroom.showVehicle(V.id, pt.c, { loading: !ready, lib: charLib, look: driverLook(sv, D.id), lookKey: D.id }); }
+  if (showroom) { const ready = loadVehicleModelsDone(); showroom.showVehicle(V.id, pt.c, { up: tallUI.tryUp || up, loading: !ready, lib: charLib, look: driverLook(sv, D.id), lookKey: D.id }); }
   const tabs = [['mejoras', '⚙', 'Mejoras'], ['pintura', '🎨', 'Pintura'], ['pilotos', '🧑‍✈️', 'Pilotos']];
   $('tallTabs').innerHTML = tabs.map(([id, ic, n]) => `<button class="${tallUI.tab === id ? 'sel' : ''}" data-t="${id}"><b>${ic}</b><small>${n}</small></button>`).join('');
-  $('tallTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tallUI.tab = b.dataset.t; tallUI.driverView = null; audio.play('uiMove'); buildTaller(); });
+  $('tallTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tallUI.tab = b.dataset.t; tallUI.driverView = null; tallUI.tryPart = tallUI.tryUp = null; audio.play('uiMove'); buildTaller(); });
   const Dn = DRIVERS.find(d => d.id === (G.driver || 'hero')) || DRIVERS[0];
   $('tallSum').innerHTML = `Llevas: <b>${V.name}</b> · ${Dn.id === 'hero' ? (sv.name || 'tu héroe') : Dn.name} · pintura ${pt.name.toLowerCase()} · blindaje ${up[0]} · motor ${up[1]} · embestida ${up[2]}`;
   const body = $('tallBody'); body.innerHTML = '';
   const save2 = msg => { writeSave(save); buildTaller(); refreshRaceMenu(); if (showroom) showroom.celebrate(); if (msg) toast('✔ ' + msg); };
   if (tallUI.tab === 'mejoras') {
     body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:0 0 4px">${V.desc} Cada vehículo guarda sus mejoras.</div>`);
-    UPGRADES.forEach((U, k) => { const lv = up[k], cost = U.cost[lv], row = document.createElement('div'); row.className = 'statRow';
-      row.innerHTML = `<div><b>${U.icon} ${U.name}</b><small>${U.desc}</small></div><div class="bars">${[0, 1, 2].map(i => `<i class="${i < lv ? 'up' : ''}"></i>`).join('')}</div>`;
+    if (tallUI.tryUp) { const k = tallUI.tryUp.findIndex((x, i) => x !== up[i]), U = UPGRADES[k];
+      if (U) { body.insertAdjacentHTML('beforeend', `<div class="tryBar"><span>👁 Vista previa: <b>${U.name} nivel ${tallUI.tryUp[k]}</b></span><button class="btn alt small">Quitar</button></div>`); body.querySelector('.tryBar button').onclick = () => { tallUI.tryUp = null; audio.play('uiMove'); buildTaller(); }; } }
+    const VIEW = [{ dir: [1.4, 0.45, 0.25], zoom: 1.3 }, { dir: [0.75, 0.6, -1.25], focus: [0, 0, -0.12], zoom: 1.35 }, { dir: [0.75, 0.45, 1.3], focus: [0, -0.05, 0.15], zoom: 1.35 }], ready = loadVehicleModelsDone();
+    UPGRADES.forEach((U, k) => { const lv = up[k], cost = U.cost[lv], row = document.createElement('div'); row.className = 'statRow up3';
+      const tl = Math.min(3, lv + 1), ua = up.slice(); ua[k] = tl; const on = tallUI.tryUp && tallUI.tryUp.join('') === ua.join('');
+      row.innerHTML = `<button class="upThumb${on ? ' on' : ''}" title="Ver en el vehículo"><img alt=""><span>${lv >= 3 ? 'Nivel 3' : `👁 Nivel ${tl}`}</span></button><div><b>${U.icon} ${U.name}</b><small>${U.desc}</small><div class="bars" style="margin-top:4px;max-width:150px">${[0, 1, 2].map(i => `<i class="${i < lv ? 'up' : ''}"></i>`).join('')}</div></div>`;
+      if (ready) thumbInto(row.querySelector('img'), 'dv:' + V.id + ':' + pt.c + ':' + ua.join(''), () => buildVehicle(V, pt.c, ua).root, VIEW[k]);
+      row.querySelector('.upThumb').onclick = () => { tallUI.tryUp = on || lv >= 3 && !tallUI.tryUp ? null : ua; if (lv >= 3) tallUI.tryUp = null; audio.play('uiMove'); buildTaller(); };
       const b = document.createElement('button'); b.className = 'btn small' + (cost != null && ecos >= cost ? '' : ' alt'); b.textContent = lv >= 3 ? 'Al máximo' : `✧ ${cost}`; b.disabled = lv >= 3;
-      b.onclick = () => { if (ecos < cost) { audio.play('powerFail'); toast(`Te faltan ${cost - ecos} Ecos`); return; } sv.ecos = ecos - cost; audio.play('unlock'); const u = DG.up[V.id] = DG.up[V.id] || {}; u[U.id] = lv + 1; save2(`${U.name} nivel ${lv + 1}`); };
+      b.onclick = () => { if (ecos < cost) { audio.play('powerFail'); toast(`Te faltan ${cost - ecos} Ecos`); return; } sv.ecos = ecos - cost; audio.play('unlock'); const u = DG.up[V.id] = DG.up[V.id] || {}; u[U.id] = lv + 1; tallUI.tryUp = null; save2(`${U.name} nivel ${lv + 1}`); };
       row.appendChild(b); body.appendChild(row); });
   } else if (tallUI.tab === 'pintura') {
     body.insertAdjacentHTML('beforeend', '<div class="sub" style="font-size:13px;margin:0 0 6px">Se pinta la chapa; el óxido y los golpes se quedan.</div>');
@@ -3552,7 +3563,7 @@ const tallStep = d => {
 };
 $('tallPrev').onclick = () => tallStep(-1);
 $('tallNext').onclick = () => tallStep(1);
-$('bTallBack').onclick = () => { if (showroom) showroom.stop(); $('taller').classList.add('hidden'); $(tallUI.from).classList.remove('hidden'); refreshRaceMenu(); };
+$('bTallBack').onclick = () => { tallUI.tryPart = tallUI.tryUp = null; if (showroom) showroom.stop(); $('taller').classList.add('hidden'); $(tallUI.from).classList.remove('hidden'); refreshRaceMenu(); };
 $('bRaceTaller').onclick = () => { $('raceMenu').classList.add('hidden'); openTaller('raceMenu'); };
 // ---------- Cuenta en el servidor: trofeos y partida a salvo ----------
 async function syncCuenta() {

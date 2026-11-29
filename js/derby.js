@@ -95,9 +95,9 @@ export const vehicleById = id => VEHICLES.find(v => v.id === id) || VEHICLES[0];
 export const vehicleOk = (sv, V) => !V.lock || V.lock.ok((sv && sv.derby) || {});
 // taller: mejoras por vehículo (tres niveles cada una) y pintura
 export const UPGRADES = [
-  { id: 'blindaje', icon: '⛨', name: 'Blindaje', desc: '+12 % de vida por nivel', cost: [150, 300, 500] },
-  { id: 'motor', icon: '⚙', name: 'Motor', desc: '+5 % de velocidad y aceleración por nivel', cost: [150, 300, 500] },
-  { id: 'embestida', icon: '💥', name: 'Embestida', desc: '+15 % de daño al chocar por nivel', cost: [120, 250, 420] },
+  { id: 'blindaje', icon: '⛨', name: 'Blindaje', desc: '+12 % de vida por nivel · placas remachadas, parrilla blindada y faldones', cost: [150, 300, 500] },
+  { id: 'motor', icon: '⚙', name: 'Motor', desc: '+5 % de velocidad y aceleración · escapes, chimeneas y compresor', cost: [150, 300, 500] },
+  { id: 'embestida', icon: '💥', name: 'Embestida', desc: '+15 % de daño al chocar · defensa, púas y pala de embestir', cost: [120, 250, 420] },
 ];
 export const DPAINTS = [{ id: 'orig', name: 'Original', c: null }, { id: 'oxido', name: 'Óxido', c: 0xb04a2a }, { id: 'militar', name: 'Militar', c: 0x5a7a3a }, { id: 'arena', name: 'Arena', c: 0xd8b070 },
   { id: 'noche', name: 'Noche', c: 0x3a3a48 }, { id: 'cobalto', name: 'Cobalto', c: 0x4a6ab0 }, { id: 'veneno', name: 'Veneno', c: 0x8ac030 }, { id: 'sangre', name: 'Rubí', c: 0xb02a4a }];
@@ -219,13 +219,96 @@ function wheel(V, spikes) {
   if (spikes) for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.7, 8), M(0xd8dde2, { r: 0.3, m: 0.9 })); c.rotation.z = -s * Math.PI / 2; c.position.x = s * (w / 2 + 0.3); g.add(c); }
   return g;
 }
-export function buildVehicle(V, paint = null) {
-  if (GLB[V.id]) return buildVehicle3D(V, paint);
-  return buildVehicleParts(V, paint);
+export function buildVehicle(V, paint = null, up = V.up) {
+  const B = GLB[V.id] ? buildVehicle3D(V, paint) : buildVehicleParts(V, paint);
+  try { if (up && (up[0] || up[1] || up[2])) addUpgradeParts(B, V, up, paint); } catch (e) { console.warn('mejoras', e); }
+  return B;
+}
+// ---------- las mejoras del taller se ven en el vehículo ----------
+// se mide la carrocería con rayos (una vez por vehículo) para pegar las piezas a su forma
+const _probe = {}, _rc = new THREE.Raycaster(), _o = new THREE.Vector3(), _d = new THREE.Vector3();
+function probeBody(B, V) {
+  const k = V.id + (GLB[V.id] ? ':3d' : ':p'); if (_probe[k]) return _probe[k];
+  B.root.updateMatrixWorld(true); const meshes = []; B.body.traverse(m => { if (m.isMesh && !m.userData.part) meshes.push(m); });
+  const bb = new THREE.Box3(); for (const m of meshes) bb.expandByObject(m);
+  const cast = (ox, oy, oz, dx, dy, dz) => { _rc.set(_o.set(ox, oy, oz), _d.set(dx, dy, dz)); _rc.far = 60; const h = _rc.intersectObjects(meshes, false)[0]; return h ? h.point : null; };
+  const W = bb.max.x - bb.min.x, L = bb.max.z - bb.min.z, H = bb.max.y - Math.max(0, bb.min.y), y0 = Math.max(0, bb.min.y);
+  const side = (y, zs) => { let m = 0; for (const z of zs) for (const sd of [-1, 1]) { const p = cast(sd * 30, y, z, -sd, 0, 0); if (p) m = Math.max(m, Math.abs(p.x)); } return m || W / 2; };
+  const front = (y, xs = [0]) => { let m = -99; for (const x of xs) { const p = cast(x, y, 30, 0, 0, -1); if (p) m = Math.max(m, p.z); } return m > -99 ? m : bb.max.z; };
+  const back = (y, xs = [0]) => { let m = 99; for (const x of xs) { const p = cast(x, y, -30, 0, 0, 1); if (p) m = Math.min(m, p.z); } return m < 99 ? m : bb.min.z; };
+  const down = (x, z) => { const p = cast(x, 40, z, 0, -1, 0); return p ? p.y : bb.max.y; };
+  const yLo = y0 + H * 0.3, yMid = y0 + H * 0.5, zs = [-L * 0.3, -L * 0.15, 0, L * 0.15, L * 0.3];
+  const P = { W, L, H, y0, top: bb.max.y, yLo, yMid, sideLo: side(yLo, zs), sideMid: side(yMid, zs), front: front(yLo, [-W * 0.3, 0, W * 0.3]), frontMid: front(yMid, [-W * 0.25, 0, W * 0.25]),
+    back: back(y0 + H * 0.35, [-W * 0.3, W * 0.3]), hood: down(0, L * 0.3), hoodZ: L * 0.3, mid: down(0, 0), rear: down(0, -L * 0.3) };
+  return (_probe[k] = P);
+}
+const UPM = {};
+const upMat = () => UPM.steel ? UPM : Object.assign(UPM, {
+  steel: M(0x8a929a, { map: rustTex(), r: 0.42, m: 0.8 }), plate: M(0x6a727a, { map: rustTex(), r: 0.55, m: 0.7 }), chrome: M(0xeef2f6, { r: 0.12, m: 1 }),
+  dark: M(0x222428, { r: 0.6, m: 0.6 }), glow: M(0xff8a30, { e: 0xff5a10, ei: 2.4 }), hot: new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }),
+  hazard: M(0xffc81a, { r: 0.6, m: 0.2 }), blade: M(0xb8bec4, { map: rustTex(), r: 0.35, m: 0.85 }),
+});
+export function addUpgradeParts(B, V, up, paint = null) {
+  const P = probeBody(B, V), U = { ...upMat() }, F = FIT[V.id] || {}, low = !!(F.tracks || V.tracks || ['tanque', 'autobus', 'quitanieves', 'excavadora', 'cisterna'].includes(V.id));
+  U.plate = M(paint ?? 0x7d858d, { r: 0.4, m: 0.7 }); U.plate2 = M(paint != null ? new THREE.Color(paint).multiplyScalar(0.75).getHex() : 0x5d646b, { r: 0.45, m: 0.7 });
+  const g = new THREE.Group(); g.name = 'mejoras'; B.body.add(g);
+  const [bl, mo, em] = up.map(x => clamp(x | 0, 0, 3)), { W, L, H, y0 } = P;
+  const add = (m, x, y, z) => { m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; }, put = m => { m.castShadow = true; g.add(m); return m; };
+  const rivets = (x, y, z, n, len, sd) => { for (let i = 0; i < n; i++) { const r = cyl(0.045, 0.045, 0.05, U.chrome, 6); r.rotation.z = Math.PI / 2; add(r, x + sd * 0.04, y, z - len / 2 + len * (i + 0.5) / n); } };
+  // BLINDAJE: placas laterales remachadas → + parrilla blindada delante y atrás → + faldones, placas dobles y escudo del arma
+  if (bl) {
+    const ph = H * (low ? 0.2 + 0.07 * bl : 0.14 + 0.04 * bl), pl = L * (low ? 0.34 + 0.11 * bl : 0.26 + 0.07 * bl), py = y0 + H * (low ? 0.32 : 0.56);
+    for (const sd of [-1, 1]) { const x = sd * ((low ? Math.max(P.sideLo, P.sideMid) : P.sideMid) + 0.06);
+      add(box(0.1, ph, pl, U.plate), x, py, -L * 0.02); rivets(x, py + ph / 2 - 0.08, -L * 0.02, 4 + 2 * bl, pl * 0.9, sd); rivets(x, py - ph / 2 + 0.08, -L * 0.02, 4 + 2 * bl, pl * 0.9, sd);
+      if (bl >= 3 && low) { add(box(0.12, H * 0.16, L * 0.8, U.dark), x + sd * 0.05, y0 + H * 0.1, 0); for (let i = 0; i < 6; i++) add(box(0.13, H * 0.16, 0.18, U.hazard), x + sd * 0.06, y0 + H * 0.1, -L * 0.36 + i * L * 0.144);
+        } if (bl >= 3) { const top = add(box(0.1, ph * 0.55, pl * 0.7, U.plate2), x - sd * 0.02, py + ph * 0.62, -L * 0.02); top.rotation.z = sd * 0.35; } }
+    if (bl >= 2) { const gw = W * 0.78, gh = H * 0.32;
+      add(box(gw, gh, 0.1, U.plate2), 0, P.yLo, P.front + 0.06); for (let i = 0; i < 4; i++) add(box(gw * 0.92, 0.05, 0.06, U.chrome), 0, P.yLo - gh * 0.36 + i * gh * 0.24, P.front + 0.13);
+      add(box(gw, gh * 0.9, 0.1, U.plate), 0, y0 + H * 0.35, P.back - 0.06); }
+    if (bl >= 3 && B.gun && B.gun.children.length) { const sh = box(0.75, 0.42, 0.06, U.plate); sh.position.set(0, 0.08, 0.32); B.gun.add(sh); for (const x of [-0.25, 0.25]) { const r = cyl(0.04, 0.04, 0.05, U.chrome, 6); r.rotation.x = Math.PI / 2; r.position.set(x, 0.2, 0.36); B.gun.add(r); } }
+  }
+  // MOTOR: escapes cromados → + chimeneas laterales → + compresor sobre el capó y llamas en las chimeneas
+  if (mo) {
+    for (const sd of [-1, 1]) { const x = sd * W * 0.28, y = y0 + H * 0.28; const p = cyl(0.09, 0.11, 0.7, U.chrome, 12); p.rotation.x = Math.PI / 2; add(p, x, y, P.back - 0.22);
+      const tip = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.035, 6, 14), U.glow); add(tip, x, y, P.back - 0.58);
+      if (mo >= 2) { const sx = sd * (P.sideMid + 0.16), h = (P.top - y0) * 0.55 + 0.35, z = -L * 0.22;
+        add(cyl(0.1, 0.1, h, U.chrome, 12), sx, y0 + H * 0.35 + h / 2, z); add(cyl(0.13, 0.11, 0.14, U.dark, 12), sx, y0 + H * 0.35 + h, z);
+        put(tube(new THREE.Vector3(sx, y0 + H * 0.35, z), new THREE.Vector3(sd * (P.sideMid - 0.05), y0 + H * 0.3, z + 0.3), 0.08, U.chrome));
+        if (mo >= 3) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.55, 10), U.hot); f.userData.flame = 1; add(f, sx, y0 + H * 0.35 + h + 0.32, z); } } }
+    if (mo >= 3) { const hy = P.hood, hz = Math.min(P.hoodZ, P.front - 0.6);
+      add(box(0.62, 0.32, 0.55, U.chrome), 0, hy + 0.16, hz); add(box(0.7, 0.08, 0.6, U.dark), 0, hy + 0.34, hz);
+      const scoop = add(box(0.5, 0.26, 0.36, U.dark), 0, hy + 0.5, hz + 0.05); scoop.rotation.x = -0.15;
+      for (const x of [-0.2, 0.2]) { const b = cyl(0.07, 0.07, 0.16, U.glow, 10); add(b, x, hy + 0.66, hz + 0.05); }
+      const pul = cyl(0.14, 0.14, 0.08, U.dark, 14); pul.rotation.x = Math.PI / 2; add(pul, 0, hy + 0.12, hz + 0.32); }
+  }
+  // EMBESTIDA: defensa de tubo → + púas → + pala en cuña con púas grandes
+  if (em) { const zf = P.front + 0.2, y = P.yLo, bw = Math.min(W * 0.98, P.sideLo * 2 + 0.1);
+    const bar = cyl(0.09, 0.09, bw, U.chrome, 12); bar.rotation.z = Math.PI / 2; add(bar, 0, y, zf);
+    const bar2 = cyl(0.07, 0.07, bw * 0.8, U.chrome, 12); bar2.rotation.z = Math.PI / 2; add(bar2, 0, y + H * 0.16, zf - 0.04);
+    for (const x of [-bw * 0.38, bw * 0.38]) { put(tube(new THREE.Vector3(x, y - 0.05, zf), new THREE.Vector3(x, y + H * 0.18, zf - 0.04), 0.07, U.chrome)); put(tube(new THREE.Vector3(x, y, zf), new THREE.Vector3(x, y, P.front - 0.15), 0.08, U.dark)); }
+    if (em >= 2) for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.45, 8), U.chrome); c.rotation.x = Math.PI / 2; add(c, -bw * 0.4 + i * bw * 0.2, y, zf + 0.28); }
+    if (em >= 3) { const pw = W * 0.6, ph = Math.min(H * 0.4, 1.05), pz = zf + 0.5;
+      for (const sd of [-1, 1]) { const b = add(box(pw, ph, 0.12, U.plate2), sd * pw * 0.47, y0 + ph / 2 + 0.05, pz - 0.22); b.rotation.y = -sd * 0.42; b.rotation.x = -0.12;
+        const e = cyl(0.05, 0.05, pw, U.chrome, 8); e.rotation.z = Math.PI / 2; b.add(e); e.position.set(0, ph / 2, 0.02); const e2 = e.clone(); e2.position.y = -ph / 2 + 0.03; b.add(e2);
+        for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.7, 8), U.steel); c.rotation.x = Math.PI / 2; add(c, sd * (0.15 + i * pw * 0.32), y0 + ph * 0.45 + 0.05, pz + 0.18 - i * 0.18); } }
+      add(box(0.14, ph, 0.14, U.dark), 0, y0 + ph / 2 + 0.05, pz + 0.02); for (const x of [-W * 0.4, W * 0.4]) add(box(W * 0.24, ph * 0.12, 0.12, U.hazard), x, y0 + ph * 0.92, pz - 0.36); }
+  }
+  B.upFlames = []; g.traverse(m => { if (m.userData.flame) B.upFlames.push(m); });
+  return g;
+}
+// pintura completa: la chapa toma el color elegido y conserva las sombras, el óxido y los golpes del modelo
+function fullPaint(mat, hex) {
+  if (!mat.map) { mat.color.setHex(hex); return; }
+  mat.color.setHex(hex);
+  mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', [
+    '#ifdef USE_MAP', 'vec4 sdc = texture2D( map, vMapUv );', 'float lum = dot( sdc.rgb, vec3( 0.299, 0.587, 0.114 ) );',
+    'vec3 painted = diffuseColor.rgb * clamp( pow( lum, 0.7 ) * 1.9, 0.0, 1.25 );',
+    'diffuseColor.rgb = mix( sdc.rgb, painted, smoothstep( 0.035, 0.12, lum ) );', 'diffuseColor.a *= sdc.a;', '#endif'].join('\n')); };
+  mat.customProgramCacheKey = () => 'fullPaint'; mat.needsUpdate = true;
 }
 function buildVehicle3D(V, paint) {
   const F = FIT[V.id], root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const shell = GLB[V.id].clone(true); shell.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); if (paint != null) m.material.color.setHex(paint).lerp(new THREE.Color(0xffffff), 0.45); } });
+  const shell = GLB[V.id].clone(true); shell.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); if (paint != null) fullPaint(m.material, paint); } });
   const bb = new THREE.Box3().setFromObject(shell), size = bb.getSize(new THREE.Vector3()), sc = F.L / size.z;
   shell.scale.setScalar(sc); const bottom = F.tracks || F.noWheels ? 0 : F.wr - F.wy;
   shell.position.set(-(bb.min.x + bb.max.x) / 2 * sc, bottom - bb.min.y * sc, -(bb.min.z + bb.max.z) / 2 * sc); body.add(shell);

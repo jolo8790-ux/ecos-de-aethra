@@ -44,13 +44,13 @@ export class Showroom {
   // muestra un kart (se rehace solo si cambió el kart o la pintura); trail: color de la estela o 'rainbow'
   // opts: { locked: silueta oscura, lib + look + lookKey: piloto sentado }
   show(kartId, paint, trail, opts = {}) {
-    const key = kartId + ':' + paint + ':' + !!opts.locked + ':' + (opts.lookKey || '') + ':' + !!opts.lib + ':' + !!opts.loading;
+    const pk = opts.parts ? [opts.parts.llantas, opts.parts.motor, opts.parts.turbo].join(',') : '', key = kartId + ':' + paint + ':' + pk + ':' + !!opts.locked + ':' + (opts.lookKey || '') + ':' + !!opts.lib + ':' + !!opts.loading;
     this.waiting = !!opts.loading; this._loadUI(!!opts.loading);
     if (opts.loading) { if (this.kart) { this.holder.remove(this.kart); this.kart = null; } this.key = key; return; } // mientras llega el modelo: una rueda de carga, nunca el kart de reserva
     if (key !== this.key) {
       this.key = key;
       if (this.kart) this.holder.remove(this.kart);
-      const made = makeKart(kartId, opts.locked ? null : paint); this.kart = made.kart; this.holder.add(this.kart);
+      const made = makeKart(kartId, opts.locked ? null : paint, undefined, opts.locked ? null : opts.parts); this.kart = made.kart; this.holder.add(this.kart);
       if (opts.lib && opts.look) { const ch = seatDriver(this.kart, opts.lib, opts.look, made.art); try { rigWheel(ch, this.kart, this.kart.userData.wheel); } catch (e) {} if (ch && opts.lockedDriver) ch.root.traverse(m => { if (m.isMesh) m.material = DARK; }); }
       if (opts.locked) this.kart.traverse(m => { if (m.isMesh) m.material = DARK; });
       for (const f of this.flames) this.kart.add(f);
@@ -62,15 +62,15 @@ export class Showroom {
   }
   // un vehículo de la arena de destrucción (más grande que un kart: se achica para que entre igual)
   showVehicle(vid, paint, opts = {}) {
-    const key = 'v:' + vid + ':' + paint + ':' + (opts.lookKey || '') + ':' + !!opts.lib + ':' + !!opts.loading;
+    const up = opts.up || [0, 0, 0], key = 'v:' + vid + ':' + paint + ':' + up.join('') + ':' + (opts.lookKey || '') + ':' + !!opts.lib + ':' + !!opts.loading;
     this.waiting = !!opts.loading; this._loadUI(!!opts.loading);
     if (opts.loading) { if (this.kart) { this.holder.remove(this.kart); this.kart = null; } this.key = key; return; }
     if (key === this.key) return; this.key = key;
     if (this.kart) this.holder.remove(this.kart);
-    const B = buildVehicle(vehicleById(vid), paint), g = new THREE.Group(); g.add(B.root);
+    const B = buildVehicle(vehicleById(vid), paint, up), g = new THREE.Group(); g.add(B.root);
     const bb = new THREE.Box3().setFromObject(B.root), L = Math.max(bb.max.z - bb.min.z, bb.max.x - bb.min.x); g.scale.setScalar(2.25 / L);
     if (opts.lib && opts.look) { const ch = seatDriver(B.body, opts.lib, opts.look, true); if (ch) ch.root.position.set(0, B.seat[0], B.seat[1]); }
-    this.kart = g; this.holder.add(g); this.locked = false; this.trail = 0xffa040; this.flameMat.opacity = 0; this.spin = 1;
+    this.kart = g; this.upFlames = B.upFlames || []; this.holder.add(g); this.locked = false; this.trail = 0xffa040; this.flameMat.opacity = 0; this.spin = 1;
   }
   _loadUI(on) {
     if (!this.loadEl) { const p = this.canvas.parentElement; if (!p) return; const el = this.loadEl = document.createElement('div'); el.className = 'kartLoading'; el.innerHTML = '<i></i><span>Cargando kart…</span>'; p.appendChild(el); }
@@ -105,7 +105,7 @@ export class Showroom {
     if (this.trail === 'rainbow') this.flameMat.color.setHSL((this.t * 1.5) % 1, 1, 0.6);
     this.flameMat.opacity += ((show ? 0.75 : 0) - this.flameMat.opacity) * Math.min(1, dt * 10);
     for (const f of this.flames) f.scale.set(1, 0.6 + Math.random() * 0.5 + (show ? 0.4 : 0), 1);
-    if (this.key.startsWith('v:')) this.flameMat.opacity = 0;
+    if (this.key.startsWith('v:')) { this.flameMat.opacity = 0; for (const f of this.upFlames || []) f.scale.set(1, 0.7 + Math.random() * 0.6 + (this.burst > 0 ? 0.8 : 0), 1); }
     for (const m of this.sparks) { const u = m.userData; u.y += u.v * dt * (this.burst > 0 ? 4 : 1); if (u.y > 2.6) u.y = 0; m.position.set(Math.cos(u.a + this.t * 0.4) * u.r, u.y, Math.sin(u.a + this.t * 0.4) * u.r); m.rotation.y += dt * 3; }
     this.beam.material.opacity = 0.07 + (this.burst > 0 ? 0.12 * this.burst : 0);
     this.r.render(this.scene, this.cam);
