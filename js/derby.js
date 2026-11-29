@@ -33,6 +33,11 @@ const FIT = {
   excavadora: { L: 5.0, tracks: true, seat: [1.6, -0.6], gun: [2.8, -0.9] },
   cisterna: { L: 5.2, zf: 1.51, zr: -1.47, wr: 0.66, wy: 0.15, seat: [1.0, 1.2], gun: [2.15, 1.1], out: 0.04 },
   tanque: { L: 4.6, tracks: true, seat: [2.0, -0.6], gun: [2.4, 2.0], noGun: true },
+  // estos traen sus propias ruedas modeladas (el autobús tiene seis): no se les ponen ruedas encima
+  buggy: { L: 4.2, noWheels: true, seat: [1.12, -0.36], gun: [2.3, -0.15] },
+  bolido: { L: 4.8, noWheels: true, seat: [0.62, -0.6], gun: [1.85, -0.6] },
+  quitanieves: { L: 5.3, noWheels: true, seat: [1.22, 0.4], gun: [2.75, 0.1] },
+  autobus: { L: 5.9, noWheels: true, seat: [1.95, 0.85], gun: [3.65, -0.15], noGun: true },
 };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -77,6 +82,14 @@ export const VEHICLES = [
     perk: 'Tanque explosivo', lock: { text: 'Gana 3 partidas en la arena', ok: d => (d.wins || 0) >= 3 } },
   { id: 'tanque', name: 'Tanque de Chatarra', icon: '🎯', desc: 'Cañón propio: sin arma de caja, USAR dispara un cañonazo cada 3 segundos.', hp: 180, spd: 22, acc: 14, turn: 1.75, mass: 2.2, ram: 1.6, wr: 0.6, color: 0x6a6a3a, tracks: true, cannon: true,
     perk: 'Cañón', lock: { text: 'Destroza 40 vehículos en la arena', ok: d => (d.kills || 0) >= 40 } },
+  { id: 'buggy', name: 'Buggy Relámpago', icon: '⚡', desc: 'Jaula de tubos y antena de rayos: el más rápido y el que más alto salta, pero frágil.', hp: 85, spd: 34.5, acc: 25, turn: 2.6, mass: 0.85, ram: 1, wr: 0.6, color: 0x2a8ad8,
+    perk: 'Saltarín', lock: { text: 'Juega 5 partidas en la arena', ok: d => (d.games || 0) >= 5 } },
+  { id: 'bolido', name: 'Bólido Infernal', icon: '🔥', desc: 'Muscle car con motor gigante: su nitro dura mucho más y su especial lo envuelve en llamas.', hp: 105, spd: 33, acc: 23, turn: 2.2, mass: 1.15, ram: 1.4, wr: 0.6, color: 0xb02a1a,
+    perk: 'Turbo', lock: { text: 'Destroza 25 vehículos en la arena', ok: d => (d.kills || 0) >= 25 } },
+  { id: 'quitanieves', name: 'Quitanieves Glacial', icon: '❄', desc: 'Pala gigante y tanques de frío: no resbala en el hielo y su ventisca congela a los rivales.', hp: 170, spd: 24.5, acc: 15, turn: 1.8, mass: 2.1, ram: 2.0, wr: 0.6, color: 0x6aa8d0,
+    perk: 'Agarre en hielo', lock: { text: 'Gana 6 partidas en la arena', ok: d => (d.wins || 0) >= 6 } },
+  { id: 'autobus', name: 'Autobús de Guerra', icon: '🚌', desc: 'Seis ruedas, blindaje en las ventanas y lanzacohetes en el techo. El que más aguanta.', hp: 225, spd: 22.5, acc: 13, turn: 1.6, mass: 2.6, ram: 2.1, wr: 0.6, color: 0xd8a820,
+    perk: 'Blindado', lock: { text: 'Juega 20 partidas en la arena', ok: d => (d.games || 0) >= 20 } },
 ];
 export const vehicleById = id => VEHICLES.find(v => v.id === id) || VEHICLES[0];
 export const vehicleOk = (sv, V) => !V.lock || V.lock.ok((sv && sv.derby) || {});
@@ -114,6 +127,10 @@ export const SPECIALS = {
   excavadora: { icon: '⚒', name: 'Terremoto', desc: 'Una onda que sacude y daña todo alrededor' },
   cisterna: { icon: '🔥', name: 'Mar de fuego', desc: '4 s rodeada de llamas que queman a todos cerca' },
   tanque: { icon: '💣', name: 'Bombardeo', desc: '5 cañonazos en abanico' },
+  buggy: { icon: '⚡', name: 'Tormenta de rayos', desc: 'Rayos sobre los 3 rivales más cercanos' },
+  bolido: { icon: '☄', name: 'Cometa de fuego', desc: '4 s de turbo envuelto en llamas que queman a quien toques' },
+  quitanieves: { icon: '❄', name: 'Ventisca', desc: 'Onda helada que daña y deja lentos a los rivales cercanos' },
+  autobus: { icon: '🚀', name: 'Salva de cohetes', desc: '6 cohetes desde el techo en abanico' },
 };
 function rollWeapon(hpFrac) {
   let s = 0; const w = {}; for (const [k, W] of Object.entries(WEAPONS)) { w[k] = W.w * (k === 'reparar' ? (hpFrac < 0.5 ? 3 : 0.4) : 1); s += w[k]; }
@@ -210,17 +227,17 @@ function buildVehicle3D(V, paint) {
   const F = FIT[V.id], root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const shell = GLB[V.id].clone(true); shell.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); if (paint != null) m.material.color.setHex(paint).lerp(new THREE.Color(0xffffff), 0.45); } });
   const bb = new THREE.Box3().setFromObject(shell), size = bb.getSize(new THREE.Vector3()), sc = F.L / size.z;
-  shell.scale.setScalar(sc); const bottom = F.tracks ? 0 : F.wr - F.wy;
+  shell.scale.setScalar(sc); const bottom = F.tracks || F.noWheels ? 0 : F.wr - F.wy;
   shell.position.set(-(bb.min.x + bb.max.x) / 2 * sc, bottom - bb.min.y * sc, -(bb.min.z + bb.max.z) / 2 * sc); body.add(shell);
   const W = size.x * sc, H = size.y * sc, top = bottom + H;
   const wheels = [], wx = W / 2 - 0.12 + F.out;
-  if (!F.tracks) for (const [x, z] of [[-wx, F.zf], [wx, F.zf], [-wx, F.zr], [wx, F.zr]]) {
+  if (!F.tracks && !F.noWheels) for (const [x, z] of [[-wx, F.zf], [wx, F.zf], [-wx, F.zr], [wx, F.zr]]) {
     const piv = new THREE.Group(); piv.position.set(x, F.wr, z); root.add(piv);
     const wh = wheel({ ...V, wr: F.wr }, V.id === 'pincho'); piv.add(wh); wheels.push({ piv, wh, front: z > 0 });
   }
   // piezas que se sueltan con los golpes: blindaje lateral, faros, púas, rueda de auxilio y caños
   const steel = M(0x8c949c, { map: rustTex(), r: 0.45, m: 0.75 }), dark = M(0x2a2826, { r: 0.7, m: 0.5 }), light = M(0xfff0b0, { e: 0xffd070, ei: 1.2 }), tint = M(paint ?? V.color, { map: rustTex(), r: 0.8, m: 0.35 });
-  const heavy = !!(F.tracks || V.boom); // los nuevos ya vienen blindados: solo tornillos y rueda de auxilio
+  const heavy = !!(F.tracks || V.boom || F.noWheels); // los nuevos ya vienen blindados: solo tornillos y rueda de auxilio
   for (const sd of [-1, 1]) { const pl = heavy ? new THREE.Group() : box(0.12, H * 0.32, F.L * 0.32, tint, sd * (W / 2 + 0.04), bottom + H * 0.32, -0.2, true); body.add(pl);
     for (const z of [-0.6, 0.2]) { const r = cyl(0.07, 0.07, 0.06, steel, 6); r.rotation.z = Math.PI / 2; r.position.set(sd * (W / 2 + 0.12), bottom + H * 0.36, z); body.add(r); r.userData.part = true; } }
   if (!heavy) for (const x of [-0.6, 0, 0.6]) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.55, 8), steel); c.rotation.x = Math.PI / 2; c.position.set(x * W * 0.4, bottom + 0.3, F.L / 2 + 0.1); body.add(c); c.userData.part = true; }
@@ -234,7 +251,7 @@ function buildVehicle3D(V, paint) {
   return { root, body, wheels, gun, seat: [bottom + F.seat[0], F.seat[1]], top, shell, wr: F.wr || 0.6 };
 }
 function buildVehicleParts(V, paint = null) {
-  if (!FIT[V.id] || ['excavadora', 'cisterna', 'tanque'].includes(V.id)) V = { ...V, id: V.tracks ? 'ariete' : 'monstruo' }; // sin modelo 3D: se arma con piezas parecidas
+  if (!FIT[V.id] || ['excavadora', 'cisterna', 'tanque', 'quitanieves', 'autobus'].includes(V.id)) V = { ...V, id: V.tracks || V.mass > 1.8 ? 'ariete' : 'monstruo' }; else if (['buggy', 'bolido'].includes(V.id)) V = { ...V, id: V.id === 'buggy' ? 'chatarra' : 'pincho' }; // sin modelo 3D: se arma con piezas parecidas
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const col = paint ?? V.color, rust = M(col, { map: rustTex(), r: 0.8, m: 0.35 }), dark = M(0x2a2826, { r: 0.7, m: 0.5 }), steel = M(0x8c949c, { map: rustTex(), r: 0.45, m: 0.75 });
   const cage = M(0x222222, { r: 0.5, m: 0.7 }), light = M(0xfff0b0, { e: 0xffd070, ei: 1.2 });
@@ -631,7 +648,7 @@ export class Derby {
       if (near > bd) { bd = near; best = [x, z]; } }
     if (!best) best = [0, 0];
     c.x = best[0]; c.z = best[1]; c.y = 0; c.vy = 0; c.yaw = Math.atan2(-c.x, -c.z) + rnd(-0.6, 0.6); c.vx = c.vz = 0;
-    c.hp = c.V.hp; c.dead = 0; c.inv = first ? 0 : 2.5; c.lost = 0; c.item = null; c.n = 0; c.fireT = 0; c.burst = 0; c.shieldT = 0; c.boostT = 0; c.lastBy = null; c.mgT = 0; c.rageT = 0; c.ringT = 0; c.slam = false;
+    c.hp = c.V.hp; c.dead = 0; c.inv = first ? 0 : 2.5; c.lost = 0; c.item = null; c.n = 0; c.fireT = 0; c.burst = 0; c.shieldT = 0; c.boostT = 0; c.lastBy = null; c.mgT = 0; c.rageT = 0; c.ringT = 0; c.slowT = 0; c.slam = false;
     c.root.visible = true; c.shadow.visible = true; this._restore(c);
   }
   _restore(c) { // vuelve a ponerle todas sus piezas
@@ -670,12 +687,23 @@ export class Derby {
     else if (id === 'pincho') { if (!remote) for (let k = 0; k < 4; k++) setTimeout(() => { if (this.active && !c.dead) this._fire(c, 'misil'); }, k * 160); }
     else if (id === 'excavadora') this._shock(c, 13, remote ? 0 : 38);
     else if (id === 'cisterna') { c.ringT = 4; this._sfx('fuego', c.x, c.z, 1, null); setTimeout(() => { if (this.active && c.ringT > 0) this._sfx('fuego', c.x, c.z, 1, null); }, 2200); }
+    else if (id === 'buggy') { const tg = this.cars.filter(o => o !== c && !o.dead && Math.hypot(o.x - c.x, o.z - c.z) < 48).sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z)).slice(0, 3);
+      tg.forEach((o, k) => setTimeout(() => { if (!this.active || o.dead) return; this._bolt(c, o); if (!remote) this._damage(o, 26, c, 'especial'); }, k * 180)); }
+    else if (id === 'bolido') { c.ringT = 4; if (!remote) c.boostT = 4; this._sfx('nitro', c.x, c.z, 1, null, { rate: 0.8 }); this._sfx('fuego', c.x, c.z, 1, null); }
+    else if (id === 'quitanieves') { this._shock(c, 16, remote ? 0 : 24, 0xbfeaff); for (const o of this.cars) if (o !== c && !o.dead && !o.remote && Math.hypot(o.x - c.x, o.z - c.z) < 16) o.slowT = 3.5; for (let k = 0; k < 30; k++) this._p(this._kg || (this._kg = new THREE.BoxGeometry(0.12, 0.12, 0.12)), 0xe8f8ff, { x: c.x + rnd(-8, 8), y: rnd(0.5, 3), z: c.z + rnd(-8, 8), vx: rnd(-6, 6), vy: rnd(1, 4), vz: rnd(-6, 6), life: rnd(0.8, 1.4), s0: 2, s1: 1, a: 1 }); }
+    else if (id === 'autobus') { if (!remote) for (let k = 0; k < 6; k++) setTimeout(() => { if (!this.active || c.dead) return; const y0 = c.yaw; c.yaw += (k - 2.5) * 0.14; this._fire(c, 'cohete'); c.yaw = y0; const S = this.shots[this.shots.length - 1]; if (S) S.dmg = 20; }, k * 110); }
     else if (id === 'tanque') { if (!remote) for (let k = 0; k < 5; k++) setTimeout(() => { if (!this.active || c.dead) return; const y0 = c.yaw; c.yaw += (k - 2) * 0.17; this._fire(c, 'cohete'); c.yaw = y0; const S = this.shots[this.shots.length - 1]; if (S) { S.dmg = 22; S.speed = 85; } }, k * 120); }
   }
-  _shock(c, r, dmg) { // onda expansiva: anillo de polvo que crece y empuja
+  _bolt(a, b) { // rayo de un vehículo a otro: zigzag que brilla un instante
+    const pts = [], n = 8; for (let k = 0; k <= n; k++) { const f = k / n; pts.push(new THREE.Vector3(a.x + (b.x - a.x) * f + (k && k < n ? rnd(-0.8, 0.8) : 0), (a.y + 2.4) + (b.y + 1 - a.y - 2.4) * f + (k && k < n ? rnd(-0.6, 0.6) : 0), a.z + (b.z - a.z) * f + (k && k < n ? rnd(-0.8, 0.8) : 0))); }
+    const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0), 24, 0.14, 4), new THREE.MeshBasicMaterial({ color: 0xd8f0ff, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.fx.add(m); let t = 0; const tick = () => { t += 1; m.material.opacity = 1 - t / 10; if (t < 10 && this.active) requestAnimationFrame(tick); else { this.fx && this.fx.remove(m); m.geometry.dispose(); } }; requestAnimationFrame(tick);
+    this._sparks(b.x, b.y + 1, b.z, 10); this._pop(b.x, b.y + 1, b.z, 0xbfe0ff, 2.4); this._sfx('canon', b.x, b.z, 0.8, 'boom', { rate: 1.4 });
+  }
+  _shock(c, r, dmg, col) { // onda expansiva: anillo de polvo que crece y empuja
     const ring = this._ringG || (this._ringG = new THREE.TorusGeometry(1, 0.18, 6, 40).rotateX(Math.PI / 2));
-    this._p(ring, 0xffd8a0, { x: c.x, y: c.y + 0.4, z: c.z, life: 0.6, s0: 1, s1: r, a: 0.9, add: true });
-    this._p(ring, 0xc89060, { x: c.x, y: c.y + 0.2, z: c.z, life: 0.9, s0: 1, s1: r * 1.1, a: 0.6 });
+    this._p(ring, col || 0xffd8a0, { x: c.x, y: c.y + 0.4, z: c.z, life: 0.6, s0: 1, s1: r, a: 0.9, add: true });
+    this._p(ring, col || 0xc89060, { x: c.x, y: c.y + 0.2, z: c.z, life: 0.9, s0: 1, s1: r * 1.1, a: 0.6 });
     this._dust(c.x, c.z, 24); this.shake = Math.max(this.shake || 0, this._near(c) ? 0.8 : 0); this._sfx('onda', c.x, c.z, 1, 'slam');
     if (!dmg) return;
     for (const o of this.cars) { if (o === c || o.dead) continue; const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz); if (d > r) continue;
@@ -734,7 +762,7 @@ export class Derby {
       if (!ctl.throttle && !ctl.brake) fwd -= fwd * damp(0.9, dt);
       fwd = clamp(fwd, -V.spd * 0.45, top);
       if (c.boostT > 0) fwd = Math.max(fwd, top * 0.95);
-      const grip = (ctl.drift ? 2.2 : 9) * this.F.grip; lat -= lat * damp(grip, dt);
+      const grip = (ctl.drift ? 2.2 : 9) * (V.id === 'quitanieves' ? Math.max(0.9, this.F.grip) : this.F.grip); lat -= lat * damp(grip, dt);
       c.steerA += (ctl.steer - c.steerA) * damp(10, dt);
       const turn = V.turn * (ctl.drift ? 1.35 : 1) * clamp(Math.abs(fwd) / 7, 0, 1) * Math.sign(fwd || 1) * (1 - clamp(Math.abs(fwd) / (V.spd * 3), 0, 0.25));
       c.yaw += c.steerA * turn * dt;
@@ -745,8 +773,9 @@ export class Derby {
     // altura: rampas y saltos
     let gh = 0; for (const R of this.F.ramps) { const h = rampH(R, c.x, c.z); if (h > gh) gh = h; }
     c.jumpT = Math.max(0, (c.jumpT || 0) - dt);
+    if (c.slowT > 0) { c.slowT -= dt; c.vx *= 1 - damp(1.6, dt); c.vz *= 1 - damp(1.6, dt); if (Math.random() < dt * 8) this._p(this._kg || (this._kg = new THREE.BoxGeometry(0.12, 0.12, 0.12)), 0xe8f8ff, { x: c.x + rnd(-1, 1), y: c.y + 1.2, z: c.z + rnd(-1, 1), vy: rnd(0.5, 1.5), life: 0.6, s0: 2, s1: 0.5, a: 1 }); }
     if (ctl.jump && !c.air && c.jumpT <= 0 && !c.remote) { // salto: esquiva bombas y minas, y si caes encima de otro lo aplastas
-      c.jumpT = 2.2; c.vy = V.tracks ? 10 : V.id === 'monstruo' ? 15 : 13; c.air = true; c.hop = true; this._dust(c.x, c.z, 8);
+      c.jumpT = 2.2; c.vy = V.tracks ? 10 : V.id === 'monstruo' || V.id === 'buggy' ? 15.5 : 13; c.air = true; c.hop = true; this._dust(c.x, c.z, 8);
       this._sfx('nitro', c.x, c.z, c.you ? 0.45 : 0.3, c.you ? 'dash' : null, { rate: 1.5 }); if (c.you) this.ctx.input.rumble(60, 0.3);
       if (this.net && !c.remote) this.net.event({ t: 'act', ep: this.ep, o: c.id, k: 'salto' }); }
     if (c.air) { c.vy -= 30 * dt; c.y += c.vy * dt; if (c.y <= gh) { const hard = -c.vy; c.y = gh; c.air = false; c.vy = 0; c.bump = clamp(hard / 14, 0, 1); if (c.slam) { c.slam = false; this._shock(c, 10, 42); } if (c.hop) { c.hop = false; if (hard > 8) for (const o of this.cars) if (o !== c && !o.dead && Math.hypot(o.x - c.x, o.z - c.z) < 3.2) { this._damage(o, 24, c, 'aplastar'); this._sparks(o.x, o.y + 1.2, o.z, 12); this._sfx('choque2', o.x, o.z, 0.8, 'slam'); } } if (hard > 6) { this._dust(c.x, c.z, 10); if (this._near(c)) this.ctx.audio.play('land'); } } }
@@ -798,7 +827,7 @@ export class Derby {
   _near(c) { const m = this.me; return c.you || Math.hypot(c.x - m.x, c.z - m.z) < 45; }
   // sonido grabado desde un lugar de la arena (si aún no cargó, usa el sintetizado)
   // cada vehículo dispara con su calibre: [sonido, variantes, volumen, tono, separación mínima]
-  static GUNS = { chatarra: ['ligero', 3, 0.5, 1, 0.03], cisterna: ['ligero', 3, 0.5, 0.9, 0.03], monstruo: ['pesado', 3, 0.6, 1, 0.04], ariete: ['pesado', 3, 0.58, 1.06, 0.04], pincho: ['fusil', 3, 0.52, 1, 0.035], excavadora: ['autocanon', 2, 0.62, 1.05, 0.06], tanque: ['autocanon', 2, 0.65, 0.95, 0.06] };
+  static GUNS = { chatarra: ['ligero', 3, 0.5, 1, 0.03], cisterna: ['ligero', 3, 0.5, 0.9, 0.03], monstruo: ['pesado', 3, 0.6, 1, 0.04], ariete: ['pesado', 3, 0.58, 1.06, 0.04], pincho: ['fusil', 3, 0.52, 1, 0.035], excavadora: ['autocanon', 2, 0.62, 1.05, 0.06], tanque: ['autocanon', 2, 0.65, 0.95, 0.06], buggy: ['ligero', 3, 0.48, 1.12, 0.03], bolido: ['fusil', 3, 0.5, 0.92, 0.035], quitanieves: ['pesado', 3, 0.6, 0.95, 0.04], autobus: ['pesado', 3, 0.62, 0.88, 0.04] };
   _gunSfx(c, x, z) { const G = Derby.GUNS[c.V.id] || ['mg', 3, 0.5, 1, 0.03]; const k = G[0] + (1 + Math.floor(Math.random() * G[1])); this._sfx(k, x, z, G[2] * (c.you ? 1.1 : 0.9), 'shoot', { gap: G[4], vary: 0.08, rate: G[3] }); }
   _sfx(key, x, z, vol = 1, alt = null, o = {}) { const A = this.ctx.audio; if (A.sample && A.sample(key, { vol, pos: { x, z }, ...o })) return; if (alt) A.play(alt, { x, z }); }
 
@@ -874,7 +903,7 @@ export class Derby {
     else if (id === 'fuego') { c.fireT = c.V.boom ? 3.6 : 2.4; this._sfx('fuego', c.x, c.z, 0.8, 'fire'); }
     else if (id === 'reparar') { c.hp = Math.min(c.V.hp, c.hp + c.V.hp * 0.5); this._restoreSome(c); this._pop(c.x, c.y + 1, c.z, 0x7affa0, 3); if (c.you) A.play('heal'); }
     else if (id === 'escudo') { c.shieldT = 7; if (c.you) A.play('shieldUp'); }
-    else if (id === 'nitro') { c.boostT = 2.2; this._sfx('nitro', c.x, c.z, c.you ? 0.8 : 0.55, c.you ? 'dash' : null); if (c.you) this.ctx.input.rumble(140, 0.5); }
+    else if (id === 'nitro') { c.boostT = c.V.id === 'bolido' ? 3.6 : 2.2; this._sfx('nitro', c.x, c.z, c.you ? 0.8 : 0.55, c.you ? 'dash' : null); if (c.you) this.ctx.input.rumble(140, 0.5); }
     if (--c.n <= 0) { c.item = null; c.n = 0; }
     if (this.net && !c.remote && /metralla|fuego|escudo|nitro|reparar/.test(id)) this.net.event({ t: 'act', ep: this.ep, o: c.id, k: id });
   }
