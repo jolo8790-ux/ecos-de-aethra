@@ -1569,20 +1569,24 @@ function applyHero() {
 }
 function refreshTitle() {
   $('bContinue').classList.toggle('hidden', listSaves().length === 0);
+  { const sv = loadSave() || (listSaves()[0] || {}).s; $('titleWho').textContent = sv ? `Juegas como ${slotName(sv, getSlot())} · se cambia en «Continuar»` : 'Carreras, Destrucción y Arena: te pedimos solo tu nombre para empezar'; }
   titlePanel(null);
 }
 refreshTitle();
 
 // --- Nueva partida: nombre → dificultad → personaje ---
 const nueva = { name: '', slot: 0, diff: 'normal' };
-$('bNew').onclick = () => { audio.unlock(); $('nickInput').value = ''; $('nameMsg').textContent = ''; titlePanel('namePanel'); };
-$('bNameBack').onclick = () => titlePanel(null);
+$('bNew').onclick = () => { nueva.quick = null; $('namePanel').querySelector('.stepTag').textContent = 'Nueva partida · paso 1 de 3'; audio.unlock(); $('nickInput').value = ''; $('nameMsg').textContent = ''; titlePanel('namePanel'); };
+$('bNameBack').onclick = () => { nueva.quick = null; titlePanel(null); };
 $('nickInput').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') $('bNameOk').click(); };
 $('bNameOk').onclick = () => {
   const name = $('nickInput').value.trim().replace(/\s+/g, ' ');
   if (!name && !input.usingGamepad) { $('nameMsg').textContent = 'Escribe un nombre para tu partida.'; return; }
   nueva.name = (name || `Jugador ${freeSlot() || 1}`).slice(0, 16); // con mando no se puede escribir: nombre por defecto
   nueva.slot = freeSlot();
+  if (nueva.quick && nueva.slot) { const mode = nueva.quick; nueva.quick = null;
+    const sv = newSave({ name: nueva.name, difficulty: 'normal', custom: settings.custom || null }); storeOf(sv); sv.logros = { got: {}, n: {} };
+    setSlot(nueva.slot); writeSlot(nueva.slot, sv); refreshTitle(); quickMode(mode); return; }
   if (!nueva.slot) { // no queda sitio: elegir una para reemplazar
     const list = $('replaceList'); list.innerHTML = '';
     for (const { n, s: sv } of listSaves()) {
@@ -3931,6 +3935,20 @@ $('bRaceTrack').onclick = raceChangeTrack; $('bRaceTrack2').onclick = raceChange
 $('bRaceMenu').onclick = raceToMenu; $('bRaceMenu2').onclick = raceToMenu;
 $('bRacePauseMenu').onclick = () => { if (challenge) { toast('Termina o sal del desafío antes de ir a las Carreras'); return; } openRace('pause'); };
 $('bHubRace').onclick = () => { audio.unlock(); openRace('title'); };
+// modos directos desde la pantalla de inicio: usan tu última partida; si no hay ninguna, solo piden un nombre
+function quickMode(mode) {
+  audio.unlock(); music.init();
+  if (!loadSave()) { const first = listSaves()[0]; if (first) { setSlot(first.n); applySlotLook && applySlotLook(); } }
+  if (!loadSave()) { nueva.quick = mode; $('namePanel').querySelector('.stepTag').textContent = 'Solo tu nombre y a jugar'; $('nickInput').value = ''; $('nameMsg').textContent = ''; titlePanel('namePanel'); return; }
+  if (mode === 'race') { raceUI.mode = raceUI.mode === 'derby' ? 'suelta' : raceUI.mode; openRace('title'); }
+  else if (mode === 'derby') { raceUI.mode = 'derby'; openRace('title'); }
+  else if (mode === 'arena') openArena('title');
+  else if (mode === 'amigos') openSocial('title', 'amigos');
+}
+$('bTRace').onclick = () => quickMode('race');
+$('bTDerby').onclick = () => quickMode('derby');
+$('bTArena').onclick = () => quickMode('arena');
+$('bTAmigos').onclick = () => quickMode('amigos');
 // amigos y vitrina a la vista: desde la partida (inicio) y desde la pausa
 function openSocial(from, tab) {
   if (from === 'title') { const sv = loadSave(); if (!sv) return; save = sv; storeOf(save); applyPartida(); }
