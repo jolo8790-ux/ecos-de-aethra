@@ -1840,7 +1840,7 @@ export class Race {
     const A = this.ctx.audio, c = A.ctx;
     if (this.eng) { try { for (const L of this.eng.L) if (L.src) L.src.stop(); if (this.eng.osc) this.eng.osc.stop(); if (this.eng.lfo) this.eng.lfo.stop(); this.eng.g.disconnect(); } catch (e) {} this.eng = null; }
     if (!on || !c) return;
-    A.smp = A.smp || {}; for (const L of ENGINE_LOOPS) A._fetch && A._fetch(`assets/sfx/kart/${L.k}.wav?v=3`, 'kart/' + L.k);
+    A.smp = A.smp || {}; for (const L of ENGINE_LOOPS) A._fetch && A._fetch(`assets/sfx/kart/${L.k}.wav?v=4`, 'kart/' + L.k);
     const f = c.createBiquadFilter(), g = c.createGain(), mix = c.createGain(); f.type = 'lowpass'; f.frequency.value = 5000; g.gain.value = 0; g.connect(c.destination);
     // cada motor del taller con su propio carácter: el bucle base pasa por una cadena distinta
     const mo = (this.me && this.me.parts && this.me.parts.ids && this.me.parts.ids.motor) || 'std', E = { f, g, mix, mo, rpm: 2500, L: ENGINE_LOOPS.map(L => ({ ...L, src: null, gn: null })) };

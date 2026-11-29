@@ -42,7 +42,7 @@ def engine(rpm, dur, load=1.0):
 def save(name, x):
     os.makedirs(OUT, exist_ok=True); wav = os.path.join(OUT, name + '.wav')
     # WAV a 22 kHz: los mp3 agregan silencio al principio y al final, y el bucle haría «clic»
-    from scipy.io import wavfile; y = signal.resample_poly(x, 1, 2); wavfile.write(wav, SR // 2, (np.clip(y, -1, 1) * 32767).astype(np.int16))
+    from scipy.io import wavfile; P = 2048; y = signal.resample_poly(np.concatenate([x[-P:], x, x[:P]]), 1, 2)[P // 2:-P // 2]; wavfile.write(wav, SR // 2, (np.clip(y, -1, 1) * 32767).astype(np.int16))
 
 # Timbre de referencia: envolvente espectral media (dB por bandas logarítmicas de 60 a 9000 Hz) medida en una grabación
 # de una Vespa clásica andando (solo como guía de ecualización; no se usa ningún sonido de la grabación).
@@ -63,5 +63,14 @@ def match(y, it=3):
         f = [0] + cf + [SR / 2]; g = [10 ** (d[0] / 20)] + [10 ** (v / 20) for v in d] + [10 ** (d[-1] / 20) * 0.5]
         h = signal.firwin2(2047, np.array(f) / (SR / 2), g); y = signal.fftconvolve(np.concatenate([y[-1023:], y, y[:1023]]), h, 'valid')[:len(y)]
     return y / (np.max(np.abs(y)) + 1e-9) * 0.9
+# más ronco: graves medios reforzados, saturación (armónicos ásperos) y un raspado de escape en cada explosión
+def ronco(y0, load):
+    P = 4096; y = np.concatenate([y0[-P:], y0, y0[:P]]); n = len(y)  # se procesa «en círculo» para que el bucle no haga clic
+    env = np.abs(signal.hilbert(lp(y, 300))); env /= env.max() + 1e-9
+    rasp = bp(rng.normal(0, 1, n), 700, 2600) * env ** 1.5 * (0.22 + 0.12 * load)
+    z = y + 0.55 * bp(y, 120, 420) + rasp
+    z = np.tanh(z * 2.4) / np.tanh(2.4)
+    z = (z + 0.3 * lp(z, 250))[P:-P]
+    return z / (np.max(np.abs(z)) + 1e-9) * 0.9
 for name, rpm, load in [('motor_1', 2500, 0.4), ('motor_2', 3500, 0.65), ('motor_3', 4700, 0.85), ('motor_4', 6000, 1.0)]:
-    y = match(engine(rpm, 1.6, load)); save(name, y); print(name, rpm, 'dif media dB', round(float(np.abs(np.array(REF) - bands(y) - (np.array(REF) - bands(y)).mean()).mean()), 1))
+    y = ronco(match(engine(rpm, 1.6, load)), load); save(name, y); print(name, rpm, 'dif media dB', round(float(np.abs(np.array(REF) - bands(y) - (np.array(REF) - bands(y)).mean()).mean()), 1))
