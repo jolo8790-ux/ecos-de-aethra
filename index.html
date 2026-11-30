@@ -690,6 +690,16 @@
   body.touch .partGrid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 5px; } body.touch .partCard { padding: 4px 7px; } body.touch .partCard small { font-size: 10.5px; } body.touch .partHead { margin: 4px 0 2px; font-size: 13px; }
   body.touch #tallTabs button { padding: 2px 0; } body.touch #tallTabs button small { font-size: 10px; }
   #raceCode { width: 130px; text-transform: uppercase; text-align: center; font-size: 20px; padding: 6px; border-radius: 10px; border: 2px solid rgba(255,255,255,.3); background: rgba(0,0,0,.3); color: #fff; }
+  .joinBox { background: rgba(20,30,60,.45); border: 1px solid rgba(160,200,255,.25); border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .joinBox.invited { border-color: #ffd65a; box-shadow: 0 0 0 2px rgba(255,214,90,.35); }
+  .joinHint { font-size: 14px; opacity: .9; } .joinBox .arenaRow { margin: 0; } .joinBox input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: 3px; font-weight: 700; text-align: center; }
+  .lobbyShare { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 4px 0 6px; }
+  .lobbyBig { display: flex; flex-direction: column; align-items: center; background: rgba(255,255,255,.1); border: 2px dashed rgba(255,214,90,.7); border-radius: 12px; padding: 2px 16px 4px; }
+  .lobbyBig small { font-size: 11px; opacity: .8; } .lobbyBig b { font-size: 30px; letter-spacing: 6px; color: #ffe27a; line-height: 1.1; }
+  .lobbyWait { background: rgba(255,214,90,.14); border: 1px solid rgba(255,214,90,.5); border-radius: 10px; padding: 6px 12px; font-size: 14px; max-width: min(860px,94vw); text-align: center; }
+  .lobbyWait.warn { background: rgba(255,120,90,.16); border-color: rgba(255,140,110,.6); }
+  body.touch .joinBox { padding: 4px 8px; gap: 3px; } body.touch .joinHint { font-size: 12.5px; } body.touch .joinBox input, body.touch .joinBox .btn { padding-top: 5px; padding-bottom: 5px; }
+  body.touch .lobbyBig b { font-size: 22px; } body.touch .lobbyShare { margin: 2px 0; gap: 6px; }
   .lobbyWrap { display: flex; gap: 14px; width: min(860px, 94vw); margin: 6px 0 10px; }
   #lobbyList { flex: 1; list-style: none; margin: 0; padding: 0; text-align: left; max-height: 46vh; overflow-y: auto; }
   #lobbyList li { padding: 6px 12px; border-radius: 10px; background: rgba(255,255,255,.08); margin: 4px 0; display: flex; gap: 8px; align-items: center; }
@@ -772,67 +782,67 @@
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-  "./js/arena.js": "./js/arena.js?v=2611292223",
-  "./js/audio.js": "./js/audio.js?v=2611292223",
-  "./js/autonav.js": "./js/autonav.js?v=2611292223",
-  "./js/avatars.js": "./js/avatars.js?v=2611292223",
-  "./js/camera.js": "./js/camera.js?v=2611292223",
-  "./js/characters.js": "./js/characters.js?v=2611292223",
-  "./js/combat.js": "./js/combat.js?v=2611292223",
-  "./js/credits.js": "./js/credits.js?v=2611292223",
-  "./js/cuenta.js": "./js/cuenta.js?v=2611292223",
-  "./js/derby.js": "./js/derby.js?v=2611292223",
-  "./js/endless.js": "./js/endless.js?v=2611292223",
-  "./js/fx.js": "./js/fx.js?v=2611292223",
-  "./js/garage.js": "./js/garage.js?v=2611292223",
-  "./js/gear.js": "./js/gear.js?v=2611292223",
-  "./js/glbload.js": "./js/glbload.js?v=2611292223",
-  "./js/hazards.js": "./js/hazards.js?v=2611292223",
-  "./js/hd.js": "./js/hd.js?v=2611292223",
-  "./js/heroes.js": "./js/heroes.js?v=2611292223",
-  "./js/icons.js": "./js/icons.js?v=2611292223",
-  "./js/input.js": "./js/input.js?v=2611292223",
-  "./js/intro.js": "./js/intro.js?v=2611292223",
-  "./js/kartparts.js": "./js/kartparts.js?v=2611292223",
-  "./js/logros.js": "./js/logros.js?v=2611292223",
-  "./js/main.js": "./js/main.js?v=2611292223",
-  "./js/music.js": "./js/music.js?v=2611292223",
-  "./js/net.js": "./js/net.js?v=2611292223",
-  "./js/partmodels.js": "./js/partmodels.js?v=2611292223",
-  "./js/physics.js": "./js/physics.js?v=2611292223",
-  "./js/piezas.js": "./js/piezas.js?v=2611292223",
-  "./js/player.js": "./js/player.js?v=2611292223",
-  "./js/powers.js": "./js/powers.js?v=2611292223",
-  "./js/props.js": "./js/props.js?v=2611292223",
-  "./js/race.js": "./js/race.js?v=2611292223",
-  "./js/racehaz.js": "./js/racehaz.js?v=2611292223",
-  "./js/raceitems.js": "./js/raceitems.js?v=2611292223",
-  "./js/reef.js": "./js/reef.js?v=2611292223",
-  "./js/report.js": "./js/report.js?v=2611292223",
-  "./js/rig.js": "./js/rig.js?v=2611292223",
-  "./js/save.js": "./js/save.js?v=2611292223",
-  "./js/sea.js": "./js/sea.js?v=2611292223",
-  "./js/seafoes.js": "./js/seafoes.js?v=2611292223",
-  "./js/showroom.js": "./js/showroom.js?v=2611292223",
-  "./js/songs.js": "./js/songs.js?v=2611292223",
-  "./js/thumbs.js": "./js/thumbs.js?v=2611292223",
-  "./js/traps.js": "./js/traps.js?v=2611292223",
-  "./js/trophies.js": "./js/trophies.js?v=2611292223",
-  "./js/vfx.js": "./js/vfx.js?v=2611292223",
-  "./js/world.js": "./js/world.js?v=2611292223",
-  "./js/worldnet.js": "./js/worldnet.js?v=2611292223",
-  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2611292223",
-  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2611292223",
-  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2611292223",
-  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2611292223",
-  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2611292223",
-  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2611292223",
-  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2611292223",
-  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2611292223",
-  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2611292223",
-  "./js/zones/routegen.js": "./js/zones/routegen.js?v=2611292223",
-  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2611292223",
-  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2611292223"
+  "./js/arena.js": "./js/arena.js?v=2611292344",
+  "./js/audio.js": "./js/audio.js?v=2611292344",
+  "./js/autonav.js": "./js/autonav.js?v=2611292344",
+  "./js/avatars.js": "./js/avatars.js?v=2611292344",
+  "./js/camera.js": "./js/camera.js?v=2611292344",
+  "./js/characters.js": "./js/characters.js?v=2611292344",
+  "./js/combat.js": "./js/combat.js?v=2611292344",
+  "./js/credits.js": "./js/credits.js?v=2611292344",
+  "./js/cuenta.js": "./js/cuenta.js?v=2611292344",
+  "./js/derby.js": "./js/derby.js?v=2611292344",
+  "./js/endless.js": "./js/endless.js?v=2611292344",
+  "./js/fx.js": "./js/fx.js?v=2611292344",
+  "./js/garage.js": "./js/garage.js?v=2611292344",
+  "./js/gear.js": "./js/gear.js?v=2611292344",
+  "./js/glbload.js": "./js/glbload.js?v=2611292344",
+  "./js/hazards.js": "./js/hazards.js?v=2611292344",
+  "./js/hd.js": "./js/hd.js?v=2611292344",
+  "./js/heroes.js": "./js/heroes.js?v=2611292344",
+  "./js/icons.js": "./js/icons.js?v=2611292344",
+  "./js/input.js": "./js/input.js?v=2611292344",
+  "./js/intro.js": "./js/intro.js?v=2611292344",
+  "./js/kartparts.js": "./js/kartparts.js?v=2611292344",
+  "./js/logros.js": "./js/logros.js?v=2611292344",
+  "./js/main.js": "./js/main.js?v=2611292344",
+  "./js/music.js": "./js/music.js?v=2611292344",
+  "./js/net.js": "./js/net.js?v=2611292344",
+  "./js/partmodels.js": "./js/partmodels.js?v=2611292344",
+  "./js/physics.js": "./js/physics.js?v=2611292344",
+  "./js/piezas.js": "./js/piezas.js?v=2611292344",
+  "./js/player.js": "./js/player.js?v=2611292344",
+  "./js/powers.js": "./js/powers.js?v=2611292344",
+  "./js/props.js": "./js/props.js?v=2611292344",
+  "./js/race.js": "./js/race.js?v=2611292344",
+  "./js/racehaz.js": "./js/racehaz.js?v=2611292344",
+  "./js/raceitems.js": "./js/raceitems.js?v=2611292344",
+  "./js/reef.js": "./js/reef.js?v=2611292344",
+  "./js/report.js": "./js/report.js?v=2611292344",
+  "./js/rig.js": "./js/rig.js?v=2611292344",
+  "./js/save.js": "./js/save.js?v=2611292344",
+  "./js/sea.js": "./js/sea.js?v=2611292344",
+  "./js/seafoes.js": "./js/seafoes.js?v=2611292344",
+  "./js/showroom.js": "./js/showroom.js?v=2611292344",
+  "./js/songs.js": "./js/songs.js?v=2611292344",
+  "./js/thumbs.js": "./js/thumbs.js?v=2611292344",
+  "./js/traps.js": "./js/traps.js?v=2611292344",
+  "./js/trophies.js": "./js/trophies.js?v=2611292344",
+  "./js/vfx.js": "./js/vfx.js?v=2611292344",
+  "./js/world.js": "./js/world.js?v=2611292344",
+  "./js/worldnet.js": "./js/worldnet.js?v=2611292344",
+  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2611292344",
+  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2611292344",
+  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2611292344",
+  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2611292344",
+  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2611292344",
+  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2611292344",
+  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2611292344",
+  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2611292344",
+  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2611292344",
+  "./js/zones/routegen.js": "./js/zones/routegen.js?v=2611292344",
+  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2611292344",
+  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2611292344"
 } }
 </script>
 </head>
@@ -935,6 +945,8 @@
       <button class="modeCard" id="bTArena"><span class="mi">⚔️</span><span><b>Arena</b><small>Peleas con amigos</small></span></button>
       <button class="modeCard amigosBtn2" id="bTAmigos"><span class="mi">👥</span><span><b>Amigos y trofeos</b><small>Tu vitrina y tus amigos</small></span></button>
     </div>
+    <div class="joinBox" id="titleJoin"><div class="joinHint" id="titleJoinHint">🤝 ¿Un amigo te pasó un código de sala?</div>
+      <div class="arenaRow"><input id="titleJoinCode" maxlength="8" placeholder="CÓDIGO" autocomplete="off" autocapitalize="characters"><button class="btn small" id="bTitleJoin">Entrar a su sala</button></div></div>
     <div class="sub" id="titleWho" style="font-size:12.5px;margin:2px 0 0;opacity:.75"></div>
     <button class="btn alt small bFull">⛶ Pantalla completa</button>
   </div>
@@ -1034,7 +1046,10 @@
 
 <!-- Arena multijugador -->
 <div class="overlay hidden" id="raceLobby">
-  <h2>🌐 Sala de carreras <span id="lobbyCode"></span></h2>
+  <h2>🌐 Sala de carreras</h2>
+  <div class="lobbyShare"><div class="lobbyBig"><small>Código de la sala</small><b id="lobbyCode"></b></div>
+    <button class="btn small" id="bLobbyInvite">📨 Invitar (enviar enlace)</button><button class="btn alt small" id="bLobbyCopyCode">Copiar código</button></div>
+  <div class="lobbyWait hidden" id="lobbyWait"></div>
   <div class="sub" id="lobbyInfo"></div>
   <div class="lobbyWrap"><ul id="lobbyList"></ul>
     <div class="lobbyChat"><div id="lobbyLog"></div><div id="lobbyQuick"></div><div class="arenaRow"><input id="lobbyInput" maxlength="100" placeholder="Escribe y pulsa Enter" autocomplete="off"><button class="btn small" id="bLobbySend">Enviar</button></div></div></div>
@@ -1233,6 +1248,6 @@
   </div>
 </div>
 
-<script type="module" src="js/main.js?v=2611292223"></script>
+<script type="module" src="js/main.js?v=2611292344"></script>
 </body>
 </html>

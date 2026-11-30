@@ -16,6 +16,10 @@ export class Net {
   }
   static async open(code, prefix = 'arena-') {
     const n = new Net(); const name = prefix + String(code).toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24);
+    // 1) el servidor de salas de Ecos de Aethra (WebSocket): el mismo para todos, abran el juego donde lo abran
+    //    (página pública, app de Claude, teléfono o computadora), así que el mismo código siempre junta a los mismos.
+    if (SERVER && typeof WebSocket !== 'undefined') { try { if (await n._ws(name)) return n; } catch (e) { console.warn('Servidor de salas no disponible', e); } }
+    // 2) si ese servidor no se alcanza (p. ej. dentro de claude.ai sin salida a la red): la sala de claude.ai
     let lobby = null;
     try { if (window.claude && window.claude.use) lobby = await Promise.race([window.claude.use('room'), new Promise(r => setTimeout(() => r(null), 6000))]); } catch (e) { lobby = null; }
     if (lobby) {
@@ -23,13 +27,10 @@ export class Net {
         const room = await lobby.join(name);
         n.room = room; n.kind = 'room';
         room.onPeers(ch => { n.peersList = ch.peers.map(p => ({ id: p.peer, me: !!p.sameTab, pres: p.presence || {}, guest: p.guest })); const me = ch.peers.find(p => p.sameTab); if (me) n.me = me.peer; });
-        // la etiqueta propia llega con el primer onPeers; mientras, una provisional
         n.me = n.me || 'yo';
         return n;
       } catch (e) { console.warn('Sala no disponible, se usa el canal local', e); }
     }
-    // fuera de claude.ai: el servidor de salas de Ecos de Aethra (WebSocket)
-    if (SERVER && typeof WebSocket !== 'undefined') { try { if (await n._ws(name)) return n; } catch (e) { console.warn('Servidor de salas no disponible', e); } }
     // canal local entre pestañas
     n.kind = 'local'; n.me = 'p' + Math.random().toString(36).slice(2, 10);
     const bc = new BroadcastChannel('aethra-' + name); n.bc = bc; const seen = {};
@@ -48,16 +49,16 @@ export class Net {
       let done = false; const fin = ok => { if (!done) { done = true; res(ok); } };
       const others = new Map(); this.kind = 'ws'; this._wsName = name;
       const ws = new WebSocket(`${SERVER}/room/${name}`); this.ws = ws;
-      const t = setTimeout(() => { try { ws.close(); } catch (e) {} fin(false); }, 15000); // generoso: al cargar una isla el teléfono puede estar ocupado unos segundos
+      const t = setTimeout(() => { try { ws.close(); } catch (e) {} fin(false); }, 9000); // generoso: al cargar una isla el teléfono puede estar ocupado unos segundos
       ws.onmessage = e => {
         let d; try { d = JSON.parse(e.data); } catch (er) { return; }
-        if (d.t === 'hi') { this.me = d.id; for (const p of d.peers || []) others.set(p.id, p.p || {}); clearTimeout(t); fin(true); }
+        if (d.t === 'hi') { this._open = true; this.me = d.id; for (const p of d.peers || []) others.set(p.id, p.p || {}); clearTimeout(t); fin(true); }
         else if (d.t === 'p') others.set(d.id, d.p || {});
         else if (d.t === 'bye') others.delete(d.id);
         this.peersList = [{ id: this.me, me: true, pres: this.myPres }, ...[...others].map(([id, pres]) => ({ id, me: false, pres }))];
       };
-      ws.onclose = () => { clearTimeout(t); fin(false); if (!this.closed && done) setTimeout(() => { if (!this.closed) this._ws(this._wsName); }, 2000); }; // se reconecta sola
-      ws.onerror = () => {};
+      ws.onclose = () => { clearTimeout(t); fin(false); if (!this.closed && this._open && this.kind === 'ws') setTimeout(() => { if (!this.closed) this._ws(this._wsName); }, 2000); }; // se reconecta sola
+      ws.onerror = () => { if (!done) { clearTimeout(t); fin(false); } };
     });
   }
   get connected() { return this.kind === 'local' ? true : this.kind === 'ws' ? !!(this.ws && this.ws.readyState === 1) : !!(this.room && this.room.connected()); }

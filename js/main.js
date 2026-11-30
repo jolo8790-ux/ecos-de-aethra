@@ -3747,16 +3747,20 @@ $('bRaceGo').onclick = async () => {
 // ---------- Carreras en línea: sala de espera ----------
 // El anfitrión (el primero de la sala por orden de llegada) elige pista, vueltas y CPU, y da la salida.
 const lobby = { net: null, timer: null, log: [] };
-const lobbyHostId = () => { const ps = lobby.net.peers().filter(p => p.me || (p.pres && (p.pres.s === 'lobby' || p.pres.s === 'race'))); return ps.map(p => p.id).sort()[0]; };
+// anfitrión: quien lleva más tiempo en la sala (el que la creó); si se va, pasa al siguiente
+const lobbyHostId = () => { const ps = lobby.net.peers().filter(p => p.me || (p.pres && (p.pres.s === 'lobby' || p.pres.s === 'race')));
+  const jt = p => p.me ? lobby.jt : (p.pres && +p.pres.jt) || 9e15;
+  return ps.slice().sort((a, b) => (jt(a) - jt(b)) || (a.id < b.id ? -1 : 1)).map(p => p.id)[0]; };
 async function openLobby() {
   const code = (raceUI.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
-  if (code.length < 3) { $('raceNetMsg').textContent = 'Escribe un código de al menos 3 letras o números.'; return; }
-  raceUI.code = code; $('raceNetMsg').textContent = 'Conectando…'; $('bRaceGo').disabled = true;
+  const say = t => { $('raceNetMsg').textContent = t; $('titleJoinHint').textContent = t || '🤝 ¿Un amigo te pasó un código de sala?'; };
+  if (code.length < 3) { say('Escribe un código de al menos 3 letras o números.'); return; }
+  raceUI.code = code; say('Conectando con la sala ' + code + '…'); $('bRaceGo').disabled = true; $('bTitleJoin').disabled = true;
   let net = null; try { net = await Net.open(code, 'carrera-'); } catch (e) { net = null; }
-  $('bRaceGo').disabled = false; $('raceNetMsg').textContent = '';
-  if (!net) { $('raceNetMsg').textContent = 'No se pudo abrir la sala. Prueba otra vez.'; return; }
-  if (net.kind === 'local') toast('Sin conexión al servidor: sala local entre pestañas de este navegador.');
-  lobby.net = net; lobby.log = []; $('lobbyLog').innerHTML = ''; setSala(code); // los amigos ven en qué sala estás
+  $('bRaceGo').disabled = false; $('bTitleJoin').disabled = false; say('');
+  if (!net) { say('No se pudo abrir la sala. Prueba otra vez.'); return; }
+  lobby.kind = net.kind;
+  lobby.net = net; lobby.jt = Date.now(); lobby.log = []; $('lobbyLog').innerHTML = ''; setSala(code); // los amigos ven en qué sala estás
   net.onEvent((from, ev) => { if (ev && ev.t === 'go') lobbyGo(from, ev); else if (race.active) race.onNet(from, ev); });
   net.onChat((from, text) => { const p = net.peers().find(x => x.id === from); const nm = (p && p.pres && p.pres.n) || 'Alguien'; if (race.active && race.net) race._chatAdd(nm, '#9fe3ff', text); else lobbyChat(nm, text); });
   showLobby();
@@ -3765,7 +3769,7 @@ async function openLobby() {
 $('lobbyBet').onchange = () => { audio.play('uiMove'); lobbyTick(); };
 function showLobby() {
   $('raceMenu').classList.add('hidden'); $('pause').classList.add('hidden'); $('title').classList.add('hidden'); $('raceLobby').classList.remove('hidden');
-  $('lobbyCode').textContent = '· ' + raceUI.code;
+  $('lobbyCode').textContent = raceUI.code;
   const q = $('lobbyQuick'); q.innerHTML = '';
   for (const t of ['¡Hola! 👋', '¡Listo!', '¡Vamos!', '¿Una más?', '😂', '🔥']) { const b = document.createElement('button'); b.textContent = t; b.onclick = () => lobbySay(t); q.appendChild(b); }
   lobbyBetOptions(); syncCuenta().then(() => { if (lobby.net) lobbyBetOptions(); }); clearInterval(lobby.timer); lobby.timer = setInterval(lobbyTick, 100); lobbyTick();
@@ -3785,7 +3789,7 @@ function myEntry() {
 function lobbyTick() {
   const N = lobby.net; if (!N || race.active) return;
   const host = lobbyHostId(), iAmHost = host === N.me;
-  const myBet = lobbyBet(); N.set({ ...myEntry(), s: 'lobby', bet: myBet, hs: iAmHost ? { tr: raceUI.track, lp: raceUI.laps, cpu: raceUI.rivals } : null });
+  const myBet = lobbyBet(); N.set({ ...myEntry(), s: 'lobby', jt: lobby.jt, bet: myBet, hs: iAmHost ? { tr: raceUI.track, lp: raceUI.laps, cpu: raceUI.rivals } : null });
   N.tick(0.1);
   const ps = N.peers().filter(p => p.me || (p.pres && p.pres.s)).sort((a, b) => a.id < b.id ? -1 : 1);
   const known = lobby.known || (lobby.known = new Set());
@@ -3797,6 +3801,13 @@ function lobbyTick() {
   const TT = hs && TRACKS[hs.tr];
   $('lobbyInfo').innerHTML = (TT ? `${TT.icon} <b>${TT.name}</b> · ${hs.lp} vueltas · ${hs.cpu ? `hasta ${hs.cpu} de la CPU` : 'sin CPU'}` : 'Esperando al anfitrión…') + `<br>${ps.length} ${ps.length === 1 ? 'jugador' : 'jugadores'} en la sala · ${iAmHost ? 'eres el anfitrión 👑: elige la pista en el menú y da la salida' : 'el anfitrión 👑 da la salida'}`;
   $('bLobbyGo').classList.toggle('hidden', !iAmHost);
+  const alone = ps.length === 1, W = $('lobbyWait');
+  const netWarn = lobby.kind === 'local' ? '⚠ Sin conexión al servidor de salas: ahora solo te encuentran otras pestañas de este mismo navegador. Revisa tu internet y vuelve a entrar.'
+    : lobby.kind === 'room' ? '⚠ Estás conectado por la sala interna de Claude: solo te verán quienes también abran el juego desde Claude. Para jugar seguro, abran los dos el enlace de «Invitar».' : '';
+  W.classList.toggle('hidden', !alone && !netWarn); W.classList.toggle('warn', !!netWarn);
+  W.innerHTML = netWarn || `⏳ <b>Esperando a tus amigos…</b> Mándales el enlace con «Invitar» o diles que escriban <b>${raceUI.code}</b> en «Entrar a su sala» de la pantalla de inicio. Cuando aparezcan en la lista, da la salida.`;
+  $('bLobbyGo').textContent = alone ? '🤖 Correr solo con la CPU' : `🏁 ¡Empezar carrera! (${ps.length} jugadores)`;
+  $('bLobbyGo').classList.toggle('alt', alone);
   const bettors = ps.filter(p => { const b = p.me ? myBet : p.pres && p.pres.bet; return b && TROPHIES.some(t => t.id === b.k); });
   $('lobbyBetInfo').innerHTML = bettors.length >= 2 ? `🎲 <b>Desafío de trofeos:</b> apuestan ${bettors.length}. El que llegue mejor de ellos se lleva todos los trofeos apostados; los demás pierden el suyo.`
     : bettors.length === 1 ? '🎲 Hay una apuesta: falta que alguien más apueste un trofeo para que haya desafío.' : '🎲 Apuesta un trofeo de tu vitrina para armar un desafío: el mejor de los que apuestan se lleva los trofeos de los demás.';
@@ -3870,6 +3881,33 @@ async function lobbyGo(from, ev) {
   if (mineB && mineB.pid && Cuenta.ok) { const T = trophiesOf(save).find(t => t.u === mineB.u); if (T) T.e = 'A'; apuestaEntrar(betEp, mineB.u, bets.length).then(r => { if (!r.ok && T) delete T.e; }); }
   race.start({ track: ev.tr, laps: ev.lp, from: raceUI.from, online: true, net: N, isHost: from === N.me, ep: ev.ep, grid: ev.g, myId: N.me, bets, betEp });
 }
+const PUBLIC_URL = 'https://jolo8790-ux.github.io/ecos-de-aethra/';
+const inviteLink = code => PUBLIC_URL + '?sala=' + encodeURIComponent(code);
+$('bLobbyInvite').onclick = async () => {
+  const url = inviteLink(raceUI.code), text = `¡Corre conmigo en Ecos de Aethra! Sala ${raceUI.code}`;
+  try { if (navigator.share) { await navigator.share({ title: 'Ecos de Aethra', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text + ' → ' + url); toast('Enlace copiado: pégalo en WhatsApp o donde quieras'); } catch (e) { toast(url); }
+};
+$('bLobbyCopyCode').onclick = async () => { try { await navigator.clipboard.writeText(raceUI.code); toast('Código ' + raceUI.code + ' copiado'); } catch (e) { toast(raceUI.code); } };
+// entrar a la sala de un amigo directo desde la pantalla de inicio (o con el enlace ?sala=CÓDIGO)
+let pendingJoin = '';
+const cleanCode = v => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+function joinFromTitle() {
+  const code = cleanCode($('titleJoinCode').value);
+  if (code.length < 3) { $('titleJoinHint').textContent = 'Escribe el código que te pasó tu amigo (letras y números).'; return; }
+  pendingJoin = code; quickMode('join');
+}
+function joinRoom() {
+  const sv = loadSave(); if (!sv) return; save = sv; storeOf(save); applyPartida(); applyHero();
+  raceUI.mode = 'suelta'; raceUI.who = 'online'; raceUI.code = pendingJoin; raceUI.from = 'title'; pendingJoin = '';
+  if ($('raceCode')) $('raceCode').value = raceUI.code; openLobby();
+}
+$('bTitleJoin').onclick = () => { audio.unlock(); joinFromTitle(); };
+$('titleJoinCode').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { audio.unlock(); joinFromTitle(); } };
+$('titleJoinCode').onkeyup = e => e.stopPropagation();
+$('titleJoinCode').oninput = e => { const c = cleanCode(e.target.value); if (e.target.value !== c) e.target.value = c; };
+{ const q = (() => { try { return cleanCode(new URLSearchParams(location.search).get('sala')); } catch (e) { return ''; } })();
+  if (q.length >= 3) { $('titleJoinCode').value = q; $('titleJoin').classList.add('invited'); $('titleJoinHint').innerHTML = `🤝 Te invitaron a la sala <b>${q}</b>: toca «Entrar a su sala»`; } }
 function closeLobby() { setSala(null); clearInterval(lobby.timer); if (lobby.net) { try { lobby.net.close(); } catch (e) {} } lobby.net = null; lobby.known = null; $('raceLobby').classList.add('hidden'); }
 $('bLobbyLeave').onclick = () => { closeLobby(); $('raceMenu').classList.remove('hidden'); refreshRaceMenu(); };
 function backToLobby() { // después de una carrera en línea
@@ -3944,6 +3982,7 @@ function quickMode(mode) {
   else if (mode === 'derby') { raceUI.mode = 'derby'; openRace('title'); }
   else if (mode === 'arena') openArena('title');
   else if (mode === 'amigos') openSocial('title', 'amigos');
+  else if (mode === 'join') joinRoom();
 }
 $('bTRace').onclick = () => quickMode('race');
 $('bTDerby').onclick = () => quickMode('derby');
