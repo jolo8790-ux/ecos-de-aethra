@@ -3635,8 +3635,9 @@ $('bRaceTaller').onclick = () => { $('raceMenu').classList.add('hidden'); openTa
 // Cada partida tiene su cuenta: se crea sola la primera vez, se respalda cada 30 s (y al cerrar o cambiar de app)
 // y, si en otro dispositivo se jugó más, al abrir la partida se trae esa copia: todo queda como la última vez.
 let syncBusy = null, syncTok = null, syncTry = 0;
+const realSave = () => !!(save && typeof save.name === 'string' && !challenge); // no la escena de fondo del título ni un desafío suelto
 function syncCuenta(force = false) {
-  if (!save) return Promise.resolve(false);
+  if (!realSave()) return Promise.resolve(false);
   usar(save, getSlot());
   if (!force && Cuenta.ok && syncTok === Cuenta.tok) return Promise.resolve(true);
   return syncBusy || (syncBusy = (async () => {
@@ -3661,10 +3662,10 @@ function syncCuenta(force = false) {
     } finally { syncBusy = null; }
   })());
 }
-const nubeYa = async (force = false, salida = false) => { if (!save || !Cuenta.ok || (save.cta && save.cta.tok !== Cuenta.tok)) return; if (await guardarDatos(save, force, salida) && !salida) writeSave(save); };
-setInterval(() => { if (!save || settings.online === false) return; if (!Cuenta.ok) { if (Date.now() - syncTry > 120000) syncCuenta(); return; } if (state !== 'race') nubeYa(); }, 30000);
-addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && save) { writeSave(save); nubeYa(true, true); } });
-addEventListener('pagehide', () => { if (save) { writeSave(save); nubeYa(true, true); } });
+const nubeYa = async (force = false, salida = false) => { if (!realSave() || !Cuenta.ok || (save.cta && save.cta.tok !== Cuenta.tok)) return; if (await guardarDatos(save, force, salida) && !salida) writeSave(save); };
+setInterval(() => { if (!realSave() || settings.online === false) return; if (!Cuenta.ok) { if (Date.now() - syncTry > 120000) syncCuenta(); return; } if (state !== 'race') nubeYa(); }, 30000);
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && realSave() && state !== 'title') { writeSave(save); nubeYa(true, true); } });
+addEventListener('pagehide', () => { if (realSave() && state !== 'title') { writeSave(save); nubeYa(true, true); } });
 function updPinHint() { const el = $('hubPin'); if (!el) return; el.classList.toggle('hidden', !(Cuenta.ok && !Cuenta.tienePin && save && !$('hubPanel').classList.contains('hidden'))); }
 function awardCup(cup, kind, place) { // el trofeo lo entrega el servidor (con el ticket del inicio de la copa); sin conexión, queda solo aquí
   return (async () => {
@@ -4021,7 +4022,7 @@ if (/github\.io$/.test(location.hostname)) {
   $('bMove').onclick = async () => {
     audio.unlock(); if (!has) { location.href = NEW_HOME; return; }
     $('bMove').disabled = true; $('bMove').textContent = 'Empacando tus partidas…';
-    if (save) { writeSave(save); await nubeYa(true); }
+    if (realSave() && state !== 'title') { writeSave(save); await nubeYa(true); }
     const ls = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^aethra_/.test(k)) ls[k] = localStorage.getItem(k); } } catch (e) {}
     const r = await subirTraspaso({ ls });
     if (!r.ok) { $('bMove').disabled = false; $('bMove').textContent = '✖ No se pudo (¿internet?). Tocar para reintentar'; return; }
