@@ -100,11 +100,13 @@ function measure(kart, key) { const meshes = []; kart.traverse(m => { if (m.isMe
     if (!col(zg)) return null;
     while (a - zg > -1.2 && col(a - st)) a -= st;
     while (b - zg < 1.2 && col(b + st)) b += st;
-    const r = Math.max(0.14, Math.min(0.62, (b - a) / 2 + 0.015));
-    return { x: e, z: (a + b) / 2, r, y: y0 + r, sd };
+    const r = Math.max(0.14, Math.min(0.62, (b - a) / 2 + 0.015)), zc = (a + b) / 2;
+    const low = x => [-0.25, 0, 0.25].some(k => { const p = cast(sd * x, y0 - 2, zc + k * r, 0, 1, 0); return p && p.y < y0 + r * 0.55; });
+    let xi = e - 0.04; while (xi > 0.06 && e - xi < 0.9 && low(xi - 0.03)) xi -= 0.03;
+    return { x: e, xi: Math.max(0.05, xi - 0.03), z: zc, r, y: y0 + r, sd };
   };
   const wheels4 = [];
-  for (const [w, r0] of [[wf, rf], [wr, rr]]) for (const sd of [1, -1]) { const m = wheel(sd, w.z, r0); wheels4.push(m || { x: w.e, z: w.z, r: r0, y: y0 + r0, sd }); }
+  for (const [w, r0] of [[wf, rf], [wr, rr]]) for (const sd of [1, -1]) { const m = wheel(sd, w.z, r0); wheels4.push(m || { x: w.e, xi: Math.max(0.05, w.e - 0.4), z: w.z, r: r0, y: y0 + r0, sd }); }
   const back = (y, x) => { const p = cast(x, y, -30, 0, 0, 1); return p ? p.z : bb.min.z; };
   const yT = y0 + H * 0.36, tz = Math.min(back(yT, -0.3), back(yT, 0.3));
   // lomo trasero: la superficie un poco por delante de la cola, sin el asiento
@@ -114,23 +116,23 @@ function measure(kart, key) { const meshes = []; kart.traverse(m => { if (m.isMe
 }
 // las ruedas de fábrica son parte del mismo modelo que el kart: donde va una llanta nueva, el kart deja de dibujarse
 // (se borra justo el volumen de la llanta nueva), así no se asoman por los huecos del rin
-const WCLIP_V = 'uniform mat4 uKM;\nvarying vec3 vKP;\n', WCLIP_F = 'uniform vec4 uKW[4];\nuniform int uKN;\nvarying vec3 vKP;\n';
-function clipWheels(kart, W) {
+const WCLIP_V = 'uniform mat4 uKM;\nvarying vec3 vKP;\n', WCLIP_F = 'uniform vec4 uKW[4];\nuniform int uKN;\nuniform vec3 uKBa[4];\nuniform vec3 uKBb[4];\nuniform int uKBN;\nvarying vec3 vKP;\n';
+function clipWheels(kart, W, B = null) {
   kart.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(kart.matrixWorld).invert();
   kart.traverse(m => {
-    if (!m.isMesh || m.userData.kartPart) return;
+    if (!m.isMesh || m.userData.kartPart || !m.userData.kartBody) return; // solo la carrocería (nunca el piloto)
     for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
       if (!mat || !mat.isMeshStandardMaterial) continue;
       let U = mat.userData.wclip;
       if (!U) {
-        if (!W) continue;
-        U = mat.userData.wclip = { uKW: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uKN: { value: 0 }, uKM: { value: new THREE.Matrix4() } };
+        if (!W && !B) continue;
+        U = mat.userData.wclip = { uKW: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uKN: { value: 0 }, uKBa: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uKBb: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uKBN: { value: 0 }, uKM: { value: new THREE.Matrix4() } };
         const prev = mat.onBeforeCompile;
         mat.onBeforeCompile = (sh, r) => {
           if (prev) prev(sh, r);
           Object.assign(sh.uniforms, U);
           sh.vertexShader = WCLIP_V + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvKP = (uKM * vec4(transformed, 1.0)).xyz;');
-          sh.fragmentShader = WCLIP_F + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfor (int i = 0; i < 4; i++) { if (i >= uKN) break; vec4 w = uKW[i]; if ((w.x > 0.0 ? vKP.x > w.x : vKP.x < w.x) && length(vKP.yz - w.yz) < w.w) discard; }');
+          sh.fragmentShader = WCLIP_F + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfor (int i = 0; i < 4; i++) { if (i >= uKN) break; vec4 w = uKW[i]; if ((w.x > 0.0 ? vKP.x > w.x : vKP.x < w.x) && length(vKP.yz - w.yz) < w.w) discard; }\nfor (int i = 0; i < 4; i++) { if (i >= uKBN) break; if (all(greaterThan(vKP, uKBa[i])) && all(lessThan(vKP, uKBb[i]))) discard; }');
         };
         const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
         mat.customProgramCacheKey = () => pk() + '|wclip'; mat.needsUpdate = true;
@@ -138,14 +140,14 @@ function clipWheels(kart, W) {
       U.uKM.value.multiplyMatrices(inv, m.matrixWorld);
       U.uKN.value = W ? Math.min(4, W.length) : 0;
       if (W) W.slice(0, 4).forEach((w, i) => U.uKW.value[i].set(w.xin, w.y, w.z, w.r));
+      U.uKBN.value = B ? Math.min(4, B.length) : 0; if (B) B.slice(0, 4).forEach((b, i) => { U.uKBa.value[i].copy(b.min); U.uKBb.value[i].copy(b.max); });
     }
   });
 }
 export function addKartParts(kart, ids = {}, key = '') {
   if (!kart) return null; const old = kart.getObjectByName('piezas'); if (old) kart.remove(old);
   const L = ids.llantas || 'std', Mo = ids.motor || 'std', T = ids.turbo || 'std';
-  if (L === 'std') clipWheels(kart, null);
-  if (L === 'std' && Mo === 'std' && T === 'std') return null;
+
   const need = [PART_IDS.llantas[L], PART_IDS.motor[Mo], PART_IDS.turbo[T]].filter(Boolean), missing = need.filter(id => !partClone(id));
   if (missing.length) { // se dibujan las piezas simples y, cuando llegan los modelos, se cambian solas
     let left = missing.length; const off = onPartLoaded(id => { if (missing.includes(id) && --left <= 0) { off(); if (kart.parent || kart.userData.keepParts) addKartParts(kart, ids, key); } });
@@ -154,28 +156,39 @@ export function addKartParts(kart, ids = {}, key = '') {
   const P = probeKart(kart, key), g = new THREE.Group(); g.name = 'piezas';
   const M = (id, size) => { const m = partClone(id); if (!m) return null; m.scale.setScalar(size); m.userData.dim = m.userData.size.clone().multiplyScalar(size); return m; };
   // llantas nuevas: un poco más grandes que las de fábrica y con la cara de afuera apenas por fuera, así las tapan del todo
-  if (L !== 'std') { const clip = [];
+  { const clip = []; // las llantas siempre son una pieza aparte (también las estándar): la rueda de fábrica no se dibuja nunca
     for (const w of P.wheels4 || P.wheels.flatMap(q => [1, -1].map(sd => ({ ...q, y: P.y0 + q.r, sd })))) {
       const sd = w.sd, m = M(PART_IDS.llantas[L], w.r * 2 * 1.08);
       if (m) { const cx = w.x - m.userData.dim.x * 0.5 + 0.035; m.position.set(sd * cx, w.y, w.z); if (sd < 0) m.rotation.y = Math.PI; g.add(m);
-        clip.push({ xin: sd * Math.max(0.05, cx - m.userData.dim.x * 0.5), y: w.y, z: w.z, r: Math.min(w.r * 1.08, m.userData.dim.y * 0.5) }); }
+        clip.push({ xin: sd * Math.min(w.xi != null ? w.xi : 9, cx - m.userData.dim.x * 0.5), y: w.y, z: w.z, r: Math.max(w.r * 1.04, m.userData.dim.y * 0.5) }); }
       else { const h = hubPart(L, w.r); h.position.set(sd * (w.x + 0.01), w.y, w.z); if (sd < 0) h.rotation.y = Math.PI; g.add(h); }
     }
-    clipWheels(kart, clip.length === 4 ? clip : null);
+    P._clip = clip.length === 4 ? clip : null;
   }
+  const tag = (n0, slot) => { for (let i = n0; i < g.children.length; i++) g.children[i].userData.slot = g.children[i].userData.slot || slot; };
+  let n0 = g.children.length;
   if (Mo !== 'std') { const m = M(PART_IDS.motor[Mo], 0.85);
     if (m) { m.position.set(0, P.motor.y + m.userData.dim.y / 2 - 0.06, P.motor.z); g.add(m); }
     else { const p = motorPart(Mo); p.position.set(0, P.motor.y - 0.04, P.motor.z); p.scale.setScalar(0.9); g.add(p); } }
+  tag(n0, 'motor'); n0 = g.children.length;
   if (T !== 'std') {
     if (T === 'doble' && partClone('tu_doble')) { const m = M('tu_doble', 0.85); m.position.set(0, P.turbo.y + 0.02, P.turbo.z - m.userData.dim.z * 0.35); g.add(m); }
-    else if (T === 'nitro' && partClone('tu_nitro')) { const m = M('tu_nitro', 0.72); m.position.set(0, P.motor.y + m.userData.dim.y / 2 - 0.04, P.motor.z + (Mo !== 'std' ? 0.62 : 0)); g.add(m);
+    else if (T === 'nitro' && partClone('tu_nitro')) { const m = M('tu_nitro', 0.72); m.userData.slot = 'motor'; m.position.set(0, P.motor.y + m.userData.dim.y / 2 - 0.04, P.motor.z + (Mo !== 'std' ? 0.62 : 0)); g.add(m);
       for (const x of [-0.3, 0.3]) { const t = turboPart('nitro'); t.position.set(x, P.turbo.y, P.turbo.z - 0.12); g.add(t); } }
     else for (const x of [-0.3, 0.3]) { const m = T !== 'doble' && T !== 'nitro' ? M(PART_IDS.turbo[T], 0.5) : null;
       if (m) { m.position.set(x, P.turbo.y, P.turbo.z - m.userData.dim.z * 0.3); g.add(m); }
       else { const t = turboPart(T); t.position.set(x, P.turbo.y, P.turbo.z - 0.12); g.add(t); if (T === 'nitro' && x > 0) { const b = nitroBottles(); b.position.set(0, P.motor.y - 0.02, P.motor.z + (Mo !== 'std' ? 0.5 : 0)); b.scale.setScalar(0.85); g.add(b); } } }
   }
+  tag(n0, 'turbo');
   g.traverse(m => { if (m.isMesh) m.userData.kartPart = true; });
-  kart.add(g); return { group: g, turbo: P.turbo };
+  kart.add(g);
+  // motor y turbo nuevos: lo de fábrica que ocupa su lugar deja de dibujarse (solo por encima del lomo y detrás de la cola, para no abrir huecos en la carrocería)
+  const boxes = []; kart.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(kart.matrixWorld).invert();
+  for (const c of g.children) { if (!c.userData.slot) continue; const b = new THREE.Box3().setFromObject(c).applyMatrix4(inv);
+    if (c.userData.slot === 'motor') { b.min.y = Math.max(b.min.y, P.motor.y + 0.03); b.max.y = 99; } // todo lo de fábrica sobre ese lugar (mástiles, chimeneas…) else b.max.z = Math.min(b.max.z, P.turbo.z - 0.02);
+    b.expandByScalar(0.02); if (!b.isEmpty()) boxes.push(b); }
+  clipWheels(kart, P._clip || null, boxes.length ? boxes : null);
+  return { group: g, turbo: P.turbo };
 }
 // miniatura de la tienda: el modelo real de la pieza si ya está, si no la versión simple
 export function kartPartThumb(cat, id) { const pid = (PART_IDS[cat] || {})[id]; const m = pid && partClone(pid); return m || kartPartMesh(cat, id); }

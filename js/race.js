@@ -429,7 +429,7 @@ export const driverLook = (sv, id) => { const D = DRIVERS.find(d => d.id === id)
 // kart listo para mostrar: el modelo de Artlist (con la carrocería repintada si paint no es null) o el hecho con formas
 export function makeKart(kartId, paint = null, fallback = 0x3aa0ff, parts = null) {
   const made = makeKart0(kartId, paint, fallback);
-  if (parts) try { addKartParts(made.kart, parts, kartId + ':' + made.art); } catch (e) { console.warn('piezas', e); }
+  try { addKartParts(made.kart, parts || {}, kartId + ':' + made.art); } catch (e) { console.warn('piezas', e); } // siempre: las llantas son piezas aparte
   return made;
 }
 function makeKart0(kartId, paint, fallback) {
@@ -438,7 +438,7 @@ function makeKart0(kartId, paint, fallback) {
   const kart = prop(id, { w: 2.25 }, { rotY: 0 });
   const hsl = {}; if (paint != null) new THREE.Color(paint).getHSL(hsl);
   kart.traverse(m => {
-    if (!m.isMesh) return; m.castShadow = true;
+    if (!m.isMesh) return; m.castShadow = true; m.userData.kartBody = true;
     m.material = m.material.clone(); m.material.roughness = 0.55; m.material.metalness = 0.15;
     if (m.material.map && paint != null) m.material.map = kartTex(m.material.map, paint, hsl, id === K.model ? K.hue : KARTS[0].hue);
   });
