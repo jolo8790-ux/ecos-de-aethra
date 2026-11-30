@@ -103,7 +103,9 @@ function measure(kart, key) { const meshes = []; kart.traverse(m => { if (m.isMe
     const r = Math.max(0.14, Math.min(0.62, (b - a) / 2 + 0.015)), zc = (a + b) / 2;
     const low = x => [-0.25, 0, 0.25].some(k => { const p = cast(sd * x, y0 - 2, zc + k * r, 0, 1, 0); return p && p.y < y0 + r * 0.55; });
     let xi = e - 0.04; while (xi > 0.06 && e - xi < 0.9 && low(xi - 0.03)) xi -= 0.03;
-    return { x: e, xi: Math.max(0.05, xi - 0.03), z: zc, r, y: y0 + r, sd };
+    // ¿dónde está la parte de abajo de la carrocería sobre el eje? (para el soporte que la une con el eje)
+    const xs = Math.max(0.06, xi - 0.12); let ub = null; { const p = cast(sd * xs, y0 + r, zc, 0, 1, 0); if (p && p.y - (y0 + r) < 0.9) ub = p.y; }
+    return { x: e, xi: Math.max(0.05, xi - 0.03), z: zc, r, y: y0 + r, sd, xs, ub };
   };
   const wheels4 = [];
   for (const [w, r0] of [[wf, rf], [wr, rr]]) for (const sd of [1, -1]) { const m = wheel(sd, w.z, r0); wheels4.push(m || { x: w.e, xi: Math.max(0.05, w.e - 0.4), z: w.z, r: r0, y: y0 + r0, sd }); }
@@ -144,6 +146,8 @@ function clipWheels(kart, W, B = null) {
     }
   });
 }
+const AXLE_MAT = new THREE.MeshStandardMaterial({ color: 0x4a4f58, metalness: 0.85, roughness: 0.32 });
+const AXLE_DARK = new THREE.MeshStandardMaterial({ color: 0x2a2d33, metalness: 0.7, roughness: 0.45 });
 export function addKartParts(kart, ids = {}, key = '') {
   if (!kart) return null; const old = kart.getObjectByName('piezas'); if (old) kart.remove(old);
   const L = ids.llantas || 'std', Mo = ids.motor || 'std', T = ids.turbo || 'std';
@@ -164,6 +168,15 @@ export function addKartParts(kart, ids = {}, key = '') {
       else { const h = hubPart(L, w.r); h.position.set(sd * (w.x + 0.01), w.y, w.z); if (sd < 0) h.rotation.y = Math.PI; g.add(h); }
     }
     P._clip = clip.length === 4 ? clip : null;
+    // ejes: una barra de metal que une cada par de llantas, y un soporte corto hasta la carrocería
+    const W4 = P.wheels4; if (W4 && W4.length === 4) for (const [a, b] of [[W4[0], W4[1]], [W4[2], W4[3]]]) {
+      const rr = Math.max(0.035, Math.min(0.07, (a.r + b.r) * 0.09)), y = (a.y + b.y) / 2, z = (a.z + b.z) / 2, len = a.x + b.x - 0.04;
+      const ax = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr, len, 14), AXLE_MAT); ax.rotation.z = Math.PI / 2; ax.position.set((a.x - b.x) / 2, y, z); ax.castShadow = true; g.add(ax);
+      for (const w of [a, b]) {
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(rr * 1.9, rr * 1.9, 0.07, 16), AXLE_DARK); cap.rotation.z = Math.PI / 2; cap.position.set(w.sd * Math.max(0.08, (w.xi || w.x - 0.3) + 0.02), w.y, w.z); g.add(cap);
+        if (w.ub != null && w.ub - w.y > rr * 2 && w.ub - w.y < w.r * 0.85) { /* solo si la carrocería está cerca: si no, el soporte se vería como un poste */ const h = w.ub - w.y + 0.03, st = new THREE.Mesh(new THREE.CylinderGeometry(rr * 0.8, rr * 0.8, h, 10), AXLE_MAT); st.position.set(w.sd * w.xs, w.y + h / 2, w.z); st.castShadow = true; g.add(st); }
+      }
+    }
   }
   const tag = (n0, slot) => { for (let i = n0; i < g.children.length; i++) g.children[i].userData.slot = g.children[i].userData.slot || slot; };
   let n0 = g.children.length;
