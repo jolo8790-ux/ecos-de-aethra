@@ -2235,6 +2235,28 @@ const FS = (() => {
   for (const b of document.querySelectorAll('.bFull')) { if (standalone) b.classList.add('hidden'); b.onclick = () => { audio.play('uiMove'); toggle(); }; }
   return { toggle };
 })();
+// ---------- app instalable (PC y teléfono) ----------
+(() => {
+  const host = location.hostname, real = /github\.io$|^localhost$|^127\./.test(host) && !(window.claude && window.claude.use);
+  const standalone = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
+  if (real && 'serviceWorker' in navigator) setTimeout(() => navigator.serviceWorker.register('sw.js').catch(e => console.warn('app', e)), 3000); // después de la carga inicial
+  const B = $('bInstall'), H = $('installHelp'); if (!B || standalone) return;
+  const ua = navigator.userAgent, ios = /iP(hone|od|ad)/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1);
+  const show = () => { B.classList.remove('hidden'); };
+  let prompt = null;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; show(); }); // Chrome, Edge, Android
+  addEventListener('appinstalled', () => { B.classList.add('hidden'); H.classList.add('hidden'); toast('📲 ¡App instalada! Ábrela desde su ícono'); });
+  const where = !real ? `Para instalarla, abre el juego en la página pública: <b>jolo8790-ux.github.io/ecos-de-aethra</b>` : '';
+  if (ios || !real) show(); // en iPhone se instala a mano; dentro de Claude, se explica dónde
+  B.onclick = async () => {
+    audio.play('uiMove');
+    if (prompt) { prompt.prompt(); try { await prompt.userChoice; } catch (e) {} prompt = null; return; }
+    H.classList.toggle('hidden');
+    H.innerHTML = where ? where + (ios ? '<br>Luego en Safari: <b>Compartir ⬆</b> → <b>Agregar a inicio</b>.' : '<br>Luego toca <b>📲 Instalar app</b> (o el ícono ⊕ de la barra de direcciones).')
+      : ios ? '📲 En iPhone: toca <b>Compartir ⬆</b> (abajo en Safari) → <b>Agregar a inicio</b> → <b>Agregar</b>. Después abre Aethra desde ese ícono: se juega a pantalla completa.'
+      : '📲 En la barra de direcciones toca el ícono <b>⊕ Instalar</b> (Chrome/Edge en la PC) o el menú <b>⋮ → Instalar app</b> (Android).';
+  };
+})();
 $('bControlsBack').onclick = () => showPausePanel('main');
 $('bLogrosPause').onclick = () => openTrophies('pause');
 
