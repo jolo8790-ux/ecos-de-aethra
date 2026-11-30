@@ -71,7 +71,20 @@ export class Audio {
   // efectos grabados de la arena de destrucción (assets/sfx/arena): se cargan al entrar
   loadArena() {
     if (!this.ctx) return; this.smp = this.smp || {};
-    for (const n of ['mg1', 'mg2', 'mg3', 'canon', 'cohete', 'explosion', 'explosion2', 'ko', 'choque', 'choque2', 'golpe', 'fuego', 'onda', 'especial', 'ligero1', 'ligero2', 'ligero3', 'pesado1', 'pesado2', 'pesado3', 'autocanon1', 'autocanon2', 'fusil1', 'fusil2', 'fusil3', 'caja1', 'caja2', 'dorada', 'nitro', 'lanzar']) this._fetch(`assets/sfx/arena/${n}.mp3?v=3`, 'arena/' + n);
+    for (const n of ['mg1', 'mg2', 'mg3', 'canon', 'cohete', 'explosion', 'explosion2', 'ko', 'choque', 'choque2', 'golpe', 'fuego', 'onda', 'especial', 'ligero1', 'ligero2', 'ligero3', 'pesado1', 'pesado2', 'pesado3', 'autocanon1', 'autocanon2', 'fusil1', 'fusil2', 'fusil3', 'caja1', 'caja2', 'caja3', 'dorada', 'nitro', 'lanzar']) this._fetch(`assets/sfx/arena/${n}.mp3?v=4`, 'arena/' + n);
+  }
+  // sonidos de las carreras: cada acción física con el suyo
+  loadRace() {
+    if (!this.ctx) return; this.smp = this.smp || {};
+    for (const n of ['burbuja_on', 'burbuja_pop', 'estrella_on', 'estrella_golpe', 'reloj', 'rayo', 'derrape', 'miniturbo', 'impulso', 'salto', 'aterriza', 'topeton', 'trompo', 'agua', 'bomba_suelta', 'seto']) this._fetch(`assets/sfx/race/${n}.mp3?v=1`, 'race/' + n);
+    this._fetch('assets/sfx/race/estrella_loop.wav?v=1', 'race/estrella_loop');
+  }
+  // un sonido en bucle (p. ej. el brillo de la estrella); devuelve { stop() } o null si todavía no está
+  loopBuf(key, vol = 0.4) {
+    if (!this.ctx || this.volume <= 0 || !this.smp || !this.smp[key]) return null;
+    const c = this.ctx, s = c.createBufferSource(); s.buffer = this.smp[key]; s.loop = true;
+    const g = c.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(vol * this.volume, c.currentTime, 0.08); s.connect(g); g.connect(this.dest || c.destination); s.start();
+    return { stop() { try { g.gain.setTargetAtTime(0, c.currentTime, 0.12); s.stop(c.currentTime + 0.6); } catch (e) {} } };
   }
   // un sonido cargado con _fetch, tal cual (devuelve false si todavía no está)
   playBuf(key, vol = 1, rate = 1) {
@@ -81,7 +94,7 @@ export class Audio {
   // pos: {x, z} para que suene desde ahí (más bajo lejos y del lado que corresponde)
   sample(key, { vol = 1, rate = 1, pos = null, vary = 0.06, gap = 0 } = {}) {
     if (!this.ctx || this.volume <= 0 || this.ctx.state !== 'running' || !this.smp) return false;
-    const buf = this.smp['arena/' + key]; if (!buf) return false;
+    const buf = this.smp[key.includes('/') ? key : 'arena/' + key]; if (!buf) return false;
     if (gap && !this._throttle('s_' + key, gap)) return true;
     if (this.voices > (LOW_MEM ? MAX_LOW + 4 : MAX_VOICES + 8)) return true;
     if (!this._prep(pos)) return true;

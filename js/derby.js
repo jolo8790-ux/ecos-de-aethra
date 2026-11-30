@@ -697,7 +697,7 @@ export class Derby {
       this.fx.remove(S.ring); this.fx.remove(S.disc); if (S.obj) this.fx.remove(S.obj); this.strikes.splice(i, 1);
       if (S.gen !== this.gen) continue;
       this._explode(S.x, 0.5, S.z, S.r / 3.5);
-      if (S.kind === 'hielo') { for (let j = 0; j < 10; j++) this._p(this._kg || (this._kg = new THREE.BoxGeometry(0.12, 0.12, 0.12)), 0xd8f4ff, { x: S.x, y: 1, z: S.z, vx: rnd(-10, 10), vy: rnd(4, 10), vz: rnd(-10, 10), life: rnd(0.5, 0.9), s0: 3, s1: 1, g: 22, a: 1 }); this._sfx('caja' + (1 + (i & 1)), S.x, S.z, 1, 'crack', { rate: 1.4 }); }
+      if (S.kind === 'hielo') { for (let j = 0; j < 10; j++) this._p(this._kg || (this._kg = new THREE.BoxGeometry(0.12, 0.12, 0.12)), 0xd8f4ff, { x: S.x, y: 1, z: S.z, vx: rnd(-10, 10), vy: rnd(4, 10), vz: rnd(-10, 10), life: rnd(0.5, 0.9), s0: 3, s1: 1, g: 22, a: 1 }); this._sfx('caja' + (1 + (i % 3)), S.x, S.z, 1, 'crack', { rate: 1.4 }); }
       else if (S.kind === 'rayo') { this._sfx('canon', S.x, S.z, 1, 'boom', { rate: 1.3 }); if (this.me && Math.hypot(this.me.x - S.x, this.me.z - S.z) < 40) { const fl = $('derbyHurt'); if (fl) { fl.style.boxShadow = 'inset 0 0 0 3000px rgba(225,238,255,.55)'; fl.style.opacity = 1; setTimeout(() => { fl.style.opacity = 0; setTimeout(() => fl.style.boxShadow = '', 200); }, 90); } } }
       else this._sfx(S.kind === 'bomba' ? 'explosion2' : 'explosion', S.x, S.z, 1, 'boom');
       for (const o of this.cars) { if (o.dead || o.remote) continue; const d = Math.hypot(o.x - S.x, o.z - S.z); if (d > S.r) continue; const f = 1 - d / S.r * 0.6;
@@ -1118,7 +1118,7 @@ export class Derby {
       for (const c of this.cars) {
         if (c.dead || c.remote || c.y > 2.5) continue;
         if (Math.hypot(c.x - B.x, c.z - B.z) < 2.4) {
-          this.root.remove(B.m); this.crates.splice(k, 1); this._pop(B.x, 1.1, B.z, 0xffc81a, 1.8); this._sfx(Math.random() < 0.5 ? 'caja1' : 'caja2', B.x, B.z, c.you ? 0.8 : 0.5, 'crack', { vary: 0.08 });
+          this.root.remove(B.m); this.crates.splice(k, 1); this._pop(B.x, 1.1, B.z, 0xffc81a, 1.8); this._sfx('caja' + (1 + Math.floor(Math.random() * 3)), B.x, B.z, c.you ? 0.8 : 0.5, 'crack', { vary: 0.08 });
           if (!c.item) { const id = rollWeapon(c.hp / c.V.hp); c.item = id; c.n = WEAPONS[id].n; if (c.you) { this._flash(WEAPONS[id].name, '#ffd27a'); } c.botWait = rnd(0.3, 1.2); }
                     const gen = this.gen; setTimeout(() => { if (this.active && this.gen === gen) this._crate(B.i); }, 6000);
           if (this.net) this.net.event({ t: 'caja', ep: this.ep, i: B.i });
@@ -1305,7 +1305,7 @@ export class Derby {
     else if (ev.t === 'dhit') { const v = this.cars.find(c => c.id === ev.v && !c.remote), by = this.cars.find(c => c.id === ev.o); if (v) this._damage(v, Math.min(80, +ev.d || 0), by, ev.k); } // a mí o a uno de mis vehículos de la CPU
     else if (ev.t === 'ko') { const v = this.cars.find(c => c.id === ev.v), by = ev.by && this.cars.find(c => c.id === ev.by); if (by && by.you) { by.kills++; this._flash(`¡Destrozaste a ${v ? v.name : 'un rival'}!`, '#7affa0'); this.ctx.audio.play('unlock'); } if (v) this._feed(by || null, v); }
     else if (ev.t === 'barril') { const b = this.F.barrels[ev.i]; if (b && !(b.t > 0)) { b.t = 20; b.barrel.visible = false; this._explode(b.x, 0.8, b.z, 1.2); } }
-    else if (ev.t === 'caja') { const k = this.crates.findIndex(B => B.i === ev.i); if (k >= 0) { const B = this.crates[k], gen = this.gen; this.root.remove(B.m); this.crates.splice(k, 1); this._pop(B.x, 1.1, B.z, 0xffc81a, 1.8); this._sfx('caja' + (1 + (ev.i & 1)), B.x, B.z, 0.5, null); setTimeout(() => { if (this.active && this.gen === gen) this._crate(B.i); }, 6000); } }
+    else if (ev.t === 'caja') { const k = this.crates.findIndex(B => B.i === ev.i); if (k >= 0) { const B = this.crates[k], gen = this.gen; this.root.remove(B.m); this.crates.splice(k, 1); this._pop(B.x, 1.1, B.z, 0xffc81a, 1.8); this._sfx('caja' + (1 + (ev.i % 3)), B.x, B.z, 0.5, null); setTimeout(() => { if (this.active && this.gen === gen) this._crate(B.i); }, 6000); } }
   }
   _tagFor(c) {
     const el = document.createElement('div'); el.className = 'derbyTag'; el.innerHTML = `<span>${esc(c.name)}</span><i><b></b></i>`; $('raceHud').appendChild(el); c.tag = el; c.tagHp = el.querySelector('b');

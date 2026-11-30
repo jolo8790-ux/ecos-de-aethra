@@ -1055,7 +1055,7 @@ export class Race {
   constructor(ctx) { this.ctx = ctx; this.active = false; this.racers = []; }
 
   start(opts) {
-    try { this.ctx.audio.loadArena && this.ctx.audio.loadArena(); } catch (e) {} // explosiones y cohetes grabados
+    try { this.ctx.audio.loadArena && this.ctx.audio.loadArena(); this.ctx.audio.loadRace && this.ctx.audio.loadRace(); } catch (e) {} // explosiones, cohetes y los sonidos de cada acción
     const C = this.ctx, def = TRACKS[opts.track] || TRACKS.puerto;
     this.opts = opts; this.def = def; this.laps = opts.laps || 3; this.active = true; this.paused = false;
     this.root = new THREE.Group(); this.root.name = 'carrera';
@@ -1231,10 +1231,10 @@ export class Race {
     if (R.v > top + 0.1) R.v -= (R.v - top) * damp(2.5, dt);
     // derrape: gira más, carga el turbo; al soltar, sale disparado
     const canDrift = ctl.drift && R.v > 11 && Math.abs(ctl.steer) > 0.2;
-    if (canDrift && !R.drift) { R.drift = Math.sign(ctl.steer); R.charge = 0; R.dirty = false; if (R.you) this.ctx.audio.play('dodge'); }
+    if (canDrift && !R.drift) { R.drift = Math.sign(ctl.steer); R.charge = 0; R.dirty = false; if (R.you) this._fx('derrape', R, 0.55, 'dodge', { gap: 0.15 }); }
     if (R.drift && (!ctl.drift || R.v < 8)) {
       if (R.charge > 3.1 && !R.dirty) { R.boostT = Math.max(R.boostT, 2.1 * M.boost); R.v = Math.max(R.v, MAXV * 1.16); if (R.you) this._flash('🌈 ¡ULTRA TURBO!', '#e0b0ff'); }
-      if (R.charge > 0.9) { R.boostT = Math.max(R.boostT, (R.charge > 1.8 ? 1.25 : 0.75) * M.boost); R.v = Math.max(R.v, MAXV * 1.05); if (R.you) { this.ctx.audio.play('dash'); this.ctx.input.rumble(140, 0.5); } }
+      if (R.charge > 0.9) { R.boostT = Math.max(R.boostT, (R.charge > 1.8 ? 1.25 : 0.75) * M.boost); R.v = Math.max(R.v, MAXV * 1.05); if (R.you) { this._fx('miniturbo', R, R.charge > 1.8 ? 0.9 : 0.7, 'dash'); this.ctx.input.rumble(140, 0.5); } }
       R.drift = 0; R.charge = 0;
     }
     const grip = this.def.grip || 1; let turn = ctl.steer * TURN * M.giro * grip * clamp(Math.abs(R.v) / 9, 0, 1) * (R.v < 0 ? -1 : 1) * (1 - clamp(R.v / 60, 0, 0.3));
@@ -1248,7 +1248,7 @@ export class Race {
     for (const B of T.boosts) {
       if (R.onSky || R.air) break;
       const dd = Math.abs(((T.d[R.i] - B.d + T.L * 1.5) % T.L) - T.L / 2);
-      if (dd < 3.2 && Math.abs(R.lat - B.lat) < 2.1 && R.boostT < 0.9) { R.boostT = 1.1; R.v = Math.max(R.v, MAXV * 1.15); if (R.you) { this.ctx.audio.play('dash'); this.ctx.input.rumble(120, 0.4); } }
+      if (dd < 3.2 && Math.abs(R.lat - B.lat) < 2.1 && R.boostT < 0.9) { R.boostT = 1.1; R.v = Math.max(R.v, MAXV * 1.15); if (R.you) { this._fx('impulso', R, 0.8, 'dash'); this.ctx.input.rumble(120, 0.4); } }
     }
     // pegado a la pista (o al atajo oculto si te metiste por el hueco de la barandilla)
     R.i = T.near(R.pos, R.i);
@@ -1259,7 +1259,7 @@ export class Race {
       const k = G.near(R.pos), AF = G.frame(R.pos, k);
       if ((k < 16 || k > G.M - 16) && Math.abs(AF.lat) < G.hw + 1.5) {
         R.onAlt = true; R.ai = k; R.alt = G; const brk = (R.nitroT || 0) > 0 || (R.starT || 0) > 0;
-        if (brk && T.kind !== 'riesgo' && T.kind !== 'puente') { this.ctx.audio.play('dash'); this._hedgeHit(R); }
+        if (brk && T.kind !== 'riesgo' && T.kind !== 'puente') { this._fx('seto', R, 0.85, 'dash'); this._hedgeHit(R); }
         else if (T.kind === 'peaje') { R.item = null; R.uses = 0; if (R.you) { this.ctx.audio.play('unlock'); this._flash('🎟 Peaje pagado con tu objeto', '#ffe9a0'); } }
         if (R.you && !this._altSeen) { this._altSeen = true; this._flash(T.kind === 'riesgo' ? '⚠ ¡Atajo peligroso!' : '¡Atajo secreto!'); }
       }
@@ -1275,12 +1275,12 @@ export class Race {
           const sg = Math.sign(AF.lat), r = AL.r[R.ai], push = Math.abs(AF.lat) - al;
           R.pos.x -= r.x * sg * push; R.pos.z -= r.z * sg * push;
           const d = angD(R.yaw, Math.atan2(AL.t[R.ai].x, AL.t[R.ai].z)); if (Math.abs(d) > 0.12) R.yaw -= d * 0.35;
-          if (T.kind === 'riesgo') { if ((R.wallT || 0) <= 0 && R.v > 6 && !((R.starT || 0) > 0)) { R.v *= 0.45; R.spin = Math.max(R.spin || 0, 0.6); R.wallT = 0.8; if (R.you) { this.ctx.audio.play('hurt'); this._flash('¡Al barro!', '#e8c890'); } } }
+          if (T.kind === 'riesgo') { if ((R.wallT || 0) <= 0 && R.v > 6 && !((R.starT || 0) > 0)) { R.v *= 0.45; R.spin = Math.max(R.spin || 0, 0.6); R.wallT = 0.8; if (R.you) { this._wallSfx(R); this._fx('trompo', R, 0.7, 'hurt'); this._flash('¡Al barro!', '#e8c890'); } } }
           else if (R.v > 10 && (R.wallT || 0) <= 0) { R.v *= 0.8; R.wallT = 0.4; if (R.you) this._wallSfx(R); }
         }
         // trampas del atajo peligroso
         if (AL.traps) for (const tp of AL.traps) if (Math.abs(R.ai - tp.k) < 2 && Math.abs(AF.lat - tp.lat) < 1.3 && !((R.trapT || 0) > 0) && !((R.shieldT || 0) > 0) && !((R.starT || 0) > 0)) {
-          R.trapT = 1; R.v *= 0.5; R.spin = Math.max(R.spin || 0, 0.7); if (R.you) { this.ctx.audio.play('splash'); this.ctx.input.rumble(140, 0.5); }
+          R.trapT = 1; R.v *= 0.5; R.spin = Math.max(R.spin || 0, 0.7); this._fx('agua', R, 0.85, 'splash'); if (R.you) { this.ctx.input.rumble(140, 0.5); }
         }
         // puente levadizo: si está arriba no se pasa
         if (AL.bridge && this._bridgeUp(AL) && R.ai >= AL.bridge.k0 - 2 && R.ai <= AL.bridge.k1 && AF.along > -1) {
@@ -1324,7 +1324,7 @@ export class Race {
         if (Math.abs(F.lat) < (T.tube ? 4.5 : this.def.w * 0.46) && dd > -3 && dd < 2.5) {
           if (dd < 1.2) gy += 0.9 * (dd + 3) / 4.2;
           const pd = R.rampDD && R.rampDD[ri]; (R.rampDD = R.rampDD || {})[ri] = dd;
-          if (pd != null && pd < 0.6 && dd >= 0.6 && !R.air && R.v > 6) { R.air = true; R.vy = 4 + R.v * 0.16; R.y = gy; if (R.you) { this.ctx.audio.play('jump'); this.ctx.input.rumble(80, 0.3); } }
+          if (pd != null && pd < 0.6 && dd >= 0.6 && !R.air && R.v > 6) { R.air = true; R.vy = 4 + R.v * 0.16; R.y = gy; if (R.you) { this._fx('salto', R, 0.7, 'jump'); this.ctx.input.rumble(80, 0.3); } }
         }
       }
     }
@@ -1341,8 +1341,8 @@ export class Race {
     if (R.air) {
       const y0 = R.y; R.vy -= 20 * dt; R.y += R.vy * dt; R.pitch = clamp(-R.vy * 0.03, -0.3, 0.3);
       const sy = onSkyRange ? T.c[R.i].y + S.H : null;
-      if (sy != null && R.vy < 0 && y0 >= sy - 0.4 && R.y <= sy) { R.air = false; R.onSky = true; R.pos.y = sy; R.pitch = 0; if (R.you) { this.ctx.audio.play('land'); this.ctx.input.rumble(130, 0.6); if (!this._skySeen) { this._skySeen = true; this._flash('¡Carril colgante!'); } } }
-      else if (R.y <= gy) { R.air = false; R.pos.y = gy; R.pitch = pitch; if (R.you) { this.ctx.audio.play('land'); this.ctx.input.rumble(110, 0.5); } if (R.v > 10) R.boostT = Math.max(R.boostT, 0.35); }
+      if (sy != null && R.vy < 0 && y0 >= sy - 0.4 && R.y <= sy) { R.air = false; R.onSky = true; R.pos.y = sy; R.pitch = 0; if (R.you) { this._fx('aterriza', R, 0.8, 'land'); this.ctx.input.rumble(130, 0.6); if (!this._skySeen) { this._skySeen = true; this._flash('¡Carril colgante!'); } } }
+      else if (R.y <= gy) { R.air = false; R.pos.y = gy; R.pitch = pitch; if (R.you) { this._fx('aterriza', R, 0.8, 'land'); this.ctx.input.rumble(110, 0.5); } if (R.v > 10) R.boostT = Math.max(R.boostT, 0.35); }
       else R.pos.y = R.y;
     } else { R.pitch = pitch; R.pos.y = gy; }
   }
@@ -1358,7 +1358,7 @@ export class Race {
         if (!this._pairT[key] || now - this._pairT[key] > 0.6) { // golpe: el de atrás pierde un poco, el de adelante recibe un empujón
           const back = (A.progress < B.progress) ? A : B, front = back === A ? B : A;
           back.v *= 0.9; front.v = Math.min(front.v + 1.5, MAXV * 1.1);
-          if (A.you || B.you) { this.ctx.audio.play('land'); this.ctx.input.rumble(70, 0.3); }
+          if (A.you || B.you) { this._fx('topeton', A.you ? A : B, 0.75, 'land', { gap: 0.18, vary: 0.12 }); this.ctx.input.rumble(70, 0.3); }
         }
         this._pairT[key] = now;
       }
@@ -1737,6 +1737,12 @@ export class Race {
     $('raceTip').textContent = ''; $('raceTip').classList.add('hidden'); void tip; this._itemKey = null;
   }
   // golpe contra la baranda: un choque corto de carrocería (grabado), más fuerte cuanto más rápido
+  // sonido de una acción física de un corredor: fuerte si eres tú; los rivales cercanos se oyen más bajo y desde su lado
+  _fx(name, R, vol = 1, alt = null, o = {}) {
+    const A = this.ctx.audio, me = this.racers.find(q => q.you); let v = vol, pos = null;
+    if (!R || !R.you) { const d = me && R ? Math.hypot(me.pos.x - R.pos.x, me.pos.z - R.pos.z) : 0; if (me && d > (o.far || 40)) return; v = vol * 0.55 * Math.max(0.15, 1 - d / (o.far || 40)); if (R) pos = { x: R.pos.x, z: R.pos.z }; }
+    if (!(A.sample && A.sample('race/' + name, { vol: v, pos, vary: o.vary ?? 0.06, rate: o.rate || 1, gap: o.gap || 0 })) && alt && (!R || R.you)) A.play(alt);
+  }
   _wallSfx(R) {
     const A = this.ctx.audio, v = Math.abs(R.v || 0), k = v > 22 ? 'ligero' + (2 + (Math.random() * 2 | 0)) : 'ligero1';
     if (!(A.sample && A.sample(k, { vol: Math.min(0.75, 0.22 + v / 40), rate: 1.12, vary: 0.12, gap: 0.12 }))) A.play('land');
@@ -1892,13 +1898,13 @@ export class Race {
 
   togglePause() {
     if (!this.active || this.phase === 'end' && this.shown) return;
-    this.paused = !this.paused; $('racePause').classList.toggle('hidden', !this.paused); $('bRaceRestart').classList.toggle('hidden', !!this.net); this._engineTick();
+    this.paused = !this.paused; if (this.paused && this.items && this.items._starLoop) { this.items._starLoop.stop(); this.items._starLoop = null; } $('racePause').classList.toggle('hidden', !this.paused); $('bRaceRestart').classList.toggle('hidden', !!this.net); this._engineTick();
   }
   again() { const o = this.opts; this.exit(true); this.start(o); }
   next(track) { const o = { ...this.opts, track }; this.exit(true); this.start(o); }
   exit(keep) {
     const C = this.ctx;
-    this.active = false; this._engine(false);
+    this.active = false; this._engine(false); if (this.items && this.items._starLoop) { this.items._starLoop.stop(); this.items._starLoop = null; }
     for (const R of this.racers) R.remove();
     this.racers = [];
     if (this.root) { C.scene.remove(this.root); this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); this.root = null; }
