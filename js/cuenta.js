@@ -4,10 +4,17 @@
 import { SERVER } from './net.js';
 
 const BASE = SERVER.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:');
-const K_TOK = 'aethra_tok', K_ID = 'aethra_pid';
+const K_TOK = 'aethra_tok', K_ID = 'aethra_pid', K_CLAIM = 'aethra_tok_slot'; // llave vieja (una por navegador): pasa a la partida que la usaba
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
 
-export const Cuenta = { tok: ls(K_TOK), id: ls(K_ID), ok: false, nombre: null, err: null, guardado: 0 };
+export const Cuenta = { tok: null, id: null, ok: false, nombre: null, err: null, guardado: 0, tienePin: false, nick: null };
+// cada partida (ranura) tiene su propia cuenta en el servidor, guardada dentro de la partida (sv.cta)
+export function usar(sv, slotN) {
+  if (!sv) return;
+  if (!sv.cta) { const g = ls(K_TOK), claimed = ls(K_CLAIM); if (g && (!claimed || claimed === String(slotN))) { sv.cta = { tok: g, id: ls(K_ID) }; ls(K_CLAIM, String(slotN)); } }
+  const tok = (sv.cta && sv.cta.tok) || null;
+  if (tok !== Cuenta.tok || !tok) { Cuenta.tok = tok; Cuenta.id = (sv.cta && sv.cta.id) || null; Cuenta.ok = false; Cuenta.guardado = 0; Cuenta.tienePin = false; Cuenta.nick = null; lastSaved = ''; saveT = 0; }
+}
 export const codeOf = tok => String(tok || '').match(/.{1,4}/g)?.join('-') || '';
 
 async function post(p, d, ms = 9000) {
@@ -23,10 +30,10 @@ let busy = null;
 export function conectar(nombre, localTrophies = []) {
   return busy || (busy = (async () => {
     try {
-      if (!Cuenta.tok) { const n = await post('/cuenta/nueva', { nombre }); if (!n.ok) { Cuenta.ok = false; Cuenta.err = n.error; return null; } Cuenta.tok = n.tok; Cuenta.id = n.id; ls(K_TOK, n.tok); ls(K_ID, n.id); }
+      if (!Cuenta.tok) { const n = await post('/cuenta/nueva', { nombre }); if (!n.ok) { Cuenta.ok = false; Cuenta.err = n.error; return null; } Cuenta.tok = n.tok; Cuenta.id = n.id; }
       let r = await withTok('/cuenta/entrar', { nombre });
       if (!r.ok) { Cuenta.ok = false; Cuenta.err = r.error; return null; }
-      Cuenta.ok = true; Cuenta.id = r.id; ls(K_ID, r.id); Cuenta.nombre = r.nombre; Cuenta.guardado = r.guardado || 0; Cuenta.err = null;
+      Cuenta.ok = true; Cuenta.id = r.id; Cuenta.nombre = r.nombre; Cuenta.guardado = r.guardado || 0; Cuenta.err = null; Cuenta.tienePin = !!r.tienePin; Cuenta.nick = r.nick || null;
       if (!r.migrado) { const L = localTrophies.filter(t => !t.srv).map(t => ({ k: t.k, m: t.m, d: t.d })); const m = await withTok('/cuenta/migrar', { trofeos: L }); if (m.ok) r.trofeos = m.trofeos; }
       return r.trofeos || [];
     } finally { busy = null; }
@@ -37,16 +44,35 @@ export async function recuperar(code) { // otro dispositivo: el código de jugad
   if (tok.length !== 16) return { ok: false, error: 'El código tiene 16 letras y números' };
   const r = await post('/cuenta/entrar', { tok, conDatos: true });
   if (!r.ok) return r;
-  Cuenta.tok = tok; Cuenta.id = r.id; Cuenta.ok = true; Cuenta.nombre = r.nombre; ls(K_TOK, tok); ls(K_ID, r.id);
+  Cuenta.tok = tok; Cuenta.id = r.id; Cuenta.ok = true; Cuenta.nombre = r.nombre; Cuenta.guardado = r.guardado || 0; Cuenta.tienePin = !!r.tienePin; Cuenta.nick = r.nick || null;
   return r;
 }
 let lastSaved = '', saveT = 0;
-export async function guardarDatos(save, force = false) { // copia de la partida (logros, progreso, taller…)
+const nube = sv => { const o = { ...sv }; delete o.cta; delete o.sync; return o; }; // la llave no viaja dentro de la copia
+// copia de la partida en el servidor (logros, progreso, taller…): como mucho cada 15 s; «salida» = al cerrar o pasar a otra app
+export async function guardarDatos(save, force = false, salida = false) {
   if (!Cuenta.ok || !save) return false;
-  const now = Date.now(); if (!force && now - saveT < 60000) return false;
-  const s = JSON.stringify(save); if (s === lastSaved || s.length > 370000) return false;
-  saveT = now; const r = await withTok('/cuenta/guardar', { datos: save }); if (r.ok) { lastSaved = s; Cuenta.guardado = r.guardado; } return r.ok;
+  const now = Date.now(); if (!force && now - saveT < 15000) return false;
+  const datos = nube(save), s = JSON.stringify(datos); if (s === lastSaved || s.length > 370000) return false;
+  saveT = now;
+  if (salida && s.length < 60000) { // keepalive: el envío sigue aunque se cierre la página
+    try { fetch(BASE + '/cuenta/guardar', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ datos, tok: Cuenta.tok }) }); lastSaved = s; save.sync = now; } catch (e) {}
+    return true;
+  }
+  const r = await withTok('/cuenta/guardar', { datos }); if (r.ok) { lastSaved = s; Cuenta.guardado = r.guardado; save.sync = r.guardado; } return r.ok;
 }
+export async function bajarDatos() { const r = await withTok('/cuenta/entrar', { conDatos: true }); return r.ok ? { datos: r.datos, guardado: r.guardado || 0 } : null; }
+export const marcarSubido = save => { lastSaved = JSON.stringify(nube(save)); };
+// entrar desde otro dispositivo: nick (o código de amigo) + PIN
+export async function entrarConPin(a, pin) {
+  const r = await post('/cuenta/login', { a, pin });
+  if (r.ok) { Cuenta.tok = r.tok; Cuenta.id = r.id; Cuenta.ok = true; Cuenta.nombre = r.nombre; Cuenta.nick = r.nick; Cuenta.tienePin = true; Cuenta.guardado = r.guardado || 0; }
+  return r;
+}
+export const crearPin = pin => withTok('/cuenta/pin', { pin }).then(r => { if (r.ok) Cuenta.tienePin = true; return r; });
+// mudanza: el juego viejo sube todo lo guardado y la dirección nueva lo baja con un código de un solo uso
+export const subirTraspaso = datos => post('/traspaso/subir', { datos }, 20000);
+export const bajarTraspaso = cod => post('/traspaso/bajar', { cod }, 20000);
 export const copaInicio = cup => Cuenta.ok ? withTok('/copa/inicio', { cup }) : Promise.resolve({ ok: false });
 export const copaFin = (ticket, puesto) => withTok('/copa/fin', { ticket, puesto });
 export const apuestaEntrar = (ep, u, n) => withTok('/apuesta/entrar', { ep, u, n });

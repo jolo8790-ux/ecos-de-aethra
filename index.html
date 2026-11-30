@@ -96,7 +96,7 @@
   body.touch #title:has(.tpanel:not(.hidden)) #titleCredit { display: none; }
   .raceCard .atajoTip { color: #bff5c0; opacity: .95; margin-top: 2px; }
   body.touch #title > h1 { font-size: 38px; margin: 0; } body.touch #title > h1 + .sub { display: none; } body.touch #titleCredit { display: none; } body.touch #titleMain { gap: 6px; } body.touch #titleMain .btn { padding-top: 7px; padding-bottom: 7px; }
-  #titleMain { width: min(520px, 92vw); gap: 8px; } #titleMain .advRow .btn { flex: 1; } body.touch #titleMain .modeCard small { display: none; }
+  #titleMain { width: min(520px, 92vw); gap: 8px; } #titleMain .advRow .btn { flex: 1; } #titleMain .advRow .loginBtn { flex: 0 0 auto; padding-left: 14px; padding-right: 14px; } body.touch #titleMain .modeCard small { display: none; }
   .modeSub { font-size: 14px !important; margin: 2px 0 8px !important; min-height: 1.2em; }
   .actionBar { position: sticky; bottom: -24px; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 10px; width: min(1100px, 100%); margin: 10px auto -24px; padding: 10px 14px 14px; background: linear-gradient(180deg, rgba(8,14,32,0), rgba(8,14,32,.92) 30%); border-radius: 0; }
   .actionBar .abMid { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; } .actionBar #bRaceGo { min-width: 190px; }
@@ -693,6 +693,8 @@
   body.touch .partGrid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 5px; } body.touch .partCard { padding: 4px 7px; } body.touch .partCard small { font-size: 10.5px; } body.touch .partHead { margin: 4px 0 2px; font-size: 13px; }
   body.touch #tallTabs button { padding: 2px 0; } body.touch #tallTabs button small { font-size: 10px; }
   #raceCode { width: 130px; text-transform: uppercase; text-align: center; font-size: 20px; padding: 6px; border-radius: 10px; border: 2px solid rgba(255,255,255,.3); background: rgba(0,0,0,.3); color: #fff; }
+  .moveBox { background: rgba(255,214,90,.16); border: 1px solid #ffd65a; border-radius: 12px; padding: 8px 10px; font-size: 14px; line-height: 1.35; } .moveBox .btn { margin-top: 6px; width: 100%; }
+  .pinHint { border-color: #ffd65a !important; } #loginPanel input { width: min(320px, 80vw); text-align: center; }
   .appRow { display: flex; gap: 8px; } .appRow .btn { flex: 1; } .installHelp { font-size: 13.5px; background: rgba(20,30,60,.6); border: 1px solid rgba(160,200,255,.3); border-radius: 12px; padding: 8px 10px; line-height: 1.4; }
   .joinBox { background: rgba(20,30,60,.45); border: 1px solid rgba(160,200,255,.25); border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
   .joinBox.invited { border-color: #ffd65a; box-shadow: 0 0 0 2px rgba(255,214,90,.35); }
@@ -786,67 +788,67 @@
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-  "./js/arena.js": "./js/arena.js?v=2611300101",
-  "./js/audio.js": "./js/audio.js?v=2611300101",
-  "./js/autonav.js": "./js/autonav.js?v=2611300101",
-  "./js/avatars.js": "./js/avatars.js?v=2611300101",
-  "./js/camera.js": "./js/camera.js?v=2611300101",
-  "./js/characters.js": "./js/characters.js?v=2611300101",
-  "./js/combat.js": "./js/combat.js?v=2611300101",
-  "./js/credits.js": "./js/credits.js?v=2611300101",
-  "./js/cuenta.js": "./js/cuenta.js?v=2611300101",
-  "./js/derby.js": "./js/derby.js?v=2611300101",
-  "./js/endless.js": "./js/endless.js?v=2611300101",
-  "./js/fx.js": "./js/fx.js?v=2611300101",
-  "./js/garage.js": "./js/garage.js?v=2611300101",
-  "./js/gear.js": "./js/gear.js?v=2611300101",
-  "./js/glbload.js": "./js/glbload.js?v=2611300101",
-  "./js/hazards.js": "./js/hazards.js?v=2611300101",
-  "./js/hd.js": "./js/hd.js?v=2611300101",
-  "./js/heroes.js": "./js/heroes.js?v=2611300101",
-  "./js/icons.js": "./js/icons.js?v=2611300101",
-  "./js/input.js": "./js/input.js?v=2611300101",
-  "./js/intro.js": "./js/intro.js?v=2611300101",
-  "./js/kartparts.js": "./js/kartparts.js?v=2611300101",
-  "./js/logros.js": "./js/logros.js?v=2611300101",
-  "./js/main.js": "./js/main.js?v=2611300101",
-  "./js/music.js": "./js/music.js?v=2611300101",
-  "./js/net.js": "./js/net.js?v=2611300101",
-  "./js/partmodels.js": "./js/partmodels.js?v=2611300101",
-  "./js/physics.js": "./js/physics.js?v=2611300101",
-  "./js/piezas.js": "./js/piezas.js?v=2611300101",
-  "./js/player.js": "./js/player.js?v=2611300101",
-  "./js/powers.js": "./js/powers.js?v=2611300101",
-  "./js/props.js": "./js/props.js?v=2611300101",
-  "./js/race.js": "./js/race.js?v=2611300101",
-  "./js/racehaz.js": "./js/racehaz.js?v=2611300101",
-  "./js/raceitems.js": "./js/raceitems.js?v=2611300101",
-  "./js/reef.js": "./js/reef.js?v=2611300101",
-  "./js/report.js": "./js/report.js?v=2611300101",
-  "./js/rig.js": "./js/rig.js?v=2611300101",
-  "./js/save.js": "./js/save.js?v=2611300101",
-  "./js/sea.js": "./js/sea.js?v=2611300101",
-  "./js/seafoes.js": "./js/seafoes.js?v=2611300101",
-  "./js/showroom.js": "./js/showroom.js?v=2611300101",
-  "./js/songs.js": "./js/songs.js?v=2611300101",
-  "./js/thumbs.js": "./js/thumbs.js?v=2611300101",
-  "./js/traps.js": "./js/traps.js?v=2611300101",
-  "./js/trophies.js": "./js/trophies.js?v=2611300101",
-  "./js/vfx.js": "./js/vfx.js?v=2611300101",
-  "./js/world.js": "./js/world.js?v=2611300101",
-  "./js/worldnet.js": "./js/worldnet.js?v=2611300101",
-  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2611300101",
-  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2611300101",
-  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2611300101",
-  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2611300101",
-  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2611300101",
-  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2611300101",
-  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2611300101",
-  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2611300101",
-  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2611300101",
-  "./js/zones/routegen.js": "./js/zones/routegen.js?v=2611300101",
-  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2611300101",
-  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2611300101"
+  "./js/arena.js": "./js/arena.js?v=2611300118",
+  "./js/audio.js": "./js/audio.js?v=2611300118",
+  "./js/autonav.js": "./js/autonav.js?v=2611300118",
+  "./js/avatars.js": "./js/avatars.js?v=2611300118",
+  "./js/camera.js": "./js/camera.js?v=2611300118",
+  "./js/characters.js": "./js/characters.js?v=2611300118",
+  "./js/combat.js": "./js/combat.js?v=2611300118",
+  "./js/credits.js": "./js/credits.js?v=2611300118",
+  "./js/cuenta.js": "./js/cuenta.js?v=2611300118",
+  "./js/derby.js": "./js/derby.js?v=2611300118",
+  "./js/endless.js": "./js/endless.js?v=2611300118",
+  "./js/fx.js": "./js/fx.js?v=2611300118",
+  "./js/garage.js": "./js/garage.js?v=2611300118",
+  "./js/gear.js": "./js/gear.js?v=2611300118",
+  "./js/glbload.js": "./js/glbload.js?v=2611300118",
+  "./js/hazards.js": "./js/hazards.js?v=2611300118",
+  "./js/hd.js": "./js/hd.js?v=2611300118",
+  "./js/heroes.js": "./js/heroes.js?v=2611300118",
+  "./js/icons.js": "./js/icons.js?v=2611300118",
+  "./js/input.js": "./js/input.js?v=2611300118",
+  "./js/intro.js": "./js/intro.js?v=2611300118",
+  "./js/kartparts.js": "./js/kartparts.js?v=2611300118",
+  "./js/logros.js": "./js/logros.js?v=2611300118",
+  "./js/main.js": "./js/main.js?v=2611300118",
+  "./js/music.js": "./js/music.js?v=2611300118",
+  "./js/net.js": "./js/net.js?v=2611300118",
+  "./js/partmodels.js": "./js/partmodels.js?v=2611300118",
+  "./js/physics.js": "./js/physics.js?v=2611300118",
+  "./js/piezas.js": "./js/piezas.js?v=2611300118",
+  "./js/player.js": "./js/player.js?v=2611300118",
+  "./js/powers.js": "./js/powers.js?v=2611300118",
+  "./js/props.js": "./js/props.js?v=2611300118",
+  "./js/race.js": "./js/race.js?v=2611300118",
+  "./js/racehaz.js": "./js/racehaz.js?v=2611300118",
+  "./js/raceitems.js": "./js/raceitems.js?v=2611300118",
+  "./js/reef.js": "./js/reef.js?v=2611300118",
+  "./js/report.js": "./js/report.js?v=2611300118",
+  "./js/rig.js": "./js/rig.js?v=2611300118",
+  "./js/save.js": "./js/save.js?v=2611300118",
+  "./js/sea.js": "./js/sea.js?v=2611300118",
+  "./js/seafoes.js": "./js/seafoes.js?v=2611300118",
+  "./js/showroom.js": "./js/showroom.js?v=2611300118",
+  "./js/songs.js": "./js/songs.js?v=2611300118",
+  "./js/thumbs.js": "./js/thumbs.js?v=2611300118",
+  "./js/traps.js": "./js/traps.js?v=2611300118",
+  "./js/trophies.js": "./js/trophies.js?v=2611300118",
+  "./js/vfx.js": "./js/vfx.js?v=2611300118",
+  "./js/world.js": "./js/world.js?v=2611300118",
+  "./js/worldnet.js": "./js/worldnet.js?v=2611300118",
+  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2611300118",
+  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2611300118",
+  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2611300118",
+  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2611300118",
+  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2611300118",
+  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2611300118",
+  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2611300118",
+  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2611300118",
+  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2611300118",
+  "./js/zones/routegen.js": "./js/zones/routegen.js?v=2611300118",
+  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2611300118",
+  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2611300118"
 } }
 </script>
 </head>
@@ -940,8 +942,9 @@
   <p class="sub">Una aventura entre las nubes</p>
   <p class="sub" id="loading" style="margin-bottom:12px">Cargando personajes…</p>
   <div class="menu" id="titleMain">
+    <div class="moveBox hidden" id="moveBox"></div>
     <div class="menuSec">📖 Aventura</div>
-    <div class="row2 advRow"><button class="btn" id="bContinue">Continuar</button><button class="btn" id="bNew">Nueva partida</button></div>
+    <div class="row2 advRow"><button class="btn" id="bContinue">Continuar</button><button class="btn" id="bNew">Nueva partida</button><button class="btn alt loginBtn" id="bLogin" title="Entrar con tu nick y PIN desde otro dispositivo">🔑 Tengo cuenta</button></div>
     <div class="menuSec">Jugar directo</div>
     <div class="modeGrid">
       <button class="modeCard" id="bTRace"><span class="mi">🏁</span><span><b>Carreras</b><small>Karts, copas, eventos y torneo</small></span></button>
@@ -964,6 +967,14 @@
     <input id="nickInput" class="nick" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Tu nombre">
     <div class="msg" id="nameMsg"></div>
     <div class="menuFoot"><button class="btn alt small" id="bNameBack">◀ Volver</button><button class="btn small" id="bNameOk">Siguiente ▶</button></div>
+  </div>
+  <div class="tpanel hidden" id="loginPanel">
+    <h2>🔑 Entrar con mi cuenta</h2>
+    <div class="sub" style="margin-bottom:10px">Trae tu partida, tu taller y tus trofeos desde otro dispositivo.<br>Escribe tu nick y el PIN que creaste en Vitrina → 🔑 Cuenta.</div>
+    <input id="loginNick" class="nick" maxlength="16" autocomplete="username" spellcheck="false" placeholder="Tu nick">
+    <input id="loginPin" class="nick" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" placeholder="PIN" style="margin-top:8px">
+    <div class="msg" id="loginMsg"></div>
+    <div class="menuFoot"><button class="btn alt small" id="bLoginBack">◀ Volver</button><button class="btn small" id="bLoginOk">Entrar ▶</button></div>
   </div>
   <!-- si no queda sitio: elegir qué partida reemplazar -->
   <div class="tpanel hidden" id="replacePanel">
@@ -999,6 +1010,7 @@
         <button class="modeCard" id="bHubEndless"><span class="mi">♾️</span><span><b>Aethra sin fin</b><small>Un mapa que nunca se acaba</small></span></button>
       </div>
       <div class="socialRow"><button class="socialBtn amigosBtn" id="bHubAmigos">👥 Amigos</button><button class="socialBtn" id="bHubVit">🏆 Vitrina de trofeos</button></div>
+      <button class="btn alt small hidden pinHint" id="hubPin">🔑 Crea tu PIN para seguir tu partida en otro teléfono o PC</button>
       <div class="menuSec">Tu héroe</div>
       <div class="chipRow">
         <button class="chipBtn" id="bHubHeroes">🧝 Héroe</button><button class="chipBtn" id="bHubCustom">🎨 Aspecto</button><button class="chipBtn" id="bHubPow">✨ Poderes</button><button class="chipBtn" id="bHubMis">🧩 Misiones</button><button class="chipBtn" id="bHubArm">🛒 Tienda</button><button class="chipBtn" id="bHubLogros">🏅 Logros</button>
@@ -1253,6 +1265,6 @@
   </div>
 </div>
 
-<script type="module" src="js/main.js?v=2611300101"></script>
+<script type="module" src="js/main.js?v=2611300118"></script>
 </body>
 </html>

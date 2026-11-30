@@ -16,7 +16,7 @@ import { loadCharacterLibrary, createCharacter, customLook, CUSTOM, DEFAULT_CUST
 import { loadProps } from './props.js';
 import { Race, TRACKS, RACE_LAPS, driverLook, recKey, trackSvg } from './race.js';
 import { Derby, ARENAS, arenaById, arenaFromCode, publicArena, ROUND_ON, VEHICLES, UPGRADES, DPAINTS, derbyGarage, upOf, loadVehicleModels, loadVehicleModelsDone, vehicleOk, buildVehicle } from './derby.js';
-import { Cuenta, codeOf, conectar, recuperar, guardarDatos, copaInicio, copaFin, apuestaEntrar, apuestaFin, apuestaEstado, fromServer, setNick, amigosLista, amigosPedir, amigosResponder, amigosQuitar, amigosVitrina, setSala, setAvatar } from './cuenta.js';
+import { Cuenta, codeOf, conectar, recuperar, guardarDatos, usar, bajarDatos, marcarSubido, entrarConPin, crearPin, subirTraspaso, bajarTraspaso, copaInicio, copaFin, apuestaEntrar, apuestaFin, apuestaEstado, fromServer, setNick, amigosLista, amigosPedir, amigosResponder, amigosQuitar, amigosVitrina, setSala, setAvatar } from './cuenta.js';
 import { AVATARS, AVATAR_LOCKS, avatarOk, avatarSrc } from './avatars.js';
 import { TROPHIES, MEDALS, trophyById, trophiesOf, addTrophy, trophyLabel, TrophyViewer } from './trophies.js';
 import { KARTS, STATS, UP_COST, PAINTS, TRAILS, PARTS, DRIVERS, RETOS, retoOk, newUnlocks, garageOf, kartById, kartPoints, EVENTS, currentEvent, evPoints } from './garage.js';
@@ -61,6 +61,33 @@ applySenderos(ZONES_BASE); // cada zona de la historia gana su Sendero
 const ZONES = { ...ZONES_BASE }; for (const L of DESAFIOS) ZONES[L.id] = L;
 ZONES.infinito = ENDLESS_ZONE;
 const $ = id => document.getElementById(id);
+// ---------- mudanza: llegan las partidas desde la dirección vieja (#traspaso=CÓDIGO) ----------
+const NEW_HOME = 'https://ecos-de-aethra.rocketrip-jolo8790.workers.dev/';
+{ const m = location.hash.match(/traspaso=([A-Z0-9]{10})/i);
+  if (m) {
+    try { $('loading').textContent = 'Trayendo tus partidas…'; } catch (e) {}
+    const r = await bajarTraspaso(m[1]);
+    const L = r.ok && r.datos && r.datos.ls;
+    if (L && typeof L === 'object') {
+      const K = 'aethra_save_v1', slotOf = k => k === K ? 1 : +((k.match(/^aethra_save_v1_(\d+)$/) || [])[1] || 0);
+      const srcTok = L.aethra_tok || null, srcPid = L.aethra_pid || null, tokSlot = String(L.aethra_tok_slot || L.aethra_slot || '1');
+      let moved = 0, first = 0;
+      for (const [k, v] of Object.entries(L)) {
+        const n = slotOf(k); if (!n || typeof v !== 'string') continue;
+        let sv; try { sv = JSON.parse(v); } catch (e) { continue; } if (!sv || sv.v !== 1) continue;
+        if (!sv.cta && srcTok && String(n) === tokSlot) sv.cta = { tok: srcTok, id: srcPid };
+        if (sv.cta && listSaves().some(x => x.s.cta && x.s.cta.id === sv.cta.id)) continue; // ya estaba aquí
+        const to = !peekSave(n) ? n : freeSlot(); if (!to) continue;
+        writeSlot(to, sv); moved++; if (!first) first = to;
+      }
+      if (L.aethra_settings_v1 && !localStorage.getItem('aethra_settings_v1')) try { localStorage.setItem('aethra_settings_v1', L.aethra_settings_v1); } catch (e) {}
+      if (first) setSlot(first);
+      try { sessionStorage.setItem('aethra_moved', String(moved)); } catch (e) {}
+    }
+    history.replaceState(null, '', location.pathname + location.search);
+    if (L) { location.reload(); await new Promise(() => {}); }
+  }
+}
 
 // ---------- motor ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -1539,7 +1566,7 @@ function slotCard(n, sv, onclick) {
   b.onclick = onclick; return b;
 }
 function escapeHtml(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-const TITLE_PANELS = ['namePanel', 'replacePanel', 'diffPanel', 'slotsPanel', 'hubPanel', 'challengesPanel'];
+const TITLE_PANELS = ['loginPanel', 'namePanel', 'replacePanel', 'diffPanel', 'slotsPanel', 'hubPanel', 'challengesPanel'];
 function titlePanel(id) {
   for (const p of TITLE_PANELS) $(p).classList.toggle('hidden', p !== id);
   $('titleMain').classList.toggle('hidden', !!id);
@@ -1629,7 +1656,7 @@ $('bContinue').onclick = () => {
 };
 $('bSlotsBack').onclick = () => titlePanel(null);
 function openHub() {
-  setTimeout(() => { try { if ($('hubPanel').classList.contains('hidden')) return; const sv = loadSave(); if (sv) { save = sv; storeOf(save); checkAmigos(); } } catch (e) {} }, 400);
+  setTimeout(() => { try { if ($('hubPanel').classList.contains('hidden')) return; const sv = loadSave(); if (sv) { save = sv; storeOf(save); checkAmigos(); updPinHint(); } } catch (e) {} }, 400);
   const sv = loadSave(); if (!sv) { refreshTitle(); return; }
   const Z = ZONES_BASE[sv.zone] || ZONES[sv.zone];
   $('hubHead').innerHTML = `<span class="dot" style="background:${lookColor(sv)}"></span><span><b>${escapeHtml(slotName(sv, getSlot()))}</b><small>${Z ? Z.subtitle + ' · ' + Z.title : ''} · ${diffName(sv.difficulty || settings.difficulty)} · ⏱ ${fmtTime(sv.playTime || 0)}</small></span>`;
@@ -3605,13 +3632,40 @@ $('tallNext').onclick = () => tallStep(1);
 $('bTallBack').onclick = () => { tallUI.tryPart = tallUI.tryUp = null; if (showroom) showroom.stop(); $('taller').classList.add('hidden'); $(tallUI.from).classList.remove('hidden'); refreshRaceMenu(); };
 $('bRaceTaller').onclick = () => { $('raceMenu').classList.add('hidden'); openTaller('raceMenu'); };
 // ---------- Cuenta en el servidor: trofeos y partida a salvo ----------
-async function syncCuenta() {
-  if (!save) return false;
-  const L = await conectar((save.name || 'Jugador').slice(0, 16), trophiesOf(save)); if (!L || !save) return false;
-  const off = trophiesOf(save).filter(t => !t.srv && t.l); // ganados sin conexión: se quedan solo aquí
-  save.trophies = fromServer(L).concat(off); save.trSrv = 1; writeSave(save); guardarDatos(save); return true;
+// Cada partida tiene su cuenta: se crea sola la primera vez, se respalda cada 30 s (y al cerrar o cambiar de app)
+// y, si en otro dispositivo se jugó más, al abrir la partida se trae esa copia: todo queda como la última vez.
+let syncBusy = null, syncTok = null, syncTry = 0;
+function syncCuenta(force = false) {
+  if (!save) return Promise.resolve(false);
+  usar(save, getSlot());
+  if (!force && Cuenta.ok && syncTok === Cuenta.tok) return Promise.resolve(true);
+  return syncBusy || (syncBusy = (async () => {
+    try {
+      syncTry = Date.now(); const sv = save;
+      const L = await conectar((sv.name || 'Jugador').slice(0, 16), trophiesOf(sv)); if (!L || save !== sv) return false;
+      if (!sv.cta || sv.cta.tok !== Cuenta.tok) sv.cta = { tok: Cuenta.tok, id: Cuenta.id };
+      syncTok = Cuenta.tok;
+      // ¿se jugó más en otro dispositivo? (solo en los menús, nunca a mitad de partida)
+      if (Cuenta.guardado > (sv.sync || 0) + 2000 && (state === 'title' || state === 'pause')) {
+        const B = await bajarDatos(); const D = B && B.datos;
+        if (D && D.v === 1 && (D.playTime || 0) > (sv.playTime || 0) + 3 && save === sv) {
+          save = { ...D, cta: sv.cta, sync: B.guardado }; storeOf(save); marcarSubido(save);
+          toast('☁ Trajimos tu partida más reciente (la jugaste en otro dispositivo)'); toastT = 5;
+          if (state === 'title' && !$('hubPanel').classList.contains('hidden')) setTimeout(openHub, 50);
+        } else if (B) sv.sync = B.guardado;
+      }
+      const off = trophiesOf(save).filter(t => !t.srv && t.l); // ganados sin conexión: se quedan solo aquí
+      save.trophies = fromServer(L).concat(off); save.trSrv = 1; writeSave(save);
+      if (await guardarDatos(save)) writeSave(save);
+      updPinHint(); return true;
+    } finally { syncBusy = null; }
+  })());
 }
-setInterval(() => { if (save && Cuenta.ok && state !== 'race') guardarDatos(save); }, 120000);
+const nubeYa = async (force = false, salida = false) => { if (!save || !Cuenta.ok || (save.cta && save.cta.tok !== Cuenta.tok)) return; if (await guardarDatos(save, force, salida) && !salida) writeSave(save); };
+setInterval(() => { if (!save || settings.online === false) return; if (!Cuenta.ok) { if (Date.now() - syncTry > 120000) syncCuenta(); return; } if (state !== 'race') nubeYa(); }, 30000);
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && save) { writeSave(save); nubeYa(true, true); } });
+addEventListener('pagehide', () => { if (save) { writeSave(save); nubeYa(true, true); } });
+function updPinHint() { const el = $('hubPin'); if (!el) return; el.classList.toggle('hidden', !(Cuenta.ok && !Cuenta.tienePin && save && !$('hubPanel').classList.contains('hidden'))); }
 function awardCup(cup, kind, place) { // el trofeo lo entrega el servidor (con el ticket del inicio de la copa); sin conexión, queda solo aquí
   return (async () => {
     const tk = cup.ticketP ? await cup.ticketP : null;
@@ -3668,16 +3722,27 @@ function buildVitrina() {
   } else if (vitUI.tab === 'amigos') {
     amigosTab(body);
   } else if (vitUI.tab === 'cuenta') {
-    body.innerHTML = `<div class="vitList"><div><b>🔑 Tu cuenta de jugador</b></div>
-      <div>${Cuenta.ok ? `✔ Conectada: tus trofeos están guardados en el servidor y tu partida (con tus logros) se respalda sola.${Cuenta.guardado ? ` Última copia: ${new Date(Cuenta.guardado).toLocaleString()}.` : ''}` : `✖ Sin conexión con el servidor${Cuenta.err ? ` (${String(Cuenta.err).replace(/[<>&]/g, '')})` : ''}. Tus trofeos siguen aquí y se guardarán cuando vuelva la conexión.`}</div>
-      ${Cuenta.tok ? `<div>Tu <b>código de jugador</b> (anótalo y no se lo pases a nadie: con él se recupera tu cuenta en otro teléfono o computadora):<br><b class="vitCode">${codeOf(Cuenta.tok)}</b> <button class="btn alt small" id="bVitCopy">Copiar</button></div>` : ''}
-      <div>¿Tienes un código de otro dispositivo? Escríbelo para traer tus trofeos y tu partida:<br><input id="vitRec" maxlength="19" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off"> <button class="btn small" id="bVitRec">Recuperar</button><div id="vitRecMsg"></div></div></div>`;
+    const esc3 = x => String(x || '').replace(/[<>&"]/g, '');
+    body.innerHTML = `<div class="vitList"><div><b>☁ Tu partida en la nube</b></div>
+      <div>${Cuenta.ok ? `✔ Todo tu progreso (aventura, taller, piezas, récords y trofeos) se guarda solo en el servidor.${Cuenta.guardado ? ` Última copia: ${new Date(Cuenta.guardado).toLocaleString()}.` : ''}` : `✖ Sin conexión con el servidor${Cuenta.err ? ` (${esc3(Cuenta.err)})` : ''}. Se sigue guardando en este dispositivo y se sube cuando vuelva la conexión.`}</div></div>
+      <div class="vitList"><div><b>🔑 Entrar desde otro teléfono o computadora</b></div>
+      ${Cuenta.ok ? (Cuenta.nick ? `<div>Tu nick: <b>${esc3(Cuenta.nick)}</b>. ${Cuenta.tienePin ? '✔ Ya tienes PIN: en otro dispositivo toca <b>«🔑 Entrar con mi cuenta»</b> en la pantalla de inicio y escribe tu nick y tu PIN.' : 'Crea un PIN de 4 a 8 números para poder entrar con tu nick desde cualquier lado:'}</div>`
+        : `<div>Primero elige un <b>nick</b> (tu nombre único en el juego):<br><input id="vitNick" maxlength="16" placeholder="Nick" autocomplete="off"></div>`)
+        + `<div><input id="vitPin" type="password" inputmode="numeric" maxlength="8" placeholder="${Cuenta.tienePin ? 'Nuevo PIN' : 'PIN (4 a 8 números)'}" autocomplete="new-password"> <button class="btn small" id="bVitPin">${Cuenta.tienePin ? 'Cambiar PIN' : 'Guardar PIN'}</button><div id="vitPinMsg"></div></div>` : '<div>Conéctate a internet para crear tu PIN.</div>'}</div>
+      <details class="vitList"><summary>Opciones avanzadas: código de jugador</summary>
+      ${Cuenta.tok ? `<div>Tu <b>código de jugador</b> (no se lo pases a nadie: es como una llave de tu cuenta):<br><b class="vitCode">${codeOf(Cuenta.tok)}</b> <button class="btn alt small" id="bVitCopy">Copiar</button></div>` : ''}
+      <div>¿Tienes un código de otro dispositivo? Escríbelo para traer tus trofeos y tu partida:<br><input id="vitRec" maxlength="19" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off"> <button class="btn small" id="bVitRec">Recuperar</button><div id="vitRecMsg"></div></div></details>`;
+    for (const id of ['vitNick', 'vitPin', 'vitRec']) { const el = $(id); if (el) { el.onkeydown = e => e.stopPropagation(); el.onkeyup = e => e.stopPropagation(); } }
+    const bp = $('bVitPin'); if (bp) bp.onclick = async () => { const msg = $('vitPinMsg'), pin = $('vitPin').value.replace(/\D/g, '');
+      if (pin.length < 4 || pin.length > 8) { msg.textContent = '✖ El PIN debe tener de 4 a 8 números'; return; }
+      if (!Cuenta.nick) { const n = ($('vitNick') || {}).value || ''; msg.textContent = 'Guardando tu nick…'; const r = await setNick(n.trim()); if (!r.ok) { msg.textContent = '✖ ' + (r.error || 'No se pudo guardar el nick'); return; } Cuenta.nick = r.nick; }
+      msg.textContent = 'Guardando tu PIN…'; const r = await crearPin(pin); if (!r.ok) { msg.textContent = '✖ ' + (r.error || 'No se pudo'); return; }
+      audio.play('unlock'); toast(`🔑 Listo: entra desde cualquier dispositivo con «${Cuenta.nick}» y tu PIN`); toastT = 6; buildVitrina(); };
     const cp = $('bVitCopy'); if (cp) cp.onclick = () => { try { navigator.clipboard.writeText(codeOf(Cuenta.tok)); toast('Código copiado'); } catch (e) { toast(codeOf(Cuenta.tok)); } };
-    $('vitRec').onkeydown = e => e.stopPropagation(); $('vitRec').onkeyup = e => e.stopPropagation();
     $('bVitRec').onclick = async () => { const msg = $('vitRecMsg'); msg.textContent = 'Buscando tu cuenta…';
       const r = await recuperar($('vitRec').value); if (!r.ok) { msg.textContent = '✖ ' + (r.error || 'No se pudo'); return; }
-      if (r.datos && r.datos.name !== undefined) { msg.textContent = `✔ Cuenta de ${r.nombre} recuperada. Cargando tu partida…`; writeSave(r.datos); setTimeout(() => location.reload(), 900); }
-      else { save.trophies = fromServer(r.trofeos); save.trSrv = 1; writeSave(save); msg.textContent = `✔ Cuenta de ${r.nombre} recuperada (${r.trofeos.length} trofeos).`; buildVitrina(); } };
+      if (r.datos && r.datos.name !== undefined) { msg.textContent = `✔ Cuenta de ${r.nombre} recuperada. Cargando tu partida…`; writeSave({ ...r.datos, cta: { tok: Cuenta.tok, id: Cuenta.id }, sync: r.guardado || 0 }); setTimeout(() => location.reload(), 900); }
+      else { save.cta = { tok: Cuenta.tok, id: Cuenta.id }; save.trophies = fromServer(r.trofeos); save.trSrv = 1; writeSave(save); msg.textContent = `✔ Cuenta de ${r.nombre} recuperada (${r.trofeos.length} trofeos).`; buildVitrina(); } };
   } else {
     const log = (sv.race || {}).betLog || [];
     body.innerHTML = `<div class="vitList"><div><b>🎲 Desafíos de trofeos</b></div>
@@ -3738,7 +3803,7 @@ async function amigoVitrina(body, F) {
   body.querySelectorAll('.vitCard[data-k]').forEach(c => c.onclick = () => { const k = c.dataset.k, ms = T.filter(x => x.k === k).map(x => x.m); if (vitUI.viewer) vitUI.viewer.show(k, ms.length ? Math.min(...ms) : 1); $('vitName').innerHTML = `${trophyById(k).name}<small>de ${esc2(r.nick || F.nick)}</small>`; });
 }
 function updAmigosBadge(n) { for (const b of document.querySelectorAll('.amigosBtn')) b.innerHTML = '👥 Amigos' + (n ? ` <span class="amBadge">${n}</span>` : ''); }
-async function checkAmigos() { if (!save) return; if (!Cuenta.ok && !(await syncCuenta())) return; const L = await amigosLista(); if (L.ok) updAmigosBadge(L.recibidas.length); }
+async function checkAmigos() { if (!save) return; if (!(await syncCuenta())) return; const L = await amigosLista(); if (L.ok) updAmigosBadge(L.recibidas.length); }
 $('bVitBack').onclick = () => { vitUI.friend = null; audio.play('uiMove'); $('vitrina').classList.add('hidden'); $(vitUI.from).classList.remove('hidden'); if (vitUI.viewer) vitUI.viewer.pause(); if (vitUI.from === 'raceMenu') refreshRaceMenu(); };
 $('bRaceBack').onclick = () => { $('raceMenu').classList.add('hidden'); $(raceUI.from).classList.remove('hidden'); };
 $('raceCode').onkeydown = e => e.stopPropagation();
@@ -3930,6 +3995,41 @@ $('titleJoinCode').onkeyup = e => e.stopPropagation();
 $('titleJoinCode').oninput = e => { const c = cleanCode(e.target.value); if (e.target.value !== c) e.target.value = c; };
 { const q = (() => { try { return cleanCode(new URLSearchParams(location.search).get('sala')); } catch (e) { return ''; } })();
   if (q.length >= 3) { $('titleJoinCode').value = q; $('titleJoin').classList.add('invited'); $('titleJoinHint').innerHTML = `🤝 Te invitaron a la sala <b>${q}</b>: toca «Entrar a su sala»`; } }
+// ---------- entrar con nick + PIN (otro dispositivo) ----------
+$('bLogin').onclick = () => { audio.unlock(); $('loginMsg').textContent = ''; $('loginPin').value = ''; titlePanel('loginPanel'); };
+$('bLoginBack').onclick = () => titlePanel(null);
+for (const id of ['loginNick', 'loginPin']) { $(id).onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') $('bLoginOk').click(); }; $(id).onkeyup = e => e.stopPropagation(); }
+$('bLoginOk').onclick = async () => {
+  const msg = $('loginMsg'), nick = $('loginNick').value.trim(), pin = $('loginPin').value.replace(/\D/g, '');
+  if (nick.length < 3 || pin.length < 4) { msg.textContent = 'Escribe tu nick y tu PIN'; return; }
+  msg.textContent = 'Buscando tu cuenta…'; $('bLoginOk').disabled = true;
+  const r = await entrarConPin(nick, pin); $('bLoginOk').disabled = false;
+  if (!r.ok) { msg.textContent = '✖ ' + (r.error || 'No se pudo entrar'); return; }
+  const mine = listSaves().find(x => x.s.cta && x.s.cta.id === r.id), to = mine ? mine.n : freeSlot();
+  if (!to) { msg.textContent = '✖ Ya tienes 5 partidas en este dispositivo: borra una y vuelve a entrar.'; return; }
+  const D = r.datos && r.datos.v === 1 ? r.datos : newSave({ name: (r.nick || r.nombre || 'Jugador').slice(0, 16), difficulty: settings.difficulty || 'normal', custom: settings.custom || {} });
+  const sv = { ...D, cta: { tok: r.tok, id: r.id }, sync: r.guardado || 0 };
+  writeSlot(to, sv); setSlot(to); save = sv; storeOf(save); marcarSubido(save); applySlotLook && applySlotLook();
+  audio.play('unlock'); toast(`✔ ¡Hola, ${r.nick || r.nombre}! Tu partida está aquí`); toastT = 5;
+  refreshTitle(); titlePanel('hubPanel'); openHub();
+};
+$('hubPin').onclick = () => { audio.unlock(); openSocial('title', 'cuenta'); };
+// ---------- dirección vieja (GitHub): aviso de mudanza que lleva todas las partidas ----------
+if (/github\.io$/.test(location.hostname)) {
+  const box = $('moveBox'), has = listSaves().length > 0; box.classList.remove('hidden');
+  box.innerHTML = `🚚 <b>Ecos de Aethra se mudó</b> a una dirección nueva, más rápida.${has ? ' Toca abajo y tus partidas se van contigo.' : ''}<button class="btn small" id="bMove">${has ? 'Llevar mis partidas a la nueva dirección' : 'Ir a la nueva dirección'}</button>`;
+  $('bMove').onclick = async () => {
+    audio.unlock(); if (!has) { location.href = NEW_HOME; return; }
+    $('bMove').disabled = true; $('bMove').textContent = 'Empacando tus partidas…';
+    if (save) { writeSave(save); await nubeYa(true); }
+    const ls = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^aethra_/.test(k)) ls[k] = localStorage.getItem(k); } } catch (e) {}
+    const r = await subirTraspaso({ ls });
+    if (!r.ok) { $('bMove').disabled = false; $('bMove').textContent = '✖ No se pudo (¿internet?). Tocar para reintentar'; return; }
+    location.href = NEW_HOME + '#traspaso=' + r.cod;
+  };
+}
+{ let n = null; try { n = sessionStorage.getItem('aethra_moved'); sessionStorage.removeItem('aethra_moved'); } catch (e) {}
+  if (n !== null) setTimeout(() => { toast(+n ? `🚚 ¡Listo! Llegaron ${n} ${+n === 1 ? 'partida' : 'partidas'}: tócala en «Continuar»` : '🚚 Tus partidas ya estaban aquí'); toastT = 6; }, 1500); }
 function closeLobby() { setSala(null); clearInterval(lobby.timer); if (lobby.net) { try { lobby.net.close(); } catch (e) {} } lobby.net = null; lobby.known = null; $('raceLobby').classList.add('hidden'); }
 $('bLobbyLeave').onclick = () => { closeLobby(); $('raceMenu').classList.remove('hidden'); refreshRaceMenu(); };
 function backToLobby() { // después de una carrera en línea
