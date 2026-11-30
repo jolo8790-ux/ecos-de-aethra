@@ -1765,8 +1765,8 @@ export class Race {
     if (!(A.sample && A.sample('race/' + name, { vol: v, pos, vary: o.vary ?? 0.06, rate: o.rate || 1, gap: o.gap || 0 })) && alt && (!R || R.you)) A.play(alt);
   }
   _wallSfx(R) {
-    const A = this.ctx.audio, v = Math.abs(R.v || 0), k = v > 22 ? 'ligero' + (2 + (Math.random() * 2 | 0)) : 'ligero1';
-    if (!(A.sample && A.sample(k, { vol: Math.min(0.75, 0.22 + v / 40), rate: 1.12, vary: 0.12, gap: 0.12 }))) A.play('land');
+    const A = this.ctx.audio, v = Math.abs(R.v || 0), k = v > 22 ? 'race/choque' : 'race/choque_corto'; // la grabación de choque de Jorge
+    if (!(A.sample && A.sample(k, { vol: Math.min(0.8, 0.3 + v / 40), rate: 1, vary: 0.08, gap: 0.15 }))) A.play('land');
   }
   // ¿puede R meterse por el atajo A? Depende del tipo de atajo de la pista
   _altOk(R, A = this.track.alt) {

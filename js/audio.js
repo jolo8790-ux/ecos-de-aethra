@@ -71,12 +71,12 @@ export class Audio {
   // efectos grabados de la arena de destrucción (assets/sfx/arena): se cargan al entrar
   loadArena() {
     if (!this.ctx) return; this.smp = this.smp || {};
-    for (const n of ['mg1', 'mg2', 'mg3', 'canon', 'cohete', 'explosion', 'explosion2', 'ko', 'choque', 'choque2', 'golpe', 'fuego', 'onda', 'especial', 'ligero1', 'ligero2', 'ligero3', 'pesado1', 'pesado2', 'pesado3', 'autocanon1', 'autocanon2', 'fusil1', 'fusil2', 'fusil3', 'caja1', 'caja2', 'caja3', 'dorada', 'nitro', 'lanzar']) this._fetch(`assets/sfx/arena/${n}.mp3?v=6`, 'arena/' + n);
+    for (const n of ['mg1', 'mg2', 'mg3', 'canon', 'cohete', 'explosion', 'explosion2', 'ko', 'choque', 'choque2', 'golpe', 'fuego', 'onda', 'especial', 'ligero1', 'ligero2', 'ligero3', 'pesado1', 'pesado2', 'pesado3', 'autocanon1', 'autocanon2', 'fusil1', 'fusil2', 'fusil3', 'caja1', 'caja2', 'caja3', 'dorada', 'nitro', 'lanzar']) this._fetch(`assets/sfx/arena/${n}.mp3?v=7`, 'arena/' + n);
   }
   // sonidos de las carreras: cada acción física con el suyo
   loadRace() {
     if (!this.ctx) return; this.smp = this.smp || {};
-    for (const n of ['burbuja_on', 'burbuja_pop', 'estrella_on', 'estrella_golpe', 'reloj', 'rayo', 'derrape', 'miniturbo', 'impulso', 'salto', 'aterriza', 'topeton', 'trompo', 'agua', 'bomba_suelta', 'seto', 'fw_boom1', 'fw_boom2', 'fw_chispas']) this._fetch(`assets/sfx/race/${n}.mp3?v=4`, 'race/' + n);
+    for (const n of ['burbuja_on', 'burbuja_pop', 'estrella_on', 'estrella_golpe', 'reloj', 'rayo', 'derrape', 'miniturbo', 'impulso', 'salto', 'aterriza', 'topeton', 'trompo', 'agua', 'bomba_suelta', 'seto', 'fw_boom1', 'fw_boom2', 'fw_chispas', 'choque', 'choque_corto']) this._fetch(`assets/sfx/race/${n}.mp3?v=5`, 'race/' + n);
     this._fetch('assets/sfx/race/estrella_loop.wav?v=2', 'race/estrella_loop');
   }
   // un sonido en bucle (p. ej. el brillo de la estrella); devuelve { stop() } o null si todavía no está
