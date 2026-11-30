@@ -91,16 +91,60 @@ function measure(kart, key) { const meshes = []; kart.traverse(m => { if (m.isMe
   const mz = (bb.min.z + bb.max.z) / 2, wf = pick(mz + L * 0.05, bb.max.z), wr = pick(bb.min.z, mz - L * 0.05);
   const radius = w => { let top = y0 + H * 0.2; for (let k = 2; k <= 16; k++) { const y = y0 + H * k * 0.03, p = cast(30, y, w.z, -1, 0, 0); if (p && p.x >= w.e - 0.07) top = y; else if (k > 4) break; } return Math.max(0.16, Math.min(0.5, (top - y0) / 2 + 0.02)); };
   const rf = radius(wf), rr = radius(wr);
+  // cada rueda medida por su lado: el borde de afuera y, sobre él, de dónde a dónde va la rueda (adelante-atrás)
+  const wheel = (sd, zg, r0) => {
+    let e = 0; for (let dz = -0.2; dz <= 0.2; dz += 0.1) for (const y of [y0 + H * 0.1, y0 + H * 0.18, y0 + r0 * 0.7, y0 + r0, y0 + r0 * 1.25]) { const p = cast(sd * 30, y, zg + dz, -sd, 0, 0); if (p) e = Math.max(e, sd * p.x); } // incluye el tapacubos (a la altura del eje)
+    if (!e) return null;
+    const ys = [y0 + r0 * 0.6, y0 + r0, y0 + r0 * 1.4], col = z => ys.some(y => { const p = cast(sd * 30, y, z, -sd, 0, 0); return p && sd * p.x > e - 0.2; });
+    const st = 0.035; let a = zg, b = zg;
+    if (!col(zg)) return null;
+    while (a - zg > -1.2 && col(a - st)) a -= st;
+    while (b - zg < 1.2 && col(b + st)) b += st;
+    const r = Math.max(0.14, Math.min(0.62, (b - a) / 2 + 0.015));
+    return { x: e, z: (a + b) / 2, r, y: y0 + r, sd };
+  };
+  const wheels4 = [];
+  for (const [w, r0] of [[wf, rf], [wr, rr]]) for (const sd of [1, -1]) { const m = wheel(sd, w.z, r0); wheels4.push(m || { x: w.e, z: w.z, r: r0, y: y0 + r0, sd }); }
   const back = (y, x) => { const p = cast(x, y, -30, 0, 0, 1); return p ? p.z : bb.min.z; };
   const yT = y0 + H * 0.36, tz = Math.min(back(yT, -0.3), back(yT, 0.3));
   // lomo trasero: la superficie un poco por delante de la cola, sin el asiento
   let mzB = bb.min.z + L * 0.16, my = y0 + H * 0.3; { const p = cast(0, y0 + H * 0.5, mzB, 0, -1, 0); if (p) my = p.y; }
-  const P = { y0, H, L, wheels: [{ z: wf.z, x: wf.e, r: rf }, { z: wr.z, x: wr.e, r: rr }], turbo: { y: yT, z: tz }, motor: { y: my, z: mzB } };
+  const P = { y0, H, L, wheels: [{ z: wf.z, x: wf.e, r: rf }, { z: wr.z, x: wr.e, r: rr }], wheels4, turbo: { y: yT, z: tz }, motor: { y: my, z: mzB } };
   if (key) probes[key] = P; return P;
+}
+// las ruedas de fábrica son parte del mismo modelo que el kart: donde va una llanta nueva, el kart deja de dibujarse
+// (se borra justo el volumen de la llanta nueva), así no se asoman por los huecos del rin
+const WCLIP_V = 'uniform mat4 uKM;\nvarying vec3 vKP;\n', WCLIP_F = 'uniform vec4 uKW[4];\nuniform int uKN;\nvarying vec3 vKP;\n';
+function clipWheels(kart, W) {
+  kart.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(kart.matrixWorld).invert();
+  kart.traverse(m => {
+    if (!m.isMesh || m.userData.kartPart) return;
+    for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
+      if (!mat || !mat.isMeshStandardMaterial) continue;
+      let U = mat.userData.wclip;
+      if (!U) {
+        if (!W) continue;
+        U = mat.userData.wclip = { uKW: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uKN: { value: 0 }, uKM: { value: new THREE.Matrix4() } };
+        const prev = mat.onBeforeCompile;
+        mat.onBeforeCompile = (sh, r) => {
+          if (prev) prev(sh, r);
+          Object.assign(sh.uniforms, U);
+          sh.vertexShader = WCLIP_V + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvKP = (uKM * vec4(transformed, 1.0)).xyz;');
+          sh.fragmentShader = WCLIP_F + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfor (int i = 0; i < 4; i++) { if (i >= uKN) break; vec4 w = uKW[i]; if ((w.x > 0.0 ? vKP.x > w.x : vKP.x < w.x) && length(vKP.yz - w.yz) < w.w) discard; }');
+        };
+        const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
+        mat.customProgramCacheKey = () => pk() + '|wclip'; mat.needsUpdate = true;
+      }
+      U.uKM.value.multiplyMatrices(inv, m.matrixWorld);
+      U.uKN.value = W ? Math.min(4, W.length) : 0;
+      if (W) W.slice(0, 4).forEach((w, i) => U.uKW.value[i].set(w.xin, w.y, w.z, w.r));
+    }
+  });
 }
 export function addKartParts(kart, ids = {}, key = '') {
   if (!kart) return null; const old = kart.getObjectByName('piezas'); if (old) kart.remove(old);
   const L = ids.llantas || 'std', Mo = ids.motor || 'std', T = ids.turbo || 'std';
+  if (L === 'std') clipWheels(kart, null);
   if (L === 'std' && Mo === 'std' && T === 'std') return null;
   const need = [PART_IDS.llantas[L], PART_IDS.motor[Mo], PART_IDS.turbo[T]].filter(Boolean), missing = need.filter(id => !partClone(id));
   if (missing.length) { // se dibujan las piezas simples y, cuando llegan los modelos, se cambian solas
@@ -109,10 +153,15 @@ export function addKartParts(kart, ids = {}, key = '') {
   }
   const P = probeKart(kart, key), g = new THREE.Group(); g.name = 'piezas';
   const M = (id, size) => { const m = partClone(id); if (!m) return null; m.scale.setScalar(size); m.userData.dim = m.userData.size.clone().multiplyScalar(size); return m; };
-  if (L !== 'std') for (const w of P.wheels) for (const sd of [-1, 1]) {
-    const m = M(PART_IDS.llantas[L], w.r * 2 * 1.1);
-    if (m) { m.position.set(sd * (w.x - m.userData.dim.x * 0.32), P.y0 + w.r, w.z); if (sd < 0) m.rotation.y = Math.PI; g.add(m); }
-    else { const h = hubPart(L, w.r); h.position.set(sd * (w.x + 0.01), P.y0 + w.r, w.z); if (sd < 0) h.rotation.y = Math.PI; g.add(h); }
+  // llantas nuevas: un poco más grandes que las de fábrica y con la cara de afuera apenas por fuera, así las tapan del todo
+  if (L !== 'std') { const clip = [];
+    for (const w of P.wheels4 || P.wheels.flatMap(q => [1, -1].map(sd => ({ ...q, y: P.y0 + q.r, sd })))) {
+      const sd = w.sd, m = M(PART_IDS.llantas[L], w.r * 2 * 1.08);
+      if (m) { const cx = w.x - m.userData.dim.x * 0.5 + 0.035; m.position.set(sd * cx, w.y, w.z); if (sd < 0) m.rotation.y = Math.PI; g.add(m);
+        clip.push({ xin: sd * Math.max(0.05, cx - m.userData.dim.x * 0.5), y: w.y, z: w.z, r: Math.min(w.r * 1.08, m.userData.dim.y * 0.5) }); }
+      else { const h = hubPart(L, w.r); h.position.set(sd * (w.x + 0.01), w.y, w.z); if (sd < 0) h.rotation.y = Math.PI; g.add(h); }
+    }
+    clipWheels(kart, clip.length === 4 ? clip : null);
   }
   if (Mo !== 'std') { const m = M(PART_IDS.motor[Mo], 0.85);
     if (m) { m.position.set(0, P.motor.y + m.userData.dim.y / 2 - 0.06, P.motor.z); g.add(m); }
