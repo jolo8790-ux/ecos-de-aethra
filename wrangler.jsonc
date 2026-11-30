@@ -3,6 +3,7 @@
 {
   "name": "ecos-de-aethra",
   "compatibility_date": "2025-06-01",
+  "preview_urls": false,
   "assets": {
     "directory": "./",
     "html_handling": "auto-trailing-slash",
