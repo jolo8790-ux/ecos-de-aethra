@@ -162,7 +162,7 @@ export function addKartParts(kart, ids = {}, key = '') {
   const P = probeKart(kart, key), g = new THREE.Group(); g.name = 'piezas';
   const M = (id, size) => { const m = partClone(id); if (!m) return null; m.scale.setScalar(size); m.userData.dim = m.userData.size.clone().multiplyScalar(size); return m; };
   // llantas nuevas: un poco más grandes que las de fábrica y con la cara de afuera apenas por fuera, así las tapan del todo
-  { const clip = []; // las llantas siempre son una pieza aparte (también las estándar): la rueda de fábrica no se dibuja nunca
+  if (L !== 'std') { const clip = []; // llantas de fábrica: se dejan tal cual; solo al elegir otro juego se cambian por las nuevas
     for (const w of P.wheels4 || P.wheels.flatMap(q => [1, -1].map(sd => ({ ...q, y: P.y0 + q.r, sd })))) {
       const sd = w.sd, m = M(PART_IDS.llantas[L], w.r * 2 * 1.08);
       if (m) { const cx = w.x - m.userData.dim.x * 0.5 + 0.035; m.position.set(sd * cx, w.y, w.z); if (sd < 0) m.rotation.y = Math.PI; g.add(m);
@@ -200,7 +200,7 @@ export function addKartParts(kart, ids = {}, key = '') {
   // motor y turbo nuevos: lo de fábrica que ocupa su lugar deja de dibujarse (solo por encima del lomo y detrás de la cola, para no abrir huecos en la carrocería)
   const boxes = []; kart.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(kart.matrixWorld).invert();
   for (const c of g.children) { if (!c.userData.slot) continue; const b = new THREE.Box3().setFromObject(c).applyMatrix4(inv);
-    if (c.userData.slot === 'motor') { b.min.y = Math.max(b.min.y, P.motor.y + 0.03); b.max.y = 99; } // todo lo de fábrica sobre ese lugar (mástiles, chimeneas…) else b.max.z = Math.min(b.max.z, P.turbo.z - 0.02);
+    if (c.userData.slot === 'motor') { b.min.y = Math.max(b.min.y, P.motor.y + 0.03); b.max.y = 99; } /* todo lo de fábrica sobre ese lugar (mástiles, chimeneas…) */ else b.max.z = Math.min(b.max.z, P.turbo.z - 0.02);
     b.expandByScalar(0.02); if (!b.isEmpty()) boxes.push(b); }
   clipWheels(kart, P._clip || null, boxes.length ? boxes : null);
   return { group: g, turbo: P.turbo };

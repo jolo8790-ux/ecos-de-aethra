@@ -77,6 +77,46 @@ P.boom = '<path class="d" d="M12 2.5l2 5 5-2-2 5 4.5 2-4.5 2 2 5-5-2-2 5-2-5-5 2
 P.camion = '<path class="d" d="M2.5 15V9h9v-3h5l3.5 4.5V15z"/><path d="M2.5 15V9h9v-3h5l3.5 4.5V15z"/><path d="M11.5 9h8.5M14 6v3"/><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/>';
 P.oro = MED('#ffd24a', 1); P.plata = MED('#d8e0ea', 2); P.bronce = MED('#d08a4a', 3);
 
+// más iconos propios (para no mostrar nunca los emojis del sistema)
+Object.assign(P, {
+  grafica: '<path class="d" d="M5 20v-8h4v8zM10 20V5h4v15zM15 20v-6h4v6z"/><path d="M5 20v-8h4v8M10 20V5h4v15M15 20v-6h4v6M3 20.5h18"/>',
+  libro: '<path class="d" d="M3 5c3-1 6-1 9 1v14c-3-2-6-2-9-1z"/><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/>',
+  clave: '<circle class="d" cx="7.5" cy="12" r="4"/><circle cx="7.5" cy="12" r="4"/><path d="M11.5 12H21M18 12v3.2M21 12v2.5"/>',
+  persona: '<circle class="d" cx="12" cy="8" r="4"/><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.6-7 8-7s8 2.5 8 7"/>',
+  grupo: '<circle class="d" cx="9" cy="8" r="3.5"/><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 2.9-6.2 6.5-6.2s6.5 2.2 6.5 6.2"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2c2 .8 3.5 2.7 3.5 5.8"/>',
+  trato: '<path class="d" d="M2.5 11 7 6.5l5 2 5-2 4.5 4.5-8 7.5z"/><path d="M2.5 11 7 6.5l5 2 5-2 4.5 4.5M2.5 11l5 5 2 1.5 3.5-1 8-5.5M12 8.5l-3.5 3a1.5 1.5 0 0 0 2 2l3-2 3.5 3"/>',
+  movil: '<rect class="d" x="6.5" y="2.5" width="11" height="19" rx="2.2"/><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 18.5h3"/>',
+  infinito: '<path d="M12 12c-2-3-4-4.5-6-4.5a4.5 4.5 0 0 0 0 9c2 0 4-1.5 6-4.5s4-4.5 6-4.5a4.5 4.5 0 0 1 0 9c-2 0-4-1.5-6-4.5z"/>',
+  brillo: '<path class="d" d="M11 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M11 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 2.5v4M17 4.5h4"/>',
+  pieza: '<path class="d" d="M4 8h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H4z"/><path d="M4 8h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H4z"/>',
+  sobre: '<rect class="d" x="3" y="5.5" width="18" height="13" rx="2"/><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>',
+  dado: '<rect class="d" x="4" y="4" width="16" height="16" rx="3.5"/><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M8.5 8.5h.01M15.5 15.5h.01M12 12h.01M15.5 8.5h.01M8.5 15.5h.01" stroke-width="3"/>',
+  arcoiris: '<path d="M2.5 18a9.5 9.5 0 0 1 19 0M6 18a6 6 0 0 1 12 0M9.5 18a2.5 2.5 0 0 1 5 0"/>',
+  mando: '<path class="d" d="M6.5 7.5h11a4 4 0 0 1 4 3.6l.5 5a2.5 2.5 0 0 1-4.6 1.5L16 15.5H8l-1.4 2.1A2.5 2.5 0 0 1 2 16.1l.5-5a4 4 0 0 1 4-3.6z"/><path d="M6.5 7.5h11a4 4 0 0 1 4 3.6l.5 5a2.5 2.5 0 0 1-4.6 1.5L16 15.5H8l-1.4 2.1A2.5 2.5 0 0 1 2 16.1l.5-5a4 4 0 0 1 4-3.6zM7.5 10v3.5M5.75 11.75h3.5M15.5 11h.01M18 13h.01"/>',
+  disco: '<path class="d" d="M4 4h13l3 3v13H4z"/><path d="M4 4h13l3 3v13H4zM8 4v5h7V4M7 20v-6h10v6"/>',
+  bicho: '<ellipse class="d" cx="12" cy="14" rx="6" ry="7"/><ellipse cx="12" cy="14" rx="6" ry="7"/><path d="M12 7v14M9.5 7.5 8 4.5M14.5 7.5 16 4.5M6 12H3M18 12h3M6.3 17H3.5M17.7 17h2.8"/>',
+  aviso: '<path class="d" d="M12 3 2.5 20h19z"/><path d="M12 3 2.5 20h19zM12 9.5v5M12 17.3h.01"/>',
+  ticket: '<path class="d" d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14.5 8v1.5M14.5 11.25v1.5M14.5 14.5V16"/>',
+  puente: '<path d="M2 17.5h20M4.5 17.5V8M19.5 17.5V8M4.5 8.5q7.5 7 15 0M8.5 17.5v-4M12 17.5v-2.5M15.5 17.5v-4M2 20.5h20"/>',
+  cruce: '<path d="M3 7h4l10 10h4M3 17h4l2.5-2.5M14.5 9.5 17 7h4M18 4l3 3-3 3M18 14l3 3-3 3"/>',
+  hoja: '<path class="d" d="M5 19C5 10 10 5 20 4c-1 10-6 15-15 15z"/><path d="M5 19C5 10 10 5 20 4c-1 10-6 15-15 15zM4 20l10-10"/>',
+  desierto: '<circle class="d" cx="17" cy="6.5" r="2.8"/><circle cx="17" cy="6.5" r="2.8"/><path d="M2 19.5h20M2.5 19.5l5.5-8 4 5 3-3 6 6"/>',
+  tornado: '<path d="M3 5h18M5 9h13.5M7.5 13H17M9.5 17h5M11.5 21h1.5"/>',
+  cometa: '<circle class="d" cx="16" cy="16" r="4.5"/><circle cx="16" cy="16" r="4.5"/><path d="M12.8 12.8 3.5 3.5M11.8 16.5 5.5 15M16.5 11.8 15 5.5"/>',
+  ciudad: '<path class="d" d="M3 21V10h6v11zM9 21V4h7v17zM16 21v-8h5v8z"/><path d="M3 21V10h6v11M9 21V4h7v17M16 21v-8h5v8M2 21h20M12 8h1M12 12h1M12 16h1"/>',
+  estadio: '<ellipse class="d" cx="12" cy="11" rx="9" ry="4.5"/><ellipse cx="12" cy="11" rx="9" ry="4.5"/><ellipse cx="12" cy="11" rx="4.5" ry="1.8"/><path d="M3 11v4.5c0 2.5 4 4.5 9 4.5s9-2 9-4.5V11"/>',
+  avion: '<path class="d" d="M10.5 3h2l4 7.5H21a1.5 1.5 0 0 1 0 3h-4.5l-4 7.5h-2l1.8-7.5H7.5L5.5 16H3.5l1-4-1-4h2l2 2.5h4.8z"/><path d="M10.5 3h2l4 7.5H21a1.5 1.5 0 0 1 0 3h-4.5l-4 7.5h-2l1.8-7.5H7.5L5.5 16H3.5l1-4-1-4h2l2 2.5h4.8z"/>',
+  bus: '<rect class="d" x="4" y="3" width="16" height="15" rx="2.5"/><rect x="4" y="3" width="16" height="15" rx="2.5"/><path d="M4 11h16M7.5 18v2.5M16.5 18v2.5M8 14.5h.01M16 14.5h.01"/>',
+  equis: '<path d="M6 6l12 12M18 6 6 18"/>',
+  moneda: '<circle class="d" cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/>',
+  estrella: '<path class="d" d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+  arriba: '<path d="M12 20V4M5 11l7-7 7 7"/>',
+  pin: '<path class="d" d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+  carpeta: '<path class="d" d="M3 6h6l2 2h10v11H3z"/><path d="M3 6h6l2 2h10v11H3z"/>',
+  cuadro: '<rect class="d" x="3" y="4" width="18" height="16" rx="2"/><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 17l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/>',
+  enviar: '<path d="M4 14v6h16v-6M12 15V3M7 8l5-5 5 5"/>',
+});
+
 // emoji (o símbolo que el sistema pinta como emoji) → icono
 export const EMOJI_ICON = {
   '🧑‍✈️': 'piloto', '🧑‍✈': 'piloto',
@@ -87,6 +127,11 @@ export const EMOJI_ICON = {
   '🍀': 'trebol', '💨': 'viento', '🌬': 'viento', '⚱': 'vasija', '✊': 'puno', '✋': 'mano', '👁': 'ojo', '🏹': 'arco', '🪄': 'baston',
   '👕': 'tunica', '🐚': 'concha', '🌋': 'volcan', '⏳': 'arena', '☁': 'nube', '🏆': 'trofeo', '🥇': 'oro', '🥈': 'plata', '🥉': 'bronce',
   '❤': 'corazon', '📏': 'regla', '🤖': 'robot', '🎨': 'paleta', '🧑': 'piloto', '😈': 'villano', '✔': 'ok', '🏅': 'medalla', '💎': 'cristal', '🏮': 'farol', '🎪': 'carpa', '🔫': 'metralla', '🧨': 'mina', '💥': 'boom', '🚚': 'camion', '🛒': 'carrito', '👻': 'fantasma', '🛸': 'ovni',
+  '📊': 'grafica', '📖': 'libro', '🔑': 'clave', '🗝': 'clave', '👥': 'grupo', '👤': 'persona', '🧝': 'persona', '🤝': 'trato', '📲': 'movil',
+  '♾': 'infinito', '✨': 'brillo', '🌟': 'brillo', '🧩': 'pieza', '📨': 'sobre', '📩': 'sobre', '🎲': 'dado', '🌈': 'arcoiris', '🎮': 'mando',
+  '💾': 'disco', '🐞': 'bicho', '⚠': 'aviso', '🎟': 'ticket', '🌉': 'puente', '🔀': 'cruce', '🌿': 'hoja', '🏜': 'desierto', '🌪': 'tornado',
+  '🧊': 'hielo', '☄': 'cometa', '🏙': 'ciudad', '🏟': 'estadio', '🎖': 'medalla', '✈': 'avion', '🚌': 'bus', '✖': 'equis', '🪙': 'moneda',
+  '⭐': 'estrella', '♥': 'corazon', '⬆': 'arriba', '📍': 'pin', '🗂': 'carpeta', '🖼': 'cuadro', '📤': 'enviar',
 };
 
 export const icon = (name, cls = '') => P[name] ? `<svg class="gi ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name]}</svg>` : '';

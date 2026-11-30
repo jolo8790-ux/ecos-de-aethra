@@ -172,7 +172,9 @@ export class RaceItems {
     el.style.background = col; el.style.opacity = 1; clearTimeout(this._tintT); this._tintT = setTimeout(() => { el.style.opacity = 0; }, dur * 1000); }
   _glint(R) { this._pop(R.pos.clone().setY(R.pos.y + 1), 0xcff4ff, 2.2); this.race._fx('burbuja_pop', R, 0.45, null, { rate: 1.3, gap: 0.2 }); if (R.you) { this.race.ctx.audio.play('reflect'); this.race._flash('🫧 ¡La burbuja te protegió!', '#9fe3ff'); } }
   _clockSprite() { // reloj de arena que flota sobre quien va lento
-    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'); c.font = '52px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('⏳', 32, 36);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'); c.scale(64 / 24, 64 / 24); c.lineCap = c.lineJoin = 'round'; // reloj de arena propio (mismo dibujo que el icono del juego)
+    const sand = new Path2D('M7 2.5c0 5 10 5 10 9.5s-10 4.5-10 9.5h10c0-5-10-5-10-9.5S17 7.5 17 2.5z'), line = new Path2D('M6 2.5h12M6 21.5h12M7 2.5c0 5 10 5 10 9.5s-10 4.5-10 9.5M17 2.5c0 5-10 5-10 9.5s10 4.5 10 9.5');
+    c.fillStyle = '#ffd27a'; c.fill(sand); c.strokeStyle = 'rgba(20,24,40,.85)'; c.lineWidth = 3.4; c.stroke(line); c.strokeStyle = '#fff4d8'; c.lineWidth = 1.8; c.stroke(line);
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); s.scale.setScalar(1.3); s.position.y = 3.2; return s;
   }
   // estrella: brilla de colores, es intocable y atropella (lo decide el dueño del que brilla)
