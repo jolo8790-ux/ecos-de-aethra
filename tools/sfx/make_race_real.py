@@ -10,6 +10,10 @@ SRC = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/sfxsrc/fc'
 ROOT = os.path.join(os.path.dirname(__file__), '..', '..')
 SR = 44100
 _cache = {}
+def load_user(path):
+    """Grabación propia del juego (p. ej. el derrape de Jorge), en mono a 44,1 kHz."""
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(ROOT, path), '-f', 's16le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True).stdout
+    return np.frombuffer(raw, np.int16) / 32768.0
 
 def load(name):
     """Una grabación por su nombre («crashing through debris 2»), en mono a 44,1 kHz."""
@@ -95,12 +99,13 @@ save(R + 'reloj.mp3', mix(layers))
 crack = mix([(norm(hp(cut(load('wood break 1'), dur=0.3), 1500)), 0), (norm(hp(cut(load('metal hits metal 12'), dur=0.25), 2500), -5), 0.003)])
 thunder = norm(lp(pitch(cut(load('rumbling 13'), start=0.4, dur=2.6, fout=0.8), 0.6), 700), -2)
 save(R + 'rayo.mp3', mix([(crack, 0), (thunder, 0.05), (norm(lp(pitch(cut(load('rumbling 7'), start=3.6, dur=1.4, fout=0.6), 0.5), 400), -6), 0.15)]))
-# ---------- derrape: goma real frotando, más aguda (como una llanta que chilla) ----------
-rub = cut(load('rubber wobble 4'), start=0.14, dur=1.6, fin=0.03, fout=0.2)
-save(R + 'derrape.mp3', mix([(norm(hp(pitch(rub, 2.9), 500)), 0), (norm(hp(pitch(cut(load('rubber wobble 8'), start=0.04, dur=1.5), 3.2), 600), -5), 0.02), (norm(lp(cut(load('land in dirt 3'), dur=0.3), 3000), -14), 0)]))
-# ---------- trompo: chillido de goma que sube y baja girando + roce ----------
-r2 = hp(pitch(cut(load('rubber wobble 6'), start=0.1, dur=3.0, fin=0.03, fout=0.4), 2.6), 500); tt = np.arange(len(r2)) / SR
-save(R + 'trompo.mp3', mix([(norm(r2 * (0.55 + 0.45 * np.abs(np.sin(2 * np.pi * 2.4 * tt)))), 0), (norm(cut(load('scraping across floor 4'), start=0.3, dur=1.0, fout=0.4), -10), 0.0)]))
+# ---------- derrape y trompo: la grabación de derrape de Jorge (tools/sfx/fuentes/derrape_principal.mp3) ----------
+DER = load_user('tools/sfx/fuentes/derrape_principal.mp3')
+def tramo(x, t0, dur, fin=0.004, fout=0.12):
+    y = x[int(SR * t0):int(SR * (t0 + dur))].copy(); n = int(SR * fin); y[:n] *= np.linspace(0, 1, n); n = int(SR * fout); y[-n:] *= np.linspace(1, 0, n); return y
+save(R + 'derrape.mp3', hp(tramo(DER, 0.33, 0.62, fout=0.2), 120))
+sp = tramo(DER, 0.06, 1.2, fout=0.35); tt = np.arange(len(sp)) / SR
+save(R + 'trompo.mp3', mix([(norm(hp(sp, 120) * (0.6 + 0.4 * np.abs(np.sin(2 * np.pi * 2.2 * tt)))), 0), (norm(cut(load('scraping across floor 4'), start=0.3, dur=1.0, fout=0.4), -14), 0.0)]))
 # ---------- miniturbo: golpe grave del escape + chorro de aire + soplido ----------
 save(R + 'miniturbo.mp3', mix([(norm(lp(cut(load('punch 6'), dur=0.3), 400), -2), 0), (norm(cut(load('air duster 3'), dur=0.6)), 0.02), (norm(cut(load('woosh 3'), dur=0.45), -3), 0.05)]))
 # ---------- placa de impulso: arrancada brusca en el asfalto = chirrido corto de llantas + el motor que sube de golpe
@@ -110,8 +115,8 @@ def rev(x, r0, r1, dur):  # acelera la grabación de r0 a r1 veces su velocidad 
     i = ph.astype(int); f = ph - i; return x[i] * (1 - f) + x[i + 1] * f
 mot = sf.read(os.path.join(ROOT, 'assets', 'sfx', 'kart', 'motor_2.wav'), always_2d=True)[0].mean(1); mot = np.tile(mot, 6)
 rv = rev(mot, 1.0, 1.75, 1.0); rv = rv * np.minimum(1, np.arange(len(rv)) / (SR * 0.02)) * np.exp(-np.maximum(0, np.arange(len(rv)) / SR - 0.55) / 0.25)
-chirp = cut(load('rubber wobble 4'), start=0.16, dur=0.5, fin=0.002, fout=0.12); chirp = hp(pitch(chirp, 3.3), 700) * np.exp(-np.arange(len(pitch(chirp, 3.3))) / SR / 0.09)
-save(R + 'impulso.mp3', mix([(norm(chirp), 0), (norm(hp(rv, 60), -2), 0.0), (norm(lp(cut(load('punch 6'), dur=0.25), 250), -6), 0.0)]))
+sq = tramo(DER, 2.38, 0.95, fin=0.003, fout=0.35)  # el tramo más fuerte del chillido de llantas
+save(R + 'impulso.mp3', mix([(norm(hp(sq, 150)), 0), (norm(hp(rv, 60), -11), 0.03), (norm(lp(cut(load('punch 6'), dur=0.25), 250), -14), 0.0)]))  # el chillido manda; el motor, debajo
 # ---------- salto: resorte metálico + aire ----------
 save(R + 'salto.mp3', mix([(norm(cut(load('metal device extended 6'), start=0.3, dur=0.35)), 0), (norm(cut(load('woosh 9'), dur=0.45), -3), 0.03)]))
 # ---------- aterrizaje: golpe en el suelo + chapa + traqueteo ----------
