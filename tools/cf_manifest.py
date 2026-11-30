@@ -2,7 +2,7 @@
 # Mismo hash que usa wrangler: blake3(base64(contenido) + extensión), 32 caracteres. Uso: python3 tools/cf_manifest.py
 import subprocess, os, json, base64, blake3
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); os.chdir(root)
-skip = ('prototipos/', 'tools/', 'model_sheet', 'README', '.gitignore')
+skip = ('prototipos/', 'tools/', 'model_sheet', 'README', '.gitignore', '.assetsignore', 'wrangler.jsonc')
 man = {}
 for f in subprocess.check_output(['git', 'ls-files']).decode().splitlines():
     if f.startswith(skip): continue
