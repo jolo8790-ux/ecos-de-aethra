@@ -2237,7 +2237,7 @@ const FS = (() => {
 })();
 // ---------- app instalable (PC y teléfono) ----------
 (() => {
-  const host = location.hostname, real = /github\.io$|^localhost$|^127\./.test(host) && !(window.claude && window.claude.use);
+  const host = location.hostname, real = /github\.io$|workers\.dev$|^localhost$|^127\./.test(host) && !(window.claude && window.claude.use);
   const standalone = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
   if (real && 'serviceWorker' in navigator) setTimeout(() => navigator.serviceWorker.register('sw.js').catch(e => console.warn('app', e)), 3000); // después de la carga inicial
   const B = $('bInstall'), H = $('installHelp'); if (!B || standalone) return;
@@ -2246,7 +2246,7 @@ const FS = (() => {
   let prompt = null;
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; show(); }); // Chrome, Edge, Android
   addEventListener('appinstalled', () => { B.classList.add('hidden'); H.classList.add('hidden'); toast('📲 ¡App instalada! Ábrela desde su ícono'); });
-  const where = !real ? `Para instalarla, abre el juego en la página pública: <b>jolo8790-ux.github.io/ecos-de-aethra</b>` : '';
+  const where = !real ? `Para instalarla, abre el juego en la página pública: <b>ecos-de-aethra.rocketrip-jolo8790.workers.dev</b>` : '';
   if (ios || !real) show(); // en iPhone se instala a mano; dentro de Claude, se explica dónde
   B.onclick = async () => {
     audio.play('uiMove');
@@ -3903,7 +3903,7 @@ async function lobbyGo(from, ev) {
   if (mineB && mineB.pid && Cuenta.ok) { const T = trophiesOf(save).find(t => t.u === mineB.u); if (T) T.e = 'A'; apuestaEntrar(betEp, mineB.u, bets.length).then(r => { if (!r.ok && T) delete T.e; }); }
   race.start({ track: ev.tr, laps: ev.lp, from: raceUI.from, online: true, net: N, isHost: from === N.me, ep: ev.ep, grid: ev.g, myId: N.me, bets, betEp });
 }
-const PUBLIC_URL = 'https://jolo8790-ux.github.io/ecos-de-aethra/';
+const PUBLIC_URL = 'https://ecos-de-aethra.rocketrip-jolo8790.workers.dev/';
 const inviteLink = code => PUBLIC_URL + '?sala=' + encodeURIComponent(code);
 $('bLobbyInvite').onclick = async () => {
   const url = inviteLink(raceUI.code), text = `¡Corre conmigo en Ecos de Aethra! Sala ${raceUI.code}`;

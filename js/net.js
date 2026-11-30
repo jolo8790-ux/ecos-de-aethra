@@ -11,7 +11,7 @@ const EV_KEEP = 14; // sucesos recientes que viajan en la presencia (se repiten 
 export class Net {
   constructor() {
     this.me = null; this.kind = ''; this.room = null; this.peersList = []; this.myPres = {}; this.seq = 0; this.evs = [];
-    this.lastSeq = {}; this.handlers = []; this.closed = false; this.sendT = 0;
+    this.lastSeq = {}; this.handlers = []; this.closed = false; this.sendT = 0; this.hz = 10; this._lastJs = ''; this._lastT = 0;
     this.chats = []; this.cseq = 0; this.lastChat = {}; this.chatHandlers = [];
   }
   static async open(code, prefix = 'arena-') {
@@ -80,13 +80,20 @@ export class Net {
     if (this.closed) return;
     this.sendT -= dt;
     if (this.sendT <= 0) {
-      this.sendT = 1 / 15;
+      // 10 envíos por segundo como mucho, y solo si algo cambió (si no, uno cada 2 s para seguir "presente"):
+      // quieto en un menú casi no gasta y la sala del servidor puede dormirse
+      this.sendT = 1 / this.hz;
       this.myPres.ev = this.evs; this.myPres.cm = this.chats;
+      const js = JSON.stringify(this.myPres), now = performance.now();
+      if (js === this._lastJs && now - this._lastT < 2000) return this._recv();
+      this._lastJs = js; this._lastT = now;
       if (this.kind === 'room') this.room.presence(this.myPres).catch(() => {});
-      else if (this.kind === 'ws') { if (this.ws && this.ws.readyState === 1) try { this.ws.send(JSON.stringify({ t: 'p', p: this.myPres })); } catch (e) {} }
+      else if (this.kind === 'ws') { if (this.ws && this.ws.readyState === 1) try { this.ws.send('{"t":"p","p":' + js + '}'); } catch (e) {} }
       else { try { this.bc.postMessage({ peer: this.me, pres: JSON.parse(JSON.stringify(this.myPres)) }); } catch (e) {} }
     }
-    // sucesos nuevos de los demás
+    this._recv();
+  }
+  _recv() { // sucesos y chat nuevos de los demás
     for (const p of this.others()) {
       const list = (p.pres && p.pres.ev) || [];
       if (this.lastSeq[p.id] === undefined) { this.lastSeq[p.id] = list.reduce((m, e) => Math.max(m, (e && e.q) || 0), 0); continue; } // lo anterior a conocerlo no cuenta
