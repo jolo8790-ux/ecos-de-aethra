@@ -226,6 +226,7 @@ const ICO = {
   unlock: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>',
 };
 const INTRO = 4.2; // segundos de presentación de la parrilla
+const LIGHT_STEP = 1.0, LIGHTS_OUT = 1.4; // una luz por segundo y el apagón 1,4 s después de la quinta, como en el sonido de largada
 const BADW = /\b(put[ao]s?|mierda|pendej[oa]s?|idiota|est[uú]pid[oa]|imb[eé]cil|boludo|pelotudo|cabr[oó]n|co[nñ]o|joder|verga|culiao|maric[oó]n|forro|hdp|fuck|shit|bitch)\b/gi;
 // cada pista con su música: soleadas, de hielo y cristal, o de fuego y noche
 const RACE_MUSIC = { puerto: 'carrera_brisa', bosque: 'carrera_brisa', cloaca: 'carrera_brisa', circo: 'carrera_brisa', glaciar: 'carrera_hielo', vidrio: 'carrera_hielo', cumbre: 'carrera_hielo', ovni: 'carrera_hielo', canon: 'carrera_fuego', forja: 'carrera_fuego', engranajes: 'carrera_fuego', faroles: 'carrera_fuego', sombras: 'carrera_fuego' };
@@ -1140,10 +1141,10 @@ export class Race {
       this.st += dt;
       // fuera de línea, acelerar o pulsar salta la presentación
       if (!this.net && this.st < INTRO - 0.8 && this.st > 0.6 && (C.input.pressed('jump') || C.input.pressed('attack') || C.input.pressed('interact') || C.input.keys.KeyW || C.input.keys.ArrowUp)) this.st = INTRO - 0.8;
-      const L = this.st < INTRO ? 0 : Math.min(5, Math.floor((this.st - INTRO) / 0.75) + 1);
-      if (L !== this._lastCount) { this._lastCount = L; this.track.setLights(L); this._hudLights(L); if (L > 0 && !(C.audio.playBuf && C.audio.playBuf('kart/luz_' + L, 0.75))) C.audio.play('beep'); }
-      if (this.st >= INTRO + 5 * 0.75 + this.hold) { // ¡se apagan las luces!
-        this.phase = 'race'; this.track.setLights(0); this._hudLights(-1); this._flash('¡FUERA!', '#7affa0'); if (!(C.audio.playBuf && C.audio.playBuf('kart/apagon', 0.9))) C.audio.play('go'); C.input.rumble(220, 0.8);
+      const L = this.st < INTRO ? 0 : Math.min(5, Math.floor((this.st - INTRO) / LIGHT_STEP) + 1);
+      if (L !== this._lastCount) { this._lastCount = L; this.track.setLights(L); this._hudLights(L); if (L > 0 && !(C.audio.playBuf && C.audio.playBuf('kart/luz_' + L, 1))) C.audio.play('beep'); }
+      if (this.st >= INTRO + 4 * LIGHT_STEP + LIGHTS_OUT) { // ¡se apagan las luces! (al ritmo de la grabación de largada)
+        this.phase = 'race'; this.track.setLights(0); this._hudLights(-1); this._flash('¡FUERA!', '#7affa0'); if (!(C.audio.playBuf && C.audio.playBuf('kart/apagon', 1))) C.audio.play('go'); C.input.rumble(220, 0.8);
       }
     } else this.clock += dt;
     const go = this.phase === 'race' || this.phase === 'end';
@@ -1842,7 +1843,7 @@ export class Race {
     if (this.eng) { try { for (const L of this.eng.L) if (L.src) L.src.stop(); if (this.eng.osc) this.eng.osc.stop(); if (this.eng.lfo) this.eng.lfo.stop(); this.eng.g.disconnect(); } catch (e) {} this.eng = null; }
     if (!on || !c) return;
     A.smp = A.smp || {}; for (const L of ENGINE_LOOPS) A._fetch && A._fetch(`assets/sfx/kart/${L.k}.wav?v=5`, 'kart/' + L.k);
-    for (const k of ['luz_1', 'luz_2', 'luz_3', 'luz_4', 'luz_5', 'apagon']) A._fetch && A._fetch(`assets/sfx/kart/${k}.wav?v=1`, 'kart/' + k);
+    for (const k of ['luz_1', 'luz_2', 'luz_3', 'luz_4', 'luz_5', 'apagon']) A._fetch && A._fetch(`assets/sfx/kart/${k}.wav?v=2`, 'kart/' + k);
     const f = c.createBiquadFilter(), g = c.createGain(), mix = c.createGain(); f.type = 'lowpass'; f.frequency.value = 5000; g.gain.value = 0; g.connect(c.destination);
     // cada motor del taller con su propio carácter: el bucle base pasa por una cadena distinta
     const mo = (this.me && this.me.parts && this.me.parts.ids && this.me.parts.ids.motor) || 'std', E = { f, g, mix, mo, rpm: 2500, L: ENGINE_LOOPS.map(L => ({ ...L, src: null, gn: null })) };
