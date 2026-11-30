@@ -6,6 +6,7 @@ import { createCharacter, recolor } from './characters.js';
 import { HEROES, heroById, heroLook, heroUnlocked } from './heroes.js';
 import { prop, hasProp } from './props.js';
 import { addKartParts } from './kartparts.js';
+import { Fireworks } from './fireworks.js';
 import { RaceItems, ITEMS } from './raceitems.js';
 import { loadTrophy, trophyMesh } from './trophies.js';
 import { buildHazards, tickHazards } from './racehaz.js';
@@ -1057,6 +1058,7 @@ export class Race {
   start(opts) {
     try { this.ctx.audio.loadArena && this.ctx.audio.loadArena(); this.ctx.audio.loadRace && this.ctx.audio.loadRace(); } catch (e) {} // explosiones, cohetes y los sonidos de cada acción
     const C = this.ctx, def = TRACKS[opts.track] || TRACKS.puerto;
+    if (this.fw) { try { this.fw.dispose(); } catch (e) {} this.fw = null; }
     this.opts = opts; this.def = def; this.laps = opts.laps || 3; this.active = true; this.paused = false;
     this.root = new THREE.Group(); this.root.name = 'carrera';
     this.track = new Track(def, this.root);
@@ -1135,6 +1137,7 @@ export class Race {
   // ---------- un paso ----------
   update(dt) {
     if (!this.active || (this.paused && !this.net)) return; // en línea la carrera sigue aunque abras la pausa
+    if (this.fw) try { this.fw.tick(dt); } catch (e) { console.warn('fuegos', e); this.fw = null; }
     const C = this.ctx;
     if (this.phase === 'podium') { try { this._podiumTick(dt); } catch (e) { this._err('podio', e); } return; }
     if (this.phase === 'count') {
@@ -1404,6 +1407,7 @@ export class Race {
     this.phase = 'end'; this.endT = 2.2; this._endCamT = 0; try { this._hudLights(-1); this.track.setLights(0); } catch (e) {}
     const p = this.me.place;
     this._flash(p === 1 ? '¡GANASTE!' : `¡Meta! Llegaste ${p}.º`, p === 1 ? '#ffd27a' : '#ffffff');
+    if (p === 1) try { if (!this.fw) this.fw = new Fireworks(this.root, C.camera, C.audio); this.fw.start(12); } catch (e) { console.warn('fuegos', e); } // ¡fuegos artificiales a lo lejos!
     C.audio.play(p <= 3 ? 'unlock' : 'checkpoint');
   }
   _showEnd() {
@@ -1904,7 +1908,7 @@ export class Race {
   next(track) { const o = { ...this.opts, track }; this.exit(true); this.start(o); }
   exit(keep) {
     const C = this.ctx;
-    this.active = false; this._engine(false); if (this.items && this.items._starLoop) { this.items._starLoop.stop(); this.items._starLoop = null; }
+    this.active = false; this._engine(false); if (this.fw) { try { this.fw.dispose(); } catch (e) {} this.fw = null; } if (this.items && this.items._starLoop) { this.items._starLoop.stop(); this.items._starLoop = null; }
     for (const R of this.racers) R.remove();
     this.racers = [];
     if (this.root) { C.scene.remove(this.root); this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); this.root = null; }

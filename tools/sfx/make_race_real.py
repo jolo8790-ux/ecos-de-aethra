@@ -105,3 +105,15 @@ save(R + 'agua.mp3', mix([(norm(cut(load('splash big 8'), dur=1.3, fout=0.5)), 0
 save(R + 'bomba_suelta.mp3', mix([(norm(cut(load('gas canister dropped 4'), dur=0.6)), 0), (norm(cut(load('match 4'), dur=0.9, fout=0.3), -7), 0.1)]))
 # ---------- seto: madera entre arbustos + hojas ----------
 save(R + 'seto.mp3', mix([(norm(cut(load('wood falling into bush 2'), dur=1.0, fout=0.35)), 0), (norm(cut(load('bushes 4'), dur=0.8, fout=0.3), -3), 0.02)]))
+
+# ---------- fuegos artificiales (a lo lejos): silbido que sube, estallido grave con eco y chisporroteo ----------
+def outdoor(x, dur=2.6, wet=0.5):
+    """Eco al aire libre: cola larga y oscura, como un estallido que rebota a lo lejos."""
+    n = int(SR * dur); rng = np.random.default_rng(5); ir = rng.uniform(-1, 1, n) * np.exp(-np.arange(n) / SR / (dur / 5)); ir = lp(ir, 1800); ir /= np.sqrt(np.sum(ir ** 2))
+    return mix([(x, 0), (wet * signal.fftconvolve(x, ir), 0)])
+save(R + 'fw_lanza.mp3', mix([(norm(hp(pitch(cut(load('slide whistle 10'), start=0.12, dur=0.68), 1.7), 900)), 0), (norm(cut(load('swoosh 8'), dur=0.7), -4), 0.0)]))
+for i, (thump, tail) in enumerate([('body fall with lots of bass 4', 'rumbling 12'), ('punch 6', 'rumbling 13')]):
+    boom = norm(lp(pitch(cut(load(thump), dur=0.6), 0.55), 900))
+    tl = norm(lp(pitch(cut(load(tail), start=0.3, dur=1.6, fout=0.7), 0.5), 500), -7)
+    save(R + f'fw_boom{i + 1}.mp3', outdoor(mix([(boom, 0), (tl, 0.04)]))[:int(SR * 3.2)], fout=0.6)
+save(R + 'fw_chispas.mp3', mix([(norm(hp(pitch(cut(load('plastic cascade 4'), dur=0.9, fout=0.3), 1.25), 1500)), 0), (norm(hp(cut(load('sugar thrown 1'), dur=0.9, fout=0.3), 3000), -6), 0.05)]), fout=0.3)

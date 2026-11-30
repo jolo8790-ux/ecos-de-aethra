@@ -76,7 +76,7 @@ export class Audio {
   // sonidos de las carreras: cada acción física con el suyo
   loadRace() {
     if (!this.ctx) return; this.smp = this.smp || {};
-    for (const n of ['burbuja_on', 'burbuja_pop', 'estrella_on', 'estrella_golpe', 'reloj', 'rayo', 'derrape', 'miniturbo', 'impulso', 'salto', 'aterriza', 'topeton', 'trompo', 'agua', 'bomba_suelta', 'seto']) this._fetch(`assets/sfx/race/${n}.mp3?v=2`, 'race/' + n);
+    for (const n of ['burbuja_on', 'burbuja_pop', 'estrella_on', 'estrella_golpe', 'reloj', 'rayo', 'derrape', 'miniturbo', 'impulso', 'salto', 'aterriza', 'topeton', 'trompo', 'agua', 'bomba_suelta', 'seto', 'fw_lanza', 'fw_boom1', 'fw_boom2', 'fw_chispas']) this._fetch(`assets/sfx/race/${n}.mp3?v=2`, 'race/' + n);
     this._fetch('assets/sfx/race/estrella_loop.wav?v=2', 'race/estrella_loop');
   }
   // un sonido en bucle (p. ej. el brillo de la estrella); devuelve { stop() } o null si todavía no está
