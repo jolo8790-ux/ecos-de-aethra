@@ -61,6 +61,8 @@ applySenderos(ZONES_BASE); // cada zona de la historia gana su Sendero
 const ZONES = { ...ZONES_BASE }; for (const L of DESAFIOS) ZONES[L.id] = L;
 ZONES.infinito = ENDLESS_ZONE;
 const $ = id => document.getElementById(id);
+// partidas vacías sin nombre (la escena de fondo del título que una versión guardó por error): se borran solas
+for (const { n, s: sv } of listSaves()) if (typeof sv.name !== 'string' && !(sv.playTime > 0) && !(sv.fragments || []).length && !Object.keys(sv.flags || {}).length) deleteSave(n);
 // ---------- mudanza: llegan las partidas desde la dirección vieja (#traspaso=CÓDIGO) ----------
 const NEW_HOME = 'https://ecos-de-aethra.rocketrip-jolo8790.workers.dev/';
 { const m = location.hash.match(/traspaso=([A-Z0-9]{10})/i);
