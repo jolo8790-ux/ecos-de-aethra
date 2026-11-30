@@ -46,7 +46,6 @@ export class Fireworks {
     const p = this._spot(), kinds = ['esfera', 'esfera', 'anillo', 'sauce', 'palmera', 'brillo'];
     const c1 = PALETTE[(Math.random() * PALETTE.length) | 0], c2 = Math.random() < 0.5 ? PALETTE[(Math.random() * PALETTE.length) | 0] : c1;
     this.rockets.push({ x: p.x, y: p.y, z: p.z, vy: Math.sqrt(2 * 9 * (p.top - p.y)) + 8, top: p.top, kind: kinds[(Math.random() * kinds.length) | 0], c1, c2, trail: 0 });
-    this._sound('fw_lanza', p, 0.35, 0.9 + Math.random() * 0.25);
   }
   _sound(name, p, vol, rate = 1) {
     const A = this.audio; if (!A || !A.sample) return;

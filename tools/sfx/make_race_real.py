@@ -46,12 +46,24 @@ def save(path, x, peak_db=-1.0, fout=0.05, loop=False):
     else: subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', wav, '-ac', '1', '-b:a', '128k', out], check=True)
     print('ok', path, f'{len(x) / SR:.2f}s')
 
-# ---------- cajas de madera que se rompen: madera que revienta + astillas + pedazos que caen ----------
-for i, (deb, hit, fall, at) in enumerate([('crashing through debris 2', 'wood break 1', 'wood hitting ground 11', 0.24),
-                                           ('crashing through debris 9', 'wood hit 4', 'wood hitting ground 13', 0.27),
-                                           ('crashing through debris 3', 'boxes knocked over 3', 'wood hitting ground 10', 0.22)]):
-    y = mix([(norm(cut(load(deb), dur=0.9)), 0), (norm(cut(load(hit), dur=0.5), -3), 0.0), (norm(cut(load(fall), dur=0.8), -9), at)])
-    save(f'assets/sfx/arena/caja{i + 1}.mp3', y)
+# ---------- cajas de madera que se rompen: SOLO madera (golpe seco madera contra madera, tabla grave, la madera
+# que se quiebra, el crujido de la caja que se abre y los pedazos de madera que caen al suelo) ----------
+def seg(name, around, dur, pre=0.03):  # un trozo alrededor de un momento de la grabación (p. ej. el crujido más fuerte)
+    return cut(load(name), start=max(0, around - pre), dur=dur, fin=0.003, fout=0.05)
+for i, L in enumerate([
+    [('wood hitting tree 12', None, 0.35, 0, -3, 1), ('wood hit 4', None, 0.4, 0, 0, 0.65), ('wood break 1', None, 0.5, 0.012, -1, 1), (('crate open 7', 1.627), 0.3, 0.03, -5, 1),
+     ('wood hitting ground 3', None, 0.3, 0.19, -8, 1), ('wood hitting ground 10', None, 0.45, 0.31, -10, 1), ('wood hitting ground 4', None, 0.35, 0.44, -14, 1)],
+    [('wood hitting tree 4', None, 0.3, 0, -3, 1), ('wood hit 2', None, 0.35, 0, 0, 0.7), ('wood break 1', None, 0.5, 0.015, -2, 1.1), (('crate open 3', 0.554), 0.3, 0.025, -4, 1),
+     ('wood hitting ground 17', None, 0.4, 0.2, -8, 1), ('wood hitting ground 5', None, 0.4, 0.34, -12, 1)],
+    [('wood hitting tree 8', None, 0.3, 0, -3, 1), ('wood hit 9', None, 0.45, 0, 0, 0.6), (('crate open 5', 0.63), 0.3, 0.01, -3, 1), ('wood break 1', None, 0.5, 0.02, -2, 0.9),
+     ('wood hitting ground 13', None, 0.5, 0.22, -9, 1), ('wood hitting ground 3', None, 0.3, 0.41, -13, 1)]]):
+    layers = []
+    for it in L:
+        if isinstance(it[0], tuple): (nm, ar), dur, at, db, rate = it; x = seg(nm, ar, dur)
+        else: nm, _, dur, at, db, rate = it; x = cut(load(nm), dur=dur)
+        if rate != 1: x = pitch(x, rate)
+        layers.append((norm(x, db), at))
+    save(f'assets/sfx/arena/caja{i + 1}.mp3', lp(hp(mix(layers), 70), 6500)) # sin los agudos más ásperos: madera con cuerpo
 
 R = 'assets/sfx/race/'
 # ---------- burbuja: soplido de burbuja + aire ----------
@@ -91,8 +103,15 @@ r2 = hp(pitch(cut(load('rubber wobble 6'), start=0.1, dur=3.0, fin=0.03, fout=0.
 save(R + 'trompo.mp3', mix([(norm(r2 * (0.55 + 0.45 * np.abs(np.sin(2 * np.pi * 2.4 * tt)))), 0), (norm(cut(load('scraping across floor 4'), start=0.3, dur=1.0, fout=0.4), -10), 0.0)]))
 # ---------- miniturbo: golpe grave del escape + chorro de aire + soplido ----------
 save(R + 'miniturbo.mp3', mix([(norm(lp(cut(load('punch 6'), dur=0.3), 400), -2), 0), (norm(cut(load('air duster 3'), dur=0.6)), 0.02), (norm(cut(load('woosh 3'), dur=0.45), -3), 0.05)]))
-# ---------- placa de impulso: chorro de aire largo y soplidos ----------
-save(R + 'impulso.mp3', mix([(norm(cut(load('air duster 5'), dur=0.9, fout=0.3)), 0), (norm(cut(load('swoosh 9'), dur=0.6), -2), 0.05), (norm(cut(load('woosh 4'), dur=0.45), -4), 0.0)]))
+# ---------- placa de impulso: arrancada brusca en el asfalto = chirrido corto de llantas + el motor que sube de golpe
+# (el motor es la grabación de 2 tiempos del propio juego, assets/sfx/kart/motor_2.wav) ----------
+def rev(x, r0, r1, dur):  # acelera la grabación de r0 a r1 veces su velocidad (el motor sube de vueltas)
+    n = int(SR * dur); rate = r0 + (r1 - r0) * (1 - (1 - np.arange(n) / n) ** 2); ph = np.cumsum(rate); ph = ph[ph < len(x) - 2]
+    i = ph.astype(int); f = ph - i; return x[i] * (1 - f) + x[i + 1] * f
+mot = sf.read(os.path.join(ROOT, 'assets', 'sfx', 'kart', 'motor_2.wav'), always_2d=True)[0].mean(1); mot = np.tile(mot, 6)
+rv = rev(mot, 1.0, 1.75, 1.0); rv = rv * np.minimum(1, np.arange(len(rv)) / (SR * 0.02)) * np.exp(-np.maximum(0, np.arange(len(rv)) / SR - 0.55) / 0.25)
+chirp = cut(load('rubber wobble 4'), start=0.16, dur=0.5, fin=0.002, fout=0.12); chirp = hp(pitch(chirp, 3.3), 700) * np.exp(-np.arange(len(pitch(chirp, 3.3))) / SR / 0.09)
+save(R + 'impulso.mp3', mix([(norm(chirp), 0), (norm(hp(rv, 60), -2), 0.0), (norm(lp(cut(load('punch 6'), dur=0.25), 250), -6), 0.0)]))
 # ---------- salto: resorte metálico + aire ----------
 save(R + 'salto.mp3', mix([(norm(cut(load('metal device extended 6'), start=0.3, dur=0.35)), 0), (norm(cut(load('woosh 9'), dur=0.45), -3), 0.03)]))
 # ---------- aterrizaje: golpe en el suelo + chapa + traqueteo ----------
@@ -111,7 +130,8 @@ def outdoor(x, dur=2.6, wet=0.5):
     """Eco al aire libre: cola larga y oscura, como un estallido que rebota a lo lejos."""
     n = int(SR * dur); rng = np.random.default_rng(5); ir = rng.uniform(-1, 1, n) * np.exp(-np.arange(n) / SR / (dur / 5)); ir = lp(ir, 1800); ir /= np.sqrt(np.sum(ir ** 2))
     return mix([(x, 0), (wet * signal.fftconvolve(x, ir), 0)])
-save(R + 'fw_lanza.mp3', mix([(norm(hp(pitch(cut(load('slide whistle 10'), start=0.12, dur=0.68), 1.7), 900)), 0), (norm(cut(load('swoosh 8'), dur=0.7), -4), 0.0)]))
+# (sin silbido al subir: solo el estallido)
+if False: save(R + 'fw_lanza.mp3', mix([(norm(hp(pitch(cut(load('slide whistle 10'), start=0.12, dur=0.68), 1.7), 900)), 0), (norm(cut(load('swoosh 8'), dur=0.7), -4), 0.0)]))
 for i, (thump, tail) in enumerate([('body fall with lots of bass 4', 'rumbling 12'), ('punch 6', 'rumbling 13')]):
     boom = norm(lp(pitch(cut(load(thump), dur=0.6), 0.55), 900))
     tl = norm(lp(pitch(cut(load(tail), start=0.3, dur=1.6, fout=0.7), 0.5), 500), -7)
