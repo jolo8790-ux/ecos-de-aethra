@@ -109,7 +109,7 @@ export const PARTS = {
     { id: 'cosmico', name: 'Turbo cósmico', desc: 'Evento: +3 turbo y +1 aceleración. Polvo de estrellas.', cost: 0, add: { turbo: 3, acc: 1 }, flame: 2.2, lock: 'ev_estrella6' },
   ] },
 };
-export const partOf = (sv, cat) => { const g = garageOf(sv), L = PARTS[cat].list; return L.find(p => p.id === g.parts[cat]) || L[0]; };
+export const partOf = (sv, cat, kartId) => { const g = garageOf(sv), L = PARTS[cat].list, P = kartCfg(sv, kartId || g.kart).parts; return L.find(p => p.id === P[cat]) || L[0]; };
 export const STATS = [
   { id: 'vel', icon: '💨', name: 'Velocidad', desc: 'Velocidad máxima' },
   { id: 'acc', icon: '⚡', name: 'Aceleración', desc: 'Qué tan rápido arranca' },
@@ -142,18 +142,34 @@ export function garageOf(sv) {
   const g = sv.garage = sv.garage || {};
   g.kart = g.kart || 'velero'; g.owned = g.owned || ['velero'];
   g.up = g.up || {}; for (const k of KARTS) g.up[k.id] = g.up[k.id] || { vel: 0, acc: 0, giro: 0, turbo: 0 };
-  g.paint = g.paint || 'original'; g.paints = g.paints || ['original'];
   g.trail = g.trail || 'fuego'; g.trails = g.trails || ['fuego'];
-  g.parts = g.parts || { llantas: 'std', motor: 'std', turbo: 'std' }; g.ownParts = g.ownParts || ['llantas:std', 'motor:std', 'turbo:std'];
+  // cada kart tiene su ficha: piezas puestas, piezas compradas y pintura (lo que se le hace a uno no pasa a los demás)
+  g.kc = g.kc || {};
+  if (!g.kcMig) { // partidas de antes: lo que había (que servía para todos) queda en el kart que se estaba usando
+    const d = Object.getOwnPropertyDescriptor;
+    g.kc[g.kart] = { parts: (!d(g, 'parts') || !d(g, 'parts').get) && g.parts || newCfg().parts, own: g.ownParts || newCfg().own, paint: (d(g, 'paint') && !d(g, 'paint').get && g.paint) || 'original', paints: g.paints || ['original'] };
+    for (const k of ['parts', 'ownParts', 'paint', 'paints']) if (d(g, k) && !d(g, k).get) delete g[k];
+    g.kcMig = 1;
+  }
+  if (!Object.getOwnPropertyDescriptor(g, 'parts')) { // atajos al kart en uso (no se guardan: los datos viven en g.kc)
+    const cfg = () => g.kc[g.kart] || (g.kc[g.kart] = newCfg());
+    Object.defineProperty(g, 'parts', { get: () => cfg().parts, set: v => { cfg().parts = v; }, enumerable: false, configurable: true });
+    Object.defineProperty(g, 'ownParts', { get: () => cfg().own, set: v => { cfg().own = v; }, enumerable: false, configurable: true });
+    Object.defineProperty(g, 'paint', { get: () => cfg().paint, set: v => { cfg().paint = v; }, enumerable: false, configurable: true });
+    Object.defineProperty(g, 'paints', { get: () => cfg().paints, set: v => { cfg().paints = v; }, enumerable: false, configurable: true });
+  }
   g.driver = g.driver || null; g.drivers = g.drivers || [];
   return g;
 }
 export const kartById = id => KARTS.find(k => k.id === id) || KARTS[0];
+const newCfg = () => ({ parts: { llantas: 'std', motor: 'std', turbo: 'std' }, own: ['llantas:std', 'motor:std', 'turbo:std'], paint: 'original', paints: ['original'] });
+// la ficha de un kart (piezas y pintura propias)
+export function kartCfg(sv, id) { const g = garageOf(sv); return g.kc[id] || (g.kc[id] = newCfg()); }
 // puntos de cada estadística: base del kart + mejoras compradas
 export function kartPoints(sv, id) {
   const g = garageOf(sv), K = kartById(id || g.kart), u = g.up[K.id], out = {};
   for (const S of STATS) out[S.id] = K.stats[S.id] + (u[S.id] || 0);
-  for (const cat of Object.keys(PARTS)) { const P = partOf(sv, cat); for (const [k, v] of Object.entries(P.add)) out[k] += v; }
+  for (const cat of Object.keys(PARTS)) { const P = partOf(sv, cat, K.id); for (const [k, v] of Object.entries(P.add)) out[k] += v; }
   return out;
 }
 // multiplicadores que usa la carrera

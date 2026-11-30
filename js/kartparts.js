@@ -100,7 +100,9 @@ function measure(kart, key) { const meshes = []; kart.traverse(m => { if (m.isMe
     if (!col(zg)) return null;
     while (a - zg > -1.2 && col(a - st)) a -= st;
     while (b - zg < 1.2 && col(b + st)) b += st;
-    const r = Math.max(0.14, Math.min(0.62, (b - a) / 2 + 0.015)), zc = (a + b) / 2;
+    let r = Math.max(0.14, Math.min(0.62, (b - a) / 2 + 0.015)), zc = (a + b) / 2;
+    // si salió mucho más grande que lo esperado (un parachoques, un esquí o la carrocería pegada a la rueda), se usa el tamaño estimado
+    if (r > H * 0.33) { r = Math.min(r0 * 1.1, H * 0.3); zc = zg; } // las ruedas de verdad miden 17–23 % del alto del kart
     const low = x => [-0.25, 0, 0.25].some(k => { const p = cast(sd * x, y0 - 2, zc + k * r, 0, 1, 0); return p && p.y < y0 + r * 0.55; });
     let xi = e - 0.04; while (xi > 0.06 && e - xi < 0.9 && low(xi - 0.03)) xi -= 0.03;
     // ¿dónde está la parte de abajo de la carrocería sobre el eje? (para el soporte que la une con el eje)

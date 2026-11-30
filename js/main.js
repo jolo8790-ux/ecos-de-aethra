@@ -20,7 +20,7 @@ import { generalTabla } from './cuenta.js';
 import { Cuenta, codeOf, conectar, recuperar, guardarDatos, usar, bajarDatos, marcarSubido, entrarConPin, crearPin, subirTraspaso, bajarTraspaso, copaInicio, copaFin, apuestaEntrar, apuestaFin, apuestaEstado, fromServer, setNick, amigosLista, amigosPedir, amigosResponder, amigosQuitar, amigosVitrina, setSala, setAvatar } from './cuenta.js';
 import { AVATARS, AVATAR_LOCKS, avatarOk, avatarSrc } from './avatars.js';
 import { TROPHIES, MEDALS, trophyById, trophiesOf, addTrophy, trophyLabel, TrophyViewer } from './trophies.js';
-import { KARTS, STATS, UP_COST, PAINTS, TRAILS, PARTS, DRIVERS, RETOS, retoOk, newUnlocks, garageOf, kartById, kartPoints, EVENTS, currentEvent, evPoints } from './garage.js';
+import { KARTS, STATS, UP_COST, PAINTS, TRAILS, PARTS, DRIVERS, RETOS, retoOk, newUnlocks, garageOf, kartById, kartPoints, kartCfg, EVENTS, currentEvent, evPoints } from './garage.js';
 import { loadPropIds, loadPropSeq, hasProp } from './props.js';
 import { Showroom } from './showroom.js';
 import { thumbInto } from './thumbs.js';
@@ -3507,8 +3507,9 @@ function buildTaller() {
   const D = DRIVERS.find(d => d.id === dId) || DRIVERS[0];
   const ready = hasProp(V.model);
   if (!ready) loadKartNow(V.id).then(() => { if (!$('taller').classList.contains('hidden') && showroom) { showroom.key = ''; buildTaller(); } });
-  if (showroom) showroom.show(V.id, (mine ? colorOf(PAINTS)(G.paint) : null) ?? V.tint ?? null, mine ? colorOf(TRAILS)(G.trail) : 0xffa040,
-    { loading: !ready, locked: secretLocked, lib: charLib, look: driverLook(sv, D.id), lookKey: D.id, lockedDriver: !driverOk(sv, D), parts: tallUI.tryPart ? { ...G.parts, [tallUI.tryPart.cat]: tallUI.tryPart.id } : G.parts });
+  const VC = own ? kartCfg(sv, V.id) : null; // cada kart se ve con SUS piezas y SU pintura
+  if (showroom) showroom.show(V.id, (VC ? colorOf(PAINTS)(VC.paint) : null) ?? V.tint ?? null, mine ? colorOf(TRAILS)(G.trail) : 0xffa040,
+    { loading: !ready, locked: secretLocked, lib: charLib, look: driverLook(sv, D.id), lookKey: D.id, lockedDriver: !driverOk(sv, D), parts: tallUI.tryPart ? { ...G.parts, [tallUI.tryPart.cat]: tallUI.tryPart.id } : (VC ? VC.parts : null) });
   const tabs = [['karts', '🏎', 'Karts'], ['mejoras', '⚙', 'Mejoras'], ['piezas', '🛞', 'Piezas'], ['pintura', '🎨', 'Pintura'], ['estela', '🔥', 'Estela'], ['pilotos', '🧑‍✈️', 'Pilotos']];
   $('tallTabs').innerHTML = tabs.map(([id, ic, n]) => `<button class="${tallUI.tab === id ? 'sel' : ''}" data-t="${id}"><b>${ic}</b><small>${n}</small></button>`).join('');
   $('tallTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tallUI.tab = b.dataset.t; tallUI.driverView = null; tallUI.tryPart = tallUI.tryUp = null; audio.play('uiMove'); buildTaller(); });
@@ -3548,7 +3549,7 @@ function buildTaller() {
     }
   } else if (tallUI.tab === 'piezas') {
     preloadParts(Object.values(PART_IDS).flatMap(o => Object.values(o)));
-    body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:0 0 4px">Las piezas sirven en todos tus karts. Las de 🔒 se ganan con retos de carrera.</div>`);
+    body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:0 0 4px">Cada kart tiene sus propias piezas: lo que compres e instales es solo para <b>${kartById(G.kart).name}</b>. Las de 🔒 se ganan con retos de carrera.</div>`);
     for (const [cat, C] of Object.entries(PARTS)) {
       body.insertAdjacentHTML('beforeend', `<div class="partHead">${C.icon} ${C.name}</div>`);
       const box = document.createElement('div'); box.className = 'partGrid'; body.appendChild(box);
