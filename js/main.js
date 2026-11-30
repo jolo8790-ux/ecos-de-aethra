@@ -16,6 +16,7 @@ import { loadCharacterLibrary, createCharacter, customLook, CUSTOM, DEFAULT_CUST
 import { loadProps } from './props.js';
 import { Race, TRACKS, RACE_LAPS, driverLook, recKey, trackSvg } from './race.js';
 import { Derby, ARENAS, arenaById, arenaFromCode, publicArena, ROUND_ON, VEHICLES, UPGRADES, DPAINTS, derbyGarage, upOf, loadVehicleModels, loadVehicleModelsDone, vehicleOk, buildVehicle } from './derby.js';
+import { generalTabla } from './cuenta.js';
 import { Cuenta, codeOf, conectar, recuperar, guardarDatos, usar, bajarDatos, marcarSubido, entrarConPin, crearPin, subirTraspaso, bajarTraspaso, copaInicio, copaFin, apuestaEntrar, apuestaFin, apuestaEstado, fromServer, setNick, amigosLista, amigosPedir, amigosResponder, amigosQuitar, amigosVitrina, setSala, setAvatar } from './cuenta.js';
 import { AVATARS, AVATAR_LOCKS, avatarOk, avatarSrc } from './avatars.js';
 import { TROPHIES, MEDALS, trophyById, trophiesOf, addTrophy, trophyLabel, TrophyViewer } from './trophies.js';
@@ -2053,7 +2054,9 @@ function menuNav() {
   if (!input.usingGamepad) { document.querySelectorAll('.padFocus').forEach(e => e.classList.remove('padFocus')); return; }
   if (state === 'play' || state === 'dialog' || state === 'dead' || state === 'cutscene') return;
   // en la Arena solo cuentan sus cuadros de pausa y de final de ronda
-  const ov = state === 'arena' ? [...document.querySelectorAll('#arenaEnd:not(.hidden), #arenaPauseBox:not(.hidden)')].pop() : state === 'race' || state === 'derby' ? [...document.querySelectorAll('#raceEnd:not(.hidden), #racePause:not(.hidden)')].pop() : [...document.querySelectorAll('.overlay:not(.hidden)')].pop();
+  const ov0 = state === 'arena' ? [...document.querySelectorAll('#arenaEnd:not(.hidden), #arenaPauseBox:not(.hidden)')].pop() : state === 'race' || state === 'derby' ? [...document.querySelectorAll('#raceEnd:not(.hidden), #racePause:not(.hidden)')].pop() : [...document.querySelectorAll('.overlay:not(.hidden)')].pop();
+  const gp = document.querySelector('#genPanel:not(.hidden)'); // la clasificación general, encima de todo
+  const ov = gp || ov0;
   if (!ov) return;
   const items = [...ov.querySelectorAll('button, select')].filter(el => !el.disabled && el.offsetParent !== null);
   if (!items.length) return;
@@ -3191,7 +3194,7 @@ $('bHubArena').onclick = () => { audio.unlock(); openArena('title'); };
 const race = new Race({
   scene, camera, world, audio, music, input, player, toast, renderer,
   charLib: () => charLib, getSave: () => save, save: () => { if (save) writeSave(save); }, unlocksAfter: () => save ? newUnlocks(save) : [],
-  onFinish: () => maybeAskOpinion('carrera'), onBets: R => settleBets(R),
+  onFinish: () => maybeAskOpinion('carrera'), onBets: R => settleBets(R), openGeneral: () => openGeneral(),
   onError: (where, e) => { reportError('carrera:' + where, e); const el = $('raceErr'); if (!el) return; $('raceErrMsg').textContent = 'Algo falló en la carrera. Ya nos llegó el aviso.'; el.classList.remove('hidden'); },
   addEcos: n => { addEcos(n); if (save) writeSave(save); },
   loadRaceZone(Z) {
@@ -4055,6 +4058,24 @@ if (/github\.io$/.test(location.hostname)) {
 }
 { let n = null; try { n = sessionStorage.getItem('aethra_moved'); sessionStorage.removeItem('aethra_moved'); } catch (e) {}
   if (n !== null) setTimeout(() => { toast(+n ? `🚚 ¡Listo! Llegaron ${n} ${+n === 1 ? 'partida' : 'partidas'}: tócala en «Continuar»` : '🚚 Tus partidas ya estaban aquí'); toastT = 6; }, 1500); }
+// ---------- clasificación general de carreras (todos los jugadores) ----------
+let genData = null, genTab = 'semana';
+function genRender() {
+  const L = $('genList'), D = genData && genData[genTab], esc = x => String(x || '').replace(/[<>&"]/g, '');
+  if (!D) { L.innerHTML = '<li>Cargando…</li>'; $('genMe').textContent = ''; return; }
+  L.innerHTML = D.top.length ? D.top.map((r, i) => `<li class="${r.yo ? 'yo' : ''}"><span class="n">${i + 1}.º</span><span class="nm">${esc(r.nombre)}</span><span class="ex">${r.victorias} 🥇 · ${r.carreras} carr.</span><span class="pt">${r.pts}</span></li>`).join('') : '<li>Todavía nadie sumó puntos: ¡sé el primero!</li>';
+  const me = D.yo; $('genMe').innerHTML = me ? `Tú: <b>${me.rank.toLocaleString('es')}.º</b> de ${D.total.toLocaleString('es')} · ${me.pts} pts · ${me.victorias} victorias · ${me.podios} podios en ${me.carreras} carreras` : (Cuenta.ok ? 'Corre una carrera para entrar en la clasificación.' : 'Conéctate a internet para aparecer en la clasificación.');
+  if (genTab === 'semana' && genData.semanaFin) { const h = Math.max(0, Math.round((genData.semanaFin - Date.now()) / 3600000)); $('genMe').innerHTML += `<br><small>La semana se reinicia en ${h >= 24 ? Math.round(h / 24) + ' días' : h + ' h'} (lunes).</small>`; }
+}
+async function openGeneral() {
+  audio.unlock(); genData = null; $('genPanel').classList.remove('hidden'); genRender();
+  const r = await generalTabla(25); if ($('genPanel').classList.contains('hidden')) return;
+  if (!r.ok) { $('genList').innerHTML = '<li>No se pudo cargar (¿sin conexión?).</li>'; return; }
+  genData = r; genRender();
+}
+$('bGenClose').onclick = () => { audio.play('uiBack'); $('genPanel').classList.add('hidden'); };
+for (const b of document.querySelectorAll('#genTabs .tab')) b.onclick = () => { genTab = b.dataset.g; for (const x of document.querySelectorAll('#genTabs .tab')) x.classList.toggle('sel', x === b); genRender(); };
+$('bRaceGen').onclick = () => { if (save) syncCuenta().finally(openGeneral); else openGeneral(); };
 function closeLobby() { setSala(null); clearInterval(lobby.timer); if (lobby.net) { try { lobby.net.close(); } catch (e) {} } lobby.net = null; lobby.known = null; $('raceLobby').classList.add('hidden'); }
 $('bLobbyLeave').onclick = () => { closeLobby(); $('raceMenu').classList.remove('hidden'); refreshRaceMenu(); };
 function backToLobby() { // después de una carrera en línea

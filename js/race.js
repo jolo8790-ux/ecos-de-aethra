@@ -7,6 +7,7 @@ import { HEROES, heroById, heroLook, heroUnlocked } from './heroes.js';
 import { prop, hasProp } from './props.js';
 import { addKartParts } from './kartparts.js';
 import { Fireworks } from './fireworks.js';
+import { Cuenta, generalResultado, GEN_PTS } from './cuenta.js';
 import { RaceItems, ITEMS } from './raceitems.js';
 import { loadTrophy, trophyMesh } from './trophies.js';
 import { buildHazards, tickHazards } from './racehaz.js';
@@ -1402,6 +1403,21 @@ export class Race {
     this._errs = (this._errs || 0) + 1; if (this._errs <= 3) console.error('Carrera: fallo en ' + where, e);
     if (this._errs === 1 && this.ctx.onError) this.ctx.onError(where, e);
   }
+  // clasificación general: esta carrera suma puntos según el puesto; se ve tu lugar en la semana y en el histórico
+  _general(p) {
+    const box = $('raceGeneral'), pts = GEN_PTS[p - 1] || 0, ord = n => n.toLocaleString('es') + '.º';
+    box.classList.remove('hidden');
+    if (!Cuenta.ok) { box.innerHTML = `🏅 Esta carrera vale <b class="gp">+${pts} pts</b> para la clasificación general, pero estás sin conexión: conéctate para sumar.`; return; }
+    box.innerHTML = `🏅 <b class="gp">+${pts} pts</b> para la clasificación general… sumando`;
+    generalResultado(p, this.racers.length).then(r => {
+      if (!this.shown) return;
+      if (!r.ok) { box.innerHTML = r.error === 'espera' ? `🏅 Carrera muy seguida a la anterior: esta no suma a la clasificación general.` : `🏅 No se pudo sumar a la clasificación general (${r.error || 'sin conexión'}).`; return; }
+      const S = r.semana && r.semana.yo, H = r.historico && r.historico.yo;
+      box.innerHTML = `🏅 <b class="gp">+${r.pts} pts</b> · Esta semana: <b>${ord(S.rank)}</b> de ${r.semana.total.toLocaleString('es')} (${S.pts} pts)`
+        + ` · Histórico: <b>${ord(H.rank)}</b> de ${r.historico.total.toLocaleString('es')} (${H.pts} pts)<br><button class="btn alt small" id="bGenOpen">📊 Ver la clasificación general</button>`;
+      const b = $('bGenOpen'); if (b) b.onclick = () => this.ctx.openGeneral && this.ctx.openGeneral();
+    });
+  }
   _finish() {
     const C = this.ctx;
     this.phase = 'end'; this.endT = 2.2; this._endCamT = 0; try { this._hudLights(-1); this.track.setLights(0); } catch (e) {}
@@ -1425,6 +1441,7 @@ export class Race {
     if (this.opts.duel) try { this._duelEnd(); } catch (e) { console.warn('misión', e); }
     if (this.opts.bets && this.ctx.onBets) try { const m = this.ctx.onBets(this); if (m) $('raceEndSub').innerHTML += `<div class="raceUnl">${m}</div>`; } catch (e) { console.warn('desafío', e); }
     $('raceEnd').classList.remove('hidden'); $('racePause').classList.add('hidden'); document.body.classList.add('raceover');
+    try { this._general(p); } catch (e) { console.warn('clasificación', e); }
     try {
       C.addEcos(rew);
       const sv = C.getSave();
@@ -1722,7 +1739,7 @@ export class Race {
   _hud(on) {
     document.body.classList.toggle('racing', on);
     $('raceHud').classList.toggle('hidden', !on);
-    $('raceEnd').classList.add('hidden'); $('racePause').classList.add('hidden');
+    $('raceEnd').classList.add('hidden'); $('racePause').classList.add('hidden'); $('raceGeneral').classList.add('hidden');
     if (on && !this._wired) {
       this._wired = true;
       const hold = (id, key) => {

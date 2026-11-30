@@ -698,6 +698,14 @@
   #raceCode { width: 130px; text-transform: uppercase; text-align: center; font-size: 20px; padding: 6px; border-radius: 10px; border: 2px solid rgba(255,255,255,.3); background: rgba(0,0,0,.3); color: #fff; }
   .moveBox { background: rgba(255,214,90,.16); border: 1px solid #ffd65a; border-radius: 12px; padding: 8px 10px; font-size: 14px; line-height: 1.35; } .moveBox .btn { margin-top: 6px; width: 100%; }
   .pinHint { border-color: #ffd65a !important; } #loginPanel input { width: min(320px, 80vw); text-align: center; }
+  .raceGen { margin: 6px 0 2px; padding: 7px 10px; border-radius: 12px; background: rgba(255,214,90,.13); border: 1px solid rgba(255,214,90,.45); font-size: 14px; line-height: 1.4; }
+  .raceGen b.gp { color: #ffe27a; } .raceGen .btn { margin-top: 5px; padding: 4px 12px; font-size: 13px; }
+  #genPanel { position: fixed; inset: 0; z-index: 60; background: rgba(8,12,30,.72); display: flex; align-items: center; justify-content: center; }
+  #genPanel .genBox { background: #1c2552; border: 1px solid rgba(160,200,255,.3); border-radius: 18px; padding: 14px 16px; width: min(520px, 94vw); max-height: 90vh; overflow: auto; text-align: center; }
+  #genTabs { display: flex; gap: 8px; justify-content: center; margin: 8px 0 2px; } #genTabs .tab { font: inherit; font-weight: 700; font-size: 14px; color: #dfe8ff; background: rgba(255,255,255,.08); border: 1px solid rgba(160,200,255,.35); border-radius: 999px; padding: 6px 16px; cursor: pointer; }
+  #genTabs .tab.sel { background: #ffd65a; color: #2a1d00; border-color: #ffd65a; }
+  #genList { text-align: left; margin: 8px 0; padding-left: 0; list-style: none; } #genList li { display: flex; gap: 8px; padding: 4px 8px; border-radius: 8px; } #genList li:nth-child(odd) { background: rgba(255,255,255,.05); }
+  #genList li.yo { background: rgba(255,214,90,.25); font-weight: 700; } #genList .n { width: 34px; opacity: .8; } #genList .nm { flex: 1; } #genList .pt { color: #ffe27a; font-weight: 700; } #genList .ex { opacity: .7; font-size: 12px; width: 92px; text-align: right; }
   .appRow { display: flex; gap: 8px; } .appRow .btn { flex: 1; } .installHelp { font-size: 13.5px; background: rgba(20,30,60,.6); border: 1px solid rgba(160,200,255,.3); border-radius: 12px; padding: 8px 10px; line-height: 1.4; }
   .joinBox { background: rgba(20,30,60,.45); border: 1px solid rgba(160,200,255,.25); border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
   .joinBox.invited { border-color: #ffd65a; box-shadow: 0 0 0 2px rgba(255,214,90,.35); }
@@ -791,68 +799,68 @@
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-  "./js/arena.js": "./js/arena.js?v=2611301803",
-  "./js/audio.js": "./js/audio.js?v=2611301803",
-  "./js/autonav.js": "./js/autonav.js?v=2611301803",
-  "./js/avatars.js": "./js/avatars.js?v=2611301803",
-  "./js/camera.js": "./js/camera.js?v=2611301803",
-  "./js/characters.js": "./js/characters.js?v=2611301803",
-  "./js/combat.js": "./js/combat.js?v=2611301803",
-  "./js/credits.js": "./js/credits.js?v=2611301803",
-  "./js/cuenta.js": "./js/cuenta.js?v=2611301803",
-  "./js/derby.js": "./js/derby.js?v=2611301803",
-  "./js/endless.js": "./js/endless.js?v=2611301803",
-  "./js/fireworks.js": "./js/fireworks.js?v=2611301803",
-  "./js/fx.js": "./js/fx.js?v=2611301803",
-  "./js/garage.js": "./js/garage.js?v=2611301803",
-  "./js/gear.js": "./js/gear.js?v=2611301803",
-  "./js/glbload.js": "./js/glbload.js?v=2611301803",
-  "./js/hazards.js": "./js/hazards.js?v=2611301803",
-  "./js/hd.js": "./js/hd.js?v=2611301803",
-  "./js/heroes.js": "./js/heroes.js?v=2611301803",
-  "./js/icons.js": "./js/icons.js?v=2611301803",
-  "./js/input.js": "./js/input.js?v=2611301803",
-  "./js/intro.js": "./js/intro.js?v=2611301803",
-  "./js/kartparts.js": "./js/kartparts.js?v=2611301803",
-  "./js/logros.js": "./js/logros.js?v=2611301803",
-  "./js/main.js": "./js/main.js?v=2611301803",
-  "./js/music.js": "./js/music.js?v=2611301803",
-  "./js/net.js": "./js/net.js?v=2611301803",
-  "./js/partmodels.js": "./js/partmodels.js?v=2611301803",
-  "./js/physics.js": "./js/physics.js?v=2611301803",
-  "./js/piezas.js": "./js/piezas.js?v=2611301803",
-  "./js/player.js": "./js/player.js?v=2611301803",
-  "./js/powers.js": "./js/powers.js?v=2611301803",
-  "./js/props.js": "./js/props.js?v=2611301803",
-  "./js/race.js": "./js/race.js?v=2611301803",
-  "./js/racehaz.js": "./js/racehaz.js?v=2611301803",
-  "./js/raceitems.js": "./js/raceitems.js?v=2611301803",
-  "./js/reef.js": "./js/reef.js?v=2611301803",
-  "./js/report.js": "./js/report.js?v=2611301803",
-  "./js/rig.js": "./js/rig.js?v=2611301803",
-  "./js/save.js": "./js/save.js?v=2611301803",
-  "./js/sea.js": "./js/sea.js?v=2611301803",
-  "./js/seafoes.js": "./js/seafoes.js?v=2611301803",
-  "./js/showroom.js": "./js/showroom.js?v=2611301803",
-  "./js/songs.js": "./js/songs.js?v=2611301803",
-  "./js/thumbs.js": "./js/thumbs.js?v=2611301803",
-  "./js/traps.js": "./js/traps.js?v=2611301803",
-  "./js/trophies.js": "./js/trophies.js?v=2611301803",
-  "./js/vfx.js": "./js/vfx.js?v=2611301803",
-  "./js/world.js": "./js/world.js?v=2611301803",
-  "./js/worldnet.js": "./js/worldnet.js?v=2611301803",
-  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2611301803",
-  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2611301803",
-  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2611301803",
-  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2611301803",
-  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2611301803",
-  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2611301803",
-  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2611301803",
-  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2611301803",
-  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2611301803",
-  "./js/zones/routegen.js": "./js/zones/routegen.js?v=2611301803",
-  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2611301803",
-  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2611301803"
+  "./js/arena.js": "./js/arena.js?v=2611301809",
+  "./js/audio.js": "./js/audio.js?v=2611301809",
+  "./js/autonav.js": "./js/autonav.js?v=2611301809",
+  "./js/avatars.js": "./js/avatars.js?v=2611301809",
+  "./js/camera.js": "./js/camera.js?v=2611301809",
+  "./js/characters.js": "./js/characters.js?v=2611301809",
+  "./js/combat.js": "./js/combat.js?v=2611301809",
+  "./js/credits.js": "./js/credits.js?v=2611301809",
+  "./js/cuenta.js": "./js/cuenta.js?v=2611301809",
+  "./js/derby.js": "./js/derby.js?v=2611301809",
+  "./js/endless.js": "./js/endless.js?v=2611301809",
+  "./js/fireworks.js": "./js/fireworks.js?v=2611301809",
+  "./js/fx.js": "./js/fx.js?v=2611301809",
+  "./js/garage.js": "./js/garage.js?v=2611301809",
+  "./js/gear.js": "./js/gear.js?v=2611301809",
+  "./js/glbload.js": "./js/glbload.js?v=2611301809",
+  "./js/hazards.js": "./js/hazards.js?v=2611301809",
+  "./js/hd.js": "./js/hd.js?v=2611301809",
+  "./js/heroes.js": "./js/heroes.js?v=2611301809",
+  "./js/icons.js": "./js/icons.js?v=2611301809",
+  "./js/input.js": "./js/input.js?v=2611301809",
+  "./js/intro.js": "./js/intro.js?v=2611301809",
+  "./js/kartparts.js": "./js/kartparts.js?v=2611301809",
+  "./js/logros.js": "./js/logros.js?v=2611301809",
+  "./js/main.js": "./js/main.js?v=2611301809",
+  "./js/music.js": "./js/music.js?v=2611301809",
+  "./js/net.js": "./js/net.js?v=2611301809",
+  "./js/partmodels.js": "./js/partmodels.js?v=2611301809",
+  "./js/physics.js": "./js/physics.js?v=2611301809",
+  "./js/piezas.js": "./js/piezas.js?v=2611301809",
+  "./js/player.js": "./js/player.js?v=2611301809",
+  "./js/powers.js": "./js/powers.js?v=2611301809",
+  "./js/props.js": "./js/props.js?v=2611301809",
+  "./js/race.js": "./js/race.js?v=2611301809",
+  "./js/racehaz.js": "./js/racehaz.js?v=2611301809",
+  "./js/raceitems.js": "./js/raceitems.js?v=2611301809",
+  "./js/reef.js": "./js/reef.js?v=2611301809",
+  "./js/report.js": "./js/report.js?v=2611301809",
+  "./js/rig.js": "./js/rig.js?v=2611301809",
+  "./js/save.js": "./js/save.js?v=2611301809",
+  "./js/sea.js": "./js/sea.js?v=2611301809",
+  "./js/seafoes.js": "./js/seafoes.js?v=2611301809",
+  "./js/showroom.js": "./js/showroom.js?v=2611301809",
+  "./js/songs.js": "./js/songs.js?v=2611301809",
+  "./js/thumbs.js": "./js/thumbs.js?v=2611301809",
+  "./js/traps.js": "./js/traps.js?v=2611301809",
+  "./js/trophies.js": "./js/trophies.js?v=2611301809",
+  "./js/vfx.js": "./js/vfx.js?v=2611301809",
+  "./js/world.js": "./js/world.js?v=2611301809",
+  "./js/worldnet.js": "./js/worldnet.js?v=2611301809",
+  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2611301809",
+  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2611301809",
+  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2611301809",
+  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2611301809",
+  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2611301809",
+  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2611301809",
+  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2611301809",
+  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2611301809",
+  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2611301809",
+  "./js/zones/routegen.js": "./js/zones/routegen.js?v=2611301809",
+  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2611301809",
+  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2611301809"
 } }
 </script>
 </head>
@@ -901,8 +909,10 @@
   <div class="rtb" id="rtBrake">FRENO</div>
   <div id="raceItem"><span class="q">?</span></div><div class="rtb" id="rtUse">USAR</div>
   <div id="racePause" class="hidden"><h2>Carrera en pausa</h2><button class="btn" id="bRaceResume"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16l13-8z" fill="currentColor"/></svg> Seguir</button><button class="btn alt" id="bRaceRestart"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg> Repetir carrera</button><button class="btn alt" id="bRaceTrack2"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4"/><path d="M4 4h13l-2 4 2 4H4"/></svg> Cambiar pista</button><button class="btn alt" id="bRaceMenu2"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg> Menú principal</button><button class="btn alt" id="bRaceReport"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/><path d="M10 7v2.5M10 11.5h.01"/></svg> Reportar un problema</button><button class="btn alt bFull">⛶ Pantalla completa</button><button class="btn warn" id="bRaceLeave"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h4v16h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg> Salir de la carrera</button></div>
-  <div id="raceEnd" class="hidden"><h2 id="raceEndTitle"></h2><div class="sub" id="raceEndSub"></div><ul id="raceEndList"></ul><div class="arenaRow raceBtns"><button class="btn" id="bRaceAgain"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg> Repetir carrera</button><button class="btn alt" id="bRaceTrack"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4"/><path d="M4 4h13l-2 4 2 4H4"/></svg> Cambiar pista</button><button class="btn alt" id="bRaceMenu"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg> Menú principal</button><button class="btn alt" id="bRaceEndLeave"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h4v16h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg> Salir de la carrera</button></div></div>
+  <div id="raceEnd" class="hidden"><h2 id="raceEndTitle"></h2><div class="sub" id="raceEndSub"></div><ul id="raceEndList"></ul><div id="raceGeneral" class="raceGen hidden"></div><div class="arenaRow raceBtns"><button class="btn" id="bRaceAgain"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg> Repetir carrera</button><button class="btn alt" id="bRaceTrack"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4"/><path d="M4 4h13l-2 4 2 4H4"/></svg> Cambiar pista</button><button class="btn alt" id="bRaceMenu"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg> Menú principal</button><button class="btn alt" id="bRaceEndLeave"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h4v16h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg> Salir de la carrera</button></div></div>
 </div>
+<div id="genPanel" class="hidden"><div class="genBox"><h2>📊 Clasificación general</h2><div class="sub" id="genSub">Puntos de todas las carreras de todos los jugadores: 1.º 10 · 2.º 8 · 3.º 6 · 4.º 5 · 5.º 4 · 6.º 3 · 7.º 2 · 8.º 1</div>
+  <div class="tabs" id="genTabs"><button class="tab sel" data-g="semana">Esta semana</button><button class="tab" data-g="historico">Histórico</button></div><ol id="genList"></ol><div class="sub" id="genMe"></div><button class="btn small" id="bGenClose">Cerrar</button></div></div>
 <div id="arenaHud" class="hidden">
   <div id="splitLine"></div><div class="splitTag" id="tagP1">Jugador 1</div><div class="splitTag" id="tagP2">Jugador 2</div>
   <div id="arenaTop"><div id="arenaMode"></div><div id="arenaInfo"></div></div>
@@ -1091,7 +1101,7 @@
   <div class="raceOpts" id="raceRivals"></div>
   <div class="raceSoon">Cajas ❓ en la pista: 🔥 nitro · 💣 bomba · 🚀 cohete · 🎯 teledirigido · 🫧 escudo<br>Cada pista esconde un atajo con su propia regla y un carril colgante al que solo llegas saltando con nitro. Derrapa largo sin tocar los bordes para el 🌈 ultra turbo</div>
   <div class="raceKartRow" id="raceKart"></div>
-  <div class="actionBar"><button class="btn alt small" id="bRaceBack">◀ Volver</button><span class="abMid"><button class="chipBtn" id="bRaceTaller">🔧 Taller</button><button class="chipBtn" id="bRaceVit">🏆 Vitrina</button><button class="chipBtn amigosBtn" id="bRaceAmigos">👥 Amigos</button></span><button class="btn" id="bRaceGo">¡A correr!</button></div>
+  <div class="actionBar"><button class="btn alt small" id="bRaceBack">◀ Volver</button><span class="abMid"><button class="chipBtn" id="bRaceTaller">🔧 Taller</button><button class="chipBtn" id="bRaceVit">🏆 Vitrina</button><button class="chipBtn" id="bRaceGen">📊 Clasificación</button><button class="chipBtn amigosBtn" id="bRaceAmigos">👥 Amigos</button></span><button class="btn" id="bRaceGo">¡A correr!</button></div>
 </div>
 <div class="overlay hidden" id="arenaMenu">
   <h2>Arena de Aethra</h2>
@@ -1269,6 +1279,6 @@
   </div>
 </div>
 
-<script type="module" src="js/main.js?v=2611301803"></script>
+<script type="module" src="js/main.js?v=2611301809"></script>
 </body>
 </html>

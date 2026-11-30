@@ -89,3 +89,8 @@ export const amigosQuitar = codigo => withTok('/amigos/quitar', { codigo });
 export const amigosVitrina = codigo => withTok('/amigos/vitrina', { codigo });
 export const setSala = sala => Cuenta.ok ? withTok('/amigos/sala', { sala }) : Promise.resolve({ ok: false });
 export const setAvatar = avatar => Cuenta.ok ? withTok('/cuenta/avatar', { avatar }) : Promise.resolve({ ok: false });
+
+// ---------- Clasificación general de carreras (todos los jugadores): puntos por puesto en cada carrera ----------
+export const GEN_PTS = [10, 8, 6, 5, 4, 3, 2, 1];
+export const generalResultado = (puesto, corredores) => withTok('/general/resultado', { puesto, corredores });
+export const generalTabla = (n = 20) => post('/general/tabla', { tok: Cuenta.ok ? Cuenta.tok : undefined, n });
