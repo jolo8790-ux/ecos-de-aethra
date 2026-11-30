@@ -2028,6 +2028,26 @@ function autoFly(dt) {
 
 // ---------- menús con el mando: cruceta para elegir, ✕/A para aceptar, ○/B para volver ----------
 let navOv = null, navKey = '';
+// la opción más cercana en esa dirección: primero la fila más próxima, después la más alineada
+function navSpatial(items, cur, d) {
+  const c = cur.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2, vert = d === 'up' || d === 'down';
+  const cand = [];
+  items.forEach((e, i) => { if (e === cur) return; const r = e.getBoundingClientRect(); if (!r.width && !r.height) return;
+    const dx = r.left + r.width / 2 - cx, dy = r.top + r.height / 2 - cy, tol = Math.max(8, Math.min(c.height, r.height) * 0.5);
+    if (d === 'up' && dy < -tol) cand.push({ i, a: -dy, b: Math.abs(dx) });
+    else if (d === 'down' && dy > tol) cand.push({ i, a: dy, b: Math.abs(dx) });
+    else if (d === 'left' && dx < -4 && Math.abs(dy) <= tol) cand.push({ i, a: -dx, b: Math.abs(dy) });
+    else if (d === 'right' && dx > 4 && Math.abs(dy) <= tol) cand.push({ i, a: dx, b: Math.abs(dy) }); });
+  if (!cand.length) return -1;
+  if (vert) { const near = Math.min(...cand.map(o => o.a)); const row = cand.filter(o => o.a <= near + 24); row.sort((p, q) => p.b - q.b); return row[0].i; }
+  cand.sort((p, q) => p.a - q.a); return cand[0].i;
+}
+// que la opción elegida se vea: en filas con desplazamiento lateral queda centrada; en vertical, sin taparse con la barra de abajo
+function navShow(el) {
+  const row = el.closest('.trackRow, .raceOpts, .modeGrid'); 
+  if (row && row.scrollWidth > row.clientWidth + 2) { const r = row.getBoundingClientRect(), b = el.getBoundingClientRect(); row.scrollTo({ left: row.scrollLeft + (b.left + b.width / 2) - (r.left + r.width / 2), behavior: 'smooth' }); }
+  el.scrollIntoView && el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
 function menuNav() {
   if (introRun && !introRun.done) return;
   if (!input.usingGamepad) { document.querySelectorAll('.padFocus').forEach(e => e.classList.remove('padFocus')); return; }
@@ -2046,15 +2066,17 @@ function menuNav() {
   }
   let cur = items[Math.min(navI, items.length - 1)];
   const isSel = cur && cur.tagName === 'SELECT';
-  if (input.pressed('choiceUp')) navI = (navI + items.length - 1) % items.length;
-  if (input.pressed('choiceDown')) navI = (navI + 1) % items.length;
-  // izquierda / derecha: en una lista cambia el valor; en tarjetas y botones en fila pasa a la de al lado
-  if (!isSel && input.pressed('navLeft')) navI = (navI + items.length - 1) % items.length;
-  if (!isSel && input.pressed('navRight')) navI = (navI + 1) % items.length;
+  // ↑↓ pasan a la fila de arriba o de abajo (la opción más cercana); ←→ se mueven dentro de la fila
+  // (en una lista desplegable, ←→ cambian su valor)
+  const go = d => { const j = navSpatial(items, cur, d); if (j >= 0) navI = j; }; // al final de una fila se queda ahí
+  if (cur && input.pressed('choiceUp')) go('up');
+  if (cur && input.pressed('choiceDown')) go('down');
+  if (cur && !isSel && input.pressed('navLeft')) go('left');
+  if (cur && !isSel && input.pressed('navRight')) go('right');
   navI = Math.min(navI, items.length - 1);
   const el = items[navI]; if (keyOf(el) !== navKey && navKey) audio.play('uiMove'); navKey = keyOf(el);
   document.querySelectorAll('.padFocus').forEach(e => e !== el && e.classList.remove('padFocus'));
-  if (!el.classList.contains('padFocus')) { el.classList.add('padFocus'); el.scrollIntoView && el.scrollIntoView({ block: 'nearest' }); if (el.onmouseenter) el.onmouseenter(); }
+  if (!el.classList.contains('padFocus')) { el.classList.add('padFocus'); navShow(el); if (el.onmouseenter) el.onmouseenter(); }
   if (el.tagName === 'SELECT' && (input.pressed('navLeft') || input.pressed('navRight'))) {
     el.selectedIndex = Math.max(0, Math.min(el.options.length - 1, el.selectedIndex + (input.pressed('navRight') ? 1 : -1)));
     el.dispatchEvent(new Event('change'));
@@ -3399,7 +3421,7 @@ function arenaRankHTML() {
 function derbyMenu(sv) {
   const tb = $('raceTracks'), keepX = (tb.querySelector('.trackRow') || {}).scrollLeft || 0; tb.innerHTML = '';
   const row = document.createElement('div'); row.className = 'trackRow'; tb.appendChild(row);
-  requestAnimationFrame(() => { row.scrollLeft = keepX; const sel = row.querySelector('.sel'); if (sel) { const r = row.getBoundingClientRect(), c = sel.getBoundingClientRect(); if (c.left < r.left || c.right > r.right) row.scrollLeft += (c.left + c.width / 2) - (r.left + r.width / 2); } });
+  requestAnimationFrame(() => { row.scrollLeft = keepX; const sel = row.querySelector('.sel'); if (sel) { const r = row.getBoundingClientRect(), c = sel.getBoundingClientRect(); if (c.left < r.left + 8 || c.right > r.right - 8) row.scrollLeft += (c.left + c.width / 2) - (r.left + r.width / 2); } const f = row.querySelector('.padFocus'); if (f) navShow(f); });
   const bar = (v, max) => `<i class="stbar"><b style="width:${Math.round(v / max * 100)}%"></b></i>`;
   for (const V of VEHICLES) { const ok = vehicleOk(sv, V), b = document.createElement('button'); b.className = 'trackCard' + (raceUI.vehicle === V.id ? ' sel' : '') + (ok ? '' : ' locked');
     b.innerHTML = `<img class="vThumb" src="assets/vehicles/${V.id}.webp" alt=""><b>${ok ? '' : '🔒 '}${V.name}</b>${ok ? '' : `<small>${V.lock.text}</small>`}`; b.onclick = () => { raceUI.vehicle = V.id; audio.play('uiMove'); refreshRaceMenu(); }; row.appendChild(b); }
