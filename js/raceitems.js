@@ -325,10 +325,10 @@ export class RaceItems {
     if (R.shieldT > 0 && (kind === 'rayo' || kind === 'estrella')) { this._glint(R); return; } // la burbuja aguanta el rayo y la estrella sin romperse
     if (R.shieldT > 0) { R.shieldT = 0; R.inv = 0.8; this._pop(R.pos.clone().setY(R.pos.y + 1), 0x9fe3ff, 2.4); if (R.bubble) { R.root.remove(R.bubble); R.bubble = null; } race._fx('burbuja_pop', R, 0.95, 'reflect'); return; }
     R.inv = 2.2; R.drift = 0; R.charge = 0; R.boostT = 0;
-    if (kind === 'aplasta') { R.stunT = 0.9; R.v = 0; R.fx = kind; R.fxT = 1.0; }
-    else if (kind === 'rayo') { R.spin = 0.8; R.v *= 0.35; R.inv = 1.2; R.fx = 'quema'; R.fxT = 0.8; }
-    else if (kind === 'congela') { R.stunT = 1.5; R.v *= 0.2; R.fx = kind; R.fxT = 1.7; this._pop(R.pos.clone().setY(R.pos.y + 1), 0xbff0ff, 2.2); }
-    else { R.spin = 1.1; R.v *= 0.25; if (kind === 'quema') { R.fx = kind; R.fxT = 2.4; } }
+    if (kind === 'aplasta') { R.stunT = 0.9 * ((R.mods && R.mods.hit) || 1); R.v = 0; R.fx = kind; R.fxT = 1.0; }
+    else if (kind === 'rayo') { R.spin = 0.8 * ((R.mods && R.mods.hit) || 1); R.v *= 0.35; R.inv = 1.2; R.fx = 'quema'; R.fxT = 0.8; }
+    else if (kind === 'congela') { R.stunT = 1.5 * ((R.mods && R.mods.hit) || 1); R.v *= 0.2; R.fx = kind; R.fxT = 1.7; this._pop(R.pos.clone().setY(R.pos.y + 1), 0xbff0ff, 2.2); }
+    else { R.spin = 1.1 * ((R.mods && R.mods.hit) || 1); R.v *= 0.25; if (kind === 'quema') { R.fx = kind; R.fxT = 2.4; } }
     if (R.spin > 0 && kind !== 'aplasta' && kind !== 'congela') race._fx('trompo', R, 0.75, null, { gap: 0.3 });
     if (R.you) { race.ctx.audio.play(kind === 'congela' ? 'crystal' : kind === 'aplasta' ? 'slam' : 'hurt'); race.ctx.input.rumble(260, 0.9); race._flash(kind === 'rayo' ? '⚡ ¡Te cayó un rayo!' : kind === 'congela' ? '¡Congelado!' : kind === 'aplasta' ? '¡Aplastado!' : kind === 'quema' ? '¡Quemado!' : '¡Te dieron!', '#ff8a7a'); }
     else if (by && by.you) { race._flash(`¡Le diste a ${R.name}!`, '#7affa0'); const sv = race.ctx.getSave(); if (sv) { sv.race = sv.race || {}; sv.race.hits = (sv.race.hits || 0) + 1; } }

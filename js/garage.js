@@ -86,27 +86,27 @@ export const retoOk = (sv, id) => !id || !!(RETOS[id] && RETOS[id].ok((sv && sv.
 export const PARTS = {
   llantas: { icon: '🛞', name: 'Llantas', list: [
     { id: 'std', name: 'Estándar', desc: 'Las de fábrica.', cost: 0, add: {}, spark: 0x6ad0ff },
-    { id: 'agarre', name: 'Agarre', desc: '+1 giro. Chispas verdes al derrapar.', cost: 120, add: { giro: 1 }, spark: 0x7aff6a },
-    { id: 'todoterreno', name: 'Todoterreno', desc: '+1 aceleración. Chispas doradas.', cost: 150, add: { acc: 1 }, spark: 0xffd24a },
-    { id: 'hielo', name: 'Clavos de hielo', desc: '+2 giro. Chispas de escarcha.', cost: 300, add: { giro: 2 }, spark: 0xd8f4ff, lock: 'glaciar' },
-    { id: 'tormenta', name: 'Llantas de tormenta', desc: 'Evento: +2 giro y +1 aceleración. Chispas eléctricas.', cost: 0, add: { giro: 2, acc: 1 }, spark: 0x9ad8ff, lock: 'ev_tormenta6' },
-    { id: 'garras', name: 'Garras de dragón', desc: '+2 giro y +1 turbo. Chispas de fuego.', cost: 450, add: { giro: 2, turbo: 1 }, spark: 0xff7030, lock: 'podium8' },
+    { id: 'agarre', name: 'Agarre', desc: '+2 giro. Rozar las barandas casi no te frena. Chispas verdes.', cost: 120, add: { giro: 2 }, perk: { wall: 0.35 }, spark: 0x7aff6a },
+    { id: 'todoterreno', name: 'Todoterreno', desc: '+2 aceleración. El barro, el agua y las trampas te frenan la mitad. Chispas doradas.', cost: 150, add: { acc: 2 }, perk: { trap: 0.5 }, spark: 0xffd24a },
+    { id: 'hielo', name: 'Clavos de hielo', desc: '+2 giro y +1 aceleración. No patinas en el hielo ni en el vidrio. Chispas de escarcha.', cost: 300, add: { giro: 2, acc: 1 }, perk: { slide: 0.35, wall: 0.6 }, spark: 0xd8f4ff, lock: 'glaciar' },
+    { id: 'tormenta', name: 'Llantas de tormenta', desc: 'Evento: +2 giro y +2 aceleración. El derrape carga un 20 % más rápido. Chispas eléctricas.', cost: 0, add: { giro: 2, acc: 2 }, perk: { mini: 1.2, wall: 0.6 }, spark: 0x9ad8ff, lock: 'ev_tormenta6' },
+    { id: 'garras', name: 'Garras de dragón', desc: '+3 giro y +1 turbo. El derrape carga un 30 % más rápido y las barandas no te frenan. Chispas de fuego.', cost: 450, add: { giro: 3, turbo: 1 }, perk: { mini: 1.3, wall: 0.3, trap: 0.7 }, spark: 0xff7030, lock: 'podium8' },
   ] },
   motor: { icon: '⚙', name: 'Motor', list: [
     { id: 'std', name: 'Estándar', desc: 'El de fábrica.', cost: 0, add: {}, sound: 1 },
-    { id: 'vapor', name: 'Caldera de vapor', desc: '+1 velocidad. Suena grave.', cost: 150, add: { vel: 1 }, sound: 0.8 },
-    { id: 'rayo', name: 'Motor de rayo', desc: '+1 velocidad y +1 aceleración. Zumba agudo.', cost: 380, add: { vel: 1, acc: 1 }, sound: 1.35 },
-    { id: 'lava', name: 'Corazón de lava', desc: '+2 velocidad. Ruge.', cost: 500, add: { vel: 2 }, sound: 0.65, lock: 'wins3' },
-    { id: 'eco', name: 'Motor de los Ecos', desc: '+2 velocidad y +2 aceleración. Canta.', cost: 900, add: { vel: 2, acc: 2 }, sound: 1.6, lock: 'alltracks' },
-    { id: 'espectral', name: 'Motor espectral', desc: 'Evento: +2 aceleración y +1 giro. Susurra.', cost: 0, add: { acc: 2, giro: 1 }, sound: 1.9, lock: 'ev_fantasma6' },
+    { id: 'vapor', name: 'Caldera de vapor', desc: '+2 velocidad. Recupera la velocidad más rápido tras un golpe. Suena grave.', cost: 150, add: { vel: 2 }, perk: { push: 1.35 }, sound: 0.8 },
+    { id: 'rayo', name: 'Motor de rayo', desc: '+2 velocidad y +1 aceleración. Recupera la velocidad mucho más rápido. Zumba agudo.', cost: 380, add: { vel: 2, acc: 1 }, perk: { push: 1.6 }, sound: 1.35 },
+    { id: 'lava', name: 'Corazón de lava', desc: '+3 velocidad. Los objetos te hacen girar menos tiempo. Ruge.', cost: 500, add: { vel: 3 }, perk: { hit: 0.6, push: 1.3 }, sound: 0.65, lock: 'wins3' },
+    { id: 'eco', name: 'Motor de los Ecos', desc: '+3 velocidad y +2 aceleración. Aguanta los golpes y se recupera al instante. Canta.', cost: 900, add: { vel: 3, acc: 2 }, perk: { hit: 0.6, push: 1.8 }, sound: 1.6, lock: 'alltracks' },
+    { id: 'espectral', name: 'Motor espectral', desc: 'Evento: +2 aceleración, +1 velocidad y +1 giro. Las trampas casi no te frenan. Susurra.', cost: 0, add: { acc: 2, vel: 1, giro: 1 }, perk: { trap: 0.4, push: 1.4 }, sound: 1.9, lock: 'ev_fantasma6' },
   ] },
   turbo: { icon: '🔥', name: 'Turbo', list: [
     { id: 'std', name: 'Estándar', desc: 'El de fábrica.', cost: 0, add: {}, flame: 1 },
-    { id: 'doble', name: 'Doble escape', desc: '+1 turbo. Llamas más largas.', cost: 150, add: { turbo: 1 }, flame: 1.3 },
-    { id: 'cristal', name: 'Turbo de cristal', desc: '+2 turbo. Llamas enormes.', cost: 380, add: { turbo: 2 }, flame: 1.6 },
-    { id: 'nitro', name: 'Nitro infinito', desc: '+3 turbo. Un cohete.', cost: 700, add: { turbo: 3 }, flame: 2, lock: 'five' },
-    { id: 'dorado', name: 'Turbo dorado', desc: 'Evento: +2 turbo y +1 velocidad. Llamas de oro.', cost: 0, add: { turbo: 2, vel: 1 }, flame: 1.8, lock: 'ev_oro6' },
-    { id: 'cosmico', name: 'Turbo cósmico', desc: 'Evento: +3 turbo y +1 aceleración. Polvo de estrellas.', cost: 0, add: { turbo: 3, acc: 1 }, flame: 2.2, lock: 'ev_estrella6' },
+    { id: 'doble', name: 'Doble escape', desc: '+2 turbo. Las placas de impulso te lanzan más lejos. Llamas más largas.', cost: 150, add: { turbo: 2 }, perk: { pad: 1.3 }, flame: 1.3 },
+    { id: 'cristal', name: 'Turbo de cristal', desc: '+3 turbo. Placas de impulso y turbos mucho más largos. Llamas enormes.', cost: 380, add: { turbo: 3 }, perk: { pad: 1.5 }, flame: 1.6 },
+    { id: 'nitro', name: 'Nitro infinito', desc: '+4 turbo y +1 velocidad. Cada turbo va más rápido. Un cohete.', cost: 700, add: { turbo: 4, vel: 1 }, perk: { pad: 1.6, kick: 1.06 }, flame: 2, lock: 'five' },
+    { id: 'dorado', name: 'Turbo dorado', desc: 'Evento: +3 turbo y +1 velocidad. Placas de impulso más largas. Llamas de oro.', cost: 0, add: { turbo: 3, vel: 1 }, perk: { pad: 1.5, kick: 1.03 }, flame: 1.8, lock: 'ev_oro6' },
+    { id: 'cosmico', name: 'Turbo cósmico', desc: 'Evento: +4 turbo y +1 aceleración. Cada turbo va más rápido. Polvo de estrellas.', cost: 0, add: { turbo: 4, acc: 1 }, perk: { pad: 1.6, kick: 1.06 }, flame: 2.2, lock: 'ev_estrella6' },
   ] },
 };
 export const partOf = (sv, cat, kartId) => { const g = garageOf(sv), L = PARTS[cat].list, P = kartCfg(sv, kartId || g.kart).parts; return L.find(p => p.id === P[cat]) || L[0]; };
@@ -172,12 +172,19 @@ export function kartPoints(sv, id) {
   for (const cat of Object.keys(PARTS)) { const P = partOf(sv, cat, K.id); for (const [k, v] of Object.entries(P.add)) out[k] += v; }
   return out;
 }
-// multiplicadores que usa la carrera
-export function kartMods(p) {
+// multiplicadores que usa la carrera (perks: ventajas especiales de las piezas puestas)
+export function kartMods(p, pk = {}) {
   return {
     vel: 1 + 0.025 * p.vel, acc: 1 + 0.07 * p.acc, giro: 1 + 0.045 * p.giro,
-    charge: 1 + 0.08 * p.turbo, boost: 1 + 0.06 * p.turbo,
+    charge: (1 + 0.08 * p.turbo) * (pk.mini || 1), boost: 1 + 0.06 * p.turbo,
+    wall: pk.wall ?? 1, trap: pk.trap ?? 1, slide: pk.slide ?? 1, pad: pk.pad || 1, kick: pk.kick || 1, push: pk.push || 1, hit: pk.hit || 1,
   };
+}
+// ventajas de las piezas de un kart: de cada una se queda la mejor
+export function kartPerks(sv, id) {
+  const out = {}, low = ['wall', 'trap', 'slide', 'hit'];
+  for (const cat of Object.keys(PARTS)) for (const [k, v] of Object.entries(partOf(sv, cat, id || garageOf(sv).kart).perk || {})) out[k] = out[k] == null ? v : low.includes(k) ? Math.min(out[k], v) : Math.max(out[k], v);
+  return out;
 }
 
 // pilotos: tus héroes y los villanos (los villanos y algunos héroes se ganan corriendo)

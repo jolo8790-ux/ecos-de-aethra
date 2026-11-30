@@ -11,7 +11,7 @@ import { Cuenta, generalResultado, GEN_PTS } from './cuenta.js';
 import { RaceItems, ITEMS } from './raceitems.js';
 import { loadTrophy, trophyMesh } from './trophies.js';
 import { buildHazards, tickHazards } from './racehaz.js';
-import { KARTS, kartById, garageOf, kartPoints, kartMods, PAINTS, TRAILS, DRIVERS, partOf, retoOk } from './garage.js';
+import { KARTS, kartById, garageOf, kartPoints, kartMods, kartPerks, PAINTS, TRAILS, DRIVERS, partOf, retoOk } from './garage.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1083,7 +1083,7 @@ export class Race {
     this.net = opts.net || null; this.isHost = !!opts.isHost; this.ep = opts.ep || 0; this.netSeen = {};
     const G = garageOf(sv), P = PAINTS.find(p => p.id === G.paint) || PAINTS[0];
     const PT = { spark: partOf(sv, 'llantas').spark, sound: partOf(sv, 'motor').sound, flame: partOf(sv, 'turbo').flame, ids: { llantas: partOf(sv, 'llantas').id, motor: partOf(sv, 'motor').id, turbo: partOf(sv, 'turbo').id } };
-    const me = new Racer(this, { id: 'me', name: sv.name || 'Tú', you: true, color: COLORS[0], paint: P.color ?? kartById(G.kart).tint ?? null, kartId: G.kart, trail: G.trail, mods: kartMods(kartPoints(sv)), look: driverLook(sv, myDriver), skill: 1, parts: PT });
+    const me = new Racer(this, { id: 'me', name: sv.name || 'Tú', you: true, color: COLORS[0], paint: P.color ?? kartById(G.kart).tint ?? null, kartId: G.kart, trail: G.trail, mods: kartMods(kartPoints(sv), kartPerks(sv)), look: driverLook(sv, myDriver), skill: 1, parts: PT });
     let grid = [];
     if (opts.online) { // carrera en línea: la parrilla la decide el anfitrión (jugadores por orden y luego la CPU)
       me.id = opts.myId;
@@ -1227,10 +1227,10 @@ export class Race {
       R.v -= R.v * damp(3, dt); R.drift = 0;
     } else R.spinA = 0;
     if (R.stunT > 0) { R.stunT -= dt; ctl = { steer: 0, throttle: 0, brake: 0, drift: false }; R.v -= R.v * damp(8, dt); R.drift = 0; }
-    const M = R.mods; const top = MAXV * M.vel * (R.you && !R.done ? 1 : R.done ? 0.5 : R.skillNow || R.skill) * (R.boostT > 0 ? 1.42 : 1) * (R.bump > 0 ? 0.7 : 1) * (R.slowT > 0 ? 0.55 : 1) * (R.starT > 0 ? 1.14 : 1);
+    const M = R.mods; const top = MAXV * M.vel * (R.you && !R.done ? 1 : R.done ? 0.5 : R.skillNow || R.skill) * (R.boostT > 0 ? 1.42 * (M.kick || 1) : 1) * (R.bump > 0 ? 0.7 : 1) * (R.slowT > 0 ? 0.55 : 1) * (R.starT > 0 ? 1.14 : 1);
     if (ctl.brake && R.v > 0.5) R.v -= BRAKE * dt;
     else if (ctl.brake) R.v = Math.max(-8, R.v - ACC * 0.6 * dt); // marcha atrás
-    else if (ctl.throttle) R.v += (R.v < top ? ACC * M.acc * (R.boostT > 0 ? 1.8 : 1) * (R.starT > 0 ? 1.6 : 1) * (R.slowT > 0 ? 0.6 : 1) * (1 - R.v / (top * 1.15)) * 1.6 : -ACC * 0.8) * dt * ctl.throttle;
+    else if (ctl.throttle) R.v += (R.v < top ? ACC * M.acc * (R.boostT > 0 ? 1.8 : 1) * (R.starT > 0 ? 1.6 : 1) * (R.slowT > 0 ? 0.6 : 1) * (1 - R.v / (top * 1.15)) * 1.6 * (R.v < top * 0.6 ? (M.push || 1) : 1) : -ACC * 0.8) * dt * ctl.throttle;
     else R.v -= Math.sign(R.v) * Math.min(Math.abs(R.v), 6 * dt);
     if (R.v > top + 0.1) R.v -= (R.v - top) * damp(2.5, dt);
     // derrape: gira más, carga el turbo; al soltar, sale disparado
@@ -1244,7 +1244,7 @@ export class Race {
     const grip = this.def.grip || 1; let turn = ctl.steer * TURN * M.giro * grip * clamp(Math.abs(R.v) / 9, 0, 1) * (R.v < 0 ? -1 : 1) * (1 - clamp(R.v / 60, 0, 0.3));
     if (R.drift) { turn = (R.drift * 0.65 + ctl.steer * 0.55) * TURN * M.giro * 1.25; R.charge += dt * (0.8 + Math.abs(ctl.steer) * 0.6) * M.charge * (this.def.slide ? 1.2 : 1); }
     R.yaw += turn * dt * (R.air ? 0.35 : 1);
-    R.slip += ((R.drift ? R.drift * 0.38 : ctl.steer * 0.08 * (this.def.slide || 1) * clamp(R.v / MAXV, 0, 1)) - R.slip) * damp(6 / (this.def.slide || 1), dt);
+    R.slip += ((R.drift ? R.drift * 0.38 : ctl.steer * 0.08 * (1 + ((this.def.slide || 1) - 1) * (M.slide ?? 1)) * clamp(R.v / MAXV, 0, 1)) - R.slip) * damp(6 / (1 + ((this.def.slide || 1) - 1) * (M.slide ?? 1)), dt);
     const dir = R.yaw - R.slip * 0.6;
     R.pos.x += Math.sin(dir) * R.v * dt; R.pos.z += Math.cos(dir) * R.v * dt;
     R.boostT -= dt; R.bump -= dt;
@@ -1252,7 +1252,7 @@ export class Race {
     for (const B of T.boosts) {
       if (R.onSky || R.air) break;
       const dd = Math.abs(((T.d[R.i] - B.d + T.L * 1.5) % T.L) - T.L / 2);
-      if (dd < 3.2 && Math.abs(R.lat - B.lat) < 2.1 && R.boostT < 0.9) { R.boostT = 1.1; R.v = Math.max(R.v, MAXV * 1.15); if (R.you) { this._fx('impulso', R, 0.8, 'dash'); this.ctx.input.rumble(120, 0.4); } }
+      if (dd < 3.2 && Math.abs(R.lat - B.lat) < 2.1 && R.boostT < 0.9) { R.boostT = 1.1 * (M.pad || 1); R.v = Math.max(R.v, MAXV * (1.15 + 0.1 * ((M.pad || 1) - 1))); if (R.you) { this._fx('impulso', R, 0.8, 'dash'); this.ctx.input.rumble(120, 0.4); } }
     }
     // pegado a la pista (o al atajo oculto si te metiste por el hueco de la barandilla)
     R.i = T.near(R.pos, R.i);
@@ -1279,12 +1279,12 @@ export class Race {
           const sg = Math.sign(AF.lat), r = AL.r[R.ai], push = Math.abs(AF.lat) - al;
           R.pos.x -= r.x * sg * push; R.pos.z -= r.z * sg * push;
           const d = angD(R.yaw, Math.atan2(AL.t[R.ai].x, AL.t[R.ai].z)); if (Math.abs(d) > 0.12) R.yaw -= d * 0.35;
-          if (T.kind === 'riesgo') { if ((R.wallT || 0) <= 0 && R.v > 6 && !((R.starT || 0) > 0)) { R.v *= 0.45; R.spin = Math.max(R.spin || 0, 0.6); R.wallT = 0.8; if (R.you) { this._wallSfx(R); this._fx('trompo', R, 0.7, 'hurt'); this._flash('¡Al barro!', '#e8c890'); } } }
-          else if (R.v > 10 && (R.wallT || 0) <= 0) { R.v *= 0.8; R.wallT = 0.4; if (R.you) this._wallSfx(R); }
+          if (T.kind === 'riesgo') { if ((R.wallT || 0) <= 0 && R.v > 6 && !((R.starT || 0) > 0)) { R.v *= 1 - 0.55 * (R.mods.trap ?? 1); R.spin = Math.max(R.spin || 0, 0.6 * (R.mods.trap ?? 1)); R.wallT = 0.8; if (R.you) { this._wallSfx(R); this._fx('trompo', R, 0.7, 'hurt'); this._flash('¡Al barro!', '#e8c890'); } } }
+          else if (R.v > 10 && (R.wallT || 0) <= 0) { R.v *= 1 - 0.2 * (R.mods.wall ?? 1); R.wallT = 0.4; if (R.you) this._wallSfx(R); }
         }
         // trampas del atajo peligroso
         if (AL.traps) for (const tp of AL.traps) if (Math.abs(R.ai - tp.k) < 2 && Math.abs(AF.lat - tp.lat) < 1.3 && !((R.trapT || 0) > 0) && !((R.shieldT || 0) > 0) && !((R.starT || 0) > 0)) {
-          R.trapT = 1; R.v *= 0.5; R.spin = Math.max(R.spin || 0, 0.7); this._fx('agua', R, 0.85, 'splash'); if (R.you) { this.ctx.input.rumble(140, 0.5); }
+          R.trapT = 1; R.v *= 1 - 0.5 * (R.mods.trap ?? 1); R.spin = Math.max(R.spin || 0, 0.7 * (R.mods.trap ?? 1)); this._fx('agua', R, 0.85, 'splash'); if (R.you) { this.ctx.input.rumble(140, 0.5); }
         }
         // puente levadizo: si está arriba no se pasa
         if (AL.bridge && this._bridgeUp(AL) && R.ai >= AL.bridge.k0 - 2 && R.ai <= AL.bridge.k1 && AF.along > -1) {
@@ -1308,7 +1308,7 @@ export class Race {
         const ty = Math.atan2(T.t[R.i].x, T.t[R.i].z), d = angD(R.yaw, ty);
         if (Math.abs(d) > 0.12) R.yaw -= d * 0.35;
         if (R.drift) R.dirty = true;
-        if (R.v > 10 && (R.wallT || 0) <= 0) { R.v *= 0.72; R.wallT = 0.4; if (R.you) { this._wallSfx(R); this.ctx.input.rumble(90, 0.4); } }
+        if (R.v > 10 && (R.wallT || 0) <= 0) { R.v *= 1 - 0.28 * (R.mods.wall ?? 1); R.wallT = 0.4; if (R.you) { this._wallSfx(R); this.ctx.input.rumble(90, 0.4); } }
         R.lat = sg * lim;
       } else if (!T.tube && Math.abs(F.lat) > T.hw + 0.4) { R.pos.x -= T.r[R.i].x * Math.sign(F.lat) * (Math.abs(F.lat) - T.hw - 0.4); R.pos.z -= T.r[R.i].z * Math.sign(F.lat) * (Math.abs(F.lat) - T.hw - 0.4); }
       // rampa de nitro: solo con el nitro encendido se sube al carril colgante

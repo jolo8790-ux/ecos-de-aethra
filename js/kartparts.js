@@ -164,8 +164,9 @@ export function addKartParts(kart, ids = {}, key = '') {
   // llantas nuevas: un poco más grandes que las de fábrica y con la cara de afuera apenas por fuera, así las tapan del todo
   if (L !== 'std') { const clip = []; // llantas de fábrica: se dejan tal cual; solo al elegir otro juego se cambian por las nuevas
     for (const w of P.wheels4 || P.wheels.flatMap(q => [1, -1].map(sd => ({ ...q, y: P.y0 + q.r, sd })))) {
-      const sd = w.sd, m = M(PART_IDS.llantas[L], w.r * 2 * 1.08);
-      if (m) { const cx = w.x - m.userData.dim.x * 0.5 + 0.035; m.position.set(sd * cx, w.y, w.z); if (sd < 0) m.rotation.y = Math.PI; g.add(m);
+      const sd = w.sd, m = M(PART_IDS.llantas[L], w.r * 2 * 1.16);
+      if (m) { const wide = Math.min(2.2, Math.max(1, w.r * 0.95 / m.userData.dim.x)); m.scale.x *= wide; m.userData.dim.x *= wide; // gruesas: de perfil ancho, como de competición
+        const cx = w.x - m.userData.dim.x * 0.5 + Math.min(0.14, m.userData.dim.x * 0.3); m.position.set(sd * cx, w.y, w.z); if (sd < 0) m.rotation.y = Math.PI; g.add(m);
         clip.push({ xin: sd * Math.min(w.xi != null ? w.xi : 9, cx - m.userData.dim.x * 0.5), y: w.y, z: w.z, r: Math.max(w.r * 1.04, m.userData.dim.y * 0.5) }); }
       else { const h = hubPart(L, w.r); h.position.set(sd * (w.x + 0.01), w.y, w.z); if (sd < 0) h.rotation.y = Math.PI; g.add(h); }
     }

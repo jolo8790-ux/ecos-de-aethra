@@ -3516,16 +3516,18 @@ function buildTaller() {
   const body = $('tallBody'); body.innerHTML = '';
   { const K = kartById(G.kart), Dn = DRIVERS.find(d => d.id === (G.driver || 'hero')) || DRIVERS[0], Pn = PAINTS.find(p => p.id === G.paint) || PAINTS[0], Tn = TRAILS.find(t => t.id === G.trail) || TRAILS[0];
     $('tallSum').innerHTML = `Llevas: <b>${K.name}</b> · ${Dn.id === 'hero' ? (sv.name || 'tu héroe') : Dn.name} · pintura ${Pn.name.toLowerCase()} · estela ${Tn.name.toLowerCase()}`; }
-  const bars = (base, up) => { let h = ''; for (let i = 0; i < 9; i++) { const v = i + 1; h += `<i class="${base < 0 && i < -base ? 'neg' : v <= Math.max(0, base) ? 'base' : v <= Math.max(0, base) + up ? 'up' : ''}"></i>`; } return `<div class="bars">${h}</div>`; };
+  const bars = (base, up, pz = 0) => { let h = ''; const b0 = Math.max(0, base); for (let i = 0; i < 12; i++) { const v = i + 1; h += `<i class="${base < 0 && i < -base ? 'neg' : v <= b0 ? 'base' : v <= b0 + up ? 'up' : v <= b0 + up + pz ? 'pz' : ''}"></i>`; } return `<div class="bars">${h}</div>`; };
+  const pzOf = id => { const o = { vel: 0, acc: 0, giro: 0, turbo: 0 }, pc = kartCfg(sv, id).parts; for (const c of Object.keys(PARTS)) { const P = PARTS[c].list.find(x => x.id === pc[c]); if (P) for (const [k, v] of Object.entries(P.add)) o[k] += v; } return o; };
+  const barKey = '<div class="barKey"><span><i class="base"></i>Kart</span><span><i class="up"></i>Mejoras</span><span><i class="pz"></i>Piezas</span></div>';
   const save2 = (fx, msg) => { writeSave(save); buildTaller(); refreshRaceMenu(); if (fx && showroom) showroom.celebrate(); if (msg) toast('✔ ' + msg); };
   const buy = (cost, then) => { if (ecos < cost) { audio.play('powerFail'); toast(`Te faltan ${cost - ecos} Ecos`); return false; } sv.ecos = ecos - cost; audio.play('unlock'); then(); return true; };
   if (tallUI.tab === 'karts') {
     const u = G.up[V.id], box = document.createElement('div'); box.className = 'kartInfo';
     if (secretLocked) {
-      box.innerHTML = `<p>🔒 <b>Kart secreto.</b> Para descubrirlo: <b>${RETOS[V.secret].text}</b>.</p>` + STATS.map(S => `<div class="statRow"><div><b>${S.icon} ${S.name}</b></div><div class="bars">${'<i></i>'.repeat(9)}</div><span>?</span></div>`).join('');
+      box.innerHTML = `<p>🔒 <b>Kart secreto.</b> Para descubrirlo: <b>${RETOS[V.secret].text}</b>.</p>` + STATS.map(S => `<div class="statRow"><div><b>${S.icon} ${S.name}</b></div><div class="bars">${'<i></i>'.repeat(12)}</div><span>?</span></div>`).join('');
       body.appendChild(box);
     } else {
-      box.innerHTML = `<p>${V.secret ? '★ <b>¡Kart secreto desbloqueado!</b> ' : ''}${V.desc}</p>` + STATS.map(S => `<div class="statRow"><div><b>${S.icon} ${S.name}</b></div>${bars(V.stats[S.id], u[S.id] || 0)}<span></span></div>`).join('');
+      box.innerHTML = `<p>${V.secret ? '★ <b>¡Kart secreto desbloqueado!</b> ' : ''}${V.desc}</p>` + STATS.map(S => `<div class="statRow"><div><b>${S.icon} ${S.name}</b></div>${bars(V.stats[S.id], u[S.id] || 0, own ? pzOf(V.id)[S.id] : 0)}<span></span></div>`).join('') + (own ? barKey : '');
       const b = document.createElement('button'), can = ecos >= V.cost;
       b.className = 'btn' + (mine ? ' alt' : !own && !can ? ' alt' : '');
       b.textContent = mine ? '✔ Es tu kart' : own ? 'Usar este kart' : can ? `Comprar · ✧ ${V.cost} Ecos` : `✧ ${V.cost} Ecos (te faltan ${V.cost - ecos})`;
@@ -3541,7 +3543,7 @@ function buildTaller() {
     body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:0 0 4px">Mejoras del <b>${V.name}</b> (cada kart guarda las suyas)</div>`);
     for (const S of STATS) {
       const lv = u[S.id] || 0, cost = UP_COST[lv], row = document.createElement('div'); row.className = 'statRow';
-      row.innerHTML = `<div><b>${S.icon} ${S.name}</b><small>${S.desc}</small></div>${bars(V.stats[S.id], lv)}`;
+      row.innerHTML = `<div><b>${S.icon} ${S.name}</b><small>${S.desc}</small></div>${bars(V.stats[S.id], lv, pzOf(V.id)[S.id])}`;
       const b = document.createElement('button'); b.className = 'btn small' + (cost != null && ecos >= cost ? '' : ' alt');
       b.textContent = cost == null ? 'Al máximo' : `✧ ${cost}`; b.disabled = cost == null;
       b.onclick = () => buy(cost, () => { u[S.id] = lv + 1; save2(true, `${S.name} mejorada a nivel ${lv + 1}`); });
