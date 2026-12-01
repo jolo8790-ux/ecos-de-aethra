@@ -106,7 +106,7 @@ local notice = label(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim
 local feed = Instance.new("Frame")
 feed.BackgroundTransparency = 1
 feed.AnchorPoint = Vector2.new(1, 0)
-feed.Position = UDim2.new(1, -16, 0, 90)
+feed.Position = UDim2.new(1, -16, 0, 86)
 feed.Size = UDim2.fromOffset(360, 200)
 feed.Parent = gui
 local fl = Instance.new("UIListLayout")
@@ -164,10 +164,11 @@ garageBtn.TextSize = 18
 garageBtn.TextColor3 = INK
 garageBtn.BackgroundColor3 = GOLD
 garageBtn.Size = UDim2.fromOffset(120, 40)
-garageBtn.Position = UDim2.fromOffset(16, 70)
+garageBtn.AnchorPoint = Vector2.new(1, 0)
+garageBtn.Position = UDim2.new(1, -16, 0, 12)
 garageBtn.Parent = gui
 corner(garageBtn, 10)
-local ecosL = label(gui, { Position = UDim2.fromOffset(16, 116), Size = UDim2.fromOffset(200, 24), Text = "", TextSize = 16, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left })
+local ecosL = label(gui, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 56), Size = UDim2.fromOffset(200, 24), Text = "", TextSize = 16, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Right })
 
 local garage = panel(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.9, 0, 0.84, 0), Visible = false, BackgroundTransparency = 0.06 })
 local gsz = Instance.new("UISizeConstraint")
