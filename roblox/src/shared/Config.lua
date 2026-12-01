@@ -170,7 +170,7 @@ Config.ARENAS = {
 		grip = 0.38, pfx = "snow", hazard = "hielo", hazardName = "¡Caen carámbanos! Esquiva las sombras" },
 	{ id = "caldera", name = "Caldera de Lava", sub = "Charcos de lava que queman y lluvia de rocas",
 		ground = rgb(0x3a2a26), ground2 = rgb(0x241a18), groundMat = "Basalt", wall = rgb(0x302826), rock = rgb(0x302826),
-		sky = { clock = 19.2, atm = rgb(0x6a2a18), decay = rgb(0xc0502a), density = 0.38, haze = 2.2, amb = rgb(0x5a2a1a), out = rgb(0x8a4a30), tint = rgb(0xffe0cc) },
+		sky = { clock = 17.6, bright = 2.2, atm = rgb(0x8a3a20), decay = rgb(0xc0502a), density = 0.34, haze = 2.0, amb = rgb(0x8a4a30), out = rgb(0xc07a5a), tint = rgb(0xffe4d0) },
 		grip = 1, pfx = "ember", hazard = "lava", hazardName = "¡Lluvia de lava! Esquiva los círculos" },
 	{ id = "ciudad", name = "Ciudad en Ruinas", sub = "Edificios caídos, autobuses y misiles",
 		ground = rgb(0x6e6c68), ground2 = rgb(0x55534f), groundMat = "Asphalt", wall = rgb(0xb8b2a8), rock = rgb(0x8a8680),
@@ -178,7 +178,7 @@ Config.ARENAS = {
 		grip = 1, pfx = "ash", hazard = "misil", hazardName = "¡Misiles! No te quedes quieto" },
 	{ id = "puerto", name = "Puerto Naufragio", sub = "Muelles en la tormenta, canales que frenan y rayos",
 		ground = rgb(0x5a5e62), ground2 = rgb(0x44484c), groundMat = "Concrete", wall = rgb(0x6a6e72), rock = rgb(0x4e565e),
-		sky = { clock = 18.6, atm = rgb(0x3e4c62), decay = rgb(0x141c2e), density = 0.42, haze = 2.4, amb = rgb(0x2a3444), out = rgb(0x56667e), tint = rgb(0xd8e4f4) },
+		sky = { clock = 16.6, bright = 1.8, atm = rgb(0x6a7a90), decay = rgb(0x3a4a62), density = 0.38, haze = 2.2, amb = rgb(0x6a7a90), out = rgb(0x9aaac0), tint = rgb(0xe0eaf6) },
 		grip = 0.8, pfx = "rain", hazard = "rayo", hazardName = "¡Tormenta! Esquiva los círculos" },
 	{ id = "base", name = "Base Militar", sub = "Hangares, trincheras y bombardeos en línea",
 		ground = rgb(0xc8b088), ground2 = rgb(0xa89068), groundMat = "Ground", wall = rgb(0x4a4a40), rock = rgb(0xb48c5c),
@@ -186,7 +186,7 @@ Config.ARENAS = {
 		grip = 1, pfx = "dust", hazard = "bombardeo", hazardName = "¡Bombardeo! Sal de la línea" },
 	{ id = "navidad", name = "Aldea Navideña", sub = "Pinos con luces, regalos gigantes y carámbanos", season = "navidad",
 		ground = rgb(0xf2f6ff), ground2 = rgb(0xd8e4f4), groundMat = "Snow", wall = rgb(0xc03030), rock = rgb(0xe8f0ff),
-		sky = { clock = 20.5, atm = rgb(0x3a4a78), decay = rgb(0x0c1430), density = 0.3, haze = 1.4, amb = rgb(0x3a4a6a), out = rgb(0x8a9ac8), tint = rgb(0xf4f0ff) },
+		sky = { clock = 17.9, bright = 2.0, atm = rgb(0x8a9ac8), decay = rgb(0x3a4a78), density = 0.3, haze = 1.4, amb = rgb(0x7a8ab0), out = rgb(0xb8c4e8), tint = rgb(0xf4f0ff) },
 		grip = 0.7, pfx = "snow", hazard = "hielo", hazardName = "¡Caen carámbanos! Esquiva las sombras" },
 }
 

@@ -453,7 +453,8 @@ RunService.Heartbeat:Connect(function(dt)
 	if state.phase == "play" and t >= state.roundEnd then
 		endRound()
 	elseif state.phase == "pause" and t >= state.roundEnd then
-		changeArena()
+		local ok, err = pcall(changeArena)
+		if not ok then warn("Aethra: error al armar la arena: " .. tostring(err)) end
 		startRound()
 	end
 	Hazards.step(dt, state.phase == "play")

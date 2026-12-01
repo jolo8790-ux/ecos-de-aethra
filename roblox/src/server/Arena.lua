@@ -27,7 +27,7 @@ end
 local function setupLighting(A)
 	local s = A.sky
 	Lighting.ClockTime = s.clock
-	Lighting.Brightness = s.clock > 19 and 1.2 or 2.4
+	Lighting.Brightness = s.bright or 2.4
 	Lighting.Ambient = s.amb
 	Lighting.OutdoorAmbient = s.out
 	Lighting.EnvironmentDiffuseScale = 0.7
@@ -375,7 +375,7 @@ function Arena.build(A)
 			local base = spot(0.55, 0.8)
 			local h = Instance.new("Model")
 			h.Name = "Hangar"
-			part(h, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(50, 34, 34), CFrame = base * CFrame.new(0, 0, 0) * CFrame.Angles(0, math.rad(90), 0), Color = Color3.fromRGB(110, 116, 100), Material = Enum.Material.CorrugatedSteel })
+			part(h, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(50, 34, 34), CFrame = base * CFrame.new(0, 0, 0) * CFrame.Angles(0, math.rad(90), 0), Color = Color3.fromRGB(110, 116, 100), Material = Enum.Material.Metal })
 			h.Parent = root
 		end
 		for _ = 1, 16 do

@@ -174,6 +174,17 @@ local garage = panel(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim
 local gsz = Instance.new("UISizeConstraint")
 gsz.MaxSize = Vector2.new(1100, 640)
 gsz.Parent = garage
+-- en pantallas chicas (celulares) las tarjetas se achican
+local gScale = Instance.new("UIScale")
+gScale.Parent = garage
+local function fitScale()
+	local y = camera.ViewportSize.Y
+	local k = math.clamp(y / 760, 0.55, 1)
+	gScale.Scale = k
+	garage.Size = UDim2.fromScale(0.9 / k, 0.84 / k)
+end
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitScale)
+fitScale()
 stroke(garage, GOLD, 3)
 label(garage, { Size = UDim2.new(1, -140, 0, 40), Position = UDim2.fromOffset(16, 10), Text = "GARAJE", TextSize = 26, Font = Enum.Font.GothamBlack, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left })
 local gEcos = label(garage, { Size = UDim2.new(0, 260, 0, 40), Position = UDim2.new(0.5, -130, 0, 10), Text = "", TextSize = 18, TextColor3 = GOLD })
