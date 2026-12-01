@@ -1056,7 +1056,34 @@ class Racer {
 export class Race {
   constructor(ctx) { this.ctx = ctx; this.active = false; this.racers = []; }
 
+  // vista previa detrás del menú: la pista de verdad, recorrida por una cámara que vuela sobre ella
+  preview(id) {
+    if (this.active) return; const C = this.ctx, def = TRACKS[id] || TRACKS.puerto;
+    if (this.pv && this.pv.id === id) return; this.endPreview(true);
+    const root = new THREE.Group(), track = new Track(def, root), dec = track.decor(13); root.name = 'vista_pista';
+    C.loadRaceZone({ id: 'carrera_' + id, arena: true, race: true, title: def.name, subtitle: 'Carreras', seed: 5, noBanner: true,
+      sky: def.sky, light: def.light, palette: def.theme.palette, water: def.water, lava: def.lava, embers: def.embers,
+      start: { id: 'salida', pos: [0, 0, 0], facing: 0 }, ...dec, airships: def.theme.decor === 'puerto' ? [{ id: 'dirigible', x: 20, y: 18, z: -150 }] : [] });
+    C.scene.add(root);
+    this.pv = { id, root, track, s: Math.random() * track.L, k: 0, pos: null, look: new THREE.Vector3(), t: 0 };
+  }
+  previewTick(dt) {
+    const P = this.pv; if (!P || this.active) return; const T = P.track, cam = this.ctx.camera; P.t += dt;
+    P.s = (P.s + dt * 16) % T.L; let k = P.k; for (let n = 0; n < T.N && !(T.d[k] <= P.s && (k === T.N - 1 || T.d[k + 1] > P.s)); n++) k = (k + 1) % T.N; P.k = k;
+    const at = j => T.c[(j + T.N) % T.N], ahead = Math.round(T.N * 30 / T.L), c = at(k), r = T.r[k], sway = Math.sin(P.t * 0.23) * T.hw * 0.9;
+    const want = new THREE.Vector3(c.x + r.x * sway, c.y + (T.tube ? 2.2 : 5.5 + Math.sin(P.t * 0.17) * 2), c.z + r.z * sway), lk = at(k + ahead);
+    if (!P.pos) { P.pos = want.clone(); P.look.set(lk.x, lk.y + 1, lk.z); }
+    P.pos.lerp(want, Math.min(1, dt * 2.5)); P.look.lerp(new THREE.Vector3(lk.x, lk.y + 1, lk.z), Math.min(1, dt * 2));
+    cam.position.copy(P.pos); cam.up.set(0, 1, 0); cam.lookAt(P.look);
+  }
+  endPreview(keepZone) {
+    const P = this.pv; if (!P) return; this.pv = null;
+    this.ctx.scene.remove(P.root); P.root.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    return keepZone;
+  }
+
   start(opts) {
+    this.endPreview(true);
     try { this.ctx.audio.loadArena && this.ctx.audio.loadArena(); this.ctx.audio.loadRace && this.ctx.audio.loadRace(); } catch (e) {} // explosiones, cohetes y los sonidos de cada acción
     const C = this.ctx, def = TRACKS[opts.track] || TRACKS.puerto;
     if (this.fw) { try { this.fw.dispose(); } catch (e) {} this.fw = null; }
