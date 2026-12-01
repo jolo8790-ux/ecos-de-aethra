@@ -1,0 +1,3 @@
+// Generado por tools/bust.py: huella de cada archivo de assets/trophies (evita copias viejas en caché).
+export const TROPHY_V = {"abismo.glb.js":"f4772761","abismo.webp":"1cb0e7b3","brisa.glb.js":"3fff1757","brisa.webp":"4c1938df","cristal.glb.js":"7921e3b9","cristal.webp":"ebc9895b","estrella.glb.js":"44f007f3","estrella.webp":"ce3218c9","lanzamiento.glb.js":"042ca9a4","lanzamiento.webp":"223b0b51","leyenda.glb.js":"f01218c5","leyenda.webp":"38297834","navidad.glb.js":"aa4d9cd6","navidad.webp":"eba40320","tormenta.glb.js":"62905bf2","tormenta.webp":"28aa1577","torneo.glb.js":"90d3e950","torneo.webp":"af974d21","volcan.glb.js":"53924585","volcan.webp":"fc5ac0ca"};
+export const trophyUrl = f => `assets/trophies/${f}` + (TROPHY_V[f] ? `?v=${TROPHY_V[f]}` : '');

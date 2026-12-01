@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Input } from './input.js';
+import { trophyUrl } from './assetver.js';
 import { RaceBackdrop } from './racebg.js';
 import { renderTienda, ui as tiendaUI, addGems as addGemsSv, GEM_EARN, gemsFromPlay } from './tienda.js';
 import { Physics } from './physics.js';
@@ -3793,7 +3794,7 @@ function buildVitrina() {
     for (const X of TROPHIES) { const mine = T.filter(x => x.k === X.id), b = document.createElement('button');
       const cnt = [1, 2, 3].map(m => { const n = mine.filter(x => x.m === m).length; return n ? `${MEDALS[m].icon}${n > 1 ? '×' + n : ''}` : ''; }).join(' ');
       b.className = 'vitCard' + (vitUI.sel === X.id ? ' sel' : '') + (mine.length ? '' : ' none');
-      b.innerHTML = `<img src="assets/trophies/${X.id}.webp" alt=""><b>${X.name}</b><small>${mine.length ? cnt : '🔒 sin ganar'}</small>`;
+      b.innerHTML = `<img src="${trophyUrl(X.id + '.webp')}" alt=""><b>${X.name}</b><small>${mine.length ? cnt : '🔒 sin ganar'}</small>`;
       b.onclick = () => { vitUI.sel = X.id; audio.play('uiMove'); buildVitrina(); }; g.appendChild(b); }
     const mine = T.filter(x => x.k === S.id).sort((a, b) => a.m - b.m || b.d - a.d), C = CUPS.find(c => c.id === S.id);
     body.insertAdjacentHTML('beforeend', `<div class="vitList"><div><b>${S.icon} ${S.name}</b> · ${S.desc} ${S.id === 'torneo' ? 'Se gana subiendo al podio del Torneo semanal.' : C ? `Se gana subiendo al podio de la ${C.name} (cada podio es un trofeo nuevo).` : ''}</div>`
@@ -3951,7 +3952,7 @@ async function amigoVitrina(body, F) {
   const r = await amigosVitrina(F.codigo); if (vitUI.friend !== F) return;
   const T = r.ok ? r.trofeos : [];
   const cards = TROPHIES.map(X => { const mine = T.filter(x => x.k === X.id), cnt = [1, 2, 3].map(m => { const n = mine.filter(x => x.m === m).length; return n ? `${MEDALS[m].icon}${n > 1 ? '×' + n : ''}` : ''; }).join(' ');
-    return `<div class="vitCard${mine.length ? '' : ' none'}" data-k="${X.id}"><img src="assets/trophies/${X.id}.webp" alt=""><b>${X.name}</b><small>${mine.length ? cnt : 'sin ganar'}</small></div>`; }).join('');
+    return `<div class="vitCard${mine.length ? '' : ' none'}" data-k="${X.id}"><img src="${trophyUrl(X.id + '.webp')}" alt=""><b>${X.name}</b><small>${mine.length ? cnt : 'sin ganar'}</small></div>`; }).join('');
   body.innerHTML = `<div class="vitList"><div><button class="btn alt small" id="bAmBack">← Amigos</button> <b>🏆 Vitrina de ${esc2(r.nick || F.nick)}</b> · ${T.length} ${T.length === 1 ? 'trofeo' : 'trofeos'}</div>${r.ok ? '' : `<div>✖ ${esc2(r.error || 'No se pudo cargar')}</div>`}</div><div class="vitGrid">${cards}</div>`;
   $('bAmBack').onclick = () => { vitUI.friend = null; audio.play('uiMove'); amigosTab(body); };
   body.querySelectorAll('.vitCard[data-k]').forEach(c => c.onclick = () => { const k = c.dataset.k, ms = T.filter(x => x.k === k).map(x => x.m); if (vitUI.viewer) vitUI.viewer.show(k, ms.length ? Math.min(...ms) : 1); $('vitName').innerHTML = `${trophyById(k).name}<small>de ${esc2(r.nick || F.nick)}</small>`; });

@@ -2,6 +2,7 @@
 // Cada podio de una copa te da un trofeo de oro, plata o bronce que va a tu vitrina; los trofeos se pueden
 // apostar en las carreras en línea (el mejor de los que apostaron se lleva los trofeos de los demás).
 import * as THREE from 'three';
+import { trophyUrl } from './assetver.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { glbBuffer, LOW_MEM, shrinkTextures } from './glbload.js';
 
@@ -39,7 +40,7 @@ export function loadTrophy(id) {
   if (cache[id]) return Promise.resolve(cache[id]);
   return loading[id] || (loading[id] = (async () => {
     try {
-      const g = await new GLTFLoader().parseAsync(await glbBuffer(new URL(`../assets/trophies/${id}.glb.js`, import.meta.url)), '');
+      const g = await new GLTFLoader().parseAsync(await glbBuffer(new URL(`../${trophyUrl(id + '.glb.js')}`, import.meta.url)), '');
       if (LOW_MEM) shrinkTextures(g.scene, 512);
       const o = g.scene, bb = new THREE.Box3().setFromObject(o), sz = bb.getSize(new THREE.Vector3()), s = 1 / sz.y; // alto 1, base en y = 0
       o.scale.setScalar(s); o.position.set(-(bb.min.x + bb.max.x) / 2 * s, -bb.min.y * s, -(bb.min.z + bb.max.z) / 2 * s);
