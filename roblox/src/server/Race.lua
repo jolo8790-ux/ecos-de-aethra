@@ -442,7 +442,7 @@ function Race.use(r)
 		for _, o in ipairs(racers) do
 			if o ~= r and o.model then hit(o, r) end
 		end
-		ctx.remotes.Feed:FireAllClients(r.name .. " lanzó un rayo")
+		ctx.feed(r.name .. " lanzó un rayo")
 	elseif it == "estrella" then
 		m:SetAttribute("StarUntil", t + 6)
 		m:SetAttribute("BoostUntil", t + 6)
@@ -655,7 +655,7 @@ function Race.step(dt)
 					finishCount += 1
 					r.place = finishCount
 					r.time = t - raceStart
-					ctx.remotes.Feed:FireAllClients(r.name .. " llegó " .. finishCount .. "º")
+					ctx.feed(r.name .. " llegó " .. finishCount .. "º")
 					m:SetAttribute("Frozen", false)
 				elseif r.plr then
 					ctx.remotes.Notice:FireClient(r.plr, r.lap + 1 == RC.LAPS and "¡Última vuelta!" or ("Vuelta " .. (r.lap + 1)))

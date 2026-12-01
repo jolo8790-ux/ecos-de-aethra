@@ -115,7 +115,7 @@ local function strike(kind)
 			end
 		end)
 	end
-	if A.hazardName then remotes.Feed:FireAllClients(A.hazardName) end
+	if A.hazardName and feed then feed(A.hazardName) end
 end
 
 -- tornado que recorre la arena: daña y arrastra
@@ -156,8 +156,9 @@ function Hazards.start(arenaInfo)
 	if info.arena.hazard == "tornado" then tornado = makeTornado() end
 end
 
-function Hazards.init(combat, rem)
-	Combat, remotes = combat, rem
+local feed
+function Hazards.init(combat, rem, feedFn)
+	Combat, remotes, feed = combat, rem, feedFn
 end
 
 function Hazards.step(dt, playing)

@@ -31,6 +31,13 @@ for _, n in ipairs({ "Fire", "Choose", "Buy", "Knock", "Notice", "Hit", "Boom", 
 	remotes[n] = r
 end
 
+-- avisos solo para los jugadores de un modo
+local function feedMode(mode, text)
+	for _, p in ipairs(Players:GetPlayers()) do
+		if (p:GetAttribute("Mode") == "race") == (mode == "race") then remotes.Feed:FireClient(p, text) end
+	end
+end
+
 -- ---------- progreso guardado ----------
 local store
 pcall(function() store = DataStoreService:GetDataStore("AethraDestruccion_v1") end)
@@ -201,9 +208,9 @@ local function kill(model, killer, cause)
 				if b.model == killer then b.kills = (b.kills or 0) + 1 end
 			end
 		end
-		remotes.Feed:FireAllClients(killer:GetAttribute("Label") .. "  destrozó a  " .. victim)
+		feedMode("derby", killer:GetAttribute("Label") .. "  destrozó a  " .. victim)
 	else
-		remotes.Feed:FireAllClients(victim .. " quedó hecho chatarra")
+		feedMode("derby", victim .. " quedó hecho chatarra")
 	end
 	local id = model:GetAttribute("OwnerId") or 0
 	if id ~= 0 then
@@ -232,7 +239,7 @@ Combat.init({
 	end,
 })
 Combat.populate(arena)
-Hazards.init(Combat, remotes)
+Hazards.init(Combat, remotes, function(text) feedMode("derby", text) end)
 Hazards.start(arena)
 Shared:SetAttribute("Arena", arena.arena.id)
 
@@ -438,7 +445,7 @@ remotes.KartBuy.OnServerEvent:Connect(function(plr, id)
 	remotes.Notice:FireClient(plr, "¡" .. K.name .. " es tuyo!")
 end)
 
-Race.init({ data = data, publish = publish, save = save, remotes = remotes, Vehicles = Vehicles })
+Race.init({ data = data, publish = publish, save = save, remotes = remotes, Vehicles = Vehicles, feed = function(text) feedMode("race", text) end })
 
 -- ---------- rondas ----------
 local function startRound()
@@ -473,7 +480,7 @@ local function endRound()
 	-- premios en Ecos
 	for plr in pairs(state.players) do
 		local d, ls = data[plr], plr:FindFirstChild("leaderstats")
-		if d and ls then
+		if d and ls and plr:GetAttribute("Mode") ~= "race" then
 			local k, p = ls.Destrozos.Value, ls.Puntos.Value
 			local gain = Config.ECOS.play + k * Config.ECOS.kill + math.floor(p * Config.ECOS.perPoints)
 			d.games += 1
