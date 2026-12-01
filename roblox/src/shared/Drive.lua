@@ -13,7 +13,7 @@ end
 -- aplica acelerador (-1..1) y dirección (-1..1); llamar cada frame desde quien es dueño de la física
 function Drive.apply(model, throttle, steer, dt)
 	local chassis = model.PrimaryPart
-	if not chassis or model:GetAttribute("Dead") then return end
+	if not chassis or model:GetAttribute("Dead") or model:GetAttribute("Frozen") then return end
 	local spd = model:GetAttribute("Speed") or 80
 	local acc = model:GetAttribute("Accel") or 60
 	local r = model:GetAttribute("WheelR") or 2

@@ -431,7 +431,7 @@ RunService.RenderStepped:Connect(function(dt)
 	-- reloj (también por atributo, por si el aviso llegó antes de cargar)
 	phase = Shared:GetAttribute("Phase") or phase
 	roundEnd = Shared:GetAttribute("RoundEnd") or roundEnd
-	if phase == "pause" and not endBox.Visible then
+	if phase == "pause" and not endBox.Visible and plr:GetAttribute("Mode") ~= "race" then
 		local w = string.split(Shared:GetAttribute("Winner") or "-|0", "|")
 		endBox.Visible = true
 		endWin.Text = "Ganó " .. w[1] .. " con " .. (w[2] or "0") .. " destrozos"
@@ -450,5 +450,301 @@ RunService.RenderStepped:Connect(function(dt)
 		local s = shake * 0.6
 		camera.CFrame = camera.CFrame * CFrame.new((math.random() - 0.5) * s, (math.random() - 0.5) * s, 0)
 		shake = shake * math.exp(-dt * 7)
+	end
+end)
+
+-- =====================================================================
+-- Modos: Destrucción y Carreras (menú, karts, pantalla de carrera y cielo de cada lugar)
+-- =====================================================================
+local Tracks = require(Shared:WaitForChild("Tracks"))
+local Lighting = game:GetService("Lighting")
+
+local function hexColor(h)
+	return Color3.fromRGB(math.floor(h / 65536) % 256, math.floor(h / 256) % 256, h % 256)
+end
+
+-- cielo: cada cliente pone el de su modo (la arena o la pista)
+local function applySky(s)
+	Lighting.ClockTime = s.clock
+	Lighting.Brightness = s.bright or 2.4
+	Lighting.Ambient = s.amb
+	Lighting.OutdoorAmbient = s.out
+	local atm = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere", Lighting)
+	atm.Density = s.density
+	atm.Color = s.atm
+	atm.Decay = s.decay
+	atm.Haze = s.haze
+	local cc = Lighting:FindFirstChildOfClass("ColorCorrectionEffect") or Instance.new("ColorCorrectionEffect", Lighting)
+	cc.TintColor = s.tint
+end
+
+local function trackById(id)
+	for _, T in ipairs(Tracks) do
+		if T.id == id then return T end
+	end
+	return Tracks[1]
+end
+
+local function trackSky(T)
+	return { clock = 14.5, bright = 2.6, density = 0.26, haze = 1.2, atm = hexColor(T.sky.fog), decay = hexColor(T.sky.bottom), amb = hexColor(T.light.hemiGround):Lerp(Color3.new(1, 1, 1), 0.25), out = hexColor(T.light.hemiSky):Lerp(Color3.new(0.5, 0.5, 0.5), 0.3), tint = Color3.new(1, 1, 1) }
+end
+
+local function refreshSky()
+	if plr:GetAttribute("Mode") == "race" and Shared:GetAttribute("RaceTrack") then
+		applySky(trackSky(trackById(Shared:GetAttribute("RaceTrack"))))
+	else
+		applySky(Config.arenaById(Shared:GetAttribute("Arena") or "chatarreria").sky)
+	end
+end
+Shared:GetAttributeChangedSignal("RaceTrack"):Connect(refreshSky)
+Shared:GetAttributeChangedSignal("Arena"):Connect(refreshSky)
+
+-- menú de modo
+local menu = panel(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(620, 300), BackgroundTransparency = 0.05, ZIndex = 20 })
+stroke(menu, GOLD, 3)
+local mScale = Instance.new("UIScale")
+mScale.Parent = menu
+label(menu, { Size = UDim2.new(1, 0, 0, 50), Position = UDim2.fromOffset(0, 16), Text = "ECOS DE AETHRA", TextSize = 38, Font = Enum.Font.GothamBlack, TextColor3 = GOLD, ZIndex = 21 })
+label(menu, { Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 66), Text = "¿Qué quieres jugar?", TextSize = 18, ZIndex = 21 })
+local function bigButton(text, sub, x, col)
+	local b = Instance.new("TextButton")
+	b.Text = ""
+	b.BackgroundColor3 = col
+	b.Size = UDim2.fromOffset(270, 150)
+	b.Position = UDim2.fromOffset(x, 110)
+	b.ZIndex = 21
+	b.Parent = menu
+	corner(b, 14)
+	stroke(b, Color3.new(1, 1, 1), 2)
+	label(b, { Size = UDim2.new(1, 0, 0, 50), Position = UDim2.fromOffset(0, 30), Text = text, TextSize = 28, Font = Enum.Font.GothamBlack, ZIndex = 22 })
+	label(b, { Size = UDim2.new(1, -20, 0, 40), Position = UDim2.fromOffset(10, 84), Text = sub, TextSize = 14, TextWrapped = true, Font = Enum.Font.Gotham, ZIndex = 22 })
+	return b
+end
+local bDerby = bigButton("DESTRUCCIÓN", "Monstruos y vehículos de combate en arenas con armas", 26, Color3.fromRGB(170, 70, 40))
+local bRace = bigButton("CARRERAS", "Karts en las pistas de Aethra: 3 vueltas, turbos y objetos", 324, Color3.fromRGB(40, 110, 190))
+local modeBtn = garageBtn:Clone()
+modeBtn.Text = "Modo"
+modeBtn.Position = UDim2.new(1, -146, 0, 68)
+modeBtn.Size = UDim2.fromOffset(110, 40)
+modeBtn.BackgroundColor3 = Color3.fromRGB(120, 200, 255)
+modeBtn.Parent = gui
+local function fitMenu()
+	mScale.Scale = math.clamp(math.min(camera.ViewportSize.X / 680, camera.ViewportSize.Y / 380), 0.5, 1)
+end
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitMenu)
+fitMenu()
+
+-- karts
+local kartsPanel = panel(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.9, 0, 0.84, 0), Visible = false, BackgroundTransparency = 0.06, ZIndex = 10 })
+stroke(kartsPanel, Color3.fromRGB(120, 200, 255), 3)
+local kScale = Instance.new("UIScale")
+kScale.Parent = kartsPanel
+local function fitK()
+	local k = math.clamp(camera.ViewportSize.Y / 760, 0.55, 1)
+	kScale.Scale = k
+	kartsPanel.Size = UDim2.fromScale(0.9 / k, 0.84 / k)
+end
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitK)
+fitK()
+label(kartsPanel, { Size = UDim2.new(1, -140, 0, 40), Position = UDim2.fromOffset(16, 10), Text = "KARTS", TextSize = 26, Font = Enum.Font.GothamBlack, TextColor3 = Color3.fromRGB(150, 215, 255), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 11 })
+local kEcos = label(kartsPanel, { Size = UDim2.new(0, 260, 0, 40), Position = UDim2.new(0.5, -130, 0, 10), Text = "", TextSize = 18, TextColor3 = GOLD, ZIndex = 11 })
+local kClose = closeBtn:Clone()
+kClose.ZIndex = 11
+kClose.Parent = kartsPanel
+local kList = Instance.new("ScrollingFrame")
+kList.BackgroundTransparency = 1
+kList.BorderSizePixel = 0
+kList.Position = UDim2.fromOffset(16, 58)
+kList.Size = UDim2.new(1, -32, 1, -70)
+kList.ScrollBarThickness = 8
+kList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+kList.CanvasSize = UDim2.new()
+kList.ZIndex = 11
+kList.Parent = kartsPanel
+local kGrid = Instance.new("UIGridLayout")
+kGrid.CellSize = UDim2.fromOffset(250, 250)
+kGrid.CellPadding = UDim2.fromOffset(12, 12)
+kGrid.Parent = kList
+
+local kRefs = {}
+local function kData()
+	local karts = {}
+	pcall(function() karts = HttpService:JSONDecode(plr:GetAttribute("Karts") or "{}") end)
+	return { karts = karts, races = plr:GetAttribute("Races") or 0, raceWins = plr:GetAttribute("RaceWins") or 0, ecos = plr:GetAttribute("Ecos") or 0 }
+end
+local function refreshKarts()
+	local d = kData()
+	local cur = plr:GetAttribute("Kart") or "velero"
+	kEcos.Text = "Tus Ecos: " .. d.ecos
+	for _, K in ipairs(Config.KARTS) do
+		local c = kRefs[K.id]
+		if c then
+			local ok = Config.kartOk(d, K)
+			c.stroke.Color = K.id == cur and Color3.fromRGB(150, 215, 255) or Color3.fromRGB(90, 80, 110)
+			c.use.Visible = ok
+			c.buy.Visible = not ok and K.price ~= nil and Config.kartUnlocked(d, K)
+			c.lock.Visible = not ok and not c.buy.Visible
+			if K.price then c.buy.Text = "Comprar · " .. K.price .. " Ecos" end
+			if K.lock then
+				c.lock.Text = K.lock.text .. "  (" .. math.min(d[K.lock.stat] or 0, K.lock.n) .. "/" .. K.lock.n .. ")"
+			elseif K.event then
+				c.lock.Text = "Solo durante la Navidad"
+			end
+		end
+	end
+end
+local function sbar(parent, y, name, v)
+	label(parent, { Size = UDim2.new(0.42, 0, 0, 16), Position = UDim2.new(0, 8, 0, y), Text = name, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(210, 200, 180), ZIndex = 13 })
+	local bg = Instance.new("Frame")
+	bg.BackgroundColor3 = Color3.fromRGB(50, 44, 60)
+	bg.BorderSizePixel = 0
+	bg.Position = UDim2.new(0.45, 0, 0, y + 4)
+	bg.Size = UDim2.new(0.5, 0, 0, 8)
+	bg.ZIndex = 13
+	bg.Parent = parent
+	corner(bg, 4)
+	local f = Instance.new("Frame")
+	f.BackgroundColor3 = Color3.fromRGB(150, 215, 255)
+	f.BorderSizePixel = 0
+	f.Size = UDim2.fromScale(math.clamp((v + 3) / 6, 0.05, 1), 1)
+	f.ZIndex = 14
+	f.Parent = bg
+	corner(f, 4)
+end
+for _, K in ipairs(Config.KARTS) do
+	local c = Instance.new("Frame")
+	c.BackgroundColor3 = Color3.fromRGB(34, 40, 60)
+	c.BorderSizePixel = 0
+	c.ZIndex = 12
+	c.Parent = kList
+	corner(c, 10)
+	local st = stroke(c, Color3.fromRGB(90, 80, 110), 2)
+	label(c, { Size = UDim2.new(1, -16, 0, 24), Position = UDim2.fromOffset(8, 8), Text = K.name, TextScaled = true, Font = Enum.Font.GothamBlack, ZIndex = 13 })
+	label(c, { Size = UDim2.new(1, -16, 0, 50), Position = UDim2.fromOffset(8, 36), Text = K.desc, TextSize = 12, TextWrapped = true, Font = Enum.Font.Gotham, TextColor3 = Color3.fromRGB(215, 205, 190), TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 13 })
+	sbar(c, 92, "Velocidad", K.vel)
+	sbar(c, 110, "Aceleración", K.acc)
+	sbar(c, 128, "Giro", K.giro)
+	sbar(c, 146, "Turbo", K.turbo)
+	local use = button(c, "Usar", -10, Color3.fromRGB(150, 215, 255))
+	use.ZIndex = 13
+	local buy = button(c, "Comprar", -10, Color3.fromRGB(90, 200, 120))
+	buy.ZIndex = 13
+	local lock = label(c, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -16, 0, 40), Text = "", TextSize = 13, TextWrapped = true, TextColor3 = Color3.fromRGB(230, 170, 150), ZIndex = 13 })
+	kRefs[K.id] = { stroke = st, use = use, buy = buy, lock = lock }
+	use.MouseButton1Click:Connect(function()
+		R.KartChoose:FireServer(K.id)
+		kartsPanel.Visible = false
+	end)
+	buy.MouseButton1Click:Connect(function() R.KartBuy:FireServer(K.id) end)
+end
+for _, a in ipairs({ "Karts", "Kart", "Ecos", "Races", "RaceWins" }) do
+	plr:GetAttributeChangedSignal(a):Connect(refreshKarts)
+end
+refreshKarts()
+kClose.MouseButton1Click:Connect(function() kartsPanel.Visible = false end)
+
+-- pantalla de carrera
+local raceBox = panel(gui, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -16), Size = UDim2.fromOffset(250, 90), Visible = false })
+stroke(raceBox, Color3.fromRGB(150, 215, 255))
+local posL = label(raceBox, { Size = UDim2.new(0.5, 0, 1, -10), Position = UDim2.fromOffset(10, 5), Text = "1º", TextScaled = true, Font = Enum.Font.GothamBlack, TextColor3 = GOLD })
+local lapL = label(raceBox, { Size = UDim2.new(0.5, -10, 0, 30), Position = UDim2.new(0.5, 0, 0, 12), Text = "", TextSize = 18 })
+local nL = label(raceBox, { Size = UDim2.new(0.5, -10, 0, 24), Position = UDim2.new(0.5, 0, 0, 46), Text = "", TextSize = 14, TextColor3 = Color3.fromRGB(210, 200, 180) })
+local itemBox = panel(gui, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -16), Size = UDim2.fromOffset(220, 76), Visible = false })
+stroke(itemBox, Color3.fromRGB(150, 215, 255))
+local itIcon = label(itemBox, { Size = UDim2.fromOffset(64, 60), Position = UDim2.fromOffset(8, 8), Text = "?", TextScaled = true, Font = Enum.Font.GothamBlack, TextColor3 = GOLD })
+local itName = label(itemBox, { Size = UDim2.new(1, -84, 0, 24), Position = UDim2.fromOffset(78, 12), Text = "", TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left })
+local itHint = label(itemBox, { Size = UDim2.new(1, -84, 0, 20), Position = UDim2.fromOffset(78, 40), Text = "", TextSize = 13, TextColor3 = Color3.fromRGB(200, 190, 170), TextXAlignment = Enum.TextXAlignment.Left })
+local resBox = panel(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromOffset(480, 330), Visible = false })
+stroke(resBox, GOLD, 3)
+label(resBox, { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 10), Text = "RESULTADOS", TextSize = 28, Font = Enum.Font.GothamBlack, TextColor3 = GOLD })
+local resText = label(resBox, { Size = UDim2.new(1, -40, 1, -100), Position = UDim2.fromOffset(20, 56), Text = "", TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Font = Enum.Font.GothamMedium })
+local resNext = label(resBox, { Size = UDim2.new(1, 0, 0, 24), Position = UDim2.new(0, 0, 1, -34), Text = "", TextSize = 15, TextColor3 = Color3.fromRGB(210, 200, 180) })
+local bigCount = label(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromOffset(400, 120), Text = "", TextSize = 90, Font = Enum.Font.GothamBlack, TextColor3 = GOLD, TextStrokeTransparency = 0.2 })
+
+local function setMode(mode)
+	R.Mode:FireServer(mode)
+	menu.Visible = false
+end
+bDerby.MouseButton1Click:Connect(function() setMode("derby") end)
+bRace.MouseButton1Click:Connect(function() setMode("race") end)
+modeBtn.MouseButton1Click:Connect(function()
+	menu.Visible = not menu.Visible
+	garage.Visible = false
+	kartsPanel.Visible = false
+end)
+
+-- el botón Garaje abre los karts cuando estás en Carreras
+garageBtn.MouseButton1Click:Connect(function()
+	if plr:GetAttribute("Mode") == "race" then
+		garage.Visible = false
+		refreshKarts()
+		kartsPanel.Visible = not kartsPanel.Visible
+	end
+end)
+
+local function refreshMode()
+	local race = plr:GetAttribute("Mode") == "race"
+	top.Visible = not race
+	hpBox.Visible = not race
+	wBox.Visible = not race
+	raceBox.Visible = race
+	itemBox.Visible = race
+	garageBtn.Text = race and "Karts" or "Garaje"
+	if not race then
+		kartsPanel.Visible = false
+		resBox.Visible = false
+		bigCount.Text = ""
+	else
+		garage.Visible = false
+		endBox.Visible = false
+	end
+	refreshSky()
+end
+plr:GetAttributeChangedSignal("Mode"):Connect(refreshMode)
+refreshMode()
+
+RunService.RenderStepped:Connect(function()
+	if plr:GetAttribute("Mode") ~= "race" then return end
+	local ph = Shared:GetAttribute("RacePhase") or "idle"
+	local left = math.max(0, (Shared:GetAttribute("RaceEnd") or 0) - workspace:GetServerTimeNow())
+	local T = trackById(Shared:GetAttribute("RaceTrack") or "puerto")
+	posL.Text = (plr:GetAttribute("RacePos") or 1) .. "º"
+	nL.Text = "de " .. (plr:GetAttribute("RaceN") or 1) .. " · " .. T.short
+	lapL.Text = "Vuelta " .. (plr:GetAttribute("RaceLap") or 1) .. "/" .. Config.RACE.LAPS
+	local it = plr:GetAttribute("RaceItem") or ""
+	if it == "" then
+		itIcon.Text = "?"
+		itName.Text = "Sin objeto"
+		itHint.Text = "Pasa por una caja"
+	else
+		local I = Config.RACE_ITEMS[it]
+		itIcon.Text = I.icon
+		itName.Text = I.name
+		local pc = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+		itHint.Text = "x" .. (plr:GetAttribute("RaceUses") or 1) .. "  ·  " .. (pc and "toca Usar" or "F o clic")
+	end
+	if ph == "lobby" then
+		bigCount.TextSize = 34
+		bigCount.Text = T.name .. "\nempieza en " .. math.ceil(left) .. " s"
+		resBox.Visible = false
+	elseif ph == "countdown" then
+		bigCount.TextSize = 90
+		bigCount.Text = left > 1 and tostring(math.ceil(left - 1)) or "¡YA!"
+	elseif ph == "race" then
+		bigCount.Text = ""
+	elseif ph == "results" then
+		bigCount.Text = ""
+		resBox.Visible = true
+		local ok, res = pcall(function() return HttpService:JSONDecode(Shared:GetAttribute("RaceResults") or "[]") end)
+		if ok and type(res) == "table" then
+			local lines = {}
+			for _, r in ipairs(res) do
+				table.insert(lines, r.place .. "º  " .. r.name .. "  ·  " .. r.kart .. (r.time ~= "-" and ("  ·  " .. r.time .. " s") or ""))
+			end
+			resText.Text = table.concat(lines, "\n")
+		end
+		resNext.Text = "Próxima pista en " .. math.ceil(left) .. " s"
+	else
+		bigCount.Text = ""
 	end
 end)

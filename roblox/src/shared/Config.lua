@@ -205,4 +205,74 @@ function Config.arenaById(id)
 	return Config.ARENAS[1]
 end
 
+-- Karts de carreras (mismos que la web: js/garage.js). stats de -2 a 3: vel, acc, giro, turbo.
+Config.KARTS = {
+	{ id = "velero", name = "Velero del Puerto", model = "kart", desc = "El kart del puerto: madera azul, timón y vela. Equilibrado en todo.", vel = 0, acc = 0, giro = 0, turbo = 0 },
+	{ id = "raiz", name = "Raíz Veloz", model = "kart_bosque", desc = "Tallado en madera viva del Bosque Colgante. Arranca rápido y gira muy cerrado.", vel = -1, acc = 2, giro = 2, turbo = 0, price = 600 },
+	{ id = "engranaje", name = "Engranaje Turbo", model = "kart_engranaje", desc = "Cobre y engranajes de la Ciudad. El más rápido en recta y con el mejor turbo, pero gira peor.", vel = 2, acc = -1, giro = -1, turbo = 2, price = 900 },
+	{ id = "cristal", name = "Cristal de las Ruinas", model = "kart_ruinas", desc = "Paneles de cristal turquesa y arenisca de las Ruinas de Vidrio. Rápido y ágil.", vel = 1, acc = 1, giro = 1, turbo = -1, price = 1200 },
+	{ id = "trineo", name = "Trineo del Glaciar", model = "kart_glaciar", desc = "Un trineo con motor del Glaciar del Eco. Sus derrapes sobre hielo cargan el turbo volando.", vel = 0, acc = 1, giro = 0, turbo = 3, price = 1300 },
+	{ id = "concha", name = "Concha de Mareth", model = "kart_mareth", desc = "Caparazón marino con hélice de la ciudad sumergida. El que mejor acelera.", vel = 0, acc = 3, giro = 1, turbo = -1, price = 1400 },
+	{ id = "obsidiana", name = "Obsidiana de Ignis", model = "kart_forja", desc = "Forjado en la lava de la Forja. Una bala en recta, pero pesado en las curvas.", vel = 3, acc = -1, giro = -2, turbo = 1, price = 1800 },
+	{ id = "sombra", name = "Sombra de la Ciudadela", model = "kart_ciudadela", desc = "El kart de los villanos de la Ciudadela del Orden. Muy bueno en todo.", vel = 2, acc = 1, giro = 1, turbo = 1, price = 2400 },
+	{ id = "abisal", name = "Rape Abisal", model = "kart_abisal", desc = "Pez de las profundidades con farolito propio. Gira como nadie y acelera ligero.", vel = 0, acc = 2, giro = 3, turbo = 1, price = 2800 },
+	{ id = "reloj", name = "Cuerda de Relojería", model = "kart_reloj", desc = "Latón, engranajes y una llave gigante: cada derrape le da cuerda a su turbo.", vel = 1, acc = 1, giro = 1, turbo = 3, price = 3000 },
+	{ id = "solar", name = "Carroza Solar", model = "kart_solar", desc = "Oro pulido y aletas de sol: el más completo de los karts que se compran.", vel = 2, acc = 2, giro = 1, turbo = 2, price = 3600 },
+	{ id = "dragon", name = "Dragón de Ascuas", model = "kart_dragon", desc = "Un pequeño dragón con ruedas. Escupe un turbo enorme.", vel = 2, acc = 1, giro = 0, turbo = 3, price = 1600, lock = { text = "Gana 5 carreras", stat = "raceWins", n = 5 } },
+	{ id = "espectro", name = "Espectro del Faro", model = "kart_espectro", desc = "El fantasma del viejo farero. Atraviesa las curvas como si no existieran.", vel = 1, acc = 2, giro = 3, turbo = 0, price = 1600, lock = { text = "Juega 5 carreras", stat = "races", n = 5 } },
+	{ id = "ecos", name = "Carro de los Ecos", model = "kart_ecos", desc = "La leyenda de Aethra: mármol, oro y runas que brillan. El mejor kart que existe.", vel = 3, acc = 2, giro = 2, turbo = 2, price = 3000, lock = { text = "Termina 10 carreras", stat = "races", n = 10 } },
+	{ id = "navidad", name = "Trineo de Regalos", model = "kart_navidad", desc = "Edición de Navidad: bastón de caramelo, acebo, cascabeles y regalos en la cola. Rápido y con mucho turbo.", vel = 2, acc = 2, giro = 2, turbo = 3, event = "navidad" },
+}
+
+function Config.kartById(id)
+	for _, k in ipairs(Config.KARTS) do
+		if k.id == id then return k end
+	end
+	return Config.KARTS[1]
+end
+
+-- ¿puede usar este kart? (los que tienen reto se ganan jugando y luego se compran)
+function Config.kartOk(data, K)
+	data = data or {}
+	local owned = data.karts or {}
+	if owned[K.id] or not K.price then
+		if K.event then return owned[K.id] or Config.eventActive(K.event) end
+		return true
+	end
+	return false
+end
+
+function Config.kartUnlocked(data, K)
+	if not K.lock then return true end
+	return ((data or {})[K.lock.stat] or 0) >= K.lock.n
+end
+
+Config.RACE = { LAPS = 3, RACERS = 6, MAXV = 27, ACC = 17, LOBBY = 12, RESULTS = 10, ORIGIN = Vector3.new(6000, 0, 0) }
+
+-- objetos de las cajas de carreras (mismos que la web)
+Config.RACE_ITEMS = {
+	nitro = { name = "Nitro", icon = "»" },
+	nitro3 = { name = "Triple nitro", icon = "»»»", uses = 3 },
+	bomba = { name = "Bomba", icon = "•" },
+	cohete = { name = "Cohete", icon = "»-" },
+	guiado = { name = "Cohete teledirigido", icon = "(+)" },
+	escudo = { name = "Burbuja escudo", icon = "( )" },
+	rayo = { name = "Rayo", icon = "/\\/" },
+	estrella = { name = "Estrella", icon = "*" },
+}
+
+-- lo que toca según el puesto: adelante, para defenderse; atrás, para remontar
+function Config.rollRaceItem(place, n)
+	local k = n > 1 and (place - 1) / (n - 1) or 0
+	local w = { nitro = 3, escudo = 2.4 - k * 1.6, bomba = 3 - k * 1.4, cohete = 2.2, guiado = 0.2 + k * 3.2, nitro3 = 0.1 + k * 3, rayo = k > 0.55 and k * 1.1 or 0.04, estrella = 0.1 + k * 1.5 }
+	local s = 0
+	for _, v in pairs(w) do s += math.max(0, v) end
+	local r = math.random() * s
+	for id, v in pairs(w) do
+		r -= math.max(0, v)
+		if r <= 0 then return id end
+	end
+	return "nitro"
+end
+
 return Config

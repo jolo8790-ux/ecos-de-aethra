@@ -10,6 +10,8 @@ items = [
     {'svc': 'ServerScriptService', 'path': ['Aethra'], 'name': 'Combat', 'class': 'ModuleScript', 'src': src('server/Combat.lua')},
     {'svc': 'ServerScriptService', 'path': ['Aethra'], 'name': 'Hazards', 'class': 'ModuleScript', 'src': src('server/Hazards.lua')},
     {'svc': 'ServerScriptService', 'path': ['Aethra'], 'name': 'Bots', 'class': 'ModuleScript', 'src': src('server/Bots.lua')},
+    {'svc': 'ReplicatedStorage', 'path': ['Aethra'], 'name': 'Tracks', 'class': 'ModuleScript', 'src': src('shared/Tracks.lua')},
+    {'svc': 'ServerScriptService', 'path': ['Aethra'], 'name': 'Race', 'class': 'ModuleScript', 'src': src('server/Race.lua')},
     {'svc': 'ServerScriptService', 'path': ['Aethra'], 'name': 'Main', 'class': 'Script', 'src': src('server/Main.server.lua')},
     {'svc': 'StarterPlayer', 'path': ['StarterPlayerScripts'], 'name': 'AethraClient', 'class': 'LocalScript', 'src': src('client/Client.client.lua')},
 ]

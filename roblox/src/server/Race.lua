@@ -1,0 +1,745 @@
+-- Carreras de karts: las mismas pistas de la web (puntos de control → curva cerrada), 3 vueltas,
+-- turbos, cajas de objetos, rampas, bots que siguen la pista, puestos, premios en Ecos.
+-- La pista se arma lejos de la arena de Destrucción (Config.RACE.ORIGIN), así los dos modos conviven.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
+local Debris = game:GetService("Debris")
+
+local Shared = ReplicatedStorage:WaitForChild("Aethra")
+local Config = require(Shared.Config)
+local Tracks = require(Shared.Tracks)
+local Drive = require(Shared.Drive)
+
+local Race = {}
+local S = Config.S
+local RC = Config.RACE
+local ctx -- data, publish, save, remotes, Vehicles
+local folder, fx
+local track -- { T, pts, tan, N, W }
+local trackIndex = 0
+local racers = {} -- lista
+local phase, phaseEnd = "idle", 0
+local raceStart = 0
+local finishCount = 0
+local boxes = {}
+
+local function now() return workspace:GetServerTimeNow() end
+
+local function hexColor(h)
+	return Color3.fromRGB(math.floor(h / 65536) % 256, math.floor(h / 256) % 256, h % 256)
+end
+
+local function part(parent, props, class)
+	local p = Instance.new(class or "Part")
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	for k, v in pairs(props) do p[k] = v end
+	p.Parent = parent
+	return p
+end
+
+-- ---------- la pista ----------
+local function catmull(p0, p1, p2, p3, t)
+	local t2, t3 = t * t, t * t * t
+	return 0.5 * ((2 * p1) + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (3 * p1 - p0 - 3 * p2 + p3) * t3)
+end
+
+local ROAD = {
+	planks = { Enum.Material.WoodPlanks, Color3.fromRGB(150, 104, 66) },
+	forest = { Enum.Material.Wood, Color3.fromRGB(120, 84, 52) },
+	ice = { Enum.Material.Ice, Color3.fromRGB(200, 230, 250) },
+	sand = { Enum.Material.Sandstone, Color3.fromRGB(214, 160, 110) },
+	basalt = { Enum.Material.Basalt, Color3.fromRGB(70, 56, 52) },
+	glass = { Enum.Material.Glass, Color3.fromRGB(220, 200, 255) },
+}
+
+local function buildTrack(T)
+	if folder then folder:Destroy() end
+	folder = Instance.new("Folder")
+	folder.Name = "Pista"
+	folder.Parent = workspace
+	fx = Instance.new("Folder")
+	fx.Name = "Efectos"
+	fx.Parent = folder
+	local O = RC.ORIGIN
+	local P = {}
+	for _, q in ipairs(T.p) do table.insert(P, O + Vector3.new(q[1] * S, q[3] * S + 20, q[2] * S)) end
+	local n = #P
+	local pts = {}
+	local per = 28
+	for i = 1, n do
+		local p0, p1, p2, p3 = P[(i - 2) % n + 1], P[i], P[i % n + 1], P[(i + 1) % n + 1]
+		for k = 0, per - 1 do table.insert(pts, catmull(p0, p1, p2, p3, k / per)) end
+	end
+	local N = #pts
+	local tan = {}
+	for i = 1, N do tan[i] = (pts[i % N + 1] - pts[(i - 2) % N + 1]).Unit end
+	local W = T.w * S
+	local roadKind = ROAD[T.road] or ROAD.planks
+	local c1, c2 = hexColor(T.curb[1] or 0xffffff), hexColor(T.curb[2] or 0xe8483c)
+	local rail, post = hexColor(T.rail), hexColor(T.post)
+	for i = 1, N do
+		local a, b = pts[i], pts[i % N + 1]
+		local len = (b - a).Magnitude
+		local cf = CFrame.lookAt((a + b) / 2, b)
+		part(folder, { Name = "Camino", Size = Vector3.new(W, 1.2, len + 0.8), CFrame = cf * CFrame.new(0, -0.6, 0), Material = roadKind[1], Color = roadKind[2] })
+		local col = (math.floor(i / 2) % 2 == 0) and c1 or c2
+		for _, sx in ipairs({ -1, 1 }) do
+			part(folder, { Name = "Borde", Size = Vector3.new(1.6, 0.4, len + 0.8), CFrame = cf * CFrame.new(sx * (W / 2 - 0.8), 0.1, 0), Material = Enum.Material.SmoothPlastic, Color = col, CanCollide = false })
+			if i % 2 == 0 then
+				part(folder, { Name = "Baranda", Size = Vector3.new(1, 3.4, len * 2 + 1), CFrame = cf * CFrame.new(sx * (W / 2 + 0.6), 1.6, -len / 2), Material = Enum.Material.Wood, Color = rail })
+			end
+		end
+		if i % 24 == 0 then
+			local base = (T.water and T.water.y or -10) * S + RC.ORIGIN.Y
+			local h = a.Y - base
+			if h > 2 then
+				for _, sx in ipairs({ -1, 1 }) do
+					part(folder, { Name = "Pilar", Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, 2.4, 2.4), CFrame = CFrame.new(a + cf.RightVector * sx * W * 0.4 - Vector3.new(0, h / 2 + 1, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = post, Material = Enum.Material.Wood })
+				end
+			end
+		end
+	end
+	-- salida: franja a cuadros y arco
+	local s0 = CFrame.lookAt(pts[1], pts[2])
+	for k = 0, 9 do
+		for r = 0, 1 do
+			part(folder, { Name = "Meta", Size = Vector3.new(W / 10, 0.3, 1.6), CFrame = s0 * CFrame.new(-W / 2 + W / 20 + k * W / 10, 0.05, r * 1.6), Color = ((k + r) % 2 == 0) and Color3.new(1, 1, 1) or Color3.fromRGB(20, 20, 24), Material = Enum.Material.SmoothPlastic, CanCollide = false })
+		end
+	end
+	for _, sx in ipairs({ -1, 1 }) do
+		part(folder, { Name = "Arco", Size = Vector3.new(1.6, 18, 1.6), CFrame = s0 * CFrame.new(sx * (W / 2 + 1.5), 9, 0), Color = Color3.fromRGB(240, 200, 70), Material = Enum.Material.Metal })
+	end
+	local banner = part(folder, { Name = "Cartel", Size = Vector3.new(W + 4, 3.6, 0.6), CFrame = s0 * CFrame.new(0, 17, 0), Color = Color3.fromRGB(40, 30, 60), Material = Enum.Material.SmoothPlastic })
+	for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
+		local sg = Instance.new("SurfaceGui")
+		sg.Face = face
+		sg.PixelsPerStud = 20
+		local tl = Instance.new("TextLabel")
+		tl.Size = UDim2.fromScale(1, 1)
+		tl.BackgroundTransparency = 1
+		tl.TextScaled = true
+		tl.Font = Enum.Font.GothamBlack
+		tl.TextColor3 = Color3.fromRGB(255, 210, 90)
+		tl.Text = T.name
+		tl.Parent = sg
+		sg.Parent = banner
+	end
+	-- turbos
+	local boostIdx = {}
+	for _, f in ipairs(T.boosts) do
+		local i = math.floor(f * N) % N + 1
+		table.insert(boostIdx, i)
+		local cf = CFrame.lookAt(pts[i], pts[i % N + 1])
+		part(folder, { Name = "Turbo", Size = Vector3.new(W * 0.45, 0.25, 9), CFrame = cf * CFrame.new(0, 0.1, 0), Color = Color3.fromRGB(80, 220, 255), Material = Enum.Material.Neon, CanCollide = false })
+		for k = 0, 2 do
+			part(folder, { Name = "Flecha", Size = Vector3.new(W * 0.3, 0.3, 0.9), CFrame = cf * CFrame.new(0, 0.2, 3 - k * 3) * CFrame.Angles(0, 0, 0), Color = Color3.fromRGB(255, 255, 255), Material = Enum.Material.Neon, CanCollide = false })
+		end
+	end
+	-- rampas
+	for _, f in ipairs(T.ramps or {}) do
+		local i = math.floor(f * N) % N + 1
+		local cf = CFrame.lookAt(pts[i], pts[i % N + 1])
+		part(folder, { Name = "Rampa", Size = Vector3.new(W * 0.9, 2.6, 12), CFrame = cf * CFrame.new(0, 1.3, 0) * CFrame.Angles(0, math.pi, 0), Color = Color3.fromRGB(230, 180, 40), Material = Enum.Material.DiamondPlate }, "WedgePart")
+	end
+	-- agua o lava debajo
+	if T.water then
+		local y = RC.ORIGIN.Y + T.water.y * S
+		local wc = T.lava and Color3.fromRGB(255, 100, 20) or hexColor(T.water.color or 0x6aa0d0)
+		part(folder, { Name = T.lava and "Lava" or "Agua", Size = Vector3.new(2048, 2, 2048), CFrame = CFrame.new(RC.ORIGIN.X, y, RC.ORIGIN.Z - 200), Color = wc, Material = T.lava and Enum.Material.Neon or Enum.Material.Glass, Transparency = T.lava and 0 or 0.1, CanCollide = false })
+	end
+	-- decoración alrededor (lejos del camino)
+	local rng = Random.new(#T.id * 131)
+	local topC, sideC = hexColor(T.top), hexColor(T.side)
+	local placed = 0
+	for _ = 1, 400 do
+		if placed >= 70 then break end
+		local i = rng:NextInteger(1, N)
+		local side = rng:NextNumber() < 0.5 and -1 or 1
+		local off = W / 2 + rng:NextNumber(12, 70)
+		local cf = CFrame.lookAt(pts[i], pts[i % N + 1])
+		local p = (cf * CFrame.new(side * off, 0, 0)).Position
+		local ok = true
+		for j = 1, N, 6 do
+			if (Vector3.new(pts[j].X - p.X, 0, pts[j].Z - p.Z)).Magnitude < W / 2 + 8 then ok = false break end
+		end
+		if ok then
+			placed += 1
+			local base = RC.ORIGIN.Y + (T.water and T.water.y or -10) * S
+			local top = pts[i].Y - rng:NextNumber(4, 14)
+			-- isla con algo encima
+			local r = rng:NextNumber(8, 18)
+			part(folder, { Name = "Isla", Shape = Enum.PartType.Cylinder, Size = Vector3.new(top - base + 2, r * 2, r * 2), CFrame = CFrame.new(p.X, (top + base) / 2, p.Z) * CFrame.Angles(0, 0, math.rad(90)), Color = sideC, Material = Enum.Material.Rock })
+			part(folder, { Name = "Cesped", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, r * 2 + 0.4, r * 2 + 0.4), CFrame = CFrame.new(p.X, top + 1, p.Z) * CFrame.Angles(0, 0, math.rad(90)), Color = topC, Material = T.id == "glaciar" and Enum.Material.Snow or Enum.Material.Grass })
+			local kind = T.decor
+			if kind == "cristales" or kind == "glaciar" then
+				local h = rng:NextNumber(10, 26)
+				part(folder, { Name = "Cristal", Size = Vector3.new(h * 0.3, h, h * 0.3), CFrame = CFrame.new(p.X, top + h / 2, p.Z) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, 3), 0), Color = kind == "glaciar" and Color3.fromRGB(190, 230, 255) or Color3.fromRGB(200, 150, 255), Material = Enum.Material.Glass, Transparency = 0.2 })
+			elseif kind == "volcan" or kind == "ruinas" then
+				part(folder, { Name = "Roca", Shape = Enum.PartType.Ball, Size = Vector3.new(r, r * 0.8, r), CFrame = CFrame.new(p.X, top + r * 0.3, p.Z), Color = sideC:Lerp(Color3.new(0, 0, 0), 0.2), Material = Enum.Material.Rock })
+			else
+				local h = rng:NextNumber(14, 30)
+				part(folder, { Name = "Tronco", Size = Vector3.new(1.8, h, 1.8), CFrame = CFrame.new(p.X, top + h / 2, p.Z), Color = Color3.fromRGB(100, 70, 44), Material = Enum.Material.Wood })
+				part(folder, { Name = "Copa", Shape = Enum.PartType.Ball, Size = Vector3.one * rng:NextNumber(9, 15), CFrame = CFrame.new(p.X, top + h, p.Z), Color = topC:Lerp(Color3.fromRGB(40, 120, 50), 0.4), Material = Enum.Material.Grass })
+			end
+		end
+	end
+	track = { T = T, pts = pts, tan = tan, N = N, W = W, boosts = boostIdx }
+	-- cajas de objetos
+	table.clear(boxes)
+	for _, f in ipairs(T.items) do
+		local i = math.floor(f * N) % N + 1
+		local cf = CFrame.lookAt(pts[i], pts[i % N + 1])
+		for k = -1.5, 1.5 do
+			local pos = (cf * CFrame.new(k * W * 0.2, 3, 0)).Position
+			table.insert(boxes, { pos = pos, part = nil, back = 0 })
+		end
+	end
+	Shared:SetAttribute("RaceTrack", T.id)
+end
+
+local function makeBox(b)
+	local c = part(fx, { Name = "Caja", Size = Vector3.new(3.4, 3.4, 3.4), CFrame = CFrame.new(b.pos), Color = Color3.fromRGB(255, 190, 60), Material = Enum.Material.Neon, CanCollide = false, Transparency = 0.15 })
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(34, 34)
+	bb.StudsOffset = Vector3.new(0, 3, 0)
+	bb.MaxDistance = 140
+	local q = Instance.new("TextLabel")
+	q.Size = UDim2.fromScale(1, 1)
+	q.BackgroundTransparency = 1
+	q.Text = "?"
+	q.TextScaled = true
+	q.Font = Enum.Font.GothamBlack
+	q.TextColor3 = Color3.new(1, 1, 1)
+	q.TextStrokeTransparency = 0.3
+	q.Parent = bb
+	bb.Parent = c
+	b.part = c
+end
+
+-- ---------- corredores ----------
+local function nearestIdx(r, pos)
+	local N = track.N
+	local best, bd = r.idx, math.huge
+	for k = -12, 40 do
+		local i = (r.idx + k - 1) % N + 1
+		local d = (track.pts[i] - pos).Magnitude
+		if d < bd then best, bd = i, d end
+	end
+	return best, bd
+end
+
+local function kartSpec(K, skill)
+	return {
+		id = K.id, model = K.model, folder = "AethraKarts", tag = "AethraKart", name = K.name,
+		hp = 100, spd = RC.MAXV * (1 + 0.04 * K.vel) * (skill or 1), acc = RC.ACC * (1 + 0.08 * K.acc), turn = 2.05 * (1 + 0.08 * K.giro),
+		mass = 0.9, ram = 0.6, wr = 0.5, color = Color3.fromRGB(90, 160, 255), fit = { W = 2.25, noWheels = true },
+		special = { name = "", desc = "" },
+	}
+end
+
+local function placeOnGrid(r, slot)
+	local N = track.N
+	local i = (N - math.floor(slot / 2) * 6 - 4 - 1) % N + 1
+	local cf = CFrame.lookAt(track.pts[i], track.pts[i % N + 1])
+	local x = (slot % 2 == 0) and -track.W * 0.22 or track.W * 0.22
+	r.idx = i
+	r.lap = 0
+	r.half = false
+	return cf * CFrame.new(x, 5, 0)
+end
+
+local function spawnRacer(r, slot)
+	if r.model then r.model:Destroy() end
+	local K = Config.kartById(r.kart)
+	local V = kartSpec(K, r.skill)
+	local cf = placeOnGrid(r, slot)
+	local m = ctx.Vehicles.build(V, cf, r.name, track.T.grip or 1)
+	m:SetAttribute("OwnerId", r.plr and r.plr.UserId or 0)
+	m:SetAttribute("Frozen", true)
+	m:SetAttribute("TurboMul", 1 + 0.15 * K.turbo)
+	m.Parent = folder
+	r.model = m
+	r.finished = false
+	r.item, r.uses = nil, 0
+	if r.plr then
+		local char = r.plr.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if hum then
+			char:PivotTo(m.Seat.CFrame * CFrame.new(0, 3, 0))
+			task.wait()
+			m.Seat:Sit(hum)
+		end
+		for _, p in ipairs(m:GetDescendants()) do
+			if p:IsA("BasePart") and not p.Anchored then pcall(function() p:SetNetworkOwner(r.plr) end) end
+		end
+	else
+		for _, p in ipairs(m:GetDescendants()) do
+			if p:IsA("BasePart") and not p.Anchored then pcall(function() p:SetNetworkOwner(nil) end) end
+		end
+	end
+	-- frenado en la parrilla
+	m.PrimaryPart.Anchored = true
+end
+
+local function respawnOnTrack(r)
+	local m = r.model
+	if not m or not m.PrimaryPart then return end
+	local i = r.idx
+	local cf = CFrame.lookAt(track.pts[i] + Vector3.new(0, 5, 0), track.pts[i % track.N + 1] + Vector3.new(0, 5, 0))
+	m:PivotTo(cf)
+	m.PrimaryPart.AssemblyLinearVelocity = Vector3.zero
+	m.PrimaryPart.AssemblyAngularVelocity = Vector3.zero
+	if r.plr then ctx.remotes.Notice:FireClient(r.plr, "¡De vuelta a la pista!") end
+end
+
+local function knock(r, impulse)
+	local m = r.model
+	if not m or not m.PrimaryPart then return end
+	if r.plr then
+		ctx.remotes.Knock:FireClient(r.plr, impulse)
+	else
+		m.PrimaryPart:ApplyImpulse(impulse * m.PrimaryPart.AssemblyMass)
+	end
+end
+
+-- golpe de un objeto: el kart da un trompo y frena
+local function hit(r, by)
+	local m = r.model
+	if not m then return end
+	local t = now()
+	if (m:GetAttribute("StarUntil") or 0) > t then return end
+	if (m:GetAttribute("ShieldUntil") or 0) > t then
+		m:SetAttribute("ShieldUntil", 0)
+		return
+	end
+	m:SetAttribute("SlowUntil", t + 1.4)
+	knock(r, Vector3.new(0, 26, 0))
+	local ch = m.PrimaryPart
+	if r.plr then
+		ctx.remotes.Hit:FireClient(r.plr, 20, "carrera")
+	else
+		ch.AssemblyAngularVelocity = ch.CFrame.UpVector * 9
+	end
+	if by and by.plr and by ~= r then ctx.remotes.Notice:FireClient(by.plr, "¡Le diste a " .. r.name .. "!") end
+end
+
+local function order()
+	local list = {}
+	for _, r in ipairs(racers) do
+		if r.model then table.insert(list, r) end
+	end
+	table.sort(list, function(a, b)
+		if a.finished and b.finished then return a.place < b.place end
+		if a.finished ~= b.finished then return a.finished end
+		local pa, pb = a.lap * track.N + a.idx, b.lap * track.N + b.idx
+		return pa > pb
+	end)
+	return list
+end
+
+-- ---------- objetos ----------
+local projectiles = {}
+local function projectile(r, kind)
+	local m = r.model
+	local ch = m.PrimaryPart
+	local p = part(fx, { Name = "Proyectil", Size = kind == "bomba" and Vector3.new(2.4, 2.4, 2.4) or Vector3.new(1, 1, 3), Shape = kind == "bomba" and Enum.PartType.Ball or Enum.PartType.Block, Color = kind == "guiado" and Color3.fromRGB(220, 60, 50) or (kind == "bomba" and Color3.fromRGB(30, 30, 34) or Color3.fromRGB(230, 230, 235)), Material = Enum.Material.Metal, CanCollide = false, CanQuery = false, CanTouch = false })
+	local f = Instance.new("Fire")
+	f.Size = 3
+	f.Parent = p
+	local pr = { part = p, owner = r, kind = kind, born = os.clock(), idx = r.idx }
+	if kind == "bomba" then
+		pr.pos = (ch.CFrame * CFrame.new(0, 2, ch.Size.Z / 2 + 5)).Position
+		pr.life = 25
+		pr.static = true
+	else
+		pr.pos = (ch.CFrame * CFrame.new(0, 2, -ch.Size.Z / 2 - 3)).Position
+		pr.life = 6
+		if kind == "guiado" then
+			local list = order()
+			for k, o in ipairs(list) do
+				if o == r and k > 1 then pr.target = list[k - 1] end
+			end
+		end
+	end
+	p.Position = pr.pos
+	table.insert(projectiles, pr)
+end
+
+local function stepProjectiles(dt)
+	for i = #projectiles, 1, -1 do
+		local pr = projectiles[i]
+		local done = os.clock() - pr.born > pr.life
+		if not done and not pr.static then
+			-- sigue la pista (o al objetivo si es guiado)
+			local want
+			if pr.target and pr.target.model and pr.target.model.PrimaryPart then
+				want = pr.target.model.PrimaryPart.Position
+			else
+				pr.idx = pr.idx % track.N + 1
+				local ahead = track.pts[(pr.idx + 6 - 1) % track.N + 1]
+				want = ahead + Vector3.new(0, 2, 0)
+			end
+			local dir = (want - pr.pos)
+			if dir.Magnitude > 0.1 then
+				pr.pos += dir.Unit * math.min(dir.Magnitude, 170 * dt)
+			end
+			-- avanzar el índice cuando el proyectil pasa los puntos
+			for _ = 1, 4 do
+				local nxt = pr.idx % track.N + 1
+				if (track.pts[nxt] - pr.pos).Magnitude < (track.pts[pr.idx] - pr.pos).Magnitude then pr.idx = nxt else break end
+			end
+			pr.part.CFrame = CFrame.lookAt(pr.pos, pr.pos + dir)
+		end
+		if not done then
+			for _, o in ipairs(racers) do
+				if o ~= pr.owner or pr.static and os.clock() - pr.born > 1.5 then
+					local m = o.model
+					if m and m.PrimaryPart and (m.PrimaryPart.Position - pr.pos).Magnitude < 7 then
+						hit(o, pr.owner)
+						done = true
+						break
+					end
+				end
+			end
+		end
+		if done then
+			local e = Instance.new("Explosion")
+			e.Position = pr.pos
+			e.BlastRadius = 8
+			e.BlastPressure = 0
+			e.DestroyJointRadiusPercent = 0
+			e.Parent = workspace
+			pr.part:Destroy()
+			table.remove(projectiles, i)
+		end
+	end
+end
+
+function Race.useItem(plr)
+	for _, r in ipairs(racers) do
+		if r.plr == plr then return Race.use(r) end
+	end
+end
+
+function Race.use(r)
+	if phase ~= "race" or not r.item or not r.model or r.finished then return end
+	local m = r.model
+	local t = now()
+	local it = r.item
+	if it == "nitro" or it == "nitro3" then
+		m:SetAttribute("BoostUntil", t + 1.3 * (m:GetAttribute("TurboMul") or 1))
+	elseif it == "bomba" or it == "cohete" or it == "guiado" then
+		projectile(r, it)
+	elseif it == "escudo" then
+		m:SetAttribute("ShieldUntil", t + 8)
+	elseif it == "rayo" then
+		for _, o in ipairs(racers) do
+			if o ~= r and o.model then hit(o, r) end
+		end
+		ctx.remotes.Feed:FireAllClients(r.name .. " lanzó un rayo")
+	elseif it == "estrella" then
+		m:SetAttribute("StarUntil", t + 6)
+		m:SetAttribute("BoostUntil", t + 6)
+	end
+	r.uses -= 1
+	if r.uses <= 0 then r.item = nil end
+	if r.plr then
+		r.plr:SetAttribute("RaceItem", r.item or "")
+		r.plr:SetAttribute("RaceUses", r.uses)
+	end
+end
+
+-- ---------- bots ----------
+local BOT_NAMES = { "Tuerca", "Chispa", "Pistón", "Remache", "Turbina", "Bujía", "Biela", "Óxido" }
+local function botThink(r, dt)
+	local m = r.model
+	local ch = m.PrimaryPart
+	local N = track.N
+	local look = 14 + math.floor(ch.AssemblyLinearVelocity.Magnitude / 12)
+	local i = (r.idx + look - 1) % N + 1
+	local cf = CFrame.lookAt(track.pts[i], track.pts[i % N + 1])
+	local goal = (cf * CFrame.new(r.lane * track.W * 0.25, 0, 0)).Position
+	local rel = ch.CFrame:PointToObjectSpace(goal)
+	local ang = math.atan2(rel.X, -rel.Z)
+	local steer = math.clamp(ang * 2.2, -1, 1)
+	local throttle = 1
+	if math.abs(ang) > 0.5 and ch.AssemblyLinearVelocity.Magnitude > RC.MAXV * S * 0.7 then throttle = 0.3 end
+	if r.item then
+		r.itemT = (r.itemT or 0) + dt
+		if r.itemT > 1.5 + math.random() * 3 then
+			r.itemT = 0
+			Race.use(r)
+		end
+	end
+	return throttle, steer
+end
+
+-- ---------- fases ----------
+local function setPhase(p, dur)
+	phase = p
+	phaseEnd = now() + (dur or 0)
+	Shared:SetAttribute("RacePhase", p)
+	Shared:SetAttribute("RaceEnd", phaseEnd)
+end
+
+local function humans()
+	local n = 0
+	for _, r in ipairs(racers) do
+		if r.plr then n += 1 end
+	end
+	return n
+end
+
+local function startLobby()
+	-- la próxima pista
+	trackIndex = trackIndex % #Tracks + 1
+	local T = Tracks[trackIndex]
+	buildTrack(T)
+	for _, b in ipairs(boxes) do makeBox(b) end
+	setPhase("lobby", RC.LOBBY)
+	Shared:SetAttribute("RaceResults", "")
+end
+
+local function startCountdown()
+	-- completar con bots
+	for i = #racers, 1, -1 do
+		if not racers[i].plr then
+			if racers[i].model then racers[i].model:Destroy() end
+			table.remove(racers, i)
+		end
+	end
+	local k = 0
+	while #racers < RC.RACERS do
+		k += 1
+		local K = Config.KARTS[math.random(1, #Config.KARTS)]
+		if K.event and not Config.eventActive(K.event) then K = Config.KARTS[1] end
+		table.insert(racers, { name = "Bot " .. BOT_NAMES[(k - 1) % #BOT_NAMES + 1], kart = K.id, skill = 0.9 + math.random() * 0.09, lane = math.random() * 1.4 - 0.7 })
+	end
+	finishCount = 0
+	for slot, r in ipairs(racers) do
+		r.lane = r.lane or 0
+		if r.plr then
+			local d = ctx.data[r.plr]
+			r.kart = d and d.kart or "velero"
+		end
+		task.spawn(spawnRacer, r, slot - 1)
+	end
+	setPhase("countdown", 4)
+end
+
+local function startRace()
+	for _, r in ipairs(racers) do
+		if r.model and r.model.PrimaryPart then
+			r.model.PrimaryPart.Anchored = false
+			r.model:SetAttribute("Frozen", false)
+			if r.plr then
+				for _, p in ipairs(r.model:GetDescendants()) do
+					if p:IsA("BasePart") then pcall(function() p:SetNetworkOwner(r.plr) end) end
+				end
+			end
+		end
+	end
+	raceStart = now()
+	setPhase("race", 300)
+end
+
+local function finishRace()
+	local list = order()
+	local res = {}
+	local n = #list
+	for place, r in ipairs(list) do
+		table.insert(res, { name = r.name, kart = Config.kartById(r.kart).name, place = place, time = r.time and string.format("%.1f", r.time) or "-" })
+		if r.plr then
+			local d = ctx.data[r.plr]
+			if d then
+				local reward = track.T.reward[place] or 6
+				d.ecos += reward
+				d.races = (d.races or 0) + 1
+				if place == 1 then d.raceWins = (d.raceWins or 0) + 1 end
+				ctx.publish(r.plr)
+				ctx.remotes.Notice:FireClient(r.plr, place .. "º de " .. n .. "  ·  +" .. reward .. " Ecos")
+				task.spawn(ctx.save, r.plr)
+			end
+		end
+	end
+	Shared:SetAttribute("RaceResults", HttpService:JSONEncode(res))
+	setPhase("results", RC.RESULTS)
+end
+
+function Race.join(plr)
+	for _, r in ipairs(racers) do
+		if r.plr == plr then return end
+	end
+	local r = { plr = plr, name = plr.DisplayName, lane = 0 }
+	table.insert(racers, r)
+	plr:SetAttribute("RaceItem", "")
+	if phase == "idle" then startLobby() end
+	if phase == "race" or phase == "countdown" or phase == "results" then
+		ctx.remotes.Notice:FireClient(plr, "Entras en la próxima carrera")
+	end
+end
+
+function Race.leave(plr)
+	for i, r in ipairs(racers) do
+		if r.plr == plr then
+			if r.model then r.model:Destroy() end
+			table.remove(racers, i)
+			break
+		end
+	end
+end
+
+function Race.init(c)
+	ctx = c
+end
+
+function Race.step(dt)
+	local t = now()
+	if phase == "idle" then return end
+	if humans() == 0 and phase ~= "idle" then
+		for _, r in ipairs(racers) do
+			if r.model then r.model:Destroy() end
+		end
+		table.clear(racers)
+		if folder then folder:Destroy() end
+		folder = nil
+		setPhase("idle")
+		return
+	end
+	if phase == "lobby" and t >= phaseEnd then
+		startCountdown()
+	elseif phase == "countdown" and t >= phaseEnd then
+		startRace()
+	elseif phase == "results" and t >= phaseEnd then
+		for _, r in ipairs(racers) do
+			if r.model then r.model:Destroy() end
+			r.model = nil
+		end
+		startLobby()
+		return
+	end
+	if phase ~= "race" and phase ~= "countdown" then return end
+	stepProjectiles(dt)
+	-- cajas
+	for _, b in ipairs(boxes) do
+		if not b.part and t > b.back then makeBox(b) end
+		if b.part then b.part.CFrame = CFrame.new(b.pos) * CFrame.Angles(t * 1.4, t * 1.9, 0) end
+	end
+	local list = order()
+	local n = #list
+	for place, r in ipairs(list) do
+		local m = r.model
+		if m and m.PrimaryPart and not r.finished and phase == "race" then
+			local ch = m.PrimaryPart
+			local pos = ch.Position
+			local idx, d = nearestIdx(r, pos)
+			-- vueltas: hay que pasar por la mitad de la pista antes de cruzar la meta
+			if idx > track.N * 0.4 and idx < track.N * 0.6 then r.half = true end
+			if r.idx > track.N * 0.8 and idx < track.N * 0.2 and r.half then
+				r.lap += 1
+				r.half = false
+				if r.lap >= RC.LAPS then
+					r.finished = true
+					finishCount += 1
+					r.place = finishCount
+					r.time = t - raceStart
+					ctx.remotes.Feed:FireAllClients(r.name .. " llegó " .. finishCount .. "º")
+					m:SetAttribute("Frozen", false)
+				elseif r.plr then
+					ctx.remotes.Notice:FireClient(r.plr, r.lap + 1 == RC.LAPS and "¡Última vuelta!" or ("Vuelta " .. (r.lap + 1)))
+				end
+			end
+			r.idx = idx
+			-- fuera de pista: de vuelta al camino
+			if d > track.W * 0.75 + 12 or pos.Y < track.pts[idx].Y - 18 then
+				r.off = (r.off or 0) + dt
+				if r.off > 1.2 then
+					r.off = 0
+					respawnOnTrack(r)
+				end
+			else
+				r.off = 0
+			end
+			-- turbos del suelo
+			for _, bi in ipairs(track.boosts) do
+				local dd = (idx - bi) % track.N
+				if dd <= 3 then
+					local lat = math.abs(ch.CFrame:PointToObjectSpace(track.pts[bi]).X)
+					if lat < track.W * 0.3 and (m:GetAttribute("BoostUntil") or 0) < t + 0.5 then
+						m:SetAttribute("BoostUntil", t + 1.1 * (m:GetAttribute("TurboMul") or 1))
+					end
+				end
+			end
+			-- cajas
+			if not r.item then
+				for _, b in ipairs(boxes) do
+					if b.part and (b.pos - pos).Magnitude < 7 then
+						b.part:Destroy()
+						b.part = nil
+						b.back = t + 2
+						local it = Config.rollRaceItem(place, n)
+						r.item = it
+						r.uses = Config.RACE_ITEMS[it].uses or 1
+						if r.plr then
+							r.plr:SetAttribute("RaceItem", it)
+							r.plr:SetAttribute("RaceUses", r.uses)
+						end
+						break
+					end
+				end
+			end
+			-- estrella: atropella a quien toca
+			if (m:GetAttribute("StarUntil") or 0) > t then
+				for _, o in ipairs(racers) do
+					if o ~= r and o.model and o.model.PrimaryPart and (o.model.PrimaryPart.Position - pos).Magnitude < 8 then hit(o, r) end
+				end
+			end
+			if not r.plr then
+				local th, st = botThink(r, dt)
+				Drive.apply(m, th, st, dt)
+			end
+		elseif m and m.PrimaryPart and r.finished and not r.plr then
+			-- después de la meta los bots siguen dando la vuelta despacio
+			local th, st = botThink(r, dt)
+			Drive.apply(m, th * 0.5, st, dt)
+		end
+		if r.plr then
+			r.plr:SetAttribute("RacePos", place)
+			r.plr:SetAttribute("RaceN", n)
+			r.plr:SetAttribute("RaceLap", math.min(r.lap + 1, RC.LAPS))
+		end
+	end
+	-- fin: todos los jugadores llegaron, o 30 s después del primero, o 5 minutos
+	local allHumans = true
+	for _, r in ipairs(racers) do
+		if r.plr and not r.finished then allHumans = false end
+	end
+	if phase == "race" and ((allHumans and humans() > 0) or t >= phaseEnd or (finishCount > 0 and t - raceStart > (list[1] and list[1].time or 0) + 30)) then
+		finishRace()
+	end
+end
+
+-- el piloto se baja del kart: lo vuelve a sentar
+function Race.reseat(plr)
+	for _, r in ipairs(racers) do
+		if r.plr == plr and r.model and r.model:FindFirstChild("Seat") then
+			local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+			if hum and not r.model.Seat.Occupant then
+				plr.Character:PivotTo(r.model.Seat.CFrame * CFrame.new(0, 3, 0))
+				r.model.Seat:Sit(hum)
+			end
+		end
+	end
+end
+
+function Race.inRace(plr)
+	for _, r in ipairs(racers) do
+		if r.plr == plr then return r end
+	end
+	return nil
+end
+
+return Race

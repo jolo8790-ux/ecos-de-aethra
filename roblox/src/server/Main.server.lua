@@ -17,13 +17,14 @@ local Vehicles = require(here.Vehicles)
 local Combat = require(here.Combat)
 local Bots = require(here.Bots)
 local Hazards = require(here.Hazards)
+local Race = require(here.Race)
 
 -- comunicación con los clientes
 local remotes = {}
 local rf = Shared:FindFirstChild("Remotes") or Instance.new("Folder")
 rf.Name = "Remotes"
 rf.Parent = Shared
-for _, n in ipairs({ "Fire", "Choose", "Buy", "Knock", "Notice", "Hit", "Boom", "Round", "Feed" }) do
+for _, n in ipairs({ "Fire", "Choose", "Buy", "Knock", "Notice", "Hit", "Boom", "Round", "Feed", "Mode", "KartChoose", "KartBuy" }) do
 	local r = rf:FindFirstChild(n) or Instance.new("RemoteEvent")
 	r.Name = n
 	r.Parent = rf
@@ -44,6 +45,10 @@ local function publish(plr)
 	plr:SetAttribute("Games", d.games)
 	plr:SetAttribute("Owned", HttpService:JSONEncode(d.owned))
 	plr:SetAttribute("Choice", d.choice)
+	plr:SetAttribute("Karts", HttpService:JSONEncode(d.karts))
+	plr:SetAttribute("Kart", d.kart)
+	plr:SetAttribute("Races", d.races)
+	plr:SetAttribute("RaceWins", d.raceWins)
 end
 
 local function load(plr)
@@ -56,6 +61,9 @@ local function load(plr)
 	d.kills, d.wins, d.games, d.ecos = d.kills or 0, d.wins or 0, d.games or 0, d.ecos or 300
 	d.owned = type(d.owned) == "table" and d.owned or {}
 	d.choice = d.choice or "monstruo"
+	d.karts = type(d.karts) == "table" and d.karts or {}
+	d.kart = d.kart or "velero"
+	d.races, d.raceWins = d.races or 0, d.raceWins or 0
 	if not Config.vehicleOk(d, Config.vehicleById(d.choice)) then d.choice = "monstruo" end
 	data[plr] = d
 	publish(plr)
@@ -285,7 +293,9 @@ end
 
 local function balanceBots()
 	local humans = 0
-	for _ in pairs(state.players) do humans += 1 end
+	for plr in pairs(state.players) do
+		if plr:GetAttribute("Mode") ~= "race" then humans += 1 end
+	end
 	local want = math.max(0, Config.TOTAL_VEHICLES - humans)
 	while #state.bots < want do
 		local i = #state.bots + 1
@@ -300,14 +310,19 @@ end
 Players.PlayerAdded:Connect(function(plr)
 	leaderstats(plr)
 	state.players[plr] = { respawnAt = os.clock() + 1 }
+	plr:SetAttribute("Mode", "derby")
 	load(plr)
 	plr.CharacterAdded:Connect(function()
 		if state.players[plr] then state.players[plr].respawnAt = os.clock() + 1.5 end
+		if plr:GetAttribute("Mode") == "race" then
+			task.delay(1, function() Race.reseat(plr) end)
+		end
 	end)
 	balanceBots()
 end)
 
 Players.PlayerRemoving:Connect(function(plr)
+	Race.leave(plr)
 	local info = state.players[plr]
 	if info and info.model then info.model:Destroy() end
 	state.players[plr] = nil
@@ -321,6 +336,10 @@ game:BindToClose(function()
 end)
 
 remotes.Fire.OnServerEvent:Connect(function(plr)
+	if plr:GetAttribute("Mode") == "race" then
+		Race.useItem(plr)
+		return
+	end
 	local info = state.players[plr]
 	if info and info.model and state.phase == "play" then Combat.fire(info.model) end
 end)
@@ -357,6 +376,65 @@ remotes.Buy.OnServerEvent:Connect(function(plr, id)
 	save(plr)
 	remotes.Notice:FireClient(plr, "¡" .. V.name .. " es tuyo!")
 end)
+
+-- ---------- modo de juego: Destrucción o Carreras ----------
+remotes.Mode.OnServerEvent:Connect(function(plr, mode)
+	if mode ~= "race" and mode ~= "derby" then return end
+	if plr:GetAttribute("Mode") == mode then return end
+	local info = state.players[plr]
+	plr:SetAttribute("Mode", mode)
+	if mode == "race" then
+		if info and info.model then
+			info.model:Destroy()
+			info.model = nil
+		end
+		if info then info.respawnAt = nil end
+		local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+		if hum then hum.Sit = false end
+		Race.join(plr)
+	else
+		Race.leave(plr)
+		if info then info.respawnAt = os.clock() + 0.5 end
+	end
+	balanceBots()
+end)
+
+remotes.KartChoose.OnServerEvent:Connect(function(plr, id)
+	local d = data[plr]
+	if not d or typeof(id) ~= "string" then return end
+	local K = Config.kartById(id)
+	if not Config.kartOk(d, K) then
+		remotes.Notice:FireClient(plr, "Todavía no tienes ese kart")
+		return
+	end
+	if K.event and Config.eventActive(K.event) then d.karts[K.id] = true end
+	d.kart = K.id
+	publish(plr)
+	remotes.Notice:FireClient(plr, "Kart: " .. K.name .. " (en la próxima carrera)")
+end)
+
+remotes.KartBuy.OnServerEvent:Connect(function(plr, id)
+	local d = data[plr]
+	if not d or typeof(id) ~= "string" then return end
+	local K = Config.kartById(id)
+	if not K.price or d.karts[K.id] then return end
+	if not Config.kartUnlocked(d, K) then
+		remotes.Notice:FireClient(plr, "Primero: " .. K.lock.text)
+		return
+	end
+	if d.ecos < K.price then
+		remotes.Notice:FireClient(plr, "Te faltan " .. (K.price - d.ecos) .. " Ecos")
+		return
+	end
+	d.ecos -= K.price
+	d.karts[K.id] = true
+	d.kart = K.id
+	publish(plr)
+	save(plr)
+	remotes.Notice:FireClient(plr, "¡" .. K.name .. " es tuyo!")
+end)
+
+Race.init({ data = data, publish = publish, save = save, remotes = remotes, Vehicles = Vehicles })
 
 -- ---------- rondas ----------
 local function startRound()
@@ -464,9 +542,10 @@ RunService.Heartbeat:Connect(function(dt)
 		startRound()
 	end
 	Hazards.step(dt, state.phase == "play")
+	Race.step(dt)
 	local c = os.clock()
 	for plr, info in pairs(state.players) do
-		if (not info.model or not info.model.Parent) and info.respawnAt and c >= info.respawnAt then
+		if plr:GetAttribute("Mode") ~= "race" and (not info.model or not info.model.Parent) and info.respawnAt and c >= info.respawnAt then
 			info.respawnAt = nil
 			task.spawn(spawnFor, plr)
 		end

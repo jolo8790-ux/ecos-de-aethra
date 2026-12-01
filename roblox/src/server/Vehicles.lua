@@ -114,8 +114,8 @@ local function decorate(model, chassis, V, w, h, l)
 	end
 end
 
-local function getShell(id)
-	local folder = ServerStorage:FindFirstChild("AethraModelos")
+local function getShell(id, folderName)
+	local folder = ServerStorage:FindFirstChild(folderName or "AethraModelos")
 	local src = folder and folder:FindFirstChild(id)
 	if not src then return nil end
 	local shell = src:Clone()
@@ -135,14 +135,15 @@ function Vehicles.build(V, cf, label, grip)
 	local Ls = (F.L or 4.6) * S -- largo en studs
 
 	-- carrocería 3D: se escala al largo del juego web
-	local shell = getShell(V.id)
+	local shell = getShell(V.model or V.id, V.folder)
 	local Ws, Hs = 2.6 * S, 1.6 * S
 	if shell then
 		local _, size = shell:GetBoundingBox()
-		local k = Ls / math.max(size.Z, 0.01)
+		local k = F.W and (F.W * S / math.max(size.X, 0.01)) or (Ls / math.max(size.Z, 0.01))
 		shell:ScaleTo(shell:GetScale() * k)
 		_, size = shell:GetBoundingBox()
 		Ws, Hs = size.X, size.Y
+		if F.W then Ls = size.Z end
 	end
 
 	local wheeled = shell and not F.tracks and not F.noWheels
@@ -333,7 +334,7 @@ function Vehicles.build(V, cf, label, grip)
 	model:SetAttribute("Label", label)
 	model:SetAttribute("TopY", shell and (groundY + Hs) or (h / 2 + 3))
 	makeTag(chassis, label, (shell and (groundY + Hs) or h) + 3)
-	model:AddTag("AethraVehicle")
+	model:AddTag(V.tag or "AethraVehicle")
 	return model
 end
 

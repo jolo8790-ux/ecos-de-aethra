@@ -19,7 +19,7 @@ for (const n of root.listNodes()) if (n.getMesh()) clearNodeTransform(n);
 const scene = root.listScenes()[0];
 const b = getBounds(scene);
 const sz = [b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]];
-const k = (+L / sz[2]) * +S;
+const k = (+L > 0 ? +L / sz[2] : -L / sz[0]) * +S;
 const cx = (b.min[0] + b.max[0]) / 2, cz = (b.min[2] + b.max[2]) / 2;
 const M = mat4.create();
 mat4.rotateY(M, M, Math.PI); // frente +z → -z
