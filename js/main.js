@@ -3344,7 +3344,7 @@ function racePreview() {
   if (race.pv && race.pv.id === id) return;
   clearTimeout(pvTimer); pvTimer = setTimeout(() => {
     if (race.active || derby.active || $('raceMenu').classList.contains('hidden')) return;
-    if (state === 'play') state = 'pause'; // que nadie se caiga del mundo de la pista mientras miras el menú
+    if (state !== 'title' && state !== 'pause') state = 'pause'; // que nadie se mueva (ni se caiga) en el mundo de la pista mientras miras el menú
     if (!race.pv) pvFrom = { state, zone: zone && zone.id, pos: player.pos.clone(), facing: player.facing };
     try { race.preview(id); document.body.classList.add('racePv'); } catch (e) { console.warn('vista de pista', e); }
   }, race.pv ? 350 : 60);

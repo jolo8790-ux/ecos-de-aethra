@@ -1,7 +1,13 @@
 // Tienda de Gemas: la divisa propia de Aethra. Todo lo que se compra con Ecos también se puede comprar con Gemas,
 // y algunas cosas que se desbloquean con retos se pueden adelantar. Lo de los eventos sigue siendo solo del evento.
 import { KARTS, PARTS, STATS, UP_COST, PAINTS, TRAILS, RETOS, retoOk, garageOf, kartCfg, kartById, gemsOf, gemPrice } from './garage.js';
-import { VEHICLES, UPGRADES, derbyGarage, upOf, vehicleOk } from './derby.js';
+import { VEHICLES, UPGRADES, derbyGarage, upOf, vehicleOk, buildVehicle, loadVehicleModelsDone } from './derby.js';
+import * as THREE from 'three';
+import { thumbInto } from './thumbs.js';
+import { makeKart } from './race.js';
+import { loadPropIds, hasProp } from './props.js';
+import { kartPartThumb } from './kartparts.js';
+import { preloadParts, partReady, PART_IDS, DERBY_PARTS } from './partmodels.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[<>&]/g, '');
@@ -41,9 +47,10 @@ export function renderTienda(ctx) {
     if (gemsOf(sv) < price) { ctx.audio.play('powerFail'); ctx.toast(`Te faltan ${price - gemsOf(sv)} Gemas`); return; }
     sv.gemas = gemsOf(sv) - price; then(); ctx.audio.play('unlock'); ctx.toast(`✔ ${what}`); ctx.write(); renderTienda(ctx);
   };
-  const card = (title, sub, price, owned, onBuy, extra = '') => {
+  const card = (title, sub, price, owned, onBuy, extra = '', pic = null) => {
     const el = document.createElement('div'); el.className = 'shopCard' + (owned ? ' owned' : '');
-    el.innerHTML = `<div><b>${title}</b><small>${sub}</small>${extra}</div>`;
+    el.innerHTML = `<img class="shopPic${pic && pic.dark ? ' dark' : ''}" alt=""><div class="shopTxt"><b>${title}</b><small>${sub}</small>${extra}</div>`;
+    if (pic) showPic(el.querySelector('img'), pic); else el.querySelector('img').remove();
     const b = document.createElement('button'); b.className = 'btn small' + (owned || gemsOf(sv) < price ? ' alt' : '');
     b.textContent = owned ? '✔ Ya es tuyo' : `${GEM} ${price}`; b.disabled = !!owned; b.onclick = onBuy; el.appendChild(b); return el;
   };
@@ -58,7 +65,7 @@ export function renderTienda(ctx) {
     const b = document.createElement('button'); b.className = 'btn' + (D.done ? ' alt' : ''); b.disabled = D.done;
     b.textContent = D.done ? '✔ Ya lo recogiste hoy (vuelve mañana)' : `Recoger ${GEM} ${D.next}`;
     b.onclick = () => { const n = claimDaily(sv); if (n) { ctx.audio.play('unlock'); ctx.toast(`${GEM} +${n} Gemas`); ctx.write(); renderTienda(ctx); } };
-    box.appendChild(b); body.appendChild(box);
+    box.appendChild(b); body.appendChild(box); { const im = document.createElement('img'); im.className = 'shopPic big'; box.prepend(im); showPic(im, { gems: Math.min(4, D.streak + 1) }); }
     note(`Más formas de ganar Gemas jugando:<br>🏁 Podio en una carrera: ${GEM_EARN.podio.join(' / ')} · 🏆 Copa: ${GEM_EARN.copa.join(' / ')} · 💥 Podio en Destrucción: ${GEM_EARN.derby.join(' / ')} · 🏅 Cada logro nuevo: ${GEM_EARN.logro}`);
   }
   else if (ui.tab === 'karts') {
@@ -66,7 +73,7 @@ export function renderTienda(ctx) {
     for (const K of KARTS) { if (K.event) continue; const own = G.owned.includes(K.id), sec = K.secret && !retoOk(sv, K.secret);
       const price = K.gems || (K.secret ? 60 : gemPrice(K.cost));
       g.appendChild(card(sec ? `🔒 ${K.name}` : K.name, sec ? `Secreto: ${RETOS[K.secret].text}. Con Gemas lo tienes ya.` : K.desc, price, own, () => buy(price, `${K.name} es tuyo`, () => G.owned.push(K.id)),
-        `<em>${STATS.map(S => `${S.name.slice(0, 3)} ${K.stats[S.id] > 0 ? '+' : ''}${K.stats[S.id]}`).join(' · ')}</em>`)); }
+        `<em>${STATS.map(S => `${S.name.slice(0, 3)} ${K.stats[S.id] > 0 ? '+' : ''}${K.stats[S.id]}`).join(' · ')}</em>`, { kart: K.id, dark: sec && !own })); }
     note('Los karts de los eventos solo se ganan mientras dura su evento.');
   }
   else if (ui.tab === 'piezas') {
@@ -74,39 +81,80 @@ export function renderTienda(ctx) {
     note(`Piezas para tu <b>${esc(K.name)}</b> (cada kart tiene las suyas; cambia de kart en el Taller para comprarle a otro).`);
     for (const cat of Object.keys(PARTS)) { body.insertAdjacentHTML('beforeend', `<h3 class="shopH">${PARTS[cat].icon} ${PARTS[cat].name}</h3>`); const g = grid();
       for (const P of PARTS[cat].list) { if (P.id === 'std' || isEvent(P.lock)) continue; const key = cat + ':' + P.id, price = gemPrice(P.cost, P.gems);
-        g.appendChild(card(P.name, P.desc + (P.lock && !retoOk(sv, P.lock) ? ` · 🔒 ${RETOS[P.lock].text} (con Gemas la tienes ya)` : ''), price, C.own.includes(key), () => buy(price, `${P.name} para el ${K.name}`, () => C.own.push(key)))); } }
+        g.appendChild(card(P.name, P.desc + (P.lock && !retoOk(sv, P.lock) ? ` · 🔒 ${RETOS[P.lock].text} (con Gemas la tienes ya)` : ''), price, C.own.includes(key), () => buy(price, `${P.name} para el ${K.name}`, () => C.own.push(key)), '', { part: [cat, P.id] })); } }
   }
   else if (ui.tab === 'mejoras') {
     const K = kartById(G.kart), u = G.up[K.id];
     note(`Mejoras del <b>${esc(K.name)}</b>.`); const g = grid();
     for (const S of STATS) { const lv = u[S.id] || 0, cost = UP_COST[lv], price = cost == null ? 0 : gemPrice(cost);
-      g.appendChild(card(`${S.icon} ${S.name} · nivel ${lv}/${UP_COST.length}`, S.desc, price, cost == null, () => buy(price, `${S.name} a nivel ${lv + 1}`, () => { u[S.id] = lv + 1; }))); }
+      g.appendChild(card(`${S.icon} ${S.name} · nivel ${lv}/${UP_COST.length}`, S.desc, price, cost == null, () => buy(price, `${S.name} a nivel ${lv + 1}`, () => { u[S.id] = lv + 1; }), '', { part: STAT_PART[S.id] })); }
   }
   else if (ui.tab === 'estilo') {
     const K = kartById(G.kart), C = kartCfg(sv, K.id);
     body.insertAdjacentHTML('beforeend', `<h3 class="shopH">🎨 Pinturas para tu ${esc(K.name)}</h3>`); let g = grid();
     for (const P of PAINTS) { if (P.id === 'original' || isEvent(P.lock)) continue; const price = gemPrice(P.cost);
-      g.appendChild(card(P.name, `<i class="shopSw" style="background:#${P.color.toString(16).padStart(6, '0')}"></i>`, price, C.paints.includes(P.id), () => buy(price, `Pintura ${P.name}`, () => C.paints.push(P.id)))); }
+      g.appendChild(card(P.name, `<i class="shopSw" style="background:#${P.color.toString(16).padStart(6, '0')}"></i> para tu ${esc(K.name)}`, price, C.paints.includes(P.id), () => buy(price, `Pintura ${P.name}`, () => C.paints.push(P.id)), '', { kart: K.id, paint: P.color })); }
     body.insertAdjacentHTML('beforeend', '<h3 class="shopH">🔥 Estelas del turbo</h3>'); g = grid();
     for (const T of TRAILS) { if (T.cost === 0 || isEvent(T.lock)) continue; const price = gemPrice(T.cost);
-      g.appendChild(card(T.name, 'Sirve para todos tus karts.', price, G.trails.includes(T.id), () => buy(price, `Estela ${T.name}`, () => G.trails.push(T.id)))); }
+      g.appendChild(card(T.name, 'Sirve para todos tus karts.', price, G.trails.includes(T.id), () => buy(price, `Estela ${T.name}`, () => G.trails.push(T.id)), '', { trail: T.color })); }
   }
   else if (ui.tab === 'destruccion') {
     const d = derbyGarage(sv); d.owned = d.owned || []; let g = grid();
     for (const V of VEHICLES) { const ok = vehicleOk(sv, V); if (!V.price && !V.lock) continue;
-      const price = V.gems || 45; g.appendChild(card(`${V.icon} ${V.name}`, V.desc + (V.lock && !ok ? ` · 🔒 ${V.lock.text} (con Gemas lo tienes ya)` : ''), price, ok, () => buy(price, `${V.name} es tuyo`, () => d.owned.push(V.id)))); }
+      const price = V.gems || 45; g.appendChild(card(`${V.icon} ${V.name}`, V.desc + (V.lock && !ok ? ` · 🔒 ${V.lock.text} (con Gemas lo tienes ya)` : ''), price, ok, () => buy(price, `${V.name} es tuyo`, () => d.owned.push(V.id)), '', { src: `assets/vehicles/${V.id}.webp` })); }
     body.insertAdjacentHTML('beforeend', '<h3 class="shopH">🔧 Mejoras del vehículo elegido</h3>'); g = grid();
     const vid = ctx.vehicle(), VV = VEHICLES.find(v => v.id === vid) || VEHICLES[0], up = upOf(sv, VV.id);
     UPGRADES.forEach((U, i) => { const lv = up[i], cost = U.cost[lv], price = cost == null ? 0 : gemPrice(cost);
-      g.appendChild(card(`${U.icon} ${U.name} · ${lv}/3`, `${VV.name}: ${U.desc}`, price, cost == null, () => buy(price, `${U.name} del ${VV.name} a nivel ${lv + 1}`, () => { const o = d.up[VV.id] = d.up[VV.id] || {}; o[U.id] = lv + 1; }))); });
+      const ua = up.slice(); ua[i] = Math.min(3, lv + 1);
+      g.appendChild(card(`${U.icon} ${U.name} · ${lv}/3`, `${VV.name}: ${U.desc}`, price, cost == null, () => buy(price, `${U.name} del ${VV.name} a nivel ${lv + 1}`, () => { const o = d.up[VV.id] = d.up[VV.id] || {}; o[U.id] = lv + 1; }), '', { vehicle: VV, up: ua, view: UP_VIEW[i] })); });
   }
   else if (ui.tab === 'ecos') {
     const g = grid();
-    for (const P of ECO_PACKS) g.appendChild(card(`✧ ${P.e.toLocaleString('es')} Ecos`, 'Para el Taller, la tienda de la aventura y todo lo que se paga con Ecos.', P.g, false, () => buy(P.g, `+${P.e} Ecos`, () => { sv.ecos = (sv.ecos || 0) + P.e; })));
+    ECO_PACKS.forEach((P, i) => g.appendChild(card(`✧ ${P.e.toLocaleString('es')} Ecos`, 'Para el Taller, la tienda de la aventura y todo lo que se paga con Ecos.', P.g, false, () => buy(P.g, `+${P.e} Ecos`, () => { sv.ecos = (sv.ecos || 0) + P.e; }), '', { ecos: i + 1 })));
   }
   else if (ui.tab === 'paquetes') {
     note('Paquetes de Gemas con dinero real. <b>Todavía no están a la venta</b>: falta conectar el pago seguro. Mientras tanto, todas las Gemas se ganan jugando.');
     const g = grid();
-    for (const P of GEM_PACKS) { const el = document.createElement('div'); el.className = 'shopCard soon'; el.innerHTML = `<div><b>${GEM} ${P.n.toLocaleString('es')} Gemas</b><small>US$ ${P.usd}${P.tag ? ` · <b>${P.tag}</b>` : ''}</small></div><button class="btn small alt" disabled>Pronto</button>`; g.appendChild(el); }
+    GEM_PACKS.forEach((P, i) => { const el = document.createElement('div'); el.className = 'shopCard soon'; el.innerHTML = `<img class="shopPic" alt=""><div class="shopTxt"><b>${GEM} ${P.n.toLocaleString('es')} Gemas</b><small>US$ ${P.usd}${P.tag ? ` · <b>${P.tag}</b>` : ''}</small></div><button class="btn small alt" disabled>Pronto</button>`; showPic(el.querySelector('img'), { gems: i + 1 }); g.appendChild(el); });
   }
+}
+
+// ---------- lo que se ve en cada tarjeta ----------
+const STAT_PART = { vel: ['motor', 'rayo'], acc: ['llantas', 'todoterreno'], giro: ['llantas', 'agarre'], turbo: ['turbo', 'doble'] };
+const UP_VIEW = [{ dir: [1.4, 0.45, 0.25], zoom: 1.3 }, { dir: [0.75, 0.6, -1.25], focus: [0, 0, -0.12], zoom: 1.35 }, { dir: [0.75, 0.45, 1.3], focus: [0, -0.05, 0.15], zoom: 1.35 }];
+const PART_VIEW = { llantas: { dir: [1, 0.35, 0.5] }, motor: { dir: [0.9, 0.7, 1.1] }, turbo: { dir: [0.7, 0.45, -1.3] } };
+const KART_VIEW = { dir: [1, 0.5, 1.25], zoom: 1.05 };
+function showPic(img, P) {
+  if (P.src) { img.src = P.src; img.classList.add('ok', 'flat'); return; }
+  if (P.kart) { const K = KARTS.find(k => k.id === P.kart); if (!K) return; const go = () => thumbInto(img, `sk:${K.id}:${P.paint ?? ''}:${hasProp(K.model)}`, () => makeKart(K.id, P.paint ?? null).kart, KART_VIEW);
+    if (hasProp(K.model)) go(); else loadPropIds([K.model]).then(go, go); return; }
+  if (P.part) { const [cat, id] = P.part, pid = (PART_IDS[cat] || {})[id]; const go = () => thumbInto(img, `kp:${cat}:${id}:${partReady(pid)}`, () => kartPartThumb(cat, id), PART_VIEW[cat]);
+    if (!pid || partReady(pid)) go(); else preloadParts([pid]).then(go, go); return; }
+  if (P.vehicle) { const go = () => thumbInto(img, `dv:${P.vehicle.id}:null:${P.up.join('')}:${DERBY_PARTS.every(partReady)}`, () => buildVehicle(P.vehicle, null, P.up).root, P.view);
+    if (loadVehicleModelsDone() && DERBY_PARTS.every(partReady)) go(); else { img.src = `assets/vehicles/${P.vehicle.id}.webp`; img.classList.add('ok', 'flat'); preloadParts(DERBY_PARTS).then(() => { if (loadVehicleModelsDone()) { img.classList.remove('flat'); go(); } }); } return; }
+  if (P.trail) { thumbInto(img, 'tr:' + P.trail, () => trailModel(P.trail), { dir: [0.3, 0.55, 1], zoom: 1.1 }); return; }
+  if (P.ecos) { thumbInto(img, 'ec2:' + P.ecos, () => pileModel('eco', P.ecos * 2 + 1), { dir: [0.6, 0.7, 1], zoom: 1.05 }); return; }
+  if (P.gems) { thumbInto(img, 'gm:' + P.gems, () => pileModel('gema', [1, 3, 6, 10][P.gems - 1] || 1), { dir: [0.6, 0.7, 1], zoom: 1.05 }); return; }
+}
+// estela del turbo: una llama larga del color de la estela, con chispas
+function trailModel(color) {
+  const g = new THREE.Group(), c = new THREE.Color(color), hot = c.clone().lerp(new THREE.Color(0xffffff), 0.55);
+  const mat = (col, o) => new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.3, transparent: true, opacity: o, roughness: 0.4, depthWrite: false });
+  for (let k = 0; k < 7; k++) { const t = k / 6, m = new THREE.Mesh(new THREE.SphereGeometry(0.55 * (1 - t * 0.75), 14, 10), mat(k < 2 ? hot : c, 0.95 - t * 0.6)); m.scale.set(1, 0.8, 1.6); m.position.set(Math.sin(t * 5) * 0.18, 0.1 * Math.sin(t * 7), -t * 2.6); g.add(m); }
+  const core = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.4, 16), mat(0xffffff, 0.9)); core.rotation.x = Math.PI / 2; core.position.z = -0.3; g.add(core);
+  const nz = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.6, 18), new THREE.MeshStandardMaterial({ color: 0x3a3a46, metalness: 0.8, roughness: 0.3 })); nz.rotation.x = Math.PI / 2; nz.position.z = 0.55; g.add(nz);
+  for (let k = 0; k < 14; k++) { const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.06 + Math.random() * 0.05, 0), mat(hot, 1)); s.position.set((Math.random() - 0.5) * 1.4, (Math.random() - 0.3) * 1.0, -0.4 - Math.random() * 2.8); g.add(s); }
+  return g;
+}
+// montoncito de Ecos (cristales celestes) o de Gemas (violetas, talladas)
+function pileModel(kind, n) {
+  const g = new THREE.Group(), gem = kind === 'gema';
+  const geo = gem ? new THREE.OctahedronGeometry(0.5, 0) : new THREE.IcosahedronGeometry(0.42, 0);
+  const mat = gem ? new THREE.MeshStandardMaterial({ color: 0xd88aff, emissive: 0x7a2ad8, emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.2, flatShading: true })
+    : new THREE.MeshStandardMaterial({ color: 0x4ad0ff, emissive: 0x0a5ac8, emissiveIntensity: 0.6, roughness: 0.2, metalness: 0.1, flatShading: true });
+  let seed = n * 97; const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let k = 0; k < n; k++) { const m = new THREE.Mesh(geo, mat), layer = k === 0 ? 0 : Math.floor(Math.sqrt(k)), a = k * 2.4, r = k === 0 ? 0 : 0.45 + layer * 0.32;
+    m.position.set(Math.cos(a) * r, Math.max(0, 0.9 - layer * 0.35) * (k === 0 ? 1 : 0.6) + R() * 0.2, Math.sin(a) * r); m.rotation.set(R() * 0.6, R() * 3, R() * 0.6); if (gem) m.scale.set(1, 1.35, 1); g.add(m); }
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.4 + Math.sqrt(n) * 0.45, 0.5 + Math.sqrt(n) * 0.45, 0.15, 28), new THREE.MeshStandardMaterial({ color: 0x2a3a6a, roughness: 0.6 })); base.position.y = -0.45; g.add(base);
+  return g;
 }
