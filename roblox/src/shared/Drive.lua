@@ -4,6 +4,15 @@ local Drive = {}
 
 local MAX_STEER = math.rad(32)
 local flipTimers = setmetatable({}, { __mode = "k" })
+local drifts = setmetatable({}, { __mode = "k" }) -- derrape de cada kart: { dir, charge }
+
+-- nivel del derrape (0 nada, 1 azul, 2 naranja, 3 morado) para las chispas
+function Drive.driftLevel(model)
+	local d = drifts[model]
+	if not d then return 0 end
+	local c = d.charge
+	return c > 3.1 and 3 or (c > 1.8 and 2 or (c > 0.9 and 1 or 0)), d.dir
+end
 
 local function hinge(model, name)
 	local h = model:FindFirstChild(name, true)
@@ -11,7 +20,7 @@ local function hinge(model, name)
 end
 
 -- aplica acelerador (-1..1) y dirección (-1..1); llamar cada frame desde quien es dueño de la física
-function Drive.apply(model, throttle, steer, dt)
+function Drive.apply(model, throttle, steer, dt, drift)
 	local chassis = model.PrimaryPart
 	if not chassis or model:GetAttribute("Dead") or model:GetAttribute("Frozen") then return end
 	local spd = model:GetAttribute("Speed") or 80
@@ -20,7 +29,7 @@ function Drive.apply(model, throttle, steer, dt)
 	local now = workspace:GetServerTimeNow()
 	local boost = (model:GetAttribute("BoostUntil") or 0) > now
 	local slow = (model:GetAttribute("SlowUntil") or 0) > now
-	local mult = (boost and 1.45 or 1) * (slow and 0.55 or 1)
+	local mult = (boost and 1.42 * (model:GetAttribute("Kick") or 1) or 1) * (slow and 0.55 or 1)
 
 	-- velocidad hacia adelante (el frente del vehículo es -Z)
 	local fwd = chassis.CFrame.LookVector
@@ -44,6 +53,30 @@ function Drive.apply(model, throttle, steer, dt)
 			h.MotorMaxAcceleration = (acc * mult * 2.2) / r
 		end
 	end
+	-- derrape (karts): giro cerrado mientras se carga el mini turbo; al soltar, sale disparado
+	local turn = model:GetAttribute("Turn") or 2
+	local d = drifts[model]
+	if drift and math.abs(vf) > spd * 0.3 and (d or math.abs(steer) > 0.25) then
+		if not d then
+			d = { dir = steer > 0 and 1 or -1, charge = 0 }
+			drifts[model] = d
+		end
+		-- dirección: siempre hacia el lado del derrape, más o menos cerrado
+		local k = math.clamp(0.55 + 0.6 * steer * d.dir, 0.2, 1.3)
+		steer = d.dir * k
+		d.charge += dt * (model:GetAttribute("MiniMul") or 1) * (k > 0.9 and 1.25 or 0.8)
+		turn *= 1.35
+	elseif d then
+		drifts[model] = nil
+		local c = d.charge
+		local tm = model:GetAttribute("TurboMul") or 1
+		local dur = c > 3.1 and 2.1 or (c > 1.8 and 1.25 or (c > 0.9 and 0.75 or 0))
+		if dur > 0 then
+			model:SetAttribute("BoostUntil", math.max(model:GetAttribute("BoostUntil") or 0, now + dur * tm))
+			model:SetAttribute("MiniLevel", c > 3.1 and 3 or (c > 1.8 and 2 or 1))
+			model:SetAttribute("MiniAt", now)
+		end
+	end
 	-- dirección: gira menos a alta velocidad para que no vuelque
 	local turnScale = math.clamp(1.15 - math.abs(vf) / (spd * 1.6), 0.45, 1)
 	local angle = -steer * MAX_STEER * turnScale * math.deg(1)
@@ -53,7 +86,6 @@ function Drive.apply(model, throttle, steer, dt)
 	end
 
 	-- ayuda de giro (los vehículos de juego giran más que los de verdad)
-	local turn = model:GetAttribute("Turn") or 2
 	if math.abs(steer) > 0.05 and math.abs(vf) > 4 then
 		local yaw = -steer * turn * 0.55 * math.sign(vf) * math.clamp(math.abs(vf) / 30, 0.3, 1)
 		local av = chassis.AssemblyAngularVelocity

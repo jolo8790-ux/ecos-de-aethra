@@ -209,7 +209,7 @@ cards.AutomaticCanvasSize = Enum.AutomaticSize.Y
 cards.CanvasSize = UDim2.new()
 cards.Parent = garage
 local grid = Instance.new("UIGridLayout")
-grid.CellSize = UDim2.fromOffset(250, 330)
+grid.CellSize = UDim2.fromOffset(250, 410)
 grid.CellPadding = UDim2.fromOffset(12, 12)
 grid.Parent = cards
 
@@ -272,6 +272,15 @@ local function refreshGarage()
 			elseif V.event then
 				c.lock.Text = "Solo durante la Navidad"
 			end
+			local up = {}
+			pcall(function() up = HttpService:JSONDecode(plr:GetAttribute("Up") or "{}")[V.id] or {} end)
+			for _, U in ipairs(Config.UPGRADES) do
+				local b = c.ups[U.id]
+				local lvl = up[U.id] or 0
+				b.Visible = ok
+				b.Text = U.name .. "  " .. string.rep("■", lvl) .. string.rep("□", 3 - lvl) .. (lvl < 3 and ("  ·  " .. U.cost[lvl + 1] .. " Ecos") or "  ·  al máximo")
+				b.BackgroundColor3 = lvl >= 3 and Color3.fromRGB(60, 60, 70) or Color3.fromRGB(70, 110, 70)
+			end
 		end
 	end
 end
@@ -299,11 +308,26 @@ for _, V in ipairs(Config.VEHICLES) do
 	if V.perk then
 		label(c, { Size = UDim2.new(1, -16, 0, 18), Position = UDim2.fromOffset(8, 196), Text = "Ventaja: " .. V.perk, TextSize = 12, TextColor3 = Color3.fromRGB(150, 220, 255) })
 	end
+	-- taller: tres mejoras con su nivel
+	local ups = {}
+	for k, U in ipairs(Config.UPGRADES) do
+		local ub = Instance.new("TextButton")
+		ub.Font = Enum.Font.GothamBold
+		ub.TextSize = 12
+		ub.TextColor3 = Color3.new(1, 1, 1)
+		ub.BackgroundColor3 = Color3.fromRGB(70, 90, 70)
+		ub.Position = UDim2.new(0, 8, 0, 214 + (k - 1) * 30)
+		ub.Size = UDim2.new(1, -16, 0, 26)
+		ub.Parent = c
+		corner(ub, 6)
+		ups[U.id] = ub
+		ub.MouseButton1Click:Connect(function() R.Upgrade:FireServer(V.id, U.id) end)
+	end
 	local use = button(c, "Usar ahora", -46)
 	local nxt = button(c, "Próxima vida", -10, Color3.fromRGB(80, 70, 104), Color3.new(1, 1, 1))
 	local buy = button(c, "Comprar", -10, Color3.fromRGB(90, 200, 120))
 	local lock = label(c, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -16, 0, 50), Text = "", TextSize = 13, TextWrapped = true, TextColor3 = Color3.fromRGB(230, 170, 150) })
-	cardRefs[V.id] = { stroke = st, use = use, next = nxt, buy = buy, lock = lock }
+	cardRefs[V.id] = { stroke = st, use = use, next = nxt, buy = buy, lock = lock, ups = ups }
 	local function pick(now)
 		R.Choose:FireServer(V.id, now)
 		garage.Visible = false
@@ -313,7 +337,7 @@ for _, V in ipairs(Config.VEHICLES) do
 	nxt.MouseButton1Click:Connect(function() pick(false) end)
 	buy.MouseButton1Click:Connect(function() R.Buy:FireServer(V.id) end)
 end
-for _, a in ipairs({ "Owned", "Ecos", "Kills", "Wins", "Games", "Choice" }) do
+for _, a in ipairs({ "Owned", "Ecos", "Kills", "Wins", "Games", "Choice", "Up" }) do
 	plr:GetAttributeChangedSignal(a):Connect(refreshGarage)
 end
 refreshGarage()
@@ -353,11 +377,21 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		R.Fire:FireServer()
 	end
 end)
--- que el salto no saque al piloto del vehículo
-ContextActionService:BindActionAtPriority("AethraNoSaltar", function()
-	if myVehicle() then return Enum.ContextActionResult.Sink end
+-- derrape (espacio, shift, L2 o el botón táctil); el salto no saca al piloto del vehículo
+local drifting = false
+ContextActionService:BindActionAtPriority("AethraNoSaltar", function(_, st)
+	if myVehicle() then
+		drifting = st == Enum.UserInputState.Begin
+		return Enum.ContextActionResult.Sink
+	end
 	return Enum.ContextActionResult.Pass
-end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.Space, Enum.KeyCode.ButtonA)
+end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.Space, Enum.KeyCode.ButtonA, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL2)
+ContextActionService:BindAction("AethraDerrape", function(_, st)
+	drifting = st == Enum.UserInputState.Begin
+	return Enum.ContextActionResult.Pass
+end, true)
+ContextActionService:SetTitle("AethraDerrape", "Derrape")
+ContextActionService:SetPosition("AethraDerrape", UDim2.new(1, -230, 1, -120))
 
 R.Knock.OnClientEvent:Connect(function(impulse)
 	local m = myVehicle()
@@ -399,7 +433,7 @@ local lastWeapon = ""
 RunService.RenderStepped:Connect(function(dt)
 	local m, seat = myVehicle()
 	if m and seat then
-		Drive.apply(m, seat.ThrottleFloat, seat.SteerFloat, dt)
+		Drive.apply(m, seat.ThrottleFloat, seat.SteerFloat, dt, drifting)
 		local hp, mx = m:GetAttribute("HP") or 0, m:GetAttribute("MaxHP") or 1
 		local f = math.clamp(hp / mx, 0, 1)
 		hpFill.Size = UDim2.fromScale(f, 1)
@@ -788,3 +822,243 @@ RunService.RenderStepped:Connect(function()
 		bigCount.Text = ""
 	end
 end)
+
+-- =====================================================================
+-- Cámara de persecución, turbo, chispas del derrape y velocidad
+-- =====================================================================
+local CollectionService = game:GetService("CollectionService")
+local camYaw, camPos
+local baseFov = 70
+local fx = setmetatable({}, { __mode = "k" }) -- efectos por vehículo
+
+local function emitter(parent, color, size, speed, rate, life)
+	local pe = Instance.new("ParticleEmitter")
+	pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	pe.Color = ColorSequence.new(color)
+	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size), NumberSequenceKeypoint.new(1, 0) })
+	pe.Speed = NumberRange.new(speed * 0.6, speed)
+	pe.Rate = rate
+	pe.Lifetime = NumberRange.new(life * 0.6, life)
+	pe.SpreadAngle = Vector2.new(25, 25)
+	pe.LightEmission = 1
+	pe.Enabled = false
+	pe.Parent = parent
+	return pe
+end
+
+local function setupFx(m)
+	local ch = m.PrimaryPart
+	if not ch then return nil end
+	local sz = ch.Size
+	local back = Instance.new("Attachment")
+	back.CFrame = CFrame.new(0, 0.2, sz.Z / 2 + 0.6) * CFrame.Angles(0, math.pi, 0)
+	back.Parent = ch
+	-- llamas del turbo (más grandes con mejores turbos)
+	local flame = Instance.new("ParticleEmitter")
+	flame.Texture = "rbxasset://textures/particles/fire_main.dds"
+	flame.Color = ColorSequence.new(Color3.fromRGB(255, 220, 120), Color3.fromRGB(255, 80, 30))
+	local fs = m:GetAttribute("Flame") or 1
+	flame.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.6 * fs), NumberSequenceKeypoint.new(1, 0.2) })
+	flame.Speed = NumberRange.new(14, 22)
+	flame.Lifetime = NumberRange.new(0.15, 0.3)
+	flame.Rate = 90
+	flame.EmissionDirection = Enum.NormalId.Back
+	flame.LightEmission = 1
+	flame.Enabled = false
+	flame.Parent = back
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 150, 60)
+	light.Range = 14
+	light.Brightness = 0
+	light.Parent = back
+	-- chispas de las ruedas traseras
+	local sparks = {}
+	for _, sx in ipairs({ -1, 1 }) do
+		local a = Instance.new("Attachment")
+		a.CFrame = CFrame.new(sx * sz.X * 0.55, -sz.Y / 2 - 0.4, sz.Z * 0.38)
+		a.Parent = ch
+		table.insert(sparks, emitter(a, Color3.new(1, 1, 1), 0.7, 18, 70, 0.35))
+	end
+	return { flame = flame, light = light, sparks = sparks }
+end
+
+local SPARK = { [1] = Color3.fromRGB(110, 200, 255), [2] = Color3.fromRGB(255, 160, 50), [3] = Color3.fromRGB(210, 110, 255) }
+
+RunService:BindToRenderStep("AethraCamara", Enum.RenderPriority.Camera.Value + 1, function(dt)
+	local t = workspace:GetServerTimeNow()
+	-- efectos de todos los vehículos
+	for _, tag in ipairs({ "AethraVehicle", "AethraKart" }) do
+		for _, m in ipairs(CollectionService:GetTagged(tag)) do
+			if m.PrimaryPart then
+				local f = fx[m]
+				if f == nil then
+					f = setupFx(m) or false
+					fx[m] = f
+				end
+				if f then
+					local boost = (m:GetAttribute("BoostUntil") or 0) > t
+					f.flame.Enabled = boost
+					f.light.Brightness = boost and 3 or 0
+				end
+			end
+		end
+	end
+	local m, seat = myVehicle()
+	if not m or not m.PrimaryPart then
+		if camera.CameraType == Enum.CameraType.Scriptable then
+			camera.CameraType = Enum.CameraType.Custom
+			camera.FieldOfView = baseFov
+		end
+		camYaw, camPos = nil, nil
+		return
+	end
+	local ch = m.PrimaryPart
+	-- chispas del derrape propio
+	local f = fx[m]
+	if f then
+		local lvl = Drive.driftLevel(m)
+		local on = drifting and lvl ~= nil and (lvl > 0 or true) and math.abs(seat.SteerFloat) >= 0 and lvl ~= nil
+		local dl = Drive.driftLevel(m)
+		for _, e in ipairs(f.sparks) do
+			if drifting and dl and dl >= 0 then
+				local col = dl == 0 and Color3.fromRGB(230, 230, 230) or SPARK[dl]
+				if dl == 1 and m:GetAttribute("Spark") then col = Color3.fromRGB(math.floor(m:GetAttribute("Spark") / 65536) % 256, math.floor(m:GetAttribute("Spark") / 256) % 256, m:GetAttribute("Spark") % 256) end
+				e.Color = ColorSequence.new(col)
+				e.Rate = 40 + dl * 40
+				e.Enabled = ch.AssemblyLinearVelocity.Magnitude > 20
+			else
+				e.Enabled = false
+			end
+		end
+		local _ = on
+	end
+	-- cámara detrás del vehículo, suave, que se abre con la velocidad
+	camera.CameraType = Enum.CameraType.Scriptable
+	local look = ch.CFrame.LookVector
+	local flat = Vector3.new(look.X, 0, look.Z)
+	if flat.Magnitude < 0.1 then flat = Vector3.new(0, 0, -1) end
+	local yaw = math.atan2(-flat.X, -flat.Z)
+	camYaw = camYaw or yaw
+	local dy = math.atan2(math.sin(yaw - camYaw), math.cos(yaw - camYaw))
+	camYaw += dy * math.clamp(dt * 5, 0, 1)
+	local top = m:GetAttribute("TopY") or 6
+	local kart = m:GetAttribute("Kart")
+	local dist = kart and 17 or math.clamp(top * 2.6 + 12, 22, 34)
+	local height = kart and 7 or math.clamp(top + 5, 8, 16)
+	local rot = CFrame.Angles(0, camYaw, 0)
+	local want = ch.Position + rot:VectorToWorldSpace(Vector3.new(0, height, dist))
+	camPos = camPos and camPos:Lerp(want, math.clamp(dt * 9, 0, 1)) or want
+	local target = ch.Position + rot:VectorToWorldSpace(Vector3.new(0, kart and 3 or 4, -10))
+	local shakeOff = Vector3.zero
+	if shake > 0.01 then
+		shakeOff = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * shake * 0.8
+	end
+	camera.CFrame = CFrame.lookAt(camPos + shakeOff, target)
+	local speed = ch.AssemblyLinearVelocity.Magnitude
+	local boost = (m:GetAttribute("BoostUntil") or 0) > t
+	local fov = baseFov + math.clamp(speed / 12, 0, 10) + (boost and 8 or 0)
+	camera.FieldOfView += (fov - camera.FieldOfView) * math.clamp(dt * 4, 0, 1)
+	-- aviso del mini turbo
+	local mt = m:GetAttribute("MiniAt")
+	if mt and mt ~= m:GetAttribute("_shownMini") then
+		m:SetAttribute("_shownMini", mt)
+		local lv = m:GetAttribute("MiniLevel") or 1
+		showNotice(lv == 3 and "¡ULTRA TURBO!" or (lv == 2 and "¡Súper turbo!" or "Mini turbo"), SPARK[lv])
+	end
+end)
+
+-- =====================================================================
+-- Piezas de los karts (llantas, motor, turbo) como en la web
+-- =====================================================================
+local partsPanel = panel(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.9, 0, 0.84, 0), Visible = false, BackgroundTransparency = 0.06, ZIndex = 30 })
+stroke(partsPanel, Color3.fromRGB(255, 180, 90), 3)
+local pScale = Instance.new("UIScale")
+pScale.Parent = partsPanel
+local function fitP()
+	local k = math.clamp(camera.ViewportSize.Y / 760, 0.55, 1)
+	pScale.Scale = k
+	partsPanel.Size = UDim2.fromScale(0.9 / k, 0.84 / k)
+end
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitP)
+fitP()
+label(partsPanel, { Size = UDim2.new(1, -140, 0, 40), Position = UDim2.fromOffset(16, 10), Text = "PIEZAS DEL KART", TextSize = 26, Font = Enum.Font.GothamBlack, TextColor3 = Color3.fromRGB(255, 190, 110), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 31 })
+local pEcos = label(partsPanel, { Size = UDim2.new(0, 260, 0, 40), Position = UDim2.new(0.5, -130, 0, 10), Text = "", TextSize = 18, TextColor3 = GOLD, ZIndex = 31 })
+local pClose = closeBtn:Clone()
+pClose.ZIndex = 31
+pClose.Parent = partsPanel
+local pList = kList:Clone()
+for _, ch in ipairs(pList:GetChildren()) do
+	if not ch:IsA("UIGridLayout") then ch:Destroy() end
+end
+pList.ZIndex = 31
+pList.Parent = partsPanel
+pList.UIGridLayout.CellSize = UDim2.fromOffset(250, 170)
+local partsBtn = button(kartsPanel, "Piezas", 0, Color3.fromRGB(255, 180, 90))
+partsBtn.AnchorPoint = Vector2.new(1, 0)
+partsBtn.Position = UDim2.new(1, -124, 0, 12)
+partsBtn.Size = UDim2.fromOffset(110, 34)
+partsBtn.ZIndex = 11
+local pRefs = {}
+local function refreshParts()
+	local owned, cur = {}, {}
+	pcall(function() owned = HttpService:JSONDecode(plr:GetAttribute("KPOwned") or "{}") end)
+	pcall(function() cur = HttpService:JSONDecode(plr:GetAttribute("KParts") or "{}") end)
+	local d = { races = plr:GetAttribute("Races") or 0, raceWins = plr:GetAttribute("RaceWins") or 0, podiums = plr:GetAttribute("Podiums") or 0 }
+	pEcos.Text = "Tus Ecos: " .. (plr:GetAttribute("Ecos") or 0)
+	for _, p in ipairs(Config.KART_PARTS) do
+		local r = pRefs[p.cat .. ":" .. p.id]
+		if r then
+			local on = (cur[p.cat] or "std") == p.id
+			local have = p.cost == 0 or owned[p.cat .. ":" .. p.id]
+			r.stroke.Color = on and Color3.fromRGB(255, 190, 110) or Color3.fromRGB(90, 80, 110)
+			if on then
+				r.btn.Text = "Instalada"
+				r.btn.BackgroundColor3 = Color3.fromRGB(80, 80, 90)
+			elseif have then
+				r.btn.Text = "Instalar"
+				r.btn.BackgroundColor3 = Color3.fromRGB(255, 190, 110)
+			elseif not Config.partUnlocked(d, p) then
+				local L = Config.PART_LOCKS[p.lock]
+				r.btn.Text = L.text .. " (" .. math.min(d[L.stat] or 0, L.n) .. "/" .. L.n .. ")"
+				r.btn.BackgroundColor3 = Color3.fromRGB(90, 60, 60)
+			else
+				r.btn.Text = "Comprar · " .. p.cost .. " Ecos"
+				r.btn.BackgroundColor3 = Color3.fromRGB(90, 200, 120)
+			end
+		end
+	end
+end
+for _, p in ipairs(Config.KART_PARTS) do
+	local c = Instance.new("Frame")
+	c.BackgroundColor3 = Color3.fromRGB(50, 40, 40)
+	c.BorderSizePixel = 0
+	c.ZIndex = 32
+	c.Parent = pList
+	corner(c, 10)
+	local st = stroke(c, Color3.fromRGB(90, 80, 110), 2)
+	local catName = p.cat == "llantas" and "Llantas" or (p.cat == "motor" and "Motor" or "Turbo")
+	label(c, { Size = UDim2.new(1, -16, 0, 16), Position = UDim2.fromOffset(8, 6), Text = catName, TextSize = 12, TextColor3 = Color3.fromRGB(255, 190, 110), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 })
+	label(c, { Size = UDim2.new(1, -16, 0, 22), Position = UDim2.fromOffset(8, 22), Text = p.name, TextScaled = true, Font = Enum.Font.GothamBlack, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 })
+	label(c, { Size = UDim2.new(1, -16, 0, 64), Position = UDim2.fromOffset(8, 48), Text = p.desc, TextSize = 12, TextWrapped = true, Font = Enum.Font.Gotham, TextColor3 = Color3.fromRGB(215, 205, 190), TextYAlignment = Enum.TextYAlignment.Top, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 33 })
+	local b = button(c, "", -8, Color3.fromRGB(255, 190, 110))
+	b.ZIndex = 33
+	b.TextWrapped = true
+	pRefs[p.cat .. ":" .. p.id] = { stroke = st, btn = b }
+	b.MouseButton1Click:Connect(function() R.PartBuy:FireServer(p.cat, p.id) end)
+end
+for _, a in ipairs({ "KPOwned", "KParts", "Ecos", "Races", "RaceWins", "Podiums" }) do
+	plr:GetAttributeChangedSignal(a):Connect(refreshParts)
+end
+refreshParts()
+partsBtn.MouseButton1Click:Connect(function()
+	refreshParts()
+	partsPanel.Visible = true
+end)
+pClose.MouseButton1Click:Connect(function() partsPanel.Visible = false end)
+ContextActionService:BindAction("AethraPiezas", function(_, st)
+	if st == Enum.UserInputState.Begin and plr:GetAttribute("Mode") == "race" then
+		refreshParts()
+		partsPanel.Visible = not partsPanel.Visible
+	end
+	return Enum.ContextActionResult.Pass
+end, false, Enum.KeyCode.P)

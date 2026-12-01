@@ -144,6 +144,48 @@ local function getShell(id, folderName)
 	return shell
 end
 
+-- piezas de las mejoras del taller, a la vista (como en la web): placas, escapes y púas
+function Vehicles.addUpgrades(model, up)
+	if not up then return end
+	local b, m, e = up[1] or 0, up[2] or 0, up[3] or 0
+	if b + m + e == 0 then return end
+	local ch = model.PrimaryPart
+	local shell = model:FindFirstChild("Carroceria")
+	local cf, size
+	if shell then cf, size = shell:GetBoundingBox() else cf, size = ch.CFrame, ch.Size end
+	cf = ch.CFrame.Rotation + cf.Position
+	local steel = Color3.fromRGB(140, 146, 152)
+	local dark = Color3.fromRGB(46, 44, 42)
+	local function add(sz, off, col, mat, shape)
+		local p = part({ Size = sz, CFrame = cf * off, Color = col, Material = mat or Enum.Material.DiamondPlate })
+		if shape then p.Shape = shape end
+		visualOnly(p)
+		p.Parent = model
+		weld(ch, p)
+		return p
+	end
+	-- blindaje: placas a los costados con remaches
+	for k = 1, b do
+		for _, sx in ipairs({ -1, 1 }) do
+			add(Vector3.new(0.35, size.Y * 0.22, size.Z * (0.25 + 0.12 * k)), CFrame.new(sx * (size.X / 2 + 0.1), -size.Y * 0.15 + (k - 2) * size.Y * 0.08, 0), steel)
+			add(Vector3.new(0.5, 0.5, 0.5), CFrame.new(sx * (size.X / 2 + 0.3), -size.Y * 0.15 + (k - 2) * size.Y * 0.08, size.Z * 0.1), dark, Enum.Material.Metal, Enum.PartType.Ball)
+		end
+	end
+	-- motor: escapes atrás que echan llamas con el turbo
+	for k = 1, m do
+		for _, sx in ipairs({ -1, 1 }) do
+			local pipe = add(Vector3.new(size.Y * 0.35, 0.9, 0.9), CFrame.new(sx * size.X * (0.12 + 0.1 * k), size.Y * 0.25, size.Z / 2 - 0.4) * CFrame.Angles(0, 0, math.rad(90)) * CFrame.Angles(0, 0, math.rad(-25)), steel, Enum.Material.Metal, Enum.PartType.Cylinder)
+			pipe.Name = "Escape"
+		end
+	end
+	-- embestida: púas al frente
+	for k = 1, e * 2 + 1 do
+		local x = (k - (e + 1)) * size.X / (e * 2 + 2)
+		local sp = add(Vector3.new(1.8, 0.7, 0.7), CFrame.new(x, -size.Y * 0.2, -size.Z / 2 - 0.6) * CFrame.Angles(0, math.rad(90), 0), steel, Enum.Material.Metal, Enum.PartType.Cylinder)
+		sp.Name = "Pua"
+	end
+end
+
 -- crea el vehículo V en cf; label = nombre que se ve encima; paint = color opcional
 function Vehicles.build(V, cf, label, grip)
 	local model = Instance.new("Model")
@@ -352,6 +394,7 @@ function Vehicles.build(V, cf, label, grip)
 	model:SetAttribute("TopY", shell and (groundY + Hs) or (h / 2 + 3))
 	makeTag(chassis, label, (shell and (groundY + Hs) or h) + 3)
 	model:AddTag(V.tag or "AethraVehicle")
+	if V.up then Vehicles.addUpgrades(model, V.up) end
 	return model
 end
 

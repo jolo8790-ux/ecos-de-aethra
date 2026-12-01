@@ -24,7 +24,7 @@ local remotes = {}
 local rf = Shared:FindFirstChild("Remotes") or Instance.new("Folder")
 rf.Name = "Remotes"
 rf.Parent = Shared
-for _, n in ipairs({ "Fire", "Choose", "Buy", "Knock", "Notice", "Hit", "Boom", "Round", "Feed", "Mode", "KartChoose", "KartBuy" }) do
+for _, n in ipairs({ "Fire", "Choose", "Buy", "Knock", "Notice", "Hit", "Boom", "Round", "Feed", "Mode", "KartChoose", "KartBuy", "Upgrade", "PartBuy", "PartEquip" }) do
 	local r = rf:FindFirstChild(n) or Instance.new("RemoteEvent")
 	r.Name = n
 	r.Parent = rf
@@ -56,6 +56,10 @@ local function publish(plr)
 	plr:SetAttribute("Kart", d.kart)
 	plr:SetAttribute("Races", d.races)
 	plr:SetAttribute("RaceWins", d.raceWins)
+	plr:SetAttribute("Podiums", d.podiums)
+	plr:SetAttribute("Up", HttpService:JSONEncode(d.up))
+	plr:SetAttribute("KParts", HttpService:JSONEncode(d.kparts))
+	plr:SetAttribute("KPOwned", HttpService:JSONEncode(d.kpOwned))
 end
 
 local function load(plr)
@@ -71,6 +75,10 @@ local function load(plr)
 	d.karts = type(d.karts) == "table" and d.karts or {}
 	d.kart = d.kart or "velero"
 	d.races, d.raceWins = d.races or 0, d.raceWins or 0
+	d.podiums = d.podiums or 0
+	d.up = type(d.up) == "table" and d.up or {}
+	d.kparts = type(d.kparts) == "table" and d.kparts or {}
+	d.kpOwned = type(d.kpOwned) == "table" and d.kpOwned or {}
 	if not Config.vehicleOk(d, Config.vehicleById(d.choice)) then d.choice = "monstruo" end
 	data[plr] = d
 	publish(plr)
@@ -258,6 +266,7 @@ local function spawnFor(plr)
 		d.owned[V.id] = true
 		publish(plr)
 	end
+	if d then V = Config.withUpgrades(V, d.up[V.id]) end
 	local model = Vehicles.build(V, freeSpawn(), plr.DisplayName, gripFor(V))
 	model:SetAttribute("OwnerId", plr.UserId)
 	model:SetAttribute("SpawnGuard", workspace:GetServerTimeNow() + 3)
@@ -289,6 +298,7 @@ local function spawnBot(b)
 	-- los bots usan cualquier vehículo (también los que se ganan), para que se vean todos
 	local V = Config.VEHICLES[math.random(1, #Config.VEHICLES)]
 	if V.event and not Config.eventActive(V.event) then V = Config.VEHICLES[2] end
+	V = Config.withUpgrades(V, { blindaje = math.random(0, 2), motor = math.random(0, 2), embestida = math.random(0, 2) })
 	local model = Vehicles.build(V, freeSpawn(), b.name, gripFor(V))
 	model:SetAttribute("OwnerId", 0)
 	model:SetAttribute("SpawnGuard", workspace:GetServerTimeNow() + 3)
@@ -443,6 +453,57 @@ remotes.KartBuy.OnServerEvent:Connect(function(plr, id)
 	publish(plr)
 	save(plr)
 	remotes.Notice:FireClient(plr, "¡" .. K.name .. " es tuyo!")
+end)
+
+remotes.Upgrade.OnServerEvent:Connect(function(plr, vid, uid)
+	local d = data[plr]
+	if not d or typeof(vid) ~= "string" or typeof(uid) ~= "string" then return end
+	local V = Config.vehicleById(vid)
+	if not Config.vehicleOk(d, V) then return end
+	local U
+	for _, u in ipairs(Config.UPGRADES) do
+		if u.id == uid then U = u end
+	end
+	if not U then return end
+	d.up[V.id] = d.up[V.id] or {}
+	local lvl = d.up[V.id][U.id] or 0
+	if lvl >= 3 then return end
+	local cost = U.cost[lvl + 1]
+	if d.ecos < cost then
+		remotes.Notice:FireClient(plr, "Te faltan " .. (cost - d.ecos) .. " Ecos")
+		return
+	end
+	d.ecos -= cost
+	d.up[V.id][U.id] = lvl + 1
+	publish(plr)
+	save(plr)
+	remotes.Notice:FireClient(plr, U.name .. " nivel " .. (lvl + 1) .. " (en tu próxima vida)")
+end)
+
+remotes.PartBuy.OnServerEvent:Connect(function(plr, cat, id)
+	local d = data[plr]
+	if not d or typeof(cat) ~= "string" or typeof(id) ~= "string" then return end
+	local p = Config.partById(cat, id)
+	if not p or p.id ~= id then return end
+	local key = cat .. ":" .. id
+	if p.cost == 0 or d.kpOwned[key] then
+		d.kparts[cat] = id
+	else
+		if not Config.partUnlocked(d, p) then
+			remotes.Notice:FireClient(plr, "Primero: " .. Config.PART_LOCKS[p.lock].text)
+			return
+		end
+		if d.ecos < p.cost then
+			remotes.Notice:FireClient(plr, "Te faltan " .. (p.cost - d.ecos) .. " Ecos")
+			return
+		end
+		d.ecos -= p.cost
+		d.kpOwned[key] = true
+		d.kparts[cat] = id
+		remotes.Notice:FireClient(plr, "¡" .. p.name .. " instalado!")
+	end
+	publish(plr)
+	save(plr)
 end)
 
 Race.init({ data = data, publish = publish, save = save, remotes = remotes, Vehicles = Vehicles, feed = function(text) feedMode("race", text) end })

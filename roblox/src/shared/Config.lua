@@ -275,4 +275,65 @@ function Config.rollRaceItem(place, n)
 	return "nitro"
 end
 
+Config.KART_PARTS = {{cat = "llantas", id = "std", name = "Estándar", desc = "Las de fábrica.", cost = 0, add = {}, perk = {}, spark = 7000319}, {cat = "llantas", id = "agarre", name = "Agarre", desc = "+2 giro. Rozar las barandas casi no te frena. Chispas verdes.", cost = 400, add = {giro = 2}, perk = {wall = 0.35}, spark = 8060778}, {cat = "llantas", id = "todoterreno", name = "Todoterreno", desc = "+2 aceleración. El barro, el agua y las trampas te frenan la mitad. Chispas doradas.", cost = 450, add = {acc = 2}, perk = {trap = 0.5}, spark = 16765514}, {cat = "llantas", id = "hielo", name = "Clavos de hielo", desc = "+2 giro y +1 aceleración. No patinas en el hielo ni en el vidrio. Chispas de escarcha.", cost = 900, add = {giro = 2, acc = 1}, perk = {slide = 0.35, wall = 0.6}, lock = "glaciar", spark = 14218495}, {cat = "llantas", id = "oro", name = "Llantas de oro", desc = "+2 giro y +2 aceleración. Las barandas no te frenan y el derrape carga un 20 % más rápido. Chispas doradas.", cost = 1700, add = {giro = 2, acc = 2}, perk = {wall = 0.3, mini = 1.2}, spark = 16765514}, {cat = "llantas", id = "neon", name = "Llantas de neón", desc = "+3 giro y +1 aceleración. No patinas nunca y el derrape carga un 25 % más rápido. Chispas rosas.", cost = 2000, add = {giro = 3, acc = 1}, perk = {slide = 0.3, mini = 1.25, wall = 0.5}, spark = 16734936}, {cat = "llantas", id = "garras", name = "Garras de dragón", desc = "+3 giro y +1 turbo. El derrape carga un 30 % más rápido y las barandas no te frenan. Chispas de fuego.", cost = 1400, add = {giro = 3, turbo = 1}, perk = {mini = 1.3, wall = 0.3, trap = 0.7}, lock = "podium8", spark = 16740400}, {cat = "motor", id = "std", name = "Estándar", desc = "El de fábrica.", cost = 0, add = {}, perk = {}}, {cat = "motor", id = "vapor", name = "Caldera de vapor", desc = "+2 velocidad. Recupera la velocidad más rápido tras un golpe. Suena grave.", cost = 450, add = {vel = 2}, perk = {push = 1.35}}, {cat = "motor", id = "rayo", name = "Motor de rayo", desc = "+2 velocidad y +1 aceleración. Recupera la velocidad mucho más rápido. Zumba agudo.", cost = 1100, add = {vel = 2, acc = 1}, perk = {push = 1.6}}, {cat = "motor", id = "lava", name = "Corazón de lava", desc = "+3 velocidad. Los objetos te hacen girar menos tiempo. Ruge.", cost = 1500, add = {vel = 3}, perk = {hit = 0.6, push = 1.3}, lock = "wins3"}, {cat = "motor", id = "eco", name = "Motor de los Ecos", desc = "+3 velocidad y +2 aceleración. Aguanta los golpes y se recupera al instante. Canta.", cost = 2600, add = {vel = 3, acc = 2}, perk = {hit = 0.6, push = 1.8}, lock = "alltracks"}, {cat = "motor", id = "solar", name = "Motor solar", desc = "+3 velocidad y +1 aceleración. Recupera la velocidad muy rápido tras un golpe. Brilla.", cost = 1900, add = {vel = 3, acc = 1}, perk = {push = 1.6}}, {cat = "motor", id = "cuantico", name = "Motor cuántico", desc = "+4 velocidad y +2 aceleración. Los golpes casi no te frenan y te recuperas al instante. Vibra.", cost = 3200, add = {vel = 4, acc = 2}, perk = {hit = 0.5, push = 2}}, {cat = "turbo", id = "std", name = "Estándar", desc = "El de fábrica.", cost = 0, add = {}, perk = {}, flame = 1}, {cat = "turbo", id = "doble", name = "Doble escape", desc = "+2 turbo. Las placas de impulso te lanzan más lejos. Llamas más largas.", cost = 450, add = {turbo = 2}, perk = {pad = 1.3}, flame = 1.3}, {cat = "turbo", id = "cristal", name = "Turbo de cristal", desc = "+3 turbo. Placas de impulso y turbos mucho más largos. Llamas enormes.", cost = 1100, add = {turbo = 3}, perk = {pad = 1.5}, flame = 1.6}, {cat = "turbo", id = "nitro", name = "Nitro infinito", desc = "+4 turbo y +1 velocidad. Cada turbo va más rápido. Un cohete.", cost = 2000, add = {turbo = 4, vel = 1}, perk = {pad = 1.6, kick = 1.06}, lock = "five", flame = 2}, {cat = "turbo", id = "plasma", name = "Turbo de plasma", desc = "+4 turbo. Placas de impulso larguísimas y cada turbo va más rápido. Llamas celestes.", cost = 2400, add = {turbo = 4}, perk = {pad = 1.7, kick = 1.05}, flame = 1.9}, {cat = "turbo", id = "arcoiris", name = "Turbo arcoíris", desc = "+5 turbo y +1 velocidad. El turbo más potente que existe. Llamas de colores.", cost = 3600, add = {turbo = 5, vel = 1}, perk = {pad = 1.8, kick = 1.08}, flame = 2.4}}
+
+Config.PART_CATS = { { id = "llantas", name = "Llantas" }, { id = "motor", name = "Motor" }, { id = "turbo", name = "Turbo" } }
+-- retos de las piezas bloqueadas (mismos que la web, contados en Roblox)
+Config.PART_LOCKS = {
+	glaciar = { text = "Juega 3 carreras", stat = "races", n = 3 },
+	five = { text = "Juega 5 carreras", stat = "races", n = 5 },
+	wins3 = { text = "Gana 3 carreras", stat = "raceWins", n = 3 },
+	podium8 = { text = "Sube al podio 8 veces", stat = "podiums", n = 8 },
+	alltracks = { text = "Juega 13 carreras", stat = "races", n = 13 },
+}
+
+function Config.partById(cat, id)
+	for _, p in ipairs(Config.KART_PARTS) do
+		if p.cat == cat and p.id == id then return p end
+	end
+	for _, p in ipairs(Config.KART_PARTS) do
+		if p.cat == cat then return p end
+	end
+end
+
+function Config.partUnlocked(data, p)
+	if not p.lock then return true end
+	local L = Config.PART_LOCKS[p.lock]
+	return not L or ((data or {})[L.stat] or 0) >= L.n
+end
+
+-- estadísticas finales del kart con sus piezas puestas (data.kparts = { llantas = id, ... })
+function Config.kartStats(K, kparts)
+	local s = { vel = K.vel, acc = K.acc, giro = K.giro, turbo = K.turbo }
+	local perk = {}
+	local look = {}
+	for _, c in ipairs(Config.PART_CATS) do
+		local p = Config.partById(c.id, kparts and kparts[c.id] or "std")
+		for k, v in pairs(p.add) do s[k] = (s[k] or 0) + v end
+		for k, v in pairs(p.perk) do perk[k] = v end
+		if p.spark then look.spark = p.spark end
+		if p.flame then look.flame = p.flame end
+	end
+	return s, perk, look
+end
+
+-- taller de Destrucción: mejoras por vehículo (tres niveles cada una), como en la web
+Config.UPGRADES = {
+	{ id = "blindaje", name = "Blindaje", desc = "+12 % de vida por nivel · placas remachadas", cost = { 300, 650, 1100 } },
+	{ id = "motor", name = "Motor", desc = "+5 % de velocidad y aceleración · escapes", cost = { 300, 650, 1100 } },
+	{ id = "embestida", name = "Embestida", desc = "+15 % de daño al chocar · púas de embestir", cost = { 250, 550, 950 } },
+}
+
+function Config.withUpgrades(V, up)
+	up = up or {}
+	local b, m, e = up.blindaje or 0, up.motor or 0, up.embestida or 0
+	local out = table.clone(V)
+	out.hp = math.floor(V.hp * (1 + 0.12 * b) + 0.5)
+	out.spd = V.spd * (1 + 0.05 * m)
+	out.acc = V.acc * (1 + 0.05 * m)
+	out.ram = V.ram * (1 + 0.15 * e)
+	out.up = { b, m, e }
+	return out
+end
+
 return Config

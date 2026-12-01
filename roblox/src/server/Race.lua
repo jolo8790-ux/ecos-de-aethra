@@ -104,6 +104,70 @@ local function buildTrack(T)
 			end
 		end
 	end
+	-- túneles: arcos con techo (de cristal en algunas pistas)
+	local function range(f)
+		local a, b = math.floor(f[1] * N) + 1, math.floor(f[2] * N) + 1
+		return a, b
+	end
+	local tcol = T.tunnelColor and hexColor(T.tunnelColor) or hexColor(T.side):Lerp(Color3.new(0, 0, 0), 0.25)
+	for _, f in ipairs(T.tunnels or {}) do
+		local a, b = range(f)
+		for i = a, b, 2 do
+			local k = (i - 1) % N + 1
+			local p1, p2 = pts[k], pts[k % N + 1]
+			local cf = CFrame.lookAt(p1, p2)
+			local len = (p2 - p1).Magnitude * 2 + 0.6
+			for _, sx in ipairs({ -1, 1 }) do
+				part(folder, { Name = "Tunel", Size = Vector3.new(2, 16, len), CFrame = cf * CFrame.new(sx * (W / 2 + 2.2), 8, -len / 4), Color = tcol, Material = T.glassTunnel and Enum.Material.Glass or Enum.Material.Rock, Transparency = T.glassTunnel and 0.45 or 0 })
+			end
+			part(folder, { Name = "Techo", Size = Vector3.new(W + 6.4, 2, len), CFrame = cf * CFrame.new(0, 17, -len / 4), Color = tcol, Material = T.glassTunnel and Enum.Material.Glass or Enum.Material.Rock, Transparency = T.glassTunnel and 0.45 or 0 })
+			if i % 8 == 0 then
+				local l = part(folder, { Name = "Farol", Size = Vector3.new(W * 0.5, 0.4, 0.8), CFrame = cf * CFrame.new(0, 15.8, 0), Color = Color3.fromRGB(255, 220, 140), Material = Enum.Material.Neon, CanCollide = false })
+				local pl = Instance.new("PointLight")
+				pl.Range = 26
+				pl.Brightness = 2
+				pl.Color = Color3.fromRGB(255, 210, 140)
+				pl.Parent = l
+			end
+		end
+	end
+	-- puentes colgantes: torres y cables
+	local ccol = T.cable and hexColor(T.cable) or Color3.fromRGB(60, 40, 30)
+	for _, f in ipairs(T.bridges or {}) do
+		local a, b = range(f)
+		for i = a, b, 10 do
+			local k = (i - 1) % N + 1
+			local cf = CFrame.lookAt(pts[k], pts[k % N + 1])
+			for _, sx in ipairs({ -1, 1 }) do
+				part(folder, { Name = "Torre", Size = Vector3.new(1.6, 22, 1.6), CFrame = cf * CFrame.new(sx * (W / 2 + 2), 11, 0), Color = ccol, Material = Enum.Material.Wood })
+			end
+		end
+		for i = a, b - 1 do
+			local k = (i - 1) % N + 1
+			local p1, p2 = pts[k], pts[k % N + 1]
+			local cf = CFrame.lookAt(p1, p2)
+			local tt = ((i - a) % 10) / 10
+			local sag = 22 - math.sin(tt * math.pi) * 14
+			for _, sx in ipairs({ -1, 1 }) do
+				part(folder, { Name = "Cable", Size = Vector3.new(0.35, 0.35, (p2 - p1).Magnitude + 0.4), CFrame = cf * CFrame.new(sx * (W / 2 + 2), sag, -(p2 - p1).Magnitude / 2), Color = ccol, Material = Enum.Material.Fabric, CanCollide = false })
+			end
+		end
+	end
+	-- pista tubo: paredes curvas alrededor del camino
+	if T.tube then
+		for i = 1, N, 2 do
+			local p1, p2 = pts[i], pts[i % N + 1]
+			local cf = CFrame.lookAt(p1, p2)
+			local len = (p2 - p1).Magnitude * 2 + 0.6
+			local R2 = W * 0.75
+			for k = 1, 7 do
+				local ang = math.rad(-135 + (k - 1) * 45)
+				local seg = (k >= 3 and k <= 5) and 0.5 or 0
+				part(folder, { Name = "Tubo", Size = Vector3.new(R2 * 0.8, 1.2, len), CFrame = cf * CFrame.new(0, R2 * 0.55, -len / 4) * CFrame.Angles(0, 0, ang) * CFrame.new(0, R2, 0), Color = Color3.fromRGB(90, 110, 100), Material = Enum.Material.Concrete, Transparency = seg })
+			end
+		end
+	end
+
 	-- salida: franja a cuadros y arco
 	local s0 = CFrame.lookAt(pts[1], pts[2])
 	for k = 0, 9 do
@@ -233,10 +297,11 @@ local function nearestIdx(r, pos)
 	return best, bd
 end
 
-local function kartSpec(K, skill)
+local function kartSpec(K, skill, kparts)
+	local st = Config.kartStats(K, kparts)
 	return {
 		id = K.id, model = K.model, folder = "AethraKarts", tag = "AethraKart", name = K.name,
-		hp = 100, spd = RC.MAXV * (1 + 0.04 * K.vel) * (skill or 1), acc = RC.ACC * (1 + 0.08 * K.acc), turn = 2.05 * (1 + 0.08 * K.giro),
+		hp = 100, spd = RC.MAXV * (1 + 0.035 * st.vel) * (skill or 1), acc = RC.ACC * (1 + 0.07 * st.acc), turn = 2.05 * (1 + 0.07 * st.giro),
 		mass = 0.9, ram = 0.6, wr = 0.5, color = Color3.fromRGB(90, 160, 255), fit = { W = 2.25, noWheels = true },
 		special = { name = "", desc = "" },
 	}
@@ -256,12 +321,21 @@ end
 local function spawnRacer(r, slot)
 	if r.model then r.model:Destroy() end
 	local K = Config.kartById(r.kart)
-	local V = kartSpec(K, r.skill)
+	local kparts = r.kparts
+	local V = kartSpec(K, r.skill, kparts)
+	local st, perk, look = Config.kartStats(K, kparts)
 	local cf = placeOnGrid(r, slot)
 	local m = ctx.Vehicles.build(V, cf, r.name, track.T.grip or 1)
 	m:SetAttribute("OwnerId", r.plr and r.plr.UserId or 0)
 	m:SetAttribute("Frozen", true)
-	m:SetAttribute("TurboMul", 1 + 0.15 * K.turbo)
+	m:SetAttribute("TurboMul", 1 + 0.12 * st.turbo)
+	m:SetAttribute("PadMul", perk.pad or 1)
+	m:SetAttribute("Kick", perk.kick or 1)
+	m:SetAttribute("MiniMul", perk.mini or 1)
+	m:SetAttribute("HitMul", perk.hit or 1)
+	m:SetAttribute("Spark", look.spark or 0x6ad0ff)
+	m:SetAttribute("Flame", look.flame or 1)
+	m:SetAttribute("Kart", true)
 	m.Parent = folder
 	r.model = m
 	r.finished = false
@@ -318,7 +392,7 @@ local function hit(r, by)
 		m:SetAttribute("ShieldUntil", 0)
 		return
 	end
-	m:SetAttribute("SlowUntil", t + 1.4)
+	m:SetAttribute("SlowUntil", t + 1.4 * (m:GetAttribute("HitMul") or 1))
 	knock(r, Vector3.new(0, 26, 0))
 	local ch = m.PrimaryPart
 	if r.plr then
@@ -529,7 +603,15 @@ local function startCountdown()
 		k += 1
 		local K = Config.KARTS[math.random(1, #Config.KARTS)]
 		if K.event and not Config.eventActive(K.event) then K = Config.KARTS[1] end
-		table.insert(racers, { name = "Bot " .. BOT_NAMES[(k - 1) % #BOT_NAMES + 1], kart = K.id, skill = 0.9 + math.random() * 0.09, lane = math.random() * 1.4 - 0.7 })
+		local kp = {}
+		for _, c in ipairs(Config.PART_CATS) do
+			local opts = {}
+			for _, p in ipairs(Config.KART_PARTS) do
+				if p.cat == c.id and p.cost <= 1500 then table.insert(opts, p.id) end
+			end
+			kp[c.id] = opts[math.random(1, #opts)]
+		end
+		table.insert(racers, { name = "Bot " .. BOT_NAMES[(k - 1) % #BOT_NAMES + 1], kart = K.id, kparts = kp, skill = 0.92 + math.random() * 0.07, lane = math.random() * 1.4 - 0.7 })
 	end
 	finishCount = 0
 	for slot, r in ipairs(racers) do
@@ -537,6 +619,7 @@ local function startCountdown()
 		if r.plr then
 			local d = ctx.data[r.plr]
 			r.kart = d and d.kart or "velero"
+			r.kparts = d and d.kparts or nil
 		end
 		task.spawn(spawnRacer, r, slot - 1)
 	end
@@ -572,6 +655,7 @@ local function finishRace()
 				d.ecos += reward
 				d.races = (d.races or 0) + 1
 				if place == 1 then d.raceWins = (d.raceWins or 0) + 1 end
+				if place <= 3 then d.podiums = (d.podiums or 0) + 1 end
 				ctx.publish(r.plr)
 				ctx.remotes.Notice:FireClient(r.plr, place .. "º de " .. n .. "  ·  +" .. reward .. " Ecos")
 				task.spawn(ctx.save, r.plr)
@@ -688,7 +772,7 @@ function Race.step(dt)
 				if dd <= 3 then
 					local lat = math.abs(ch.CFrame:PointToObjectSpace(track.pts[bi]).X)
 					if lat < track.W * 0.3 and (m:GetAttribute("BoostUntil") or 0) < t + 0.5 then
-						m:SetAttribute("BoostUntil", t + 1.1 * (m:GetAttribute("TurboMul") or 1))
+						m:SetAttribute("BoostUntil", t + 1.1 * (m:GetAttribute("TurboMul") or 1) * (m:GetAttribute("PadMul") or 1))
 					end
 				end
 			end
