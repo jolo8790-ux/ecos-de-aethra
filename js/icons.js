@@ -3,7 +3,7 @@
 // cualquier emoji conocido que aparezca en la página por su icono, así que el resto del código puede seguir
 // escribiendo textos normales.
 
-const P = {
+export const P = {
   fuego: '<path class="d" d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.6 2-5.2.8 1.5 1.7 2.2 2.6 2.2.3-2.4-.6-4.7-1.6-7z"/><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.6 2-5.2.8 1.5 1.7 2.2 2.6 2.2.3-2.4-.6-4.7-1.6-7z"/><path d="M12 20.5a2.3 2.3 0 0 1-2.3-2.3c0-1.5 1.3-2.3 2.3-3.7 1 1.4 2.3 2.2 2.3 3.7a2.3 2.3 0 0 1-2.3 2.3z"/>',
   candado: '<rect class="d" x="5" y="11" width="14" height="10" rx="2.5"/><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/><path d="M12 15v2.5"/>',
   mundo: '<circle class="d" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/>',
@@ -115,6 +115,7 @@ Object.assign(P, {
   carpeta: '<path class="d" d="M3 6h6l2 2h10v11H3z"/><path d="M3 6h6l2 2h10v11H3z"/>',
   cuadro: '<rect class="d" x="3" y="4" width="18" height="16" rx="2"/><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 17l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/>',
   enviar: '<path d="M4 14v6h16v-6M12 15V3M7 8l5-5 5 5"/>',
+  luna: '<path class="d" d="M15 3a9 9 0 1 0 6 15A7 7 0 0 1 15 3z"/><path d="M15 3a9 9 0 1 0 6 15A7 7 0 0 1 15 3z"/>',
   iman: '<path class="d" d="M5 4h4v8a3 3 0 0 0 6 0V4h4v8a7 7 0 0 1-14 0z"/><path d="M5 4h4v8a3 3 0 0 0 6 0V4h4v8a7 7 0 0 1-14 0zM5 8h4M15 8h4"/>',
   gema: '<path class="d" d="M6 3h12l4 6-10 12L2 9z"/><path d="M6 3h12l4 6-10 12L2 9zM2 9h20M9 3l3 18M15 3l-3 18"/>',
 });
@@ -128,7 +129,7 @@ export const EMOJI_ICON = {
   '⛨': 'escudo', '🛡': 'peto', '🪶': 'pluma', '🗡': 'espada', '❓': 'caja', '☯': 'equilibrio', '➶': 'ave', '♨': 'calor', '🌄': 'ocaso',
   '🍀': 'trebol', '💨': 'viento', '🌬': 'viento', '⚱': 'vasija', '✊': 'puno', '✋': 'mano', '👁': 'ojo', '🏹': 'arco', '🪄': 'baston',
   '👕': 'tunica', '🐚': 'concha', '🌋': 'volcan', '⏳': 'arena', '☁': 'nube', '🏆': 'trofeo', '🥇': 'oro', '🥈': 'plata', '🥉': 'bronce',
-  '❤': 'corazon', '📏': 'regla', '🤖': 'robot', '🎨': 'paleta', '🧑': 'piloto', '😈': 'villano', '✔': 'ok', '🏅': 'medalla', '💎': 'cristal', '🏮': 'farol', '🎪': 'carpa', '🔫': 'metralla', '🧨': 'mina', '💥': 'boom', '🚚': 'camion', '🛒': 'carrito', '👻': 'fantasma', '🛸': 'ovni',
+  '❤': 'corazon', '📏': 'regla', '🤖': 'robot', '🎨': 'paleta', '🧑': 'piloto', '😈': 'villano', '✔': 'ok', '🏅': 'medalla', '💎': 'img:gema', '✧': 'img:eco', '🏮': 'farol', '🎪': 'carpa', '🔫': 'metralla', '🧨': 'mina', '💥': 'boom', '🚚': 'camion', '🛒': 'carrito', '👻': 'fantasma', '🛸': 'ovni',
   '📊': 'grafica', '📖': 'libro', '🔑': 'clave', '🗝': 'clave', '👥': 'grupo', '👤': 'persona', '🧝': 'persona', '🤝': 'trato', '📲': 'movil',
   '♾': 'infinito', '✨': 'brillo', '🌟': 'brillo', '🧩': 'pieza', '📨': 'sobre', '📩': 'sobre', '🎲': 'dado', '🌈': 'arcoiris', '🎮': 'mando',
   '💾': 'disco', '🐞': 'bicho', '⚠': 'aviso', '🎟': 'ticket', '🌉': 'puente', '🔀': 'cruce', '🌿': 'hoja', '🏜': 'desierto', '🌪': 'tornado',
@@ -136,7 +137,9 @@ export const EMOJI_ICON = {
   '⭐': 'estrella', '♥': 'corazon', '⬆': 'arriba', '📍': 'pin', '🗂': 'carpeta', '🖼': 'cuadro', '📤': 'enviar', '🧲': 'iman',
 };
 
-export const icon = (name, cls = '') => P[name] ? `<svg class="gi ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name]}</svg>` : '';
+// las monedas del juego son dibujos propios (Ecos y Gemas)
+const IMG = { gema: 'assets/ui/gema_s.webp', eco: 'assets/ui/eco_s.webp' };
+export const icon = (name, cls = '') => String(name).startsWith('img:') ? `<img class="gi gimg ${cls}" src="${IMG[name.slice(4)]}" alt="" aria-hidden="true">` : P[name] ? `<svg class="gi ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name]}</svg>` : '';
 
 const keys = Object.keys(EMOJI_ICON).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 const RX = new RegExp(`(${keys.join('|')})\\uFE0F?`, 'gu');
@@ -164,6 +167,7 @@ export function installIcons() {
   const css = document.createElement('style');
   css.textContent = `.gi{width:1.2em;height:1.2em;vertical-align:-.22em;display:inline-block;flex:none;overflow:visible}
 .gi .d{fill:currentColor;opacity:.22;stroke:none}
+.gimg{width:auto;height:1.3em;vertical-align:-.3em;object-fit:contain}
 .gi + .gi{margin-left:.06em}
 #raceItem span{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
 #raceItem span .gi + .gi{margin-left:-.25em}`;

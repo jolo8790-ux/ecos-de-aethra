@@ -1097,7 +1097,7 @@ export class Race {
     this.opts = opts; this.def = def; this.laps = opts.laps || 3; this.active = true; this.paused = false;
     this.root = new THREE.Group(); this.root.name = 'carrera';
     this.track = new Track(def, this.root);
-    const dec = this.track.decor(13);
+    const dec = this.track.decor(13); if (opts.event && opts.event.snow) dec.snow = Math.max(dec.snow || 0, 600); // evento de Navidad: nieve en todas las pistas
     C.loadRaceZone({
       id: 'carrera_' + opts.track, arena: true, race: true, title: def.name, subtitle: 'Carreras', seed: 5,
       sky: def.sky, light: def.light, palette: def.theme.palette, water: def.water, lava: def.lava, embers: def.embers,
@@ -1477,7 +1477,7 @@ export class Race {
     $('raceEnd').classList.remove('hidden'); $('racePause').classList.add('hidden'); document.body.classList.add('raceover');
     try { this._general(p); } catch (e) { console.warn('clasificación', e); }
     try {
-      C.addEcos(rew); if (p <= 3 && C.addGems && !this.opts.cup) setTimeout(() => C.addGems([3, 2, 1][p - 1], 'podio'), 1800); // las copas dan sus Gemas al final
+      C.addEcos(rew); if (p <= 2 && C.addGems && !this.opts.cup) setTimeout(() => C.addGems([2, 1][p - 1], 'podio'), 1800); // las copas dan sus Gemas al final
       const sv = C.getSave();
       if (sv) {
         sv.race = sv.race || {}; const key = recKey(this.opts.track, this.laps);
@@ -1488,7 +1488,7 @@ export class Race {
         if (p <= 3) { r.podiums = (r.podiums || 0) + 1; (r.podiumAt = r.podiumAt || {})[t] = true; }
         if (p === 1) { r.wins = (r.wins || 0) + 1; (r.wonAt = r.wonAt || {})[t] = true; if (this.laps === 5) r.won5 = (r.won5 || 0) + 1; }
         if (this.opts.event && this.opts.event.ends > Date.now() - 6e5) { // evento: fichas por terminar (y más por el podio)
-          const E = this.opts.event, gain = p === 1 ? 3 : p <= 3 ? 2 : 1, ev = r.evPts = r.evPts || {}; ev[E.id] = (ev[E.id] || 0) + gain;
+          const E = this.opts.event, gain = (p === 1 ? 3 : p <= 3 ? 2 : 1) + (E.bonusPts || 0), ev = r.evPts = r.evPts || {}; ev[E.id] = (ev[E.id] || 0) + gain;
           $('raceEndSub').innerHTML += `<div class="raceUnl">${E.icon} +${gain} ${gain === 1 ? 'ficha' : 'fichas'} del evento «${E.name}» · llevas ${ev[E.id]}</div>`; }
         this.newUnlocks = this.ctx.unlocksAfter ? this.ctx.unlocksAfter() : [];
         if (this.opts.duel && p === 1) { const d = r.duels = r.duels || {}; d[this.opts.duel.id] = (d[this.opts.duel.id] || 0) + 1; }

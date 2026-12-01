@@ -5,33 +5,33 @@
 export const KARTS = [
   { id: 'velero', name: 'Velero del Puerto', model: 'kart', img: 'assets/karts/velero.jpg', cost: 0, hue: [[195, 260]],
     desc: 'El kart del puerto: madera azul, timón y vela. Equilibrado en todo.', stats: { vel: 0, acc: 0, giro: 0, turbo: 0 } },
-  { id: 'raiz', name: 'Raíz Veloz', model: 'kart_bosque', img: 'assets/karts/raiz.jpg', cost: 300, hue: [[60, 170]],
+  { id: 'raiz', name: 'Raíz Veloz', model: 'kart_bosque', img: 'assets/karts/raiz.jpg', cost: 600, hue: [[60, 170]],
     desc: 'Tallado en madera viva del Bosque Colgante. Arranca rápido y gira muy cerrado.', stats: { vel: -1, acc: 2, giro: 2, turbo: 0 } },
-  { id: 'engranaje', name: 'Engranaje Turbo', model: 'kart_engranaje', img: 'assets/karts/engranaje.jpg', cost: 450, hue: [[340, 360], [0, 12]],
+  { id: 'engranaje', name: 'Engranaje Turbo', model: 'kart_engranaje', img: 'assets/karts/engranaje.jpg', cost: 900, hue: [[340, 360], [0, 12]],
     desc: 'Cobre y engranajes de la Ciudad. El más rápido en recta y con el mejor turbo, pero gira peor.', stats: { vel: 2, acc: -1, giro: -1, turbo: 2 } },
-  { id: 'cristal', name: 'Cristal de las Ruinas', model: 'kart_ruinas', img: 'assets/karts/cristal.jpg', cost: 600, hue: [[160, 205]],
+  { id: 'cristal', name: 'Cristal de las Ruinas', model: 'kart_ruinas', img: 'assets/karts/cristal.jpg', cost: 1200, hue: [[160, 205]],
     desc: 'Paneles de cristal turquesa y arenisca de las Ruinas de Vidrio. Rápido y ágil.', stats: { vel: 1, acc: 1, giro: 1, turbo: -1 } },
-  { id: 'trineo', name: 'Trineo del Glaciar', model: 'kart_glaciar', img: 'assets/karts/trineo.jpg', cost: 650, hue: [[185, 230]],
+  { id: 'trineo', name: 'Trineo del Glaciar', model: 'kart_glaciar', img: 'assets/karts/trineo.jpg', cost: 1300, hue: [[185, 230]],
     desc: 'Un trineo con motor del Glaciar del Eco. Sus derrapes sobre hielo cargan el turbo volando.', stats: { vel: 0, acc: 1, giro: 0, turbo: 3 } },
-  { id: 'concha', name: 'Concha de Mareth', model: 'kart_mareth', img: 'assets/karts/concha.jpg', cost: 700, hue: [[160, 200], [320, 355]],
+  { id: 'concha', name: 'Concha de Mareth', model: 'kart_mareth', img: 'assets/karts/concha.jpg', cost: 1400, hue: [[160, 200], [320, 355]],
     desc: 'Caparazón marino con hélice de la ciudad sumergida. El que mejor acelera.', stats: { vel: 0, acc: 3, giro: 1, turbo: -1 } },
-  { id: 'obsidiana', name: 'Obsidiana de Ignis', model: 'kart_forja', img: 'assets/karts/obsidiana.jpg', cost: 900, hue: [[12, 42]],
+  { id: 'obsidiana', name: 'Obsidiana de Ignis', model: 'kart_forja', img: 'assets/karts/obsidiana.jpg', cost: 1800, hue: [[12, 42]],
     desc: 'Forjado en la lava de la Forja. Una bala en recta, pero pesado en las curvas.', stats: { vel: 3, acc: -1, giro: -2, turbo: 1 } },
-  { id: 'sombra', name: 'Sombra de la Ciudadela', model: 'kart_ciudadela', img: 'assets/karts/sombra.jpg', cost: 1200, hue: [[255, 300]],
+  { id: 'sombra', name: 'Sombra de la Ciudadela', model: 'kart_ciudadela', img: 'assets/karts/sombra.jpg', cost: 2400, hue: [[255, 300]],
     desc: 'El kart de los villanos de la Ciudadela del Orden. Muy bueno en todo.', stats: { vel: 2, acc: 1, giro: 1, turbo: 1 } },
   // nuevos (modelos de Artlist): con Ecos o con Gemas en la tienda
-  { id: 'abisal', name: 'Rape Abisal', model: 'kart_abisal', img: 'assets/karts/abisal.jpg', cost: 1400, gems: 35, hue: [[170, 215]],
+  { id: 'abisal', name: 'Rape Abisal', model: 'kart_abisal', img: 'assets/karts/abisal.jpg', cost: 2800, hue: [[170, 215]],
     desc: 'Pez de las profundidades con farolito propio. Gira como nadie y acelera ligero.', stats: { vel: 0, acc: 2, giro: 3, turbo: 1 } },
-  { id: 'reloj', name: 'Cuerda de Relojería', model: 'kart_reloj', img: 'assets/karts/reloj.jpg', cost: 1500, gems: 38, hue: [[22, 48]],
+  { id: 'reloj', name: 'Cuerda de Relojería', model: 'kart_reloj', img: 'assets/karts/reloj.jpg', cost: 3000, hue: [[22, 48]],
     desc: 'Latón, engranajes y una llave gigante: cada derrape le da cuerda a su turbo.', stats: { vel: 1, acc: 1, giro: 1, turbo: 3 } },
-  { id: 'solar', name: 'Carroza Solar', model: 'kart_solar', img: 'assets/karts/solar.jpg', cost: 1800, gems: 45, hue: [[18, 50]],
+  { id: 'solar', name: 'Carroza Solar', model: 'kart_solar', img: 'assets/karts/solar.jpg', cost: 3600, hue: [[18, 50]],
     desc: 'Oro pulido y aletas de sol: el más completo de los karts que se compran.', stats: { vel: 2, acc: 2, giro: 1, turbo: 2 } },
   // secretos: se ven oscurecidos hasta cumplir su reto (luego se compran)
-  { id: 'dragon', name: 'Dragón de Ascuas', model: 'kart_dragon', img: 'assets/karts/dragon.jpg', cost: 800, hue: [[345, 360], [0, 15]], secret: 'wins5',
+  { id: 'dragon', name: 'Dragón de Ascuas', model: 'kart_dragon', img: 'assets/karts/dragon.jpg', cost: 1600, hue: [[345, 360], [0, 15]], secret: 'wins5',
     desc: 'Un pequeño dragón con ruedas. Escupe un turbo enorme.', stats: { vel: 2, acc: 1, giro: 0, turbo: 3 } },
-  { id: 'espectro', name: 'Espectro del Faro', model: 'kart_espectro', img: 'assets/karts/espectro.jpg', cost: 800, hue: [[150, 200]], secret: 'five',
+  { id: 'espectro', name: 'Espectro del Faro', model: 'kart_espectro', img: 'assets/karts/espectro.jpg', cost: 1600, hue: [[150, 200]], secret: 'five',
     desc: 'El fantasma del viejo farero. Atraviesa las curvas como si no existieran.', stats: { vel: 1, acc: 2, giro: 3, turbo: 0 } },
-  { id: 'ecos', name: 'Carro de los Ecos', model: 'kart_ecos', img: 'assets/karts/ecos.jpg', cost: 1500, hue: [[175, 200]], secret: 'alltracks',
+  { id: 'ecos', name: 'Carro de los Ecos', model: 'kart_ecos', img: 'assets/karts/ecos.jpg', cost: 3000, hue: [[175, 200]], secret: 'alltracks',
     desc: 'La leyenda de Aethra: mármol, oro y runas que brillan. El mejor kart que existe.', stats: { vel: 3, acc: 2, giro: 2, turbo: 2 } },
   // de los eventos por tiempo limitado: solo se ganan mientras dura su evento (y después quedan para siempre)
   { id: 'dorado', name: 'Relámpago Dorado', model: 'kart_engranaje', img: 'assets/karts/engranaje.jpg', cost: 0, hue: [[340, 360], [0, 12]], secret: 'ev_oro10', tint: 0xffc83a, event: 'oro',
@@ -40,6 +40,8 @@ export const KARTS = [
     desc: 'Edición de la Noche de Fantasmas: el farero se volvió violeta. Gira como un fantasma.', stats: { vel: 2, acc: 2, giro: 3, turbo: 1 } },
   { id: 'cometa', name: 'Cometa de Plata', model: 'kart_ruinas', img: 'assets/karts/cristal.jpg', cost: 0, hue: [[160, 205]], secret: 'ev_estrella10', tint: 0xeaf2ff, event: 'estrella',
     desc: 'Edición de la Carrera de las Estrellas: cristal plateado que brilla como un cometa.', stats: { vel: 3, acc: 2, giro: 1, turbo: 2 } },
+  { id: 'navidad', name: 'Trineo de Regalos', model: 'kart_navidad', img: 'assets/karts/navidad.jpg', cost: 0, hue: [[350, 360], [0, 14]], secret: 'ev_navidad10', event: 'navidad',
+    desc: 'Edición de Navidad: bastón de caramelo, acebo, cascabeles y regalos en la cola. Rápido y con mucho turbo.', stats: { vel: 2, acc: 2, giro: 2, turbo: 3 } },
 ];
 // retos para desbloquear (karts secretos, piezas y pilotos)
 export const RETOS = {
@@ -81,43 +83,63 @@ export const EVENTS = [
   { id: 'estrella', name: 'Carrera de las Estrellas', icon: '⭐', tracks: ['ovni', 'cumbre', 'circo'], rule: 'Las estrellas salen en casi todas las cajas.',
     items: { estrella: 5, nitro: 1, nitro3: 1, rayo: 1 }, prizes: [[3, 'trail', 'cometa'], [6, 'part', 'turbo:cosmico'], [10, 'kart', 'cometa']] },
 ];
+// eventos de ocasiones especiales: tienen fechas fijas y, mientras duran, reemplazan a la ronda de 3 días.
+// Premios extra: 'gems' (Gemas de regalo), 'vehicle' (vehículo de Destrucción) y 'trophy' (trofeo para la vitrina).
+export const SPECIAL_EVENTS = [
+  { id: 'lanzamiento', name: 'Gran Lanzamiento', icon: '🚀', special: true, from: [2026, 12, 1], to: [2026, 12, 8], tracks: ['puerto', 'bosque', 'canon'],
+    rule: '¡Celebramos el estreno de Aethra! Los Ecos valen el doble y cada carrera da una ficha más.', ecos2: true, bonusPts: 1,
+    prizes: [[4, 'gems', 15], [8, 'paint', 'estreno'], [12, 'trail', 'confeti'], [16, 'trophy', 'lanzamiento']] },
+  { id: 'navidad', name: 'Navidad en Aethra', icon: '🎄', special: true, yearly: true, from: [0, 12, 9], to: [0, 1, 6], tracks: ['glaciar', 'cumbre', 'faroles'],
+    rule: 'Cajas de regalo con nitros y estrellas, nieve en las pistas y en la Destrucción se abre la Aldea Navideña.', snow: true, items: { nitro: 2, nitro3: 1.5, estrella: 1.5, escudo: 1, bomba: 1, cohete: 1 },
+    prizes: [[4, 'trail', 'nieve'], [8, 'paint', 'navidad'], [12, 'gems', 25], [16, 'kart', 'navidad'], [22, 'vehicle', 'jengibre'], [28, 'trophy', 'navidad']] },
+];
+const dayOf = (y, m, d) => Math.floor(Date.UTC(y, m - 1, d) / 864e5);
+export function specialEvent(now = Date.now()) {
+  const day = Math.floor((now - 3 * 36e5) / 864e5), Y = new Date(now).getUTCFullYear(); // las fechas cambian a medianoche de Paraguay/Argentina (UTC-3)
+  for (const E of SPECIAL_EVENTS) {
+    const spans = E.yearly ? [Y - 1, Y].map(y => [dayOf(y + (E.from[1] > E.to[1] ? 0 : 0), E.from[1], E.from[2]), dayOf(E.from[1] > E.to[1] ? y + 1 : y, E.to[1], E.to[2])]) : [[dayOf(...E.from), dayOf(...E.to)]];
+    for (const [a, b] of spans) if (day >= a && day <= b) return { ...E, ends: (b + 1) * 864e5 + 3 * 36e5 };
+  }
+  return null;
+}
 const EV_DAYS = 3, EV_EPOCH = 20770; // día (desde 1970) en que empezó la primera ronda
 export function currentEvent(now = Date.now()) {
+  const sp = specialEvent(now); if (sp) return { ...sp, next: EVENTS[0] };
   const day = Math.floor(now / 864e5), k = Math.floor((day - EV_EPOCH) / EV_DAYS), E = EVENTS[((k % EVENTS.length) + EVENTS.length) % EVENTS.length];
   return { ...E, ends: (EV_EPOCH + (k + 1) * EV_DAYS) * 864e5, next: EVENTS[(((k + 1) % EVENTS.length) + EVENTS.length) % EVENTS.length] };
 }
 export const evPoints = (sv, id) => (((sv && sv.race) || {}).evPts || {})[id] || 0;
-for (const E of EVENTS) for (const [n] of E.prizes) RETOS[`ev_${E.id}${n}`] = { text: `Evento «${E.name}»: consigue ${n} fichas (solo mientras dura el evento)`, ok: r => ((r.evPts || {})[E.id] || 0) >= n };
+for (const E of [...EVENTS, ...SPECIAL_EVENTS]) for (const [n] of E.prizes) RETOS[`ev_${E.id}${n}`] = { text: `Evento «${E.name}»: consigue ${n} fichas (solo mientras dura el evento)`, ok: r => ((r.evPts || {})[E.id] || 0) >= n };
 export const retoOk = (sv, id) => !id || !!(RETOS[id] && RETOS[id].ok((sv && sv.race) || {}));
 // piezas: cada una suma puntos a las estadísticas y cambia algo que se ve o se oye
 export const PARTS = {
   llantas: { icon: '🛞', name: 'Llantas', list: [
     { id: 'std', name: 'Estándar', desc: 'Las de fábrica.', cost: 0, add: {}, spark: 0x6ad0ff },
-    { id: 'agarre', name: 'Agarre', desc: '+2 giro. Rozar las barandas casi no te frena. Chispas verdes.', cost: 120, add: { giro: 2 }, perk: { wall: 0.35 }, spark: 0x7aff6a },
-    { id: 'todoterreno', name: 'Todoterreno', desc: '+2 aceleración. El barro, el agua y las trampas te frenan la mitad. Chispas doradas.', cost: 150, add: { acc: 2 }, perk: { trap: 0.5 }, spark: 0xffd24a },
-    { id: 'hielo', name: 'Clavos de hielo', desc: '+2 giro y +1 aceleración. No patinas en el hielo ni en el vidrio. Chispas de escarcha.', cost: 300, add: { giro: 2, acc: 1 }, perk: { slide: 0.35, wall: 0.6 }, spark: 0xd8f4ff, lock: 'glaciar' },
+    { id: 'agarre', name: 'Agarre', desc: '+2 giro. Rozar las barandas casi no te frena. Chispas verdes.', cost: 400, add: { giro: 2 }, perk: { wall: 0.35 }, spark: 0x7aff6a },
+    { id: 'todoterreno', name: 'Todoterreno', desc: '+2 aceleración. El barro, el agua y las trampas te frenan la mitad. Chispas doradas.', cost: 450, add: { acc: 2 }, perk: { trap: 0.5 }, spark: 0xffd24a },
+    { id: 'hielo', name: 'Clavos de hielo', desc: '+2 giro y +1 aceleración. No patinas en el hielo ni en el vidrio. Chispas de escarcha.', cost: 900, add: { giro: 2, acc: 1 }, perk: { slide: 0.35, wall: 0.6 }, spark: 0xd8f4ff, lock: 'glaciar' },
     { id: 'tormenta', name: 'Llantas de tormenta', desc: 'Evento: +2 giro y +2 aceleración. El derrape carga un 20 % más rápido. Chispas eléctricas.', cost: 0, add: { giro: 2, acc: 2 }, perk: { mini: 1.2, wall: 0.6 }, spark: 0x9ad8ff, lock: 'ev_tormenta6' },
-    { id: 'oro', name: 'Llantas de oro', desc: '+2 giro y +2 aceleración. Las barandas no te frenan y el derrape carga un 20 % más rápido. Chispas doradas.', cost: 650, gems: 16, add: { giro: 2, acc: 2 }, perk: { wall: 0.3, mini: 1.2 }, spark: 0xffd24a },
-    { id: 'neon', name: 'Llantas de neón', desc: '+3 giro y +1 aceleración. No patinas nunca y el derrape carga un 25 % más rápido. Chispas rosas.', cost: 800, gems: 20, add: { giro: 3, acc: 1 }, perk: { slide: 0.3, mini: 1.25, wall: 0.5 }, spark: 0xff5ad8 },
-    { id: 'garras', name: 'Garras de dragón', desc: '+3 giro y +1 turbo. El derrape carga un 30 % más rápido y las barandas no te frenan. Chispas de fuego.', cost: 450, add: { giro: 3, turbo: 1 }, perk: { mini: 1.3, wall: 0.3, trap: 0.7 }, spark: 0xff7030, lock: 'podium8' },
+    { id: 'oro', name: 'Llantas de oro', desc: '+2 giro y +2 aceleración. Las barandas no te frenan y el derrape carga un 20 % más rápido. Chispas doradas.', cost: 1700, add: { giro: 2, acc: 2 }, perk: { wall: 0.3, mini: 1.2 }, spark: 0xffd24a },
+    { id: 'neon', name: 'Llantas de neón', desc: '+3 giro y +1 aceleración. No patinas nunca y el derrape carga un 25 % más rápido. Chispas rosas.', cost: 2000, add: { giro: 3, acc: 1 }, perk: { slide: 0.3, mini: 1.25, wall: 0.5 }, spark: 0xff5ad8 },
+    { id: 'garras', name: 'Garras de dragón', desc: '+3 giro y +1 turbo. El derrape carga un 30 % más rápido y las barandas no te frenan. Chispas de fuego.', cost: 1400, add: { giro: 3, turbo: 1 }, perk: { mini: 1.3, wall: 0.3, trap: 0.7 }, spark: 0xff7030, lock: 'podium8' },
   ] },
   motor: { icon: '⚙', name: 'Motor', list: [
     { id: 'std', name: 'Estándar', desc: 'El de fábrica.', cost: 0, add: {}, sound: 1 },
-    { id: 'vapor', name: 'Caldera de vapor', desc: '+2 velocidad. Recupera la velocidad más rápido tras un golpe. Suena grave.', cost: 150, add: { vel: 2 }, perk: { push: 1.35 }, sound: 0.8 },
-    { id: 'rayo', name: 'Motor de rayo', desc: '+2 velocidad y +1 aceleración. Recupera la velocidad mucho más rápido. Zumba agudo.', cost: 380, add: { vel: 2, acc: 1 }, perk: { push: 1.6 }, sound: 1.35 },
-    { id: 'lava', name: 'Corazón de lava', desc: '+3 velocidad. Los objetos te hacen girar menos tiempo. Ruge.', cost: 500, add: { vel: 3 }, perk: { hit: 0.6, push: 1.3 }, sound: 0.65, lock: 'wins3' },
-    { id: 'eco', name: 'Motor de los Ecos', desc: '+3 velocidad y +2 aceleración. Aguanta los golpes y se recupera al instante. Canta.', cost: 900, add: { vel: 3, acc: 2 }, perk: { hit: 0.6, push: 1.8 }, sound: 1.6, lock: 'alltracks' },
-    { id: 'solar', name: 'Motor solar', desc: '+3 velocidad y +1 aceleración. Recupera la velocidad muy rápido tras un golpe. Brilla.', cost: 750, gems: 18, add: { vel: 3, acc: 1 }, perk: { push: 1.6 }, sound: 1.2 },
-    { id: 'cuantico', name: 'Motor cuántico', desc: '+4 velocidad y +2 aceleración. Los golpes casi no te frenan y te recuperas al instante. Vibra.', cost: 1300, gems: 32, add: { vel: 4, acc: 2 }, perk: { hit: 0.5, push: 2 }, sound: 1.75 },
+    { id: 'vapor', name: 'Caldera de vapor', desc: '+2 velocidad. Recupera la velocidad más rápido tras un golpe. Suena grave.', cost: 450, add: { vel: 2 }, perk: { push: 1.35 }, sound: 0.8 },
+    { id: 'rayo', name: 'Motor de rayo', desc: '+2 velocidad y +1 aceleración. Recupera la velocidad mucho más rápido. Zumba agudo.', cost: 1100, add: { vel: 2, acc: 1 }, perk: { push: 1.6 }, sound: 1.35 },
+    { id: 'lava', name: 'Corazón de lava', desc: '+3 velocidad. Los objetos te hacen girar menos tiempo. Ruge.', cost: 1500, add: { vel: 3 }, perk: { hit: 0.6, push: 1.3 }, sound: 0.65, lock: 'wins3' },
+    { id: 'eco', name: 'Motor de los Ecos', desc: '+3 velocidad y +2 aceleración. Aguanta los golpes y se recupera al instante. Canta.', cost: 2600, add: { vel: 3, acc: 2 }, perk: { hit: 0.6, push: 1.8 }, sound: 1.6, lock: 'alltracks' },
+    { id: 'solar', name: 'Motor solar', desc: '+3 velocidad y +1 aceleración. Recupera la velocidad muy rápido tras un golpe. Brilla.', cost: 1900, add: { vel: 3, acc: 1 }, perk: { push: 1.6 }, sound: 1.2 },
+    { id: 'cuantico', name: 'Motor cuántico', desc: '+4 velocidad y +2 aceleración. Los golpes casi no te frenan y te recuperas al instante. Vibra.', cost: 3200, add: { vel: 4, acc: 2 }, perk: { hit: 0.5, push: 2 }, sound: 1.75 },
     { id: 'espectral', name: 'Motor espectral', desc: 'Evento: +2 aceleración, +1 velocidad y +1 giro. Las trampas casi no te frenan. Susurra.', cost: 0, add: { acc: 2, vel: 1, giro: 1 }, perk: { trap: 0.4, push: 1.4 }, sound: 1.9, lock: 'ev_fantasma6' },
   ] },
   turbo: { icon: '🔥', name: 'Turbo', list: [
     { id: 'std', name: 'Estándar', desc: 'El de fábrica.', cost: 0, add: {}, flame: 1 },
-    { id: 'doble', name: 'Doble escape', desc: '+2 turbo. Las placas de impulso te lanzan más lejos. Llamas más largas.', cost: 150, add: { turbo: 2 }, perk: { pad: 1.3 }, flame: 1.3 },
-    { id: 'cristal', name: 'Turbo de cristal', desc: '+3 turbo. Placas de impulso y turbos mucho más largos. Llamas enormes.', cost: 380, add: { turbo: 3 }, perk: { pad: 1.5 }, flame: 1.6 },
-    { id: 'nitro', name: 'Nitro infinito', desc: '+4 turbo y +1 velocidad. Cada turbo va más rápido. Un cohete.', cost: 700, add: { turbo: 4, vel: 1 }, perk: { pad: 1.6, kick: 1.06 }, flame: 2, lock: 'five' },
-    { id: 'plasma', name: 'Turbo de plasma', desc: '+4 turbo. Placas de impulso larguísimas y cada turbo va más rápido. Llamas celestes.', cost: 950, gems: 24, add: { turbo: 4 }, perk: { pad: 1.7, kick: 1.05 }, flame: 1.9 },
-    { id: 'arcoiris', name: 'Turbo arcoíris', desc: '+5 turbo y +1 velocidad. El turbo más potente que existe. Llamas de colores.', cost: 1500, gems: 38, add: { turbo: 5, vel: 1 }, perk: { pad: 1.8, kick: 1.08 }, flame: 2.4 },
+    { id: 'doble', name: 'Doble escape', desc: '+2 turbo. Las placas de impulso te lanzan más lejos. Llamas más largas.', cost: 450, add: { turbo: 2 }, perk: { pad: 1.3 }, flame: 1.3 },
+    { id: 'cristal', name: 'Turbo de cristal', desc: '+3 turbo. Placas de impulso y turbos mucho más largos. Llamas enormes.', cost: 1100, add: { turbo: 3 }, perk: { pad: 1.5 }, flame: 1.6 },
+    { id: 'nitro', name: 'Nitro infinito', desc: '+4 turbo y +1 velocidad. Cada turbo va más rápido. Un cohete.', cost: 2000, add: { turbo: 4, vel: 1 }, perk: { pad: 1.6, kick: 1.06 }, flame: 2, lock: 'five' },
+    { id: 'plasma', name: 'Turbo de plasma', desc: '+4 turbo. Placas de impulso larguísimas y cada turbo va más rápido. Llamas celestes.', cost: 2400, add: { turbo: 4 }, perk: { pad: 1.7, kick: 1.05 }, flame: 1.9 },
+    { id: 'arcoiris', name: 'Turbo arcoíris', desc: '+5 turbo y +1 velocidad. El turbo más potente que existe. Llamas de colores.', cost: 3600, add: { turbo: 5, vel: 1 }, perk: { pad: 1.8, kick: 1.08 }, flame: 2.4 },
     { id: 'dorado', name: 'Turbo dorado', desc: 'Evento: +3 turbo y +1 velocidad. Placas de impulso más largas. Llamas de oro.', cost: 0, add: { turbo: 3, vel: 1 }, perk: { pad: 1.5, kick: 1.03 }, flame: 1.8, lock: 'ev_oro6' },
     { id: 'cosmico', name: 'Turbo cósmico', desc: 'Evento: +4 turbo y +1 aceleración. Cada turbo va más rápido. Polvo de estrellas.', cost: 0, add: { turbo: 4, acc: 1 }, perk: { pad: 1.6, kick: 1.06 }, flame: 2.2, lock: 'ev_estrella6' },
   ] },
@@ -129,24 +151,26 @@ export const STATS = [
   { id: 'giro', icon: '↪', name: 'Giro', desc: 'Curvas más cerradas' },
   { id: 'turbo', icon: '🔥', name: 'Turbo', desc: 'El derrape carga antes y el turbo dura más' },
 ];
-export const UP_COST = [40, 80, 140, 220, 320];
+export const UP_COST = [100, 200, 350, 550, 800]; // por estadística y por kart: 2.000 Ecos para llevar una al máximo
 export const PAINTS = [
   { id: 'original', name: 'Original', color: null, cost: 0 },
-  { id: 'rojo', name: 'Rojo', color: 0xe8483c, cost: 25 }, { id: 'verde', name: 'Verde', color: 0x4ac85a, cost: 25 },
-  { id: 'dorado', name: 'Dorado', color: 0xffc83a, cost: 25 }, { id: 'violeta', name: 'Violeta', color: 0x9a5aff, cost: 25 },
-  { id: 'rosa', name: 'Rosa', color: 0xff7ab8, cost: 25 }, { id: 'turquesa', name: 'Turquesa', color: 0x2ad0c0, cost: 25 },
-  { id: 'azul', name: 'Azul', color: 0x3a7aff, cost: 25 }, { id: 'blanco', name: 'Blanco', color: 0xf4f2ee, cost: 40 }, { id: 'negro', name: 'Noche', color: 0x2a2a3a, cost: 40 },
+  { id: 'rojo', name: 'Rojo', color: 0xe8483c, cost: 150 }, { id: 'verde', name: 'Verde', color: 0x4ac85a, cost: 150 },
+  { id: 'dorado', name: 'Dorado', color: 0xffc83a, cost: 150 }, { id: 'violeta', name: 'Violeta', color: 0x9a5aff, cost: 150 },
+  { id: 'rosa', name: 'Rosa', color: 0xff7ab8, cost: 150 }, { id: 'turquesa', name: 'Turquesa', color: 0x2ad0c0, cost: 150 },
+  { id: 'azul', name: 'Azul', color: 0x3a7aff, cost: 150 }, { id: 'blanco', name: 'Blanco', color: 0xf4f2ee, cost: 220 }, { id: 'negro', name: 'Noche', color: 0x2a2a3a, cost: 220 },
   // de eventos
+  { id: 'estreno', name: 'Estreno', color: 0x8a4aff, cost: 0, lock: 'ev_lanzamiento8' }, { id: 'navidad', name: 'Navidad', color: 0xd8202a, cost: 0, lock: 'ev_navidad8' },
   { id: 'neon', name: 'Neón', color: 0x39ff88, cost: 0, lock: 'ev_neon6' }, { id: 'oro24', name: 'Oro de 24', color: 0xffb800, cost: 0, lock: 'ev_oro3' },
   { id: 'fantasma', name: 'Fantasma', color: 0xcfeeff, cost: 0, lock: 'ev_fantasma3' }, { id: 'magma', name: 'Magma', color: 0xff4a10, cost: 0, lock: 'ev_fuego6' },
 ];
 export const TRAILS = [
   { id: 'fuego', name: 'Fuego', color: 0xffa040, cost: 0 },
-  { id: 'hielo', name: 'Hielo', color: 0x6ad0ff, cost: 40 },
-  { id: 'veneno', name: 'Veneno', color: 0x7aff6a, cost: 40 },
-  { id: 'dorada', name: 'Dorada', color: 0xffe070, cost: 60 },
-  { id: 'arcoiris', name: 'Arcoíris', color: 'rainbow', cost: 90 },
+  { id: 'hielo', name: 'Hielo', color: 0x6ad0ff, cost: 300 },
+  { id: 'veneno', name: 'Veneno', color: 0x7aff6a, cost: 300 },
+  { id: 'dorada', name: 'Dorada', color: 0xffe070, cost: 450 },
+  { id: 'arcoiris', name: 'Arcoíris', color: 'rainbow', cost: 650 },
   // de eventos
+  { id: 'confeti', name: 'Confeti', color: 'rainbow', cost: 0, lock: 'ev_lanzamiento12' }, { id: 'nieve', name: 'Nieve', color: 0xf4fbff, cost: 0, lock: 'ev_navidad4' },
   { id: 'neon', name: 'Neón', color: 0xff3af0, cost: 0, lock: 'ev_neon3' }, { id: 'electrica', name: 'Eléctrica', color: 0x9ad8ff, cost: 0, lock: 'ev_tormenta3' },
   { id: 'lava', name: 'Lava', color: 0xff4010, cost: 0, lock: 'ev_fuego3' }, { id: 'cometa', name: 'Cometa', color: 0xfff6c0, cost: 0, lock: 'ev_estrella3' },
 ];
@@ -249,4 +273,5 @@ export function newUnlocks(sv) {
 // ---------- Gemas: la divisa propia de Aethra (se ganan jugando; los paquetes con dinero real llegarán más adelante) ----------
 export const gemsOf = sv => Math.max(0, (sv && sv.gemas) | 0);
 // precio en Gemas de algo que se compra con Ecos (si no trae uno propio)
-export const gemPrice = (ecos, own) => own || Math.max(2, Math.ceil((ecos || 0) / 40));
+export const GEM_ECOS = 50; // 1 Gema vale 50 Ecos al comprar (al cambiarla por Ecos rinde menos: 40)
+export const gemPrice = (ecos, own) => own || Math.max(3, Math.ceil((ecos || 0) / GEM_ECOS));

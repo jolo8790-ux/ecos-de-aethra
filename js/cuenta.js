@@ -94,3 +94,11 @@ export const setAvatar = avatar => Cuenta.ok ? withTok('/cuenta/avatar', { avata
 export const GEN_PTS = [10, 8, 6, 5, 4, 3, 2, 1];
 export const generalResultado = (puesto, corredores) => withTok('/general/resultado', { puesto, corredores });
 export const generalTabla = (n = 20) => post('/general/tabla', { tok: Cuenta.ok ? Cuenta.tok : undefined, n });
+// ---------- comunidades ----------
+export const comMia = () => Cuenta.ok ? withTok('/comunidad/mia') : Promise.resolve({ ok: false, error: 'sin cuenta' });
+export const comCrear = (nombre, lema, escudo) => withTok('/comunidad/crear', { nombre, lema, escudo });
+export const comUnirse = codigo => withTok('/comunidad/unirse', { codigo });
+export const comSalir = () => withTok('/comunidad/salir');
+export const comEditar = (lema, escudo) => withTok('/comunidad/editar', { lema, escudo });
+export const comExpulsar = k => withTok('/comunidad/expulsar', { k });
+export const comLista = (q = '') => post('/comunidad/lista', { q });

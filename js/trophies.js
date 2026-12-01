@@ -13,6 +13,8 @@ export const TROPHIES = [
   { id: 'volcan', name: 'Copa Volcán', icon: '🌋', desc: 'Obsidiana con lava que corre por los costados.' },
   { id: 'tormenta', name: 'Copa Tormenta', icon: '⚡', desc: 'Un rayo de oro que sale de una nube de tormenta.' },
   { id: 'leyenda', name: 'Copa Leyenda', icon: '👑', desc: 'La más grande: corona real, laureles y gemas.' },
+  { id: 'lanzamiento', name: 'Trofeo del Lanzamiento', icon: '🚀', desc: 'Un cohete de oro con un cristal violeta. Del evento del estreno de Aethra.' },
+  { id: 'navidad', name: 'Copa de Navidad', icon: '🎄', desc: 'Oro, acebo y un pino con su estrella. Del evento de Navidad en Aethra.' },
   { id: 'torneo', name: 'Trofeo del Torneo', icon: '🌐', desc: 'Un mundo de islas en un anillo de laureles. Del torneo semanal en línea.' },
 ];
 export const trophyById = id => TROPHIES.find(t => t.id === id) || TROPHIES[0];

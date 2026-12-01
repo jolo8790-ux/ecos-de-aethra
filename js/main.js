@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Input } from './input.js';
 import { RaceBackdrop } from './racebg.js';
-import { renderTienda, ui as tiendaUI, addGems as addGemsSv, GEM_EARN } from './tienda.js';
+import { renderTienda, ui as tiendaUI, addGems as addGemsSv, GEM_EARN, gemsFromPlay } from './tienda.js';
 import { Physics } from './physics.js';
 import { Player, angleDiff, buildStaff } from './player.js';
 import { FollowCamera } from './camera.js';
@@ -17,8 +17,9 @@ import { FX } from './fx.js';
 import { loadCharacterLibrary, createCharacter, customLook, CUSTOM, DEFAULT_CUSTOM, auraOf } from './characters.js';
 import { loadProps } from './props.js';
 import { Race, TRACKS, RACE_LAPS, driverLook, recKey, trackSvg } from './race.js';
-import { Derby, ARENAS, arenaById, arenaFromCode, publicArena, ROUND_ON, VEHICLES, UPGRADES, DPAINTS, derbyGarage, upOf, loadVehicleModels, loadVehicleModelsDone, vehicleOk, buildVehicle } from './derby.js';
-import { generalTabla } from './cuenta.js';
+import { Derby, ARENAS, arenaOn, arenasOn, arenaById, arenaFromCode, publicArena, ROUND_ON, VEHICLES, UPGRADES, DPAINTS, derbyGarage, upOf, loadVehicleModels, loadVehicleModelsDone, vehicleOk, buildVehicle } from './derby.js';
+import { generalTabla, comMia, comCrear, comUnirse, comSalir, comEditar, comExpulsar, comLista } from './cuenta.js';
+import { escudoSVG, randomEscudo, ESC_COLORS, ESC_EMBLEMS, ESC_SHAPES, ESC_PATTERNS, COM_COST } from './comunidad.js';
 import { Cuenta, codeOf, conectar, recuperar, guardarDatos, usar, bajarDatos, marcarSubido, entrarConPin, crearPin, subirTraspaso, bajarTraspaso, copaInicio, copaFin, apuestaEntrar, apuestaFin, apuestaEstado, fromServer, setNick, amigosLista, amigosPedir, amigosResponder, amigosQuitar, amigosVitrina, setSala, setAvatar } from './cuenta.js';
 import { AVATARS, AVATAR_LOCKS, avatarOk, avatarSrc } from './avatars.js';
 import { TROPHIES, MEDALS, trophyById, trophiesOf, addTrophy, trophyLabel, TrophyViewer } from './trophies.js';
@@ -3227,15 +3228,26 @@ const derby = new Derby({
 const raceUI = { track: 'puerto', laps: 3, rivals: 5, from: 'title', who: 'cpu', code: '', mode: 'suelta', cupId: 'brisa', vehicle: 'monstruo', dWho: 'cpu', dBots: 5, dArena: 'chatarreria' };
 // ---------- Copas: varias carreras seguidas que suman puntos hasta el podio final ----------
 // ---------- Eventos por tiempo limitado ----------
+const vLockText = V => V.reto ? (RETOS[V.reto] || {}).text || 'Premio de evento' : V.lock ? V.lock.text : '';
 const prizeInfo = ([n, type, id]) => {
   if (type === 'kart') { const K = KARTS.find(k => k.id === id); return { ic: '🏎', name: `Kart ${K.name}` }; }
   if (type === 'driver') { const D = DRIVERS.find(d => d.id === id); return { ic: '🧑‍✈️', name: `Piloto ${D.name}` }; }
   if (type === 'paint') { const P = PAINTS.find(p => p.id === id); return { ic: '🎨', name: `Pintura ${P.name}` }; }
   if (type === 'trail') { const T = TRAILS.find(t => t.id === id); return { ic: '🔥', name: `Estela ${T.name}` }; }
+  if (type === 'gems') return { ic: '💎', name: `${id} Gemas de regalo` };
+  if (type === 'vehicle') { const V = VEHICLES.find(v => v.id === id); return { ic: V.icon, name: `${V.name} para la Destrucción` }; }
+  if (type === 'trophy') { const T = trophyById(id); return { ic: '🏆', name: `${T.name} para tu vitrina` }; }
   const [cat, pid] = id.split(':'), P = PARTS[cat].list.find(p => p.id === pid); return { ic: PARTS[cat].icon, name: `${PARTS[cat].name} «${P.name}» (${P.desc.replace('Evento: ', '').split('.')[0]})` };
 };
 const evLeft = ms => { const h = Math.max(0, Math.floor(ms / 36e5)), d = Math.floor(h / 24); return d ? `${d} d ${h % 24} h` : h ? `${h} h` : 'menos de 1 h'; };
+// premios de evento que se entregan una sola vez (Gemas y trofeos); el resto se desbloquea solo con las fichas
+function claimEventPrizes(sv) {
+  if (!sv || isAutoMode()) return; const E = currentEvent(), pts = evPoints(sv, E.id), r = (sv.race = sv.race || {}), got = (r.evClaim = r.evClaim || []);
+  for (const [n, type, id] of E.prizes) { const key = `${E.id}:${n}`; if (pts < n || got.includes(key) || !['gems', 'trophy'].includes(type)) continue; got.push(key);
+    if (type === 'gems') addGems(id, `premio de ${E.name}`, true); else { addTrophy(sv, id, 1, E.name); toast(`🏆 ¡${trophyById(id).name} para tu vitrina!`); } writeSave(sv); }
+}
 function eventoMenu(sv, tb) {
+  claimEventPrizes(sv);
   const E = currentEvent(), pts = evPoints(sv, E.id), max = E.prizes[E.prizes.length - 1][0];
   if (!E.tracks.includes(raceUI.evTrack)) raceUI.evTrack = E.tracks[0];
   const row = document.createElement('div'); row.className = 'trackRow'; tb.appendChild(row);
@@ -3243,9 +3255,9 @@ function eventoMenu(sv, tb) {
     b.innerHTML = `<span class="ic">${T.icon}</span><b>${T.short}</b><small>${E.icon} ${E.name}</small>`; b.onclick = () => { raceUI.evTrack = t; audio.play('uiMove'); refreshRaceMenu(); }; row.appendChild(b); }
   const prizes = E.prizes.map(p => { const I = prizeInfo(p), got = pts >= p[0]; return `<div class="evPrize${got ? ' got' : ''}"><span>${got ? '✔' : I.ic}</span><div><b>${I.name}</b><small>${got ? '¡Ganado! Ya está en tu taller' : `${p[0]} fichas`}</small></div></div>`; }).join('');
   tb.insertAdjacentHTML('beforeend', `<div class="raceCard evCard"><span class="ic">${E.icon}</span><div><b>${E.name} <em class="evTime">⏱ termina en ${evLeft(E.ends - Date.now())}</em></b>
-    <small>${E.rule} Cada carrera da fichas: 1.º lugar 3 · 2.º y 3.º 2 · los demás 1. Los premios son exclusivos: solo se ganan mientras dura el evento.</small>
+    <small>${E.rule} Cada carrera da fichas: 1.º lugar ${3 + (E.bonusPts || 0)} · 2.º y 3.º ${2 + (E.bonusPts || 0)} · los demás ${1 + (E.bonusPts || 0)}. Los premios son exclusivos: solo se ganan mientras dura el evento.</small>
     <div class="evBar"><i style="width:${Math.min(100, pts / max * 100)}%"></i><span>🎟 ${pts} / ${max} fichas</span></div>${prizes}
-    <small style="opacity:.75">Después: ${E.next.icon} ${E.next.name}</small></div></div>`);
+    <small style="opacity:.75">${E.special ? 'Evento especial de temporada' : `Después: ${E.next.icon} ${E.next.name}`}</small></div></div>`);
   $('raceLaps').innerHTML = ''; $('raceLapsLbl').classList.add('hidden');
   $('raceWho').innerHTML = ''; $('raceOnline').classList.add('hidden'); $('raceRivals').innerHTML = ''; $('raceRivLbl').textContent = '';
   $('bRaceGo').textContent = `${E.icon} Correr el evento`; $('bRaceGo').disabled = false;
@@ -3460,16 +3472,16 @@ function derbyMenu(sv) {
   requestAnimationFrame(() => { row.scrollLeft = keepX; const sel = row.querySelector('.sel'); if (sel) { const r = row.getBoundingClientRect(), c = sel.getBoundingClientRect(); if (c.left < r.left + 8 || c.right > r.right - 8) row.scrollLeft += (c.left + c.width / 2) - (r.left + r.width / 2); } const f = row.querySelector('.padFocus'); if (f) navShow(f); });
   const bar = (v, max) => `<i class="stbar"><b style="width:${Math.round(v / max * 100)}%"></b></i>`;
   for (const V of VEHICLES) { const ok = vehicleOk(sv, V), b = document.createElement('button'); b.className = 'trackCard' + (raceUI.vehicle === V.id ? ' sel' : '') + (ok ? '' : ' locked');
-    b.innerHTML = `<img class="vThumb" src="assets/vehicles/${V.id}.webp" alt=""><b>${ok ? '' : '🔒 '}${V.name}</b>${ok ? '' : `<small>${V.price ? `✧ ${V.price} Ecos o 💎 ${V.gems} Gemas` : V.lock.text}</small>`}`; b.onclick = () => { raceUI.vehicle = V.id; audio.play('uiMove'); refreshRaceMenu(); }; row.appendChild(b); }
+    b.innerHTML = `<img class="vThumb" src="assets/vehicles/${V.id}.webp" alt=""><b>${ok ? '' : '🔒 '}${V.name}</b>${ok ? '' : `<small>${V.price ? `✧ ${V.price} Ecos o 💎 ${V.gems} Gemas` : vLockText(V)}</small>`}`; b.onclick = () => { raceUI.vehicle = V.id; audio.play('uiMove'); refreshRaceMenu(); }; row.appendChild(b); }
   const V = VEHICLES.find(v => v.id === raceUI.vehicle) || VEHICLES[0], d = (sv.derby || {});
   tb.insertAdjacentHTML('beforeend', `<div class="raceCard"><span class="ic">💥</span><div><b>${V.name}</b><small>${V.desc}</small>
-    <div class="dStats"><span>Blindaje</span>${bar(V.hp, 200)}<span>Velocidad</span>${bar(V.spd, 34)}<span>Embestida</span>${bar(V.ram, 2.4)}<span>Giro</span>${bar(V.turn, 2.6)}</div>${V.perk ? `<div class="dPerk">★ ${V.perk}${vehicleOk(sv, V) ? '' : V.price ? ` · 🔒 Cuesta ✧ ${V.price} Ecos o 💎 ${V.gems} Gemas` : ` · 🔒 ${V.lock.text} (llevas ${V.lock.text.includes('Gana') ? (d.wins || 0) : (d.kills || 0)}) · o 💎 ${V.gems || 45} Gemas en la tienda`}</div>` : ''}
+    <div class="dStats"><span>Blindaje</span>${bar(V.hp, 200)}<span>Velocidad</span>${bar(V.spd, 34)}<span>Embestida</span>${bar(V.ram, 2.4)}<span>Giro</span>${bar(V.turn, 2.6)}</div>${V.perk ? `<div class="dPerk">★ ${V.perk}${vehicleOk(sv, V) ? '' : V.price ? ` · 🔒 Cuesta ✧ ${V.price} Ecos o 💎 ${V.gems} Gemas` : V.reto ? ` · 🔒 ${vLockText(V)}` : ` · 🔒 ${V.lock.text} (llevas ${V.lock.text.includes('Gana') ? (d.wins || 0) : (d.kills || 0)}) · o 💎 ${V.gems || 45} Gemas en la tienda`}</div>` : ''}
     <em>${d.games ? `${d.games} ${d.games === 1 ? 'partida' : 'partidas'} · ${d.kills || 0} ${d.kills === 1 ? 'destrozado' : 'destrozados'} · ${d.wins || 0} ${d.wins === 1 ? 'victoria' : 'victorias'}` : 'Arma de las cajas, embiste y destroza: gana quien destroce más en 3 minutos'}</em></div></div>
 `);
   if (!vehicleOk(sv, V)) { const em = tb.querySelector('.raceCard em'), row2 = document.createElement('div'); row2.className = 'dBuy';
     if (V.price) { const b = document.createElement('button'); b.className = 'btn small' + ((sv.ecos || 0) >= V.price ? '' : ' alt'); b.textContent = `Comprar · ✧ ${V.price} Ecos`;
       b.onclick = () => { if ((save.ecos || 0) < V.price) { audio.play('powerFail'); toast(`Te faltan ${V.price - (save.ecos || 0)} Ecos`); return; } save.ecos -= V.price; const dg = derbyGarage(save); (dg.owned = dg.owned || []).push(V.id); audio.play('unlock'); writeSave(save); toast(`✔ ${V.name} es tuyo`); refreshRaceMenu(); }; row2.appendChild(b); }
-    const g = document.createElement('button'); g.className = 'btn small alt'; g.textContent = `💎 ${V.gems || 45} Gemas`; g.onclick = () => openTienda('raceMenu', 'destruccion'); row2.appendChild(g); em.after(row2); }
+    if (V.reto) { em.after(row2); } else { const g = document.createElement('button'); g.className = 'btn small alt'; g.textContent = `💎 ${V.gems || 45} Gemas`; g.onclick = () => openTienda('raceMenu', 'destruccion'); row2.appendChild(g); em.after(row2); } }
   { const up = upOf(save || {}, V.id), pt = (derbyGarage(save || {}).paint[V.id]) || 'orig'; tb.querySelector('.raceCard em').insertAdjacentHTML('afterend', `<div class="dPerk" style="color:#9fd8ff">🔧 Taller: blindaje ${up[0]}/3 · motor ${up[1]}/3 · embestida ${up[2]}/3 · pintura ${(DPAINTS.find(p => p.id === pt) || DPAINTS[0]).name.toLowerCase()}</div>`); }
   const opts = (box, list, key, label) => { box.innerHTML = ''; for (const v of list) { const b = document.createElement('button'); b.className = 'btn alt small' + (raceUI[key] === v ? ' sel' : ''); b.textContent = label(v); b.onclick = () => { raceUI[key] = v; audio.play('uiMove'); refreshRaceMenu(); }; box.appendChild(b); } };
   // arena: en la pública cambia cada ronda; contra la CPU o con código la eliges
@@ -3481,7 +3493,7 @@ function derbyMenu(sv) {
       else if (c) raceUI.dArena = arenaFromCode(c).id;
     }
     raceUI._dA = raceUI.dArena;
-    $('raceLapsLbl').textContent = raceUI.dWho === 'codigo' ? 'Arena (va incluida en el código: tus amigos solo escriben el código)' : 'Arena'; opts($('raceLaps'), ARENAS.map(a => a.id), 'dArena', id => { const A = arenaById(id); return `${A.icon} ${A.name}`; }); }
+    $('raceLapsLbl').textContent = raceUI.dWho === 'codigo' ? 'Arena (va incluida en el código: tus amigos solo escriben el código)' : 'Arena'; if (!arenaOn(arenaById(raceUI.dArena))) raceUI.dArena = ARENAS[0].id; opts($('raceLaps'), arenasOn().map(a => a.id), 'dArena', id => { const A = arenaById(id); return `${A.icon} ${A.name}`; }); }
   { const A = arenaById(raceUI.dArena); if (raceUI.dWho !== 'publica') tb.insertAdjacentHTML('beforeend', `<div class="raceCard"><span class="ic">${A.icon}</span><div><b>${A.name}</b><small>${A.desc}</small></div></div>`); }
   if (raceUI.dWho === 'publica') { tb.insertAdjacentHTML('beforeend', arenaRankHTML()); tb.querySelectorAll('.torTabs button').forEach(b => b.onclick = () => { ARK.zone = b.dataset.z; audio.play('uiMove'); refreshRaceMenu(); }); }
   opts($('raceWho'), ['cpu', 'publica', 'codigo'], 'dWho', v => v === 'cpu' ? '🤖 Contra la CPU' : v === 'publica' ? '🌐 Arena pública' : '🔒 Con código');
@@ -3494,7 +3506,7 @@ function derbyMenu(sv) {
 }
 async function startDerby() {
   const V = raceUI.vehicle; let net = null;
-  { const VV = VEHICLES.find(v => v.id === V); if (VV && !vehicleOk(save, VV)) { audio.play('powerFail'); toast(VV.price ? `🔒 Cómpralo primero (✧ ${VV.price} Ecos o 💎 ${VV.gems} Gemas)` : `🔒 ${VV.lock.text}`); return; } }
+  { const VV = VEHICLES.find(v => v.id === V); if (VV && !vehicleOk(save, VV)) { audio.play('powerFail'); toast(VV.price ? `🔒 Cómpralo primero (✧ ${VV.price} Ecos o 💎 ${VV.gems} Gemas)` : `🔒 ${vLockText(VV)}`); return; } }
   if (raceUI.dWho !== 'cpu') {
     const code = raceUI.dWho === 'publica' ? 'publica' : (($('raceCode').value || raceUI.code || '').trim().toLowerCase() || randomCode());
     $('bRaceGo').textContent = 'Conectando…'; $('bRaceGo').disabled = true;
@@ -3823,6 +3835,67 @@ function buildVitrina() {
   }
 }
 $('bRaceVit').onclick = () => openVitrina('raceMenu');
+// ---------- Comunidades ----------
+const comUI = { from: 'raceMenu', esc: null, com: undefined, lista: null, edit: false, q: '' };
+function openComunidad(from) {
+  if (!save) { toast('Crea o carga una partida primero'); return; }
+  comUI.from = from; comUI.com = undefined; $(from).classList.add('hidden'); $('comunidadOv').classList.remove('hidden'); renderComunidad();
+  syncCuenta(true).then(async () => { const [m, l] = await Promise.all([comMia(), comLista()]); comUI.com = m.ok ? m.com : (m.net ? 'net' : m.error === 'sin cuenta' ? 'cuenta' : null); comUI.lista = l.ok ? l.lista : []; renderComunidad(); });
+}
+$('bComBack').onclick = () => { $('comunidadOv').classList.add('hidden'); $(comUI.from).classList.remove('hidden'); };
+const comErr = e => ({ 'nombre usado': 'Ese nombre ya lo tiene otra comunidad', 'nombre corto': 'El nombre necesita al menos 3 letras', 'no existe': 'No hay ninguna comunidad con ese código', 'llena': 'Esa comunidad ya tiene 30 miembros', 'ya tienes comunidad': 'Ya estás en una comunidad', 'solo el líder': 'Solo el líder puede hacer eso', 'sin conexión': 'Sin conexión con el servidor' }[e] || 'No se pudo: ' + (e || 'error'));
+function escEditor(box, e, onChange) {
+  const row = (lbl, html) => `<div class="escRow"><span>${lbl}</span><div>${html}</div></div>`;
+  box.innerHTML = `<div class="escEdit"><div class="escPrev">${escudoSVG(e, 120)}</div><div class="escOpts">
+    ${row('Forma', ESC_SHAPES.map((n, i) => `<button class="btn alt small${e.f === i ? ' sel' : ''}" data-k="f" data-v="${i}">${escudoSVG({ ...e, f: i, p: 0, e: e.e }, 26)}</button>`).join(''))}
+    ${row('Diseño', ESC_PATTERNS.map((n, i) => `<button class="btn alt small${e.p === i ? ' sel' : ''}" data-k="p" data-v="${i}" title="${n}">${escudoSVG({ ...e, p: i }, 26)}</button>`).join(''))}
+    ${row('Emblema', ESC_EMBLEMS.map(([id]) => `<button class="btn alt small${e.e === id ? ' sel' : ''}" data-k="e" data-v="${id}">${escudoSVG({ ...e, e: id, f: e.f }, 26)}</button>`).join(''))}
+    ${['c1', 'c2', 'c3'].map((k, j) => row(['Color 1', 'Color 2', 'Emblema'][j], ESC_COLORS.map(c => `<button class="escSw${e[k] === c ? ' sel' : ''}" data-k="${k}" data-v="${c}" style="background:${c}"></button>`).join(''))).join('')}
+    <button class="btn alt small" data-k="rnd">🎲 Al azar</button></div></div>`;
+  box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; if (k === 'rnd') Object.assign(e, randomEscudo()); else e[k] = /^[fp]$/.test(k) ? +b.dataset.v : b.dataset.v; audio.play('uiMove'); escEditor(box, e, onChange); onChange && onChange(e); });
+}
+function renderComunidad() {
+  const body = $('comBody'), C = comUI.com; body.innerHTML = '';
+  const sv = save || {};
+  if (C === undefined) { body.innerHTML = '<p class="shopNote">Conectando con el servidor…</p>'; return; }
+  if (C === 'net' || C === 'cuenta') { body.innerHTML = `<p class="shopNote">${C === 'net' ? 'No hay conexión con el servidor. Prueba de nuevo en un rato.' : 'Para las comunidades necesitas tu cuenta en línea: ábrela en la Vitrina → Cuenta.'}</p>`; return; }
+  const listaHTML = (L, joinable) => (L || []).map((x, i) => `<div class="comRow">${escudoSVG(x.escudo, 40)}<div><b>${i + 1}.º ${x.nombre}</b><small>${x.lema || ''}</small><em>👥 ${x.miembros}/30 · ${x.pts} pts esta semana</em></div>${joinable ? `<button class="btn small" data-join="${x.codigo}">Unirme</button>` : ''}</div>`).join('') || '<p class="shopNote">Todavía no hay comunidades. ¡Funda la primera!</p>';
+  if (C) { // ya estás en una
+    const rank = (comUI.lista || []).findIndex(x => x.codigo === C.codigo) + 1, soyLider = !!C.soyLider;
+    body.innerHTML = `<div class="comHead">${escudoSVG(C.escudo, 120)}<div><h3>${C.nombre}</h3><p>${C.lema || ''}</p>
+      <p>Código para invitar: <b class="comCode">${C.codigo}</b> <button class="btn alt small" id="bComCopy">Copiar</button></p>
+      <p>👥 ${C.miembros}/30 miembros · <b>${C.pts}</b> pts esta semana${rank ? ` · <b>${rank}.º</b> de las comunidades` : ''}</p></div></div>
+      <h3 class="shopH">Miembros (puntos de la clasificación general de la semana)</h3><div class="comMembers">${C.lista.map((m, i) => `<div class="comRow"><b>${i + 1}.º</b><div><b>${m.lider ? '👑 ' : ''}${m.nombre}${m.yo ? ' (tú)' : ''}</b><em>${m.pts} pts esta semana · ${m.total} en total</em></div>${soyLider && !m.lider ? `<button class="btn alt small" data-kick="${m.k}">Sacar</button>` : ''}</div>`).join('')}</div>
+      <div id="comEditBox"></div><div class="comBtns">${soyLider ? '<button class="btn alt small" id="bComEdit">✏ Cambiar escudo y lema</button>' : ''}<button class="btn alt small" id="bComLeave">Salir de la comunidad</button></div>
+      <h3 class="shopH">🏆 Ranking de comunidades (semana)</h3>${listaHTML(comUI.lista, false)}`;
+    $('bComCopy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(C.codigo); toast('✔ Código copiado'); };
+    $('bComLeave').onclick = async () => { if (!confirm2('¿Seguro que quieres salir de ' + C.nombre + '?')) return; const r = await comSalir(); if (!r.ok) return toast(comErr(r.error)); toast('Saliste de la comunidad'); comUI.com = null; const l = await comLista(); comUI.lista = l.ok ? l.lista : []; renderComunidad(); };
+    body.querySelectorAll('[data-kick]').forEach(b => b.onclick = async () => { const r = await comExpulsar(b.dataset.kick); if (!r.ok) return toast(comErr(r.error)); comUI.com = r.com; renderComunidad(); });
+    if ($('bComEdit')) $('bComEdit').onclick = () => { const e = { ...C.escudo }; const box = $('comEditBox'); escEditor(box, e);
+      box.insertAdjacentHTML('beforeend', `<input id="comLema" maxlength="60" placeholder="Lema" value="${(C.lema || '').replace(/"/g, '')}"><button class="btn small" id="bComSave">Guardar</button>`);
+      $('bComSave').onclick = async () => { const r = await comEditar($('comLema').value, e); if (!r.ok) return toast(comErr(r.error)); comUI.com = r.com; audio.play('unlock'); toast('✔ Escudo guardado'); renderComunidad(); }; };
+    return;
+  }
+  // sin comunidad: fundar una o unirse
+  const e = comUI.esc || (comUI.esc = randomEscudo());
+  body.innerHTML = `<div class="comTwo"><div class="raceCard comCard"><h3>🛡 Fundar una comunidad</h3><small>Elige un nombre, un lema y diseña tu escudo. Cuesta ✧ ${COM_COST} Ecos (unirse a una es gratis).</small>
+    <input id="comNombre" maxlength="22" placeholder="Nombre de la comunidad"><input id="comLema2" maxlength="60" placeholder="Lema (opcional)"><div id="comEsc"></div>
+    <button class="btn" id="bComCreate">Fundar · ✧ ${COM_COST} Ecos</button></div>
+    <div class="raceCard comCard"><h3>👥 Unirme con un código</h3><small>Pídele el código de 6 letras a alguien de la comunidad.</small><input id="comCod" maxlength="6" placeholder="Código" style="text-transform:uppercase"><button class="btn" id="bComJoin">Unirme</button></div></div>
+    <h3 class="shopH">🏆 Comunidades de la semana</h3><div id="comList">${listaHTML(comUI.lista, true)}</div>`;
+  escEditor($('comEsc'), e);
+  const join = async code => { const r = await comUnirse(code); if (!r.ok) return toast(comErr(r.error)); comUI.com = r.com; audio.play('unlock'); toast(`✔ ¡Bienvenido a ${r.com.nombre}!`); renderComunidad(); };
+  $('bComJoin').onclick = () => join($('comCod').value);
+  body.querySelectorAll('[data-join]').forEach(b => b.onclick = () => join(b.dataset.join));
+  $('bComCreate').onclick = async () => {
+    const n = $('comNombre').value.trim(); if (n.length < 3) return toast('El nombre necesita al menos 3 letras');
+    if ((save.ecos || 0) < COM_COST) { audio.play('powerFail'); return toast(`Te faltan ${COM_COST - (save.ecos || 0)} Ecos`); }
+    const r = await comCrear(n, $('comLema2').value, e); if (!r.ok) return toast(comErr(r.error));
+    save.ecos -= COM_COST; writeSave(save); comUI.com = r.com; audio.play('unlock'); toast(`✔ ¡Fundaste ${r.com.nombre}!`); const l = await comLista(); comUI.lista = l.ok ? l.lista : []; renderComunidad(); };
+}
+const confirm2 = msg => window.confirm(msg);
+$('bRaceCom').onclick = () => openComunidad('raceMenu');
+$('bHubCom').onclick = () => { if (!save) { const sv = loadSave(); if (sv) { save = sv; storeOf(save); } } openComunidad('title'); };
 // ---------- Tienda de Gemas ----------
 const tiendaCtx = { save: () => save, audio, toast, write: () => { if (save) writeSave(save); refreshRaceMenu(); }, vehicle: () => raceUI.vehicle };
 function openTienda(from, tab) {
@@ -3834,7 +3907,7 @@ $('bRaceTienda').onclick = () => openTienda('raceMenu');
 $('bHubTienda').onclick = () => { if (!save) { const sv = loadSave(); if (sv) { save = sv; storeOf(save); } } openTienda('title'); };
 $('bTiendaPause').onclick = () => openTienda('pause');
 // Gemas ganadas jugando
-function addGems(n, why) { if (!save || isAutoMode() || !n) return; addGemsSv(save, n); writeSave(save); toast(`💎 +${n} ${n === 1 ? 'Gema' : 'Gemas'}${why ? ' · ' + why : ''}`); }
+function addGems(n, why, free = false) { if (!save || isAutoMode() || !n) return; if (!free) n = gemsFromPlay(save, n); if (!n) return; addGemsSv(save, n); writeSave(save); toast(`💎 +${n} ${n === 1 ? 'Gema' : 'Gemas'}${why ? ' · ' + why : ''}`); }
 $('bRaceAmigos').onclick = () => { vitUI.tab = 'amigos'; openVitrina('raceMenu'); };
 // ---------- Amigos: nick, código de amigo, solicitudes, salas y vitrinas ----------
 const esc2 = t => String(t ?? '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -4167,7 +4240,7 @@ $('bRaceAgain').onclick = () => {
 function cupFinish(cup) {
   const st = race.cupStandings(), place = st.findIndex(x => x.id === 'me') + 1, rew = cup.reward[place - 1] || 40;
   race.showPodium();
-  addEcos(rew); if (place <= 3) setTimeout(() => addGems(GEM_EARN.copa[place - 1], 'copa'), 1500); const r = (save.race = save.race || {}); r.cups = r.cups || {}; if (!r.cups[cup.id] || place < r.cups[cup.id]) r.cups[cup.id] = place;
+  addEcos(rew); if (place <= 3) setTimeout(() => addGems(GEM_EARN.copa[place - 1], 'copa'), 1500); // las Gemas jugando tienen tope por día const r = (save.race = save.race || {}); r.cups = r.cups || {}; if (!r.cups[cup.id] || place < r.cups[cup.id]) r.cups[cup.id] = place;
   trophiesOf(save); writeSave(save); const newT = place <= 3;
   if (newT) awardCup(cup, cup.event ? 'torneo' : cup.id, place).then(T => { const el = document.getElementById('cupTro'); if (el) el.innerHTML = T ? `🏆 Nuevo trofeo en tu vitrina: ${trophyLabel(T)}${T.l ? ' (sin conexión: queda solo en este dispositivo)' : ''}` : '🏆 No se pudo entregar el trofeo'; });
   const champ = st[0], dl = cup.event ? 'del ' + cup.event.name.replace(/[<>&]/g, '') : 'de la ' + cup.name;

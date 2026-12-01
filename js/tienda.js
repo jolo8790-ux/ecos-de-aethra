@@ -12,15 +12,23 @@ import { preloadParts, partReady, PART_IDS, DERBY_PARTS } from './partmodels.js'
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[<>&]/g, '');
 const isEvent = lock => String(lock || '').startsWith('ev_');
-const GEM = '💎';
+const GEM = '<img class="curI" src="assets/ui/gema_s.webp" alt="Gemas">', ECO = '<img class="curI" src="assets/ui/eco_s.webp" alt="Ecos">';
 
-// lo que se gana jugando (también lo muestra la tienda)
-export const GEM_EARN = { podio: [3, 2, 1], derby: [3, 2, 1], copa: [10, 6, 4], logro: 5, diario: [5, 6, 7, 8, 10, 12, 15] };
-// paquetes con dinero real: listos para cuando haya pasarela de pago
-export const GEM_PACKS = [{ n: 80, usd: '0,99' }, { n: 450, usd: '4,99' }, { n: 1000, usd: '9,99', tag: '+10 %' }, { n: 2200, usd: '19,99', tag: '+20 %' }];
-// cambiar Gemas por Ecos
-const ECO_PACKS = [{ g: 10, e: 400 }, { g: 25, e: 1100 }, { g: 60, e: 3000 }];
-
+// ---------- la economía ----------
+// Referencia: una carrera da ~40–110 Ecos según el puesto (el doble a 5 vueltas) → un jugador medio gana ~60 Ecos por carrera.
+//  · pieza básica ≈ 8 carreras (400–450) · media ≈ 18–25 (1.100–1.500) · tope ≈ 40–60 (2.400–3.600) · kart ≈ 10–60 carreras
+//  · mejoras: 100/200/350/550/800 por estadística y kart (2.000 cada una al máximo)
+// Gemas: 1 Gema = 50 Ecos al comprar con Gemas; cambiarlas por Ecos rinde un poco menos (40 a 45) para que convenga gastarlas directo.
+// Se ganan despacio y con tope diario, para que tengan valor: ~60 por semana jugando seguido (premio diario + carreras),
+// más los premios de los eventos. Los paquetes con dinero real dan el equivalente de varias semanas.
+export const GEM_EARN = { podio: [2, 1, 0], derby: [2, 1, 0], copa: [8, 5, 3], logro: 3, diario: [3, 3, 4, 4, 5, 6, 10], topeDia: 6 };
+export const GEM_PACKS = [{ n: 80, usd: '0,99', img: 1 }, { n: 450, usd: '4,99', img: 2 }, { n: 1000, usd: '9,99', tag: '+10 %', img: 3 }, { n: 2200, usd: '19,99', tag: '+20 %', img: 4 }];
+const ECO_PACKS = [{ g: 10, e: 400 }, { g: 30, e: 1300 }, { g: 80, e: 3600 }];
+// Gemas ganadas jugando con tope por día (el premio diario y los de eventos no cuentan para el tope)
+export function gemsFromPlay(sv, n) {
+  const today = dayKey(), h = (sv.gemasHoy = sv.gemasHoy && sv.gemasHoy.d === today ? sv.gemasHoy : { d: today, n: 0 });
+  const give = Math.max(0, Math.min(n, GEM_EARN.topeDia - h.n)); h.n += give; return give;
+}
 export const ui = { tab: 'gratis', from: 'raceMenu' };
 const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 
@@ -39,7 +47,7 @@ export function claimDaily(sv) {
 
 export function renderTienda(ctx) {
   const sv = ctx.save(); if (!sv) return; const G = garageOf(sv), body = $('tiendaBody'), gems = gemsOf(sv);
-  $('tiendaGems').innerHTML = `${GEM} <b>${gems}</b> Gemas · ✧ ${sv.ecos || 0} Ecos`;
+  $('tiendaGems').innerHTML = `${GEM} <b>${gems}</b> Gemas · ${ECO} <b>${sv.ecos || 0}</b> Ecos`;
   const TABS = [['gratis', '🎁 Gemas gratis'], ['karts', '🏎 Karts'], ['piezas', '🛞 Piezas'], ['mejoras', '⚙ Mejoras'], ['estilo', '🎨 Estilo'], ['destruccion', '💥 Destrucción'], ['ecos', '✧ Ecos'], ['paquetes', `${GEM} Paquetes`]];
   $('tiendaTabs').innerHTML = TABS.map(([k, t]) => `<button class="btn alt small${ui.tab === k ? ' sel' : ''}" data-k="${k}">${t}</button>`).join('');
   $('tiendaTabs').querySelectorAll('button').forEach(b => b.onclick = () => { ui.tab = b.dataset.k; renderTienda(ctx); });
@@ -52,7 +60,7 @@ export function renderTienda(ctx) {
     el.innerHTML = `<img class="shopPic${pic && pic.dark ? ' dark' : ''}" alt=""><div class="shopTxt"><b>${title}</b><small>${sub}</small>${extra}</div>`;
     if (pic) showPic(el.querySelector('img'), pic); else el.querySelector('img').remove();
     const b = document.createElement('button'); b.className = 'btn small' + (owned || gemsOf(sv) < price ? ' alt' : '');
-    b.textContent = owned ? '✔ Ya es tuyo' : `${GEM} ${price}`; b.disabled = !!owned; b.onclick = onBuy; el.appendChild(b); return el;
+    b.innerHTML = owned ? '✔ Ya es tuyo' : `${GEM} ${price}`; b.disabled = !!owned; b.onclick = onBuy; el.appendChild(b); return el;
   };
   const grid = () => { const g = document.createElement('div'); g.className = 'shopGrid'; body.appendChild(g); return g; };
   const note = t => body.insertAdjacentHTML('beforeend', `<p class="shopNote">${t}</p>`);
@@ -63,15 +71,15 @@ export function renderTienda(ctx) {
     const box = document.createElement('div'); box.className = 'shopDaily';
     box.innerHTML = `<b>🎁 Premio del día</b><small>Entra cada día seguido y vale más: ${GEM_EARN.diario.join(' → ')} Gemas. Racha: <b>${D.streak}</b> ${D.streak === 1 ? 'día' : 'días'}.</small>`;
     const b = document.createElement('button'); b.className = 'btn' + (D.done ? ' alt' : ''); b.disabled = D.done;
-    b.textContent = D.done ? '✔ Ya lo recogiste hoy (vuelve mañana)' : `Recoger ${GEM} ${D.next}`;
-    b.onclick = () => { const n = claimDaily(sv); if (n) { ctx.audio.play('unlock'); ctx.toast(`${GEM} +${n} Gemas`); ctx.write(); renderTienda(ctx); } };
-    box.appendChild(b); body.appendChild(box); { const im = document.createElement('img'); im.className = 'shopPic big'; box.prepend(im); showPic(im, { gems: Math.min(4, D.streak + 1) }); }
-    note(`Más formas de ganar Gemas jugando:<br>🏁 Podio en una carrera: ${GEM_EARN.podio.join(' / ')} · 🏆 Copa: ${GEM_EARN.copa.join(' / ')} · 💥 Podio en Destrucción: ${GEM_EARN.derby.join(' / ')} · 🏅 Cada logro nuevo: ${GEM_EARN.logro}`);
+    b.innerHTML = D.done ? '✔ Ya lo recogiste hoy (vuelve mañana)' : `Recoger ${GEM} ${D.next}`;
+    b.onclick = () => { const n = claimDaily(sv); if (n) { ctx.audio.play('unlock'); ctx.toast(`💎 +${n} Gemas`); ctx.write(); renderTienda(ctx); } };
+    box.appendChild(b); body.appendChild(box); { const im = document.createElement('img'); im.className = 'shopPic big'; box.prepend(im); showPic(im, { src: 'assets/ui/regalo.webp' }); }
+    note(`Más formas de ganar Gemas jugando (hasta ${GEM_EARN.topeDia} por día):<br>🏁 Carrera: 1.º ${GEM_EARN.podio[0]} · 2.º ${GEM_EARN.podio[1]} · 🏆 Copa: ${GEM_EARN.copa.join(' / ')} · 💥 Destrucción: 1.º ${GEM_EARN.derby[0]} · 2.º ${GEM_EARN.derby[1]} · 🏅 Cada logro nuevo: ${GEM_EARN.logro}<br>🎉 Y los eventos especiales regalan Gemas aparte. Hoy llevas ${(sv.gemasHoy && sv.gemasHoy.d === dayKey() ? sv.gemasHoy.n : 0)} de ${GEM_EARN.topeDia}.`);
   }
   else if (ui.tab === 'karts') {
     const g = grid();
     for (const K of KARTS) { if (K.event) continue; const own = G.owned.includes(K.id), sec = K.secret && !retoOk(sv, K.secret);
-      const price = K.gems || (K.secret ? 60 : gemPrice(K.cost));
+      const price = K.gems || (K.secret ? 120 : gemPrice(K.cost));
       g.appendChild(card(sec ? `🔒 ${K.name}` : K.name, sec ? `Secreto: ${RETOS[K.secret].text}. Con Gemas lo tienes ya.` : K.desc, price, own, () => buy(price, `${K.name} es tuyo`, () => G.owned.push(K.id)),
         `<em>${STATS.map(S => `${S.name.slice(0, 3)} ${K.stats[S.id] > 0 ? '+' : ''}${K.stats[S.id]}`).join(' · ')}</em>`, { kart: K.id, dark: sec && !own })); }
     note('Los karts de los eventos solo se ganan mientras dura su evento.');
@@ -101,7 +109,7 @@ export function renderTienda(ctx) {
   else if (ui.tab === 'destruccion') {
     const d = derbyGarage(sv); d.owned = d.owned || []; let g = grid();
     for (const V of VEHICLES) { const ok = vehicleOk(sv, V); if (!V.price && !V.lock) continue;
-      const price = V.gems || 45; g.appendChild(card(`${V.icon} ${V.name}`, V.desc + (V.lock && !ok ? ` · 🔒 ${V.lock.text} (con Gemas lo tienes ya)` : ''), price, ok, () => buy(price, `${V.name} es tuyo`, () => d.owned.push(V.id)), '', { src: `assets/vehicles/${V.id}.webp` })); }
+      const price = V.gems || 80; g.appendChild(card(`${V.icon} ${V.name}`, V.desc + (V.lock && !ok ? ` · 🔒 ${V.lock.text} (con Gemas lo tienes ya)` : ''), price, ok, () => buy(price, `${V.name} es tuyo`, () => d.owned.push(V.id)), '', { src: `assets/vehicles/${V.id}.webp` })); }
     body.insertAdjacentHTML('beforeend', '<h3 class="shopH">🔧 Mejoras del vehículo elegido</h3>'); g = grid();
     const vid = ctx.vehicle(), VV = VEHICLES.find(v => v.id === vid) || VEHICLES[0], up = upOf(sv, VV.id);
     UPGRADES.forEach((U, i) => { const lv = up[i], cost = U.cost[lv], price = cost == null ? 0 : gemPrice(cost);
@@ -110,12 +118,13 @@ export function renderTienda(ctx) {
   }
   else if (ui.tab === 'ecos') {
     const g = grid();
-    ECO_PACKS.forEach((P, i) => g.appendChild(card(`✧ ${P.e.toLocaleString('es')} Ecos`, 'Para el Taller, la tienda de la aventura y todo lo que se paga con Ecos.', P.g, false, () => buy(P.g, `+${P.e} Ecos`, () => { sv.ecos = (sv.ecos || 0) + P.e; }), '', { ecos: i + 1 })));
+    ECO_PACKS.forEach((P, i) => g.appendChild(card(`${P.e.toLocaleString('es')} Ecos`, 'Para el Taller, la tienda de la aventura y todo lo que se paga con Ecos.', P.g, false, () => buy(P.g, `+${P.e} Ecos`, () => { sv.ecos = (sv.ecos || 0) + P.e; }), '', { src: `assets/ui/ecos_${i + 1}.webp` })));
+    note('Comprar directo con Gemas rinde más: 1 Gema vale 50 Ecos en la tienda, y al cambiarla por Ecos te da 40 a 45.');
   }
   else if (ui.tab === 'paquetes') {
     note('Paquetes de Gemas con dinero real. <b>Todavía no están a la venta</b>: falta conectar el pago seguro. Mientras tanto, todas las Gemas se ganan jugando.');
     const g = grid();
-    GEM_PACKS.forEach((P, i) => { const el = document.createElement('div'); el.className = 'shopCard soon'; el.innerHTML = `<img class="shopPic" alt=""><div class="shopTxt"><b>${GEM} ${P.n.toLocaleString('es')} Gemas</b><small>US$ ${P.usd}${P.tag ? ` · <b>${P.tag}</b>` : ''}</small></div><button class="btn small alt" disabled>Pronto</button>`; showPic(el.querySelector('img'), { gems: i + 1 }); g.appendChild(el); });
+    GEM_PACKS.forEach((P, i) => { const el = document.createElement('div'); el.className = 'shopCard soon'; el.innerHTML = `<img class="shopPic" alt=""><div class="shopTxt"><b>${GEM} ${P.n.toLocaleString('es')} Gemas</b><small>US$ ${P.usd}${P.tag ? ` · <b>${P.tag}</b>` : ''}</small></div><button class="btn small alt" disabled>Pronto</button>`; showPic(el.querySelector('img'), { src: `assets/ui/gemas_${P.img}.webp` }); g.appendChild(el); });
   }
 }
 
@@ -138,6 +147,7 @@ function showPic(img, P) {
 }
 // estela del turbo: una llama larga del color de la estela, con chispas
 function trailModel(color) {
+  if (color === 'rainbow') color = 0xff7ab8;
   const g = new THREE.Group(), c = new THREE.Color(color), hot = c.clone().lerp(new THREE.Color(0xffffff), 0.55);
   const mat = (col, o) => new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.3, transparent: true, opacity: o, roughness: 0.4, depthWrite: false });
   for (let k = 0; k < 7; k++) { const t = k / 6, m = new THREE.Mesh(new THREE.SphereGeometry(0.55 * (1 - t * 0.75), 14, 10), mat(k < 2 ? hot : c, 0.95 - t * 0.6)); m.scale.set(1, 0.8, 1.6); m.position.set(Math.sin(t * 5) * 0.18, 0.1 * Math.sin(t * 7), -t * 2.6); g.add(m); }

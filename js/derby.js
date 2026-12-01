@@ -5,7 +5,7 @@
 // del golpe y el dueño del vehículo golpeado se resta la vida.
 import * as THREE from 'three';
 import { seatDriver, driverLook } from './race.js';
-import { garageOf, DRIVERS } from './garage.js';
+import { garageOf, DRIVERS, retoOk, currentEvent } from './garage.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { glbBuffer, LOW_MEM, shrinkTextures } from './glbload.js';
 import { partClone } from './partmodels.js';
@@ -43,6 +43,7 @@ const FIT = {
   escarcha: { L: 5.0, noWheels: true, seat: [2.2, -0.2], gun: [3.0, -1.2] },
   cosechadora: { L: 5.6, noWheels: true, seat: [2.1, -0.4], gun: [3.4, -0.9] },
   corsario: { L: 5.2, noWheels: true, seat: [2.0, -0.9], gun: [2.4, 1.2] },
+  jengibre: { L: 5.0, noWheels: true, seat: [2.2, -0.2], gun: [3.2, -0.6] },
 };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -69,10 +70,15 @@ export const ARENAS = [
     sky: { top: 0x141c2e, bottom: 0x56667e, fog: 0x3e4c62, fogNear: 70, fogFar: 300 }, light: { hemiSky: 0xb8c8e0, hemiGround: 0x283444, sun: 0xd8e4f4 }, grip: 0.8, seed: 1618033, rot: 3.0, pfx: 'rain', ev: 'rayo', evName: '⚡ ¡Tormenta! Esquiva los círculos' },
   { id: 'base', tag: 'B', name: 'Base Militar', icon: '🎖', desc: 'Hangares, pista de aterrizaje, trincheras y erizos antitanque, con bombardeos en línea.', sub: 'Arena militar · bombardeos aéreos',
     sky: { top: 0x3c6eb4, bottom: 0xead8a8, fog: 0xd6c69c, fogNear: 90, fogFar: 330 }, light: { hemiSky: 0xfff0d0, hemiGround: 0x7a6a48, sun: 0xfff0c8 }, grip: 1, seed: 1414213, rot: 3.8, pfx: 'dust', ev: 'bombardeo', evName: '✈ ¡Bombardeo! Sal de la línea roja' },
+  // de temporada: solo aparece mientras dura su evento
+  { id: 'navidad', tag: 'N', name: 'Aldea Navideña', icon: '🎄', season: 'navidad', desc: 'Plaza nevada con pinos gigantes llenos de luces, regalos enormes, bastones de caramelo y muñecos de nieve. Del cielo caen carámbanos.', sub: 'Arena de Navidad · solo durante el evento',
+    sky: { top: 0x0c1430, bottom: 0x5a6a9a, fog: 0x3a4a78, fogNear: 80, fogFar: 320 }, light: { hemiSky: 0xd8e4ff, hemiGround: 0x3a4a6a, sun: 0xfff0dc }, grip: 0.7, seed: 2512250, rot: 4.5, pfx: 'snow', ev: 'hielo', evName: '❄ ¡Caen carámbanos! Esquiva los círculos' },
 ];
+export const arenaOn = A => !A.season || currentEvent().id === A.season; // las de temporada, solo durante su evento
+export const arenasOn = () => ARENAS.filter(arenaOn);
 export const arenaFromCode = code => ARENAS.find(a => a.tag === String(code || '').charAt(0).toUpperCase()) || ARENAS[0]; // la primera letra del código dice la arena
 export const arenaById = id => ARENAS.find(a => a.id === id) || ARENAS[0];
-export const publicArena = rid => ARENAS[((rid % ARENAS.length) + ARENAS.length) % ARENAS.length]; // en la arena pública cambia cada ronda (igual para todos)
+export const publicArena = rid => { const L = arenasOn(); return L[((rid % L.length) + L.length) % L.length]; }; // en la arena pública cambia cada ronda (igual para todos)
 
 // ---------- vehículos ----------
 export const VEHICLES = [
@@ -97,22 +103,25 @@ export const VEHICLES = [
     perk: 'Blindado', lock: { text: 'Juega 20 partidas en la arena', ok: d => (d.games || 0) >= 20 } },
   // nuevos monstruos (modelos de Artlist): se compran con Ecos o con Gemas en la tienda
   { id: 'lava', name: 'Gigante de Lava', icon: '🌋', desc: 'Monstruo de roca volcánica con grietas de lava: el fuego no lo quema y su especial hace erupción.', hp: 190, spd: 25, acc: 15, turn: 1.8, mass: 2.2, ram: 2.0, wr: 0.6, color: 0x5a2a1a, fireProof: true,
-    perk: 'A prueba de fuego', price: 2200, gems: 55 },
+    perk: 'A prueba de fuego', price: 4400, gems: 90 },
   { id: 'escarcha', name: 'Mamut de Escarcha', icon: '❄', desc: 'Camión monstruo de hielo con púas de cristal: no resbala y sus embestidas congelan.', hp: 175, spd: 26, acc: 16, turn: 1.9, mass: 2.0, ram: 1.9, wr: 0.6, color: 0x4a8ad8, iceGrip: true, freezeRam: true,
-    perk: 'Embestida helada', price: 2000, gems: 50 },
+    perk: 'Embestida helada', price: 4000, gems: 85 },
   { id: 'cosechadora', name: 'Cosechadora Salvaje', icon: '⚙', desc: 'Rodillo de cuchillas al frente: arrasa con lo que se le cruza. Lenta pero brutal.', hp: 200, spd: 23, acc: 14, turn: 1.7, mass: 2.4, ram: 2.4, wr: 0.6, color: 0x4a7a3a, sawRam: true,
-    perk: 'Cuchillas', price: 2400, gems: 60 },
+    perk: 'Cuchillas', price: 4800, gems: 100 },
   { id: 'corsario', name: 'Corsario Rodante', icon: '⚓', desc: 'Un barco pirata sobre ruedas gigantes, con cañones a los costados. Su especial es una andanada.', hp: 170, spd: 27, acc: 17, turn: 2.0, mass: 1.8, ram: 1.6, wr: 0.6, color: 0x8a5a32,
-    perk: 'Andanada', price: 2100, gems: 52 },
+    perk: 'Andanada', price: 4200, gems: 88 },
+  // de eventos: se ganan con fichas mientras dura su evento (y después quedan para siempre)
+  { id: 'jengibre', name: 'Monstruo de Jengibre', icon: '🎄', desc: 'Galleta de jengibre con glaseado, gomitas y un pino en la caja. Regalo del evento de Navidad.', hp: 185, spd: 27, acc: 17, turn: 2.0, mass: 2.0, ram: 1.8, wr: 0.6, color: 0xb06a32,
+    perk: 'Lluvia de regalos', reto: 'ev_navidad22', event: 'navidad' },
 ];
 export const vehicleById = id => VEHICLES.find(v => v.id === id) || VEHICLES[0];
 // libre, o comprado (Ecos o Gemas), o con su reto cumplido (también se puede adelantar con Gemas)
-export const vehicleOk = (sv, V) => { const d = (sv && sv.derby) || {}; if ((d.owned || []).includes(V.id)) return true; if (V.price) return false; return !V.lock || V.lock.ok(d); };
+export const vehicleOk = (sv, V) => { const d = (sv && sv.derby) || {}; if ((d.owned || []).includes(V.id)) return true; if (V.reto) return retoOk(sv, V.reto); if (V.price) return false; return !V.lock || V.lock.ok(d); };
 // taller: mejoras por vehículo (tres niveles cada una) y pintura
 export const UPGRADES = [
-  { id: 'blindaje', icon: '⛨', name: 'Blindaje', desc: '+12 % de vida por nivel · placas remachadas, parrilla blindada y faldones', cost: [150, 300, 500] },
-  { id: 'motor', icon: '⚙', name: 'Motor', desc: '+5 % de velocidad y aceleración · escapes, chimeneas y compresor', cost: [150, 300, 500] },
-  { id: 'embestida', icon: '💥', name: 'Embestida', desc: '+15 % de daño al chocar · defensa, púas y pala de embestir', cost: [120, 250, 420] },
+  { id: 'blindaje', icon: '⛨', name: 'Blindaje', desc: '+12 % de vida por nivel · placas remachadas, parrilla blindada y faldones', cost: [300, 650, 1100] },
+  { id: 'motor', icon: '⚙', name: 'Motor', desc: '+5 % de velocidad y aceleración · escapes, chimeneas y compresor', cost: [300, 650, 1100] },
+  { id: 'embestida', icon: '💥', name: 'Embestida', desc: '+15 % de daño al chocar · defensa, púas y pala de embestir', cost: [250, 550, 950] },
 ];
 export const DPAINTS = [{ id: 'orig', name: 'Original', c: null }, { id: 'oxido', name: 'Óxido', c: 0xb04a2a }, { id: 'militar', name: 'Militar', c: 0x5a7a3a }, { id: 'arena', name: 'Arena', c: 0xd8b070 },
   { id: 'noche', name: 'Noche', c: 0x3a3a48 }, { id: 'cobalto', name: 'Cobalto', c: 0x4a6ab0 }, { id: 'veneno', name: 'Veneno', c: 0x8ac030 }, { id: 'sangre', name: 'Rubí', c: 0xb02a4a }];
@@ -154,6 +163,7 @@ export const SPECIALS = {
   escarcha: { icon: '❄', name: 'Glaciazo', desc: 'Onda helada enorme que congela y frena a todos cerca' },
   cosechadora: { icon: '⚙', name: 'Trituradora', desc: '6 s con el rodillo de cuchillas girando a tope, más turbo' },
   corsario: { icon: '⚓', name: 'Andanada', desc: '4 cañonazos por cada costado' },
+  jengibre: { icon: '🎁', name: 'Lluvia de regalos', desc: 'Suelta 5 regalos-bomba alrededor que explotan a los 2 segundos' },
 };
 function rollWeapon(hpFrac) {
   let s = 0; const w = {}; for (const [k, W] of Object.entries(WEAPONS)) { w[k] = W.w * (k === 'reparar' ? (hpFrac < 0.5 ? 3 : 0.4) : 1); s += w[k]; }
@@ -424,7 +434,7 @@ function buildVehicleParts(V, paint = null) {
 
 // ---------- el campo ----------
 function buildField(D, A = ARENAS[0]) {
-  const T = A.id, g = new THREE.Group(); const obs = []; const ramps = []; const barrels = []; const lava = [];
+  const T0 = A.id, T = T0 === 'navidad' ? 'glaciar' : T0, xmas = T0 === 'navidad', g = new THREE.Group(); const obs = []; const ramps = []; const barrels = []; const lava = [];
   const ground = new THREE.Mesh(new THREE.CircleGeometry(260, 72), new THREE.MeshStandardMaterial({ map: groundTex(T), roughness: T === 'glaciar' ? 0.35 : 0.95, metalness: T === 'glaciar' ? 0.15 : 0 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; g.add(ground);
   const rockM = T === 'glaciar' ? new THREE.MeshStandardMaterial({ color: 0xbfe2fa, roughness: 0.2, metalness: 0.1, emissive: 0x1a3858, emissiveIntensity: 0.35, flatShading: true })
@@ -496,7 +506,32 @@ function buildField(D, A = ARENAS[0]) {
     c.add(box(2.1, 0.8, 4.0, mt, 0, 0.45, 0)); c.add(box(1.8, 0.5, 1.8, mt, 0, 1.0, -0.3)); obs.push({ x: p[0], z: p[1], r: 2.1 }); } };
   const tires = n => { for (let k = 0; k < n; k++) { const p = place(1.4); if (!p) continue; const nn = 2 + Math.floor(rnd2() * 3);
     for (let j = 0; j < nn; j++) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.32, 8, 16), tireM); t.rotation.x = Math.PI / 2; t.position.set(p[0], 0.32 + j * 0.6, p[1]); t.castShadow = true; g.add(t); } obs.push({ x: p[0], z: p[1], r: 1.15, soft: true }); } };
-  if (T === 'glaciar') {
+  if (xmas) { // Aldea Navideña: pinos con luces, regalos gigantes, bastones de caramelo y muñecos de nieve
+    const pine = M(0x1e6a3a, { r: 0.8 }), trunk = M(0x5a3a22, { r: 0.9 }), star = glow(0xffd84a, 1.4), snowM = M(0xf6fbff, { r: 0.85 });
+    const bulbs = [0xff3a3a, 0xffd84a, 0x4ad0ff, 0x7aff6a, 0xff7ad8].map(c => glow(c, 1.6));
+    for (let k = 0; k < 11; k++) { const p = place(3.2); if (!p) continue; const sc = r2(1.1, 1.7);
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.5 * sc, 0.6 * sc, 1.6 * sc, 8), trunk); add(tr, p[0], 0.8 * sc, p[1]);
+      for (let j = 0; j < 4; j++) { const rr = (3.2 - j * 0.65) * sc, hh = 2.6 * sc, y = (1.4 + j * 1.55) * sc, cone = new THREE.Mesh(new THREE.ConeGeometry(rr, hh, 10), pine); add(cone, p[0], y + hh / 2, p[1]);
+        const sn = new THREE.Mesh(new THREE.ConeGeometry(rr * 0.98, hh * 0.25, 10), snowM); add(sn, p[0], y + hh * 0.86, p[1]);
+        for (let b = 0; b < 7; b++) { const a = b / 7 * 6.28 + j, bl = new THREE.Mesh(new THREE.SphereGeometry(0.2 * sc, 8, 6), bulbs[(b + j) % bulbs.length]); add(bl, p[0] + Math.sin(a) * rr * 0.8, y + 0.5 * sc, p[1] + Math.cos(a) * rr * 0.8); } }
+      const st = new THREE.Mesh(new THREE.OctahedronGeometry(0.7 * sc, 0), star); add(st, p[0], (1.4 + 4 * 1.55) * sc + 0.9, p[1]); obs.push({ x: p[0], z: p[1], r: 3.0 * sc }); }
+    const wraps = [[0xd8202a, 0xffd84a], [0x1e8a4a, 0xf4f4f4], [0x3a5ad8, 0xffd84a], [0x9a3ad8, 0x7aff6a], [0xffd84a, 0xd8202a]];
+    for (let k = 0; k < 18; k++) { const p = place(2.6); if (!p) continue; const [a, b] = wraps[k % wraps.length], w = r2(2.4, 4), h = r2(1.8, 3.4), c = new THREE.Group(); c.position.set(p[0], 0, p[1]); c.rotation.y = r2(0, 3); g.add(c);
+      const bx = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), M(a, { r: 0.6 })); bx.position.y = h / 2; bx.castShadow = true; c.add(bx);
+      const rb = M(b, { r: 0.4, m: 0.3 }); for (const rot of [0, Math.PI / 2]) { const band = new THREE.Mesh(new THREE.BoxGeometry(w * 1.02, h * 1.02, w * 0.16), rb); band.position.y = h / 2; band.rotation.y = rot; c.add(band); }
+      for (const rot of [0.6, -0.6]) { const bow = new THREE.Mesh(new THREE.TorusGeometry(w * 0.18, w * 0.05, 6, 12), rb); bow.position.set(0, h + w * 0.12, 0); bow.rotation.set(0, rot + Math.PI / 2, rot); c.add(bow); }
+      obs.push({ x: p[0], z: p[1], r: w * 0.62 }); }
+    const red = M(0xe8202a, { r: 0.4 }), white = M(0xf8f8f8, { r: 0.4 });
+    for (let k = 0; k < 10; k++) { const p = place(1.2); if (!p) continue; const c = new THREE.Group(); c.position.set(p[0], 0, p[1]); c.rotation.y = r2(0, 6.28); g.add(c);
+      for (let j = 0; j < 10; j++) { const sg = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.6, 10), j % 2 ? red : white); sg.position.y = 0.3 + j * 0.6; c.add(sg); }
+      const hook = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.45, 8, 14, Math.PI), red); hook.position.set(1.1, 6, 0); c.add(hook); obs.push({ x: p[0], z: p[1], r: 0.9 }); }
+    for (let k = 0; k < 9; k++) { const p = place(1.6); if (!p) continue; const c = new THREE.Group(); c.position.set(p[0], 0, p[1]); c.rotation.y = r2(0, 6.28); g.add(c);
+      [[1.5, 1.3], [1.1, 3.4], [0.8, 5.0]].forEach(([r, y]) => { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), snowM); b.position.y = y; b.castShadow = true; c.add(b); });
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.8, 8), M(0xff8a2a)); nose.rotation.x = Math.PI / 2; nose.position.set(0, 5.0, 0.95); c.add(nose);
+      const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.9, 12), M(0x1a1a22)); hat.position.y = 6.1; c.add(hat);
+      const sc2 = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.2, 6, 14), red); sc2.rotation.x = Math.PI / 2; sc2.position.y = 4.2; c.add(sc2); obs.push({ x: p[0], z: p[1], r: 1.6 }); }
+    wrecks(6, [scrap]);
+  } else if (T === 'glaciar') {
     rocks(14);
     const crys = new THREE.MeshStandardMaterial({ color: 0x9fe0ff, roughness: 0.1, metalness: 0.2, emissive: 0x2a80c0, emissiveIntensity: 0.5, transparent: true, opacity: 0.88, flatShading: true });
     for (let k = 0; k < 16; k++) { const p = place(2.4); if (!p) continue; // picos de cristal de hielo
@@ -809,6 +844,7 @@ export class Derby {
     else if (id === 'escarcha') { this._shock(c, 19, remote ? 0 : 22, 0xbfeaff); for (const o of this.cars) if (o !== c && !o.dead && !o.remote && Math.hypot(o.x - c.x, o.z - c.z) < 19) o.slowT = 4; }
     else if (id === 'cosechadora') { c.sawT = 6; if (!remote) c.boostT = 3; this._sfx('nitro', c.x, c.z, 0.9, null, { rate: 0.75 }); }
     else if (id === 'corsario') { if (!remote) for (let k = 0; k < 8; k++) setTimeout(() => { if (!this.active || c.dead) return; const y0 = c.yaw; c.yaw += (k % 2 ? 1 : -1) * Math.PI / 2 + ((k >> 1) - 1.5) * 0.12; this._fire(c, 'cohete'); c.yaw = y0; const S = this.shots[this.shots.length - 1]; if (S) { S.dmg = 22; S.speed = 80; } }, k * 120); }
+    else if (id === 'jengibre') { if (!remote) for (let k = 0; k < 5; k++) { const y0 = c.yaw; c.yaw += k / 5 * Math.PI * 2; this._fire(c, 'mina'); c.yaw = y0; } this._sfx('lanzar', c.x, c.z, 1, null); }
     else if (id === 'tanque') { if (!remote) for (let k = 0; k < 5; k++) setTimeout(() => { if (!this.active || c.dead) return; const y0 = c.yaw; c.yaw += (k - 2) * 0.17; this._fire(c, 'cohete'); c.yaw = y0; const S = this.shots[this.shots.length - 1]; if (S) { S.dmg = 22; S.speed = 85; } }, k * 120); }
   }
   _sawRing(c) { // cuatro discos de sierra alrededor del vehículo
@@ -1413,7 +1449,7 @@ export class Derby {
     $('raceEndList').innerHTML = sorted.map((c, k) => `<li class="${c.you ? 'me' : ''}"><b>${k < 3 ? ['🥇', '🥈', '🥉'][k] : (k + 1) + '.º'}</b> <span>${esc(c.name)}</span> <em>💥 ${c.kills} · ✖ ${c.deaths}</em></li>`).join('');
     $('bRaceAgain').innerHTML = this.net ? '↻ Otra ronda' : '↻ Otra ronda';
     $('raceEnd').classList.remove('hidden'); document.body.classList.add('raceover'); C.audio.play(place <= 3 ? 'unlock' : 'checkpoint');
-    try { C.addEcos(rew); if (place <= 3 && C.addGems) setTimeout(() => C.addGems([3, 2, 1][place - 1], 'podio en Destrucción'), 1800); const sv = C.getSave(); if (sv) { const d = sv.derby = sv.derby || {}; d.games = (d.games || 0) + 1; d.kills = (d.kills || 0) + this.me.kills; if (place === 1) d.wins = (d.wins || 0) + 1; C.save && C.save(); } } catch (e) {}
+    try { C.addEcos(rew); if (place <= 2 && C.addGems) setTimeout(() => C.addGems([2, 1][place - 1], 'podio en Destrucción'), 1800); const sv = C.getSave(); if (sv) { const d = sv.derby = sv.derby || {}; d.games = (d.games || 0) + 1; d.kills = (d.kills || 0) + this.me.kills; if (place === 1) d.wins = (d.wins || 0) + 1; C.save && C.save(); } } catch (e) {}
     if (C.onFinish) setTimeout(() => { try { C.onFinish(); } catch (e) {} }, 5000);
   }
   // ---------- arena pública: rondas por la hora, resultados y ranking semanal ----------
@@ -1439,7 +1475,7 @@ export class Derby {
     $('raceEndList').innerHTML = sorted.slice(0, 10).map((c, k) => `<li class="${c.you ? 'me' : ''}"><b>${k < 3 ? ['🥇', '🥈', '🥉'][k] : (k + 1) + '.º'}</b> <span>${esc(c.name)}</span> <em>💥 ${c.kills} · ✖ ${c.deaths}</em></li>`).join('');
     $('bRaceAgain').classList.add('hidden');
     $('raceEnd').classList.remove('hidden'); document.body.classList.add('raceover'); C.audio.play(place <= 3 ? 'unlock' : 'checkpoint');
-    try { C.addEcos(rew); if (place <= 3 && C.addGems) setTimeout(() => C.addGems([3, 2, 1][place - 1], 'podio en Destrucción'), 1800); const sv = C.getSave(); if (sv) { const d = sv.derby = sv.derby || {}; d.games = (d.games || 0) + 1; d.kills = (d.kills || 0) + me.kills; if (place === 1 && me.kills > 0) d.wins = (d.wins || 0) + 1; C.save && C.save(); } } catch (e) {}
+    try { C.addEcos(rew); if (place <= 2 && C.addGems) setTimeout(() => C.addGems([2, 1][place - 1], 'podio en Destrucción'), 1800); const sv = C.getSave(); if (sv) { const d = sv.derby = sv.derby || {}; d.games = (d.games || 0) + 1; d.kills = (d.kills || 0) + me.kills; if (place === 1 && me.kills > 0) d.wins = (d.wins || 0) + 1; C.save && C.save(); } } catch (e) {}
     if (this.played > 45) this.submit(me.kills, me.deaths).then(r => { const el = $('derbyRank'); if (el) el.innerHTML = r && r.ok ? `Ranking de la semana: <b>${r.rank}.º general</b> · ${r.rankZona}.º en ${esc(r.zonaNombre || '')} · llevas 💥 ${r.kills} en ${r.rondas} ${r.rondas === 1 ? 'ronda' : 'rondas'}` : 'No se pudo enviar al ranking'; });
   }
   async submit(kills, deaths) {
