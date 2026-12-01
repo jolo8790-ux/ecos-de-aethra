@@ -507,8 +507,15 @@ mScale.Parent = menu
 label(menu, { Size = UDim2.new(1, 0, 0, 50), Position = UDim2.fromOffset(0, 16), Text = "ECOS DE AETHRA", TextSize = 38, Font = Enum.Font.GothamBlack, TextColor3 = GOLD, ZIndex = 21 })
 label(menu, { Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 66), Text = "¿Qué quieres jugar?", TextSize = 18, ZIndex = 21 })
 local function bigButton(text, sub, x, col)
+	-- todo el texto en el propio botón (las etiquetas encima le robarían el toque)
 	local b = Instance.new("TextButton")
-	b.Text = ""
+	b.RichText = true
+	b.TextWrapped = true
+	b.Font = Enum.Font.GothamBlack
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.TextStrokeTransparency = 0.5
+	b.TextSize = 28
+	b.Text = text .. '\n<font size="14" face="Gotham">' .. sub .. "</font>"
 	b.BackgroundColor3 = col
 	b.Size = UDim2.fromOffset(270, 150)
 	b.Position = UDim2.fromOffset(x, 110)
@@ -516,8 +523,6 @@ local function bigButton(text, sub, x, col)
 	b.Parent = menu
 	corner(b, 14)
 	stroke(b, Color3.new(1, 1, 1), 2)
-	label(b, { Size = UDim2.new(1, 0, 0, 50), Position = UDim2.fromOffset(0, 30), Text = text, TextSize = 28, Font = Enum.Font.GothamBlack, ZIndex = 22 })
-	label(b, { Size = UDim2.new(1, -20, 0, 40), Position = UDim2.fromOffset(10, 84), Text = sub, TextSize = 14, TextWrapped = true, Font = Enum.Font.Gotham, ZIndex = 22 })
 	return b
 end
 local bDerby = bigButton("DESTRUCCIÓN", "Monstruos y vehículos de combate en arenas con armas", 26, Color3.fromRGB(170, 70, 40))
