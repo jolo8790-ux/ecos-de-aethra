@@ -1,41 +1,100 @@
 -- Ecos de Aethra · Destrucción (Roblox)
--- Datos del modo: vehículos, armas y la arena. Mismos números que la versión web (js/derby.js),
--- pasados a studs con la escala S (1 metro del juego web ≈ S studs).
+-- Datos del modo: vehículos, armas y arenas. Mismos números que la versión web (js/derby.js),
+-- pasados a studs con la escala S (1 metro del juego web = S studs).
 local Config = {}
 
 Config.S = 3 -- studs por metro
 Config.ROUND = 180 -- segundos por ronda
-Config.ROUND_PAUSE = 10 -- pausa entre rondas (se muestra el ganador)
+Config.ROUND_PAUSE = 12 -- pausa entre rondas (ganador y cambio de arena)
 Config.RESPAWN = 3 -- segundos para volver tras ser destrozado
 Config.TOTAL_VEHICLES = 6 -- se completa con bots hasta este número
 Config.ARENA_R = 110 * Config.S -- radio del campo de juego
 
--- vehículos de inicio (libres). hp, spd (m/s), acc, turn, mass, ram, wr (radio de rueda en m)
+-- premios en Ecos (la moneda del juego) al terminar cada ronda
+Config.ECOS = { kill = 25, win = 120, play = 30, perPoints = 0.1 }
+
+local function rgb(hex)
+	return Color3.fromRGB(math.floor(hex / 65536) % 256, math.floor(hex / 256) % 256, hex % 256)
+end
+
+-- vehículos. hp, spd (m/s), acc, turn, mass, ram, wr (radio de rueda en m).
+-- fit: medidas del modelo 3D (largo L en m; ruedas: zf/zr adelante/atrás con el frente en +z, wy, out)
+-- lock: se gana jugando; price: se compra con Ecos; event: solo durante ese evento
 Config.VEHICLES = {
-	{
-		id = "chatarra", name = "Rata de Chatarra", desc = "Buggy de chatarra liviano y ágil. Poca armadura.",
-		hp = 95, spd = 30, acc = 21, turn = 2.3, mass = 1, ram = 1, wr = 0.78,
-		color = Color3.fromRGB(200, 99, 42), size = Vector3.new(2.4, 0.7, 4.0),
-		special = { name = "Ametralladora doble", desc = "4 s de ráfaga continua con dos cañones" },
-	},
-	{
-		id = "monstruo", name = "Monstruo del Desierto", desc = "Ruedas gigantes que aplastan y saltan más alto.",
-		hp = 130, spd = 27, acc = 17, turn = 1.95, mass = 1.5, ram = 1.35, wr = 1.2,
-		color = Color3.fromRGB(74, 138, 58), size = Vector3.new(2.8, 0.9, 4.4),
-		special = { name = "Aplastamonstruo", desc = "Salta muy alto y aplasta todo al caer" },
-	},
-	{
-		id = "ariete", name = "Ariete Blindado", desc = "Pala de acero al frente: sus embestidas destrozan.",
-		hp = 165, spd = 24.5, acc = 15, turn = 1.75, mass = 1.9, ram = 1.9, wr = 0.88,
-		color = Color3.fromRGB(106, 118, 132), size = Vector3.new(2.9, 1.0, 4.6),
-		special = { name = "Embestida imparable", desc = "5 s sin recibir daño y con embestidas brutales" },
-	},
-	{
-		id = "pincho", name = "Escorpión de Púas", desc = "Bólido con púas en las ruedas. El más rápido y el más frágil.",
-		hp = 80, spd = 33, acc = 24, turn = 2.5, mass = 0.9, ram = 1.25, wr = 0.74,
-		color = Color3.fromRGB(216, 168, 32), size = Vector3.new(2.3, 0.6, 4.2),
-		special = { name = "Enjambre de aguijones", desc = "4 misiles teledirigidos" },
-	},
+	{ id = "chatarra", name = "Rata de Chatarra", desc = "Buggy de chatarra liviano y ágil. Poca armadura.",
+		hp = 95, spd = 30, acc = 21, turn = 2.3, mass = 1, ram = 1, wr = 0.78, color = rgb(0xc8632a), size = Vector3.new(2.4, 0.7, 4.0),
+		fit = { L = 4.4, zf = 1.02, zr = -1.35, wr = 0.6, wy = 0.16, out = 0.02 , seat = { 0.42, -0.55 }},
+		special = { name = "Ametralladora doble", desc = "4 s de ráfaga continua con dos cañones" } },
+	{ id = "monstruo", name = "Monstruo del Desierto", desc = "Ruedas gigantes que aplastan y saltan más alto.",
+		hp = 130, spd = 27, acc = 17, turn = 1.95, mass = 1.5, ram = 1.35, wr = 1.2, color = rgb(0x4a8a3a), size = Vector3.new(2.8, 0.9, 4.4),
+		fit = { L = 5.0, zf = 1.5, zr = -1.27, wr = 1.02, wy = 0.0, out = 0.3 , seat = { 0.66, 0.35 }},
+		special = { name = "Aplastamonstruo", desc = "Salta muy alto y aplasta todo al caer" } },
+	{ id = "ariete", name = "Ariete Blindado", desc = "Pala de acero al frente: sus embestidas destrozan.",
+		hp = 165, spd = 24.5, acc = 15, turn = 1.75, mass = 1.9, ram = 1.9, wr = 0.88, color = rgb(0x6a7684), size = Vector3.new(2.9, 1.0, 4.6),
+		fit = { L = 4.6, zf = 0.82, zr = -1.5, wr = 0.66, wy = 0.14, out = 0.02 , seat = { 0.95, -0.05 }},
+		special = { name = "Embestida imparable", desc = "5 s sin recibir daño y con embestidas brutales" } },
+	{ id = "pincho", name = "Escorpión de Púas", desc = "Bólido con púas en las ruedas. El más rápido y el más frágil.",
+		hp = 80, spd = 33, acc = 24, turn = 2.5, mass = 0.9, ram = 1.25, wr = 0.74, color = rgb(0xd8a820), size = Vector3.new(2.3, 0.6, 4.2),
+		fit = { L = 4.4, zf = 1.24, zr = -1.1, wr = 0.58, wy = 0.14, out = 0.05 , seat = { 0.32, 0.12 }},
+		special = { name = "Enjambre de aguijones", desc = "4 misiles teledirigidos" } },
+	-- se ganan jugando
+	{ id = "excavadora", name = "Excavadora Demoledora", desc = "Orugas y pala de púas: arrasa con todo y ni los choques ni las explosiones la mueven.",
+		hp = 195, spd = 21.5, acc = 13, turn = 1.6, mass = 2.6, ram = 2.3, wr = 0.6, color = rgb(0xd8a020), heavy = true,
+		fit = { L = 5.0, tracks = true , seat = { 1.6, -0.6 }}, perk = "Inamovible",
+		lock = { text = "Destroza 15 vehículos", stat = "kills", n = 15 },
+		special = { name = "Terremoto", desc = "Una onda que sacude y daña todo alrededor" } },
+	{ id = "cisterna", name = "Cisterna de Fuego", desc = "Lanzallamas más largos y, al estallar, su tanque explota y quema a todos alrededor.",
+		hp = 150, spd = 26, acc = 16, turn = 1.85, mass = 2.0, ram = 1.5, wr = 0.66, color = rgb(0xc03020), boom = true,
+		fit = { L = 5.2, zf = 1.51, zr = -1.47, wr = 0.66, wy = 0.15, out = 0.04 , seat = { 1.0, 1.2 }}, perk = "Tanque explosivo",
+		lock = { text = "Gana 3 partidas", stat = "wins", n = 3 },
+		special = { name = "Mar de fuego", desc = "4 s rodeada de llamas que queman a todos cerca" } },
+	{ id = "tanque", name = "Tanque de Chatarra", desc = "Cañón propio: sin arma de caja, Usar dispara un cañonazo cada 3 segundos.",
+		hp = 180, spd = 22, acc = 14, turn = 1.75, mass = 2.2, ram = 1.6, wr = 0.6, color = rgb(0x6a6a3a), cannon = true,
+		fit = { L = 4.6, tracks = true , seat = { 2.0, -0.6 }}, perk = "Cañón",
+		lock = { text = "Destroza 40 vehículos", stat = "kills", n = 40 },
+		special = { name = "Bombardeo", desc = "5 cañonazos en abanico" } },
+	{ id = "buggy", name = "Buggy Relámpago", desc = "Jaula de tubos y antena de rayos: el más rápido y el que más alto salta, pero frágil.",
+		hp = 85, spd = 34.5, acc = 25, turn = 2.6, mass = 0.85, ram = 1, wr = 0.6, color = rgb(0x2a8ad8), jumper = true,
+		fit = { L = 4.2, noWheels = true , seat = { 1.12, -0.36 }}, perk = "Saltarín",
+		lock = { text = "Juega 5 partidas", stat = "games", n = 5 },
+		special = { name = "Tormenta de rayos", desc = "Rayos sobre los 3 rivales más cercanos" } },
+	{ id = "bolido", name = "Bólido Infernal", desc = "Muscle car con motor gigante: su nitro dura mucho más y su especial lo envuelve en llamas.",
+		hp = 105, spd = 33, acc = 23, turn = 2.2, mass = 1.15, ram = 1.4, wr = 0.6, color = rgb(0xb02a1a), turbo = true,
+		fit = { L = 4.8, noWheels = true , seat = { 0.62, -0.6 }}, perk = "Turbo",
+		lock = { text = "Destroza 25 vehículos", stat = "kills", n = 25 },
+		special = { name = "Cometa de fuego", desc = "4 s de turbo envuelto en llamas que queman a quien toques" } },
+	{ id = "quitanieves", name = "Quitanieves Glacial", desc = "Pala gigante y tanques de frío: no resbala en el hielo y su ventisca congela a los rivales.",
+		hp = 170, spd = 24.5, acc = 15, turn = 1.8, mass = 2.1, ram = 2.0, wr = 0.6, color = rgb(0x6aa8d0), iceGrip = true,
+		fit = { L = 5.3, noWheels = true , seat = { 1.22, 0.4 }}, perk = "Agarre en hielo",
+		lock = { text = "Gana 6 partidas", stat = "wins", n = 6 },
+		special = { name = "Ventisca", desc = "Onda helada que daña y deja lentos a los rivales cercanos" } },
+	{ id = "autobus", name = "Autobús de Guerra", desc = "Seis ruedas, blindaje en las ventanas y lanzacohetes en el techo. El que más aguanta.",
+		hp = 225, spd = 22.5, acc = 13, turn = 1.6, mass = 2.6, ram = 2.1, wr = 0.6, color = rgb(0xd8a820), armored = true,
+		fit = { L = 5.9, noWheels = true , seat = { 1.95, 0.85 }}, perk = "Blindado",
+		lock = { text = "Juega 20 partidas", stat = "games", n = 20 },
+		special = { name = "Salva de cohetes", desc = "6 cohetes desde el techo en abanico" } },
+	-- se compran con Ecos
+	{ id = "lava", name = "Gigante de Lava", desc = "Monstruo de roca volcánica con grietas de lava: el fuego no lo quema y su especial hace erupción.",
+		hp = 190, spd = 25, acc = 15, turn = 1.8, mass = 2.2, ram = 2.0, wr = 0.6, color = rgb(0x5a2a1a), fireProof = true,
+		fit = { L = 5.0, noWheels = true , seat = { 2.2, -0.2 }}, perk = "A prueba de fuego", price = 4400,
+		special = { name = "Erupción", desc = "Onda de lava que daña alrededor y 4 s rodeado de fuego" } },
+	{ id = "escarcha", name = "Mamut de Escarcha", desc = "Camión monstruo de hielo con púas de cristal: no resbala y sus embestidas congelan.",
+		hp = 175, spd = 26, acc = 16, turn = 1.9, mass = 2.0, ram = 1.9, wr = 0.6, color = rgb(0x4a8ad8), iceGrip = true, freezeRam = true,
+		fit = { L = 5.0, noWheels = true , seat = { 2.2, -0.2 }}, perk = "Embestida helada", price = 4000,
+		special = { name = "Glaciazo", desc = "Onda helada enorme que congela y frena a todos cerca" } },
+	{ id = "cosechadora", name = "Cosechadora Salvaje", desc = "Rodillo de cuchillas al frente: arrasa con lo que se le cruza. Lenta pero brutal.",
+		hp = 200, spd = 23, acc = 14, turn = 1.7, mass = 2.4, ram = 2.4, wr = 0.6, color = rgb(0x4a7a3a), sawRam = true,
+		fit = { L = 5.6, noWheels = true , seat = { 2.1, -0.4 }}, perk = "Cuchillas", price = 4800,
+		special = { name = "Trituradora", desc = "6 s con el rodillo de cuchillas girando a tope, más turbo" } },
+	{ id = "corsario", name = "Corsario Rodante", desc = "Un barco pirata sobre ruedas gigantes, con cañones a los costados. Su especial es una andanada.",
+		hp = 170, spd = 27, acc = 17, turn = 2.0, mass = 1.8, ram = 1.6, wr = 0.6, color = rgb(0x8a5a32),
+		fit = { L = 5.2, noWheels = true , seat = { 2.0, -0.9 }}, perk = "Andanada", price = 4200,
+		special = { name = "Andanada", desc = "4 cañonazos por cada costado" } },
+	-- de evento: libre mientras dura la Navidad, y queda para siempre si lo usaste en el evento
+	{ id = "jengibre", name = "Monstruo de Jengibre", desc = "Galleta de jengibre con glaseado, gomitas y un pino en la caja. Regalo del evento de Navidad.",
+		hp = 185, spd = 27, acc = 17, turn = 2.0, mass = 2.0, ram = 1.8, wr = 0.6, color = rgb(0xb06a32),
+		fit = { L = 5.0, noWheels = true , seat = { 2.2, -0.2 }}, perk = "Lluvia de regalos", event = "navidad",
+		special = { name = "Lluvia de regalos", desc = "Suelta 5 regalos-bomba alrededor que explotan a los 2 segundos" } },
 }
 
 function Config.vehicleById(id)
@@ -43,6 +102,26 @@ function Config.vehicleById(id)
 		if v.id == id then return v end
 	end
 	return Config.VEHICLES[1]
+end
+
+-- eventos con fecha (mismo calendario que la web): Navidad del 9 de diciembre al 6 de enero
+function Config.eventActive(name, t)
+	local d = os.date("!*t", t or os.time())
+	if name == "navidad" then
+		return (d.month == 12 and d.day >= 9) or (d.month == 1 and d.day <= 6)
+	end
+	return false
+end
+
+-- ¿puede usar este vehículo? (data = progreso guardado del jugador)
+function Config.vehicleOk(data, V)
+	data = data or {}
+	local owned = data.owned or {}
+	if owned[V.id] then return true end
+	if V.event then return Config.eventActive(V.event) end
+	if V.price then return false end
+	if V.lock then return (data[V.lock.stat] or 0) >= V.lock.n end
+	return true
 end
 
 -- armas de las cajas: n = usos, w = probabilidad
@@ -56,10 +135,13 @@ Config.WEAPONS = {
 	reparar = { name = "Reparación", n = 1, w = 1.4, icon = "+" },
 	escudo = { name = "Escudo", n = 1, w = 1, icon = "( )" },
 	nitro = { name = "Nitro", n = 2, w = 1.5, icon = "»»" },
+	sierra = { name = "Sierras giratorias", n = 1, w = 1.6, icon = "<O>" },
+	iman = { name = "Imán gigante", n = 1, w = 1.2, icon = "U" },
+	rayos = { name = "Bobina de rayos", n = 1, w = 1.3, icon = "/\\/" },
+	pulso = { name = "Granada de pulso", n = 2, w = 1.5, icon = "(o)" },
 	especial = { name = "Poder especial", n = 1, w = 0, icon = "*" },
 }
 
--- sorteo de arma (la reparación sale más cuando tienes poca vida)
 function Config.rollWeapon(hpFrac)
 	local total, weights = 0, {}
 	for k, W in pairs(Config.WEAPONS) do
@@ -76,14 +158,51 @@ function Config.rollWeapon(hpFrac)
 	return "cohete"
 end
 
--- colores de la arena La Chatarrería
-Config.ARENA = {
-	name = "La Chatarrería",
-	sub = "Desierto de chatarra con barriles explosivos",
-	sand = Color3.fromRGB(214, 170, 112),
-	sandDark = Color3.fromRGB(176, 128, 82),
-	rust = Color3.fromRGB(150, 78, 42),
-	metal = Color3.fromRGB(110, 104, 98),
+-- arenas: todas del mismo tamaño, cada una con su clima, obstáculos y un peligro propio
+Config.ARENAS = {
+	{ id = "chatarreria", name = "La Chatarrería", sub = "Barriles explosivos y un tornado de arena",
+		ground = rgb(0xd6aa70), ground2 = rgb(0xb08052), groundMat = "Sand", wall = rgb(0x964e2a), rock = rgb(0x9a6a44),
+		sky = { clock = 17.4, atm = rgb(0xf0b078), decay = rgb(0x966050), density = 0.32, haze = 1.6, amb = rgb(0x6e5446), out = rgb(0xaa8264), tint = rgb(0xfff0e1) },
+		grip = 1, pfx = "dust", hazard = "tornado", hazardName = "¡Cuidado con el tornado!" },
+	{ id = "glaciar", name = "Glaciar Roto", sub = "Hielo resbaloso y carámbanos que caen",
+		ground = rgb(0xcfe6f6), ground2 = rgb(0x9cc6e4), groundMat = "Glacier", wall = rgb(0xbfe2fa), rock = rgb(0xbfe2fa),
+		sky = { clock = 13.5, atm = rgb(0xc4daf0), decay = rgb(0x6a8aa8), density = 0.3, haze = 1.2, amb = rgb(0x6a7e96), out = rgb(0xb4c8e0), tint = rgb(0xeef6ff) },
+		grip = 0.38, pfx = "snow", hazard = "hielo", hazardName = "¡Caen carámbanos! Esquiva las sombras" },
+	{ id = "caldera", name = "Caldera de Lava", sub = "Charcos de lava que queman y lluvia de rocas",
+		ground = rgb(0x3a2a26), ground2 = rgb(0x241a18), groundMat = "Basalt", wall = rgb(0x302826), rock = rgb(0x302826),
+		sky = { clock = 19.2, atm = rgb(0x6a2a18), decay = rgb(0xc0502a), density = 0.38, haze = 2.2, amb = rgb(0x5a2a1a), out = rgb(0x8a4a30), tint = rgb(0xffe0cc) },
+		grip = 1, pfx = "ember", hazard = "lava", hazardName = "¡Lluvia de lava! Esquiva los círculos" },
+	{ id = "ciudad", name = "Ciudad en Ruinas", sub = "Edificios caídos, autobuses y misiles",
+		ground = rgb(0x6e6c68), ground2 = rgb(0x55534f), groundMat = "Asphalt", wall = rgb(0xb8b2a8), rock = rgb(0x8a8680),
+		sky = { clock = 16.2, atm = rgb(0x8e887a), decay = rgb(0x4a4a48), density = 0.34, haze = 1.8, amb = rgb(0x5a5a58), out = rgb(0x9a968e), tint = rgb(0xf4ece0) },
+		grip = 1, pfx = "ash", hazard = "misil", hazardName = "¡Misiles! No te quedes quieto" },
+	{ id = "puerto", name = "Puerto Naufragio", sub = "Muelles en la tormenta, canales que frenan y rayos",
+		ground = rgb(0x5a5e62), ground2 = rgb(0x44484c), groundMat = "Concrete", wall = rgb(0x6a6e72), rock = rgb(0x4e565e),
+		sky = { clock = 18.6, atm = rgb(0x3e4c62), decay = rgb(0x141c2e), density = 0.42, haze = 2.4, amb = rgb(0x2a3444), out = rgb(0x56667e), tint = rgb(0xd8e4f4) },
+		grip = 0.8, pfx = "rain", hazard = "rayo", hazardName = "¡Tormenta! Esquiva los círculos" },
+	{ id = "base", name = "Base Militar", sub = "Hangares, trincheras y bombardeos en línea",
+		ground = rgb(0xc8b088), ground2 = rgb(0xa89068), groundMat = "Ground", wall = rgb(0x4a4a40), rock = rgb(0xb48c5c),
+		sky = { clock = 12.5, atm = rgb(0xd6c69c), decay = rgb(0x7a6a48), density = 0.28, haze = 1.4, amb = rgb(0x7a6a48), out = rgb(0xc8b894), tint = rgb(0xfff4e0) },
+		grip = 1, pfx = "dust", hazard = "bombardeo", hazardName = "¡Bombardeo! Sal de la línea" },
+	{ id = "navidad", name = "Aldea Navideña", sub = "Pinos con luces, regalos gigantes y carámbanos", season = "navidad",
+		ground = rgb(0xf2f6ff), ground2 = rgb(0xd8e4f4), groundMat = "Snow", wall = rgb(0xc03030), rock = rgb(0xe8f0ff),
+		sky = { clock = 20.5, atm = rgb(0x3a4a78), decay = rgb(0x0c1430), density = 0.3, haze = 1.4, amb = rgb(0x3a4a6a), out = rgb(0x8a9ac8), tint = rgb(0xf4f0ff) },
+		grip = 0.7, pfx = "snow", hazard = "hielo", hazardName = "¡Caen carámbanos! Esquiva las sombras" },
 }
+
+function Config.arenasOn()
+	local t = {}
+	for _, A in ipairs(Config.ARENAS) do
+		if not A.season or Config.eventActive(A.season) then table.insert(t, A) end
+	end
+	return t
+end
+
+function Config.arenaById(id)
+	for _, A in ipairs(Config.ARENAS) do
+		if A.id == id then return A end
+	end
+	return Config.ARENAS[1]
+end
 
 return Config

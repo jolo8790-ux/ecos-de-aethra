@@ -1,6 +1,8 @@
--- Construye los vehículos de Destrucción con piezas de Roblox: chasis, 4 ruedas motorizadas,
--- dirección en las delanteras, asiento de conductor, decoración según el modelo y su etiqueta de vida.
+-- Construye los vehículos de Destrucción: chasis con física (4 ruedas motorizadas y dirección),
+-- encima la carrocería 3D del juego web (ServerStorage.AethraModelos.<id>) y su etiqueta de vida.
+-- Si falta el modelo 3D, se arma una carrocería con piezas básicas.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 local Config = require(ReplicatedStorage.Aethra.Config)
 local S = Config.S
 
@@ -24,20 +26,18 @@ local function weld(a, b)
 	return w
 end
 
--- pieza decorativa pegada al chasis (sin colisión ni masa)
-local function deco(model, chassis, size, offset, color, material, shape)
-	local p = part({
-		Size = size,
-		CFrame = chassis.CFrame * offset,
-		Color = color,
-		Material = material or Enum.Material.Metal,
-		CanCollide = false,
-		CanTouch = false,
-		CanQuery = false,
-		Massless = true,
-		Anchored = false,
-	})
-	if shape then p.Shape = shape end
+local function visualOnly(p)
+	p.Anchored = false
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.Massless = true
+	p.CastShadow = true
+end
+
+local function deco(model, chassis, size, offset, color, material)
+	local p = part({ Size = size, CFrame = chassis.CFrame * offset, Color = color, Material = material or Enum.Material.Metal })
+	visualOnly(p)
 	p.Parent = model
 	weld(chassis, p)
 	return p
@@ -51,13 +51,12 @@ local function attachment(parent, cf, name)
 	return a
 end
 
-local function makeTag(model, chassis, label, h)
+local function makeTag(chassis, label, h)
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "Tag"
 	bb.Size = UDim2.fromOffset(150, 40)
-	bb.StudsOffset = Vector3.new(0, h + 4, 0)
+	bb.StudsOffset = Vector3.new(0, h, 0)
 	bb.MaxDistance = 260
-	bb.AlwaysOnTop = false
 	bb.LightInfluence = 0
 	bb.Adornee = chassis
 	local name = Instance.new("TextLabel")
@@ -86,8 +85,7 @@ local function makeTag(model, chassis, label, h)
 	fill.BackgroundColor3 = Color3.fromRGB(90, 220, 90)
 	fill.BorderSizePixel = 0
 	fill.Parent = bar
-	local c2 = corner:Clone()
-	c2.Parent = fill
+	corner:Clone().Parent = fill
 	bb.Parent = chassis
 end
 
@@ -102,66 +100,63 @@ function Vehicles.updateTag(model)
 		or (f > 0.25 and Color3.fromRGB(240, 200, 60) or Color3.fromRGB(235, 70, 60))
 end
 
--- decoración propia de cada vehículo
+-- carrocería con piezas básicas (solo si no está el modelo 3D)
 local function decorate(model, chassis, V, w, h, l)
 	local body = V.color
 	local dark = Color3.fromRGB(40, 38, 36)
 	local steel = Color3.fromRGB(150, 150, 155)
-	local rust = Color3.fromRGB(140, 72, 40)
-	-- faros
+	deco(model, chassis, Vector3.new(w * 0.9, h * 1.6, l * 0.4), CFrame.new(0, h * 1.2, l * 0.05), body, Enum.Material.SmoothPlastic)
+	deco(model, chassis, Vector3.new(w * 0.7, h * 0.7, 0.15), CFrame.new(0, h * 1.5, l * 0.05 - l * 0.2 - 0.05), Color3.fromRGB(150, 200, 230), Enum.Material.Glass)
+	deco(model, chassis, Vector3.new(w * 1.02, 0.7, 0.8), CFrame.new(0, -h * 0.1, -l / 2 - 0.3), steel, Enum.Material.DiamondPlate)
 	for _, sx in ipairs({ -1, 1 }) do
-		local f = deco(model, chassis, Vector3.new(0.7, 0.5, 0.2), CFrame.new(sx * w * 0.32, h * 0.1, -l / 2 - 0.05),
-			Color3.fromRGB(255, 240, 190), Enum.Material.Neon)
-		f.Name = "Light"
-	end
-	if V.id == "chatarra" then
-		-- buggy de chatarra: jaula de tubos, placas oxidadas y escape
-		deco(model, chassis, Vector3.new(w * 0.9, 0.25, l * 0.5), CFrame.new(0, h / 2 + 0.12, -l * 0.15), rust, Enum.Material.CorrodedMetal)
-		for _, sx in ipairs({ -1, 1 }) do
-			for _, sz in ipairs({ -1, 1 }) do
-				deco(model, chassis, Vector3.new(0.3, 3.2, 0.3), CFrame.new(sx * w * 0.38, h / 2 + 1.6, l * 0.08 + sz * 1.6), steel)
-			end
-			deco(model, chassis, Vector3.new(0.3, 0.3, 3.5), CFrame.new(sx * w * 0.38, h / 2 + 3.2, l * 0.08), steel)
-		end
-		deco(model, chassis, Vector3.new(w * 0.76, 0.3, 0.3), CFrame.new(0, h / 2 + 3.2, l * 0.08 - 1.6), steel)
-		deco(model, chassis, Vector3.new(w * 0.76, 0.3, 0.3), CFrame.new(0, h / 2 + 3.2, l * 0.08 + 1.6), steel)
-		deco(model, chassis, Vector3.new(0.6, 0.6, 2.4), CFrame.new(w * 0.3, h / 2 + 0.6, l * 0.42) * CFrame.Angles(math.rad(-30), 0, 0), dark)
-	elseif V.id == "monstruo" then
-		-- camión monstruo: cabina alta, caja trasera, barra de luces
-		deco(model, chassis, Vector3.new(w * 0.9, 3.2, l * 0.36), CFrame.new(0, h / 2 + 1.6, -l * 0.05), body, Enum.Material.SmoothPlastic)
-		deco(model, chassis, Vector3.new(w * 0.86, 1.4, 0.15), CFrame.new(0, h / 2 + 2.3, -l * 0.05 - l * 0.18 - 0.05), Color3.fromRGB(150, 200, 230), Enum.Material.Glass)
-		deco(model, chassis, Vector3.new(w * 0.92, 1.1, l * 0.38), CFrame.new(0, h / 2 + 0.55, l * 0.3), body:Lerp(dark, 0.3), Enum.Material.SmoothPlastic)
-		deco(model, chassis, Vector3.new(w * 0.7, 0.4, 0.5), CFrame.new(0, h / 2 + 3.4, -l * 0.08), Color3.fromRGB(255, 220, 120), Enum.Material.Neon)
-		deco(model, chassis, Vector3.new(w * 1.02, 0.7, 0.8), CFrame.new(0, -h * 0.1, -l / 2 - 0.3), steel, Enum.Material.DiamondPlate)
-	elseif V.id == "ariete" then
-		-- blindado con pala de acero al frente
-		deco(model, chassis, Vector3.new(w * 0.86, 2.6, l * 0.5), CFrame.new(0, h / 2 + 1.3, l * 0.05), body, Enum.Material.DiamondPlate)
-		deco(model, chassis, Vector3.new(w * 0.6, 0.7, 0.15), CFrame.new(0, h / 2 + 2.0, l * 0.05 - l * 0.25 - 0.05), Color3.fromRGB(40, 50, 60), Enum.Material.Glass)
-		local plow = deco(model, chassis, Vector3.new(w * 1.35, 2.6, 0.6), CFrame.new(0, 0.2, -l / 2 - 1.1) * CFrame.Angles(math.rad(18), 0, 0), steel, Enum.Material.DiamondPlate)
-		plow.Name = "Plow"
-		for i = -2, 2 do
-			deco(model, chassis, Vector3.new(0.5, 0.5, 1.4), CFrame.new(i * w * 0.27, -0.2, -l / 2 - 1.8), dark)
-		end
-	elseif V.id == "pincho" then
-		-- bólido amarillo con aguijón y alerón
-		deco(model, chassis, Vector3.new(w * 0.7, 1.2, l * 0.32), CFrame.new(0, h / 2 + 0.6, l * 0.05), dark, Enum.Material.Glass)
-		deco(model, chassis, Vector3.new(w * 1.05, 0.25, 1.2), CFrame.new(0, h / 2 + 1.6, l * 0.45), body, Enum.Material.SmoothPlastic)
-		for _, sx in ipairs({ -1, 1 }) do
-			deco(model, chassis, Vector3.new(0.25, 1.4, 0.4), CFrame.new(sx * w * 0.42, h / 2 + 0.9, l * 0.45), dark)
-		end
-		local sting = deco(model, chassis, Vector3.new(0.6, 0.6, 2.4), CFrame.new(0, h * 0.2, -l / 2 - 1.0), steel)
-		sting.Shape = Enum.PartType.Cylinder
-		sting.CFrame = chassis.CFrame * CFrame.new(0, h * 0.2, -l / 2 - 1.0) * CFrame.Angles(0, math.rad(90), 0)
+		deco(model, chassis, Vector3.new(0.7, 0.5, 0.2), CFrame.new(sx * w * 0.32, h * 0.1, -l / 2 - 0.05), Color3.fromRGB(255, 240, 190), Enum.Material.Neon)
+		deco(model, chassis, Vector3.new(0.3, 0.3, 1.6), CFrame.new(sx * w * 0.3, h * 0.8, l / 2 + 0.2), dark)
 	end
 end
 
--- crea el vehículo V en cf; label = nombre que se ve encima
-function Vehicles.build(V, cf, label)
+local function getShell(id)
+	local folder = ServerStorage:FindFirstChild("AethraModelos")
+	local src = folder and folder:FindFirstChild(id)
+	if not src then return nil end
+	local shell = src:Clone()
+	if not shell:IsA("Model") then
+		local m = Instance.new("Model")
+		shell.Parent = m
+		shell = m
+	end
+	return shell
+end
+
+-- crea el vehículo V en cf; label = nombre que se ve encima; paint = color opcional
+function Vehicles.build(V, cf, label, grip)
 	local model = Instance.new("Model")
 	model.Name = "Vehiculo_" .. V.id
-	local w, h, l = V.size.X * S, V.size.Y * S, V.size.Z * S
-	local r = V.wr * S
-	local ww = math.max(1.2, r * 0.6) -- ancho de rueda
+	local F = V.fit or {}
+	local Ls = (F.L or 4.6) * S -- largo en studs
+
+	-- carrocería 3D: se escala al largo del juego web
+	local shell = getShell(V.id)
+	local Ws, Hs = 2.6 * S, 1.6 * S
+	if shell then
+		local _, size = shell:GetBoundingBox()
+		local k = Ls / math.max(size.Z, 0.01)
+		shell:ScaleTo(shell:GetScale() * k)
+		_, size = shell:GetBoundingBox()
+		Ws, Hs = size.X, size.Y
+	end
+
+	local wheeled = shell and not F.tracks and not F.noWheels
+	local r = (wheeled and F.wr or (shell and 0.62 or V.wr)) * S
+	local w = math.min(Ws * 0.72, 3.2 * S)
+	local h = math.clamp(Hs * 0.28, 1.6, 4)
+	local l = Ls * 0.82
+	if not shell then
+		w, h, l = V.size and V.size.X * S or w, V.size and V.size.Y * S or h, V.size and V.size.Z * S or l
+		r = V.wr * S
+	end
+	local clearance = math.max(0.4, r * 0.55)
+	local groundY = -h / 2 - clearance -- altura del suelo vista desde el centro del chasis
+	local axleY = groundY + r
 
 	local chassis = part({
 		Name = "Chassis",
@@ -169,6 +164,7 @@ function Vehicles.build(V, cf, label)
 		CFrame = cf,
 		Color = V.color,
 		Material = Enum.Material.SmoothPlastic,
+		Transparency = shell and 1 or 0,
 		CustomPhysicalProperties = PhysicalProperties.new(0.9 * V.mass, 0.3, 0.1, 1, 1),
 	})
 	chassis.Parent = model
@@ -191,7 +187,7 @@ function Vehicles.build(V, cf, label)
 	local seat = Instance.new("VehicleSeat")
 	seat.Name = "Seat"
 	seat.Size = Vector3.new(2, 1, 2)
-	seat.CFrame = cf * CFrame.new(0, h / 2 + 0.5, l * 0.08)
+	seat.CFrame = cf * CFrame.new(0, h / 2 + 0.5, l * 0.05)
 	seat.Transparency = 1
 	seat.CanCollide = false
 	seat.Massless = true
@@ -200,13 +196,42 @@ function Vehicles.build(V, cf, label)
 	seat.TurnSpeed = 0
 	seat.HeadsUpDisplay = false
 	seat.Parent = model
+
+	-- coloca la carrocería: base al nivel del suelo (o un poco más arriba si lleva ruedas aparte)
+	if shell then
+		local bottom = groundY + (wheeled and math.max(0, (F.wr - (F.wy or 0))) * S * 0.55 or 0)
+		local bcf, bsize = shell:GetBoundingBox()
+		local target = cf * CFrame.new(0, bottom + bsize.Y / 2, 0)
+		shell:PivotTo(target * bcf:ToObjectSpace(shell:GetPivot()))
+		shell.Name = "Carroceria"
+		for _, p in ipairs(shell:GetDescendants()) do
+			if p:IsA("BasePart") then
+				visualOnly(p)
+				weld(chassis, p)
+			end
+		end
+		shell.Parent = model
+		-- asiento donde va el piloto en la web (altura sobre la base y posición a lo largo; frente en -z)
+		if F.seat then
+			seat.CFrame = cf * CFrame.new(0, bottom + F.seat[1] * S - 1.4, -F.seat[2] * S)
+		end
+	end
+
 	weld(chassis, seat)
 
-	local axleY = -h * 0.25
-	if V.id == "monstruo" then axleY = -h * 0.1 end
-	local zF, zR = -l * 0.34, l * 0.34
+	local ww = math.max(1.2, r * 0.6) -- ancho de rueda
+	local zF, zR = -l * 0.36, l * 0.36
 	local xW = w / 2 + ww / 2 + 0.15
-	local wheelPhys = PhysicalProperties.new(0.7, 1.8, 0, 4, 1)
+	if wheeled then
+		zF, zR = -F.zf * S, -F.zr * S
+		xW = Ws / 2 - 0.12 * S + (F.out or 0) * S
+	elseif shell then
+		zF, zR = -Ls * 0.32, Ls * 0.3
+		xW = math.max(w / 2 + ww / 2, Ws * 0.36)
+	end
+	local fr = math.clamp(1.8 * (grip or 1), 0.5, 2)
+	local wheelPhys = PhysicalProperties.new(0.7, fr, 0, 4, 1)
+	local wheelVisible = not shell or wheeled
 
 	local function makeWheel(name, x, z)
 		local wheel = part({
@@ -216,38 +241,26 @@ function Vehicles.build(V, cf, label)
 			CFrame = cf * CFrame.new(x, axleY, z),
 			Color = Color3.fromRGB(28, 28, 30),
 			Material = Enum.Material.Rubber,
+			Transparency = wheelVisible and 0 or 1,
 			CustomPhysicalProperties = wheelPhys,
 		})
 		wheel.Parent = model
-		-- llanta
-		local hub = part({
-			Name = "Hub",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(ww + 0.1, r * 1.1, r * 1.1),
-			CFrame = wheel.CFrame,
-			Color = Color3.fromRGB(170, 160, 150),
-			Material = Enum.Material.Metal,
-			CanCollide = false,
-			CanTouch = false,
-			CanQuery = false,
-			Massless = true,
-		})
-		hub.Parent = model
-		weld(wheel, hub)
-		if V.id == "pincho" then
-			for i = 0, 5 do
-				local a = i * math.pi / 3
-				local s = part({
-					Name = "Spike",
-					Size = Vector3.new(0.3, 0.3, 1.2),
-					CFrame = wheel.CFrame * CFrame.new(x > 0 and ww / 2 + 0.5 or -ww / 2 - 0.5, math.cos(a) * r * 0.4, math.sin(a) * r * 0.4) * CFrame.Angles(0, math.rad(90), 0),
-					Color = Color3.fromRGB(200, 200, 205),
-					Material = Enum.Material.Metal,
-					CanCollide = false,
-					CanTouch = false,
-					CanQuery = false,
-					Massless = true,
-				})
+		if wheelVisible then
+			local hub = part({ Name = "Hub", Shape = Enum.PartType.Cylinder, Size = Vector3.new(ww + 0.1, r * 1.1, r * 1.1), CFrame = wheel.CFrame, Color = Color3.fromRGB(170, 160, 150), Material = Enum.Material.Metal })
+			visualOnly(hub)
+			hub.Parent = model
+			weld(wheel, hub)
+			-- tacos de la rueda
+			for i = 0, 9 do
+				local a = i / 10 * math.pi * 2
+				local t = part({ Name = "Taco", Size = Vector3.new(ww * 1.04, 0.35, r * 0.5), CFrame = wheel.CFrame * CFrame.Angles(a, 0, 0) * CFrame.new(0, r - 0.05, 0), Color = Color3.fromRGB(44, 40, 38), Material = Enum.Material.Rubber })
+				visualOnly(t)
+				t.Parent = model
+				weld(wheel, t)
+			end
+			if V.id == "pincho" then
+				local s = part({ Name = "Spike", Size = Vector3.new(1.4, 0.4, 0.4), CFrame = wheel.CFrame * CFrame.new(x > 0 and ww / 2 + 0.6 or -ww / 2 - 0.6, 0, 0), Color = Color3.fromRGB(210, 210, 215), Material = Enum.Material.Metal })
+				visualOnly(s)
 				s.Parent = model
 				weld(wheel, s)
 			end
@@ -267,15 +280,11 @@ function Vehicles.build(V, cf, label)
 		return hc
 	end
 
-	-- traseras: directo al chasis
 	for _, info in ipairs({ { "WheelRL", "MotorRL", -1 }, { "WheelRR", "MotorRR", 1 } }) do
 		local x = info[3] * xW
 		local wheel = makeWheel(info[1], x, zR)
-		local a0 = attachment(chassis, CFrame.new(x, axleY, zR), info[1] .. "A0")
-		local a1 = attachment(wheel, CFrame.new(), "A1")
-		motor(info[2], a0, a1)
+		motor(info[2], attachment(chassis, CFrame.new(x, axleY, zR), info[1] .. "A0"), attachment(wheel, CFrame.new(), "A1"))
 	end
-	-- delanteras: con mangueta que gira para la dirección
 	local up = CFrame.Angles(0, 0, math.pi / 2)
 	for _, info in ipairs({ { "WheelFL", "MotorFL", "SteerL", -1 }, { "WheelFR", "MotorFR", "SteerR", 1 } }) do
 		local sx = info[4]
@@ -291,12 +300,10 @@ function Vehicles.build(V, cf, label)
 			CustomPhysicalProperties = PhysicalProperties.new(2, 0.3, 0, 1, 1),
 		})
 		knuckle.Parent = model
-		local s0 = attachment(chassis, CFrame.new(xk, axleY, zF) * up, info[3] .. "A0")
-		local s1 = attachment(knuckle, up, "S1")
 		local steer = Instance.new("HingeConstraint")
 		steer.Name = info[3]
-		steer.Attachment0 = s0
-		steer.Attachment1 = s1
+		steer.Attachment0 = attachment(chassis, CFrame.new(xk, axleY, zF) * up, info[3] .. "A0")
+		steer.Attachment1 = attachment(knuckle, up, "S1")
 		steer.ActuatorType = Enum.ActuatorType.Servo
 		steer.ServoMaxTorque = 1e7
 		steer.AngularSpeed = 7
@@ -306,12 +313,10 @@ function Vehicles.build(V, cf, label)
 		steer.Parent = model
 		local x = sx * xW
 		local wheel = makeWheel(info[1], x, zF)
-		local a0 = attachment(knuckle, CFrame.new(x - xk, 0, 0), "W0")
-		local a1 = attachment(wheel, CFrame.new(), "A1")
-		motor(info[2], a0, a1)
+		motor(info[2], attachment(knuckle, CFrame.new(x - xk, 0, 0), "W0"), attachment(wheel, CFrame.new(), "A1"))
 	end
 
-	decorate(model, chassis, V, w, h, l)
+	if not shell then decorate(model, chassis, V, w, h, l) end
 
 	model:SetAttribute("VehicleId", V.id)
 	model:SetAttribute("Speed", V.spd * S)
@@ -325,8 +330,8 @@ function Vehicles.build(V, cf, label)
 	model:SetAttribute("Weapon", "")
 	model:SetAttribute("Charges", 0)
 	model:SetAttribute("Label", label)
-	model:SetAttribute("Height", h + r)
-	makeTag(model, chassis, label, h / 2 + 3)
+	model:SetAttribute("TopY", shell and (groundY + Hs) or (h / 2 + 3))
+	makeTag(chassis, label, (shell and (groundY + Hs) or h) + 3)
 	model:AddTag("AethraVehicle")
 	return model
 end

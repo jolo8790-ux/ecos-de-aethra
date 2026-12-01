@@ -51,6 +51,7 @@ Combat.allVehicles = allVehicles
 -- empujón: los vehículos de jugador los mueve su propio cliente
 function Combat.knock(m, impulse)
 	if not alive(m) then return end
+	if Config.vehicleById(m:GetAttribute("VehicleId")).heavy then impulse *= 0.2 end
 	local plr = ownerPlayer(m)
 	local ch = m.PrimaryPart
 	if plr then
@@ -71,6 +72,9 @@ function Combat.damage(m, amount, attacker, cause)
 	local t = now()
 	if (m:GetAttribute("ShieldUntil") or 0) > t or (m:GetAttribute("ImmuneUntil") or 0) > t then return end
 	if (m:GetAttribute("SpawnGuard") or 0) > t then return end
+	local V = Config.vehicleById(m:GetAttribute("VehicleId"))
+	if V.fireProof and (cause == "fuego" or cause == "lava" or cause == "llamas") then return end
+	if V.armored then amount *= 0.85 end
 	local hp = (m:GetAttribute("HP") or 0) - amount
 	m:SetAttribute("HP", math.max(0, hp))
 	if attacker and attacker ~= m then
@@ -205,7 +209,7 @@ local function nearestTarget(m, pos, maxD, coneDot)
 end
 Combat.nearestTarget = nearestTarget
 
-local function spawnProjectile(m, kind)
+local function spawnProjectile(m, kind, dirOverride)
 	local cf = muzzle(m, 0)
 	local p = Instance.new("Part")
 	p.Anchored = true
@@ -250,6 +254,15 @@ local function spawnProjectile(m, kind)
 	elseif kind == "canon" then
 		pr.vel = cf.LookVector * 190 + vel
 		pr.life, pr.dmg, pr.radius = 3, 26, 14
+	elseif kind == "pulso" then
+		pr.vel = cf.LookVector * 110 + Vector3.new(0, 30, 0) + vel
+		pr.life, pr.dmg, pr.radius, pr.gravity = 4, 20, 26, true
+		p.Color = Color3.fromRGB(120, 200, 255)
+		p.Material = Enum.Material.Neon
+	end
+	if dirOverride then
+		pr.vel = dirOverride * pr.vel.Magnitude
+		p.CFrame = CFrame.lookAt(pr.pos, pr.pos + dirOverride)
 	end
 	table.insert(projectiles, pr)
 end
@@ -289,6 +302,14 @@ local function stepProjectiles(dt)
 			pr.part:Destroy()
 			table.remove(projectiles, i)
 			Combat.explode(pr.pos, pr.radius, pr.dmg, alive(pr.owner) and pr.owner or nil, pr.owner, pr.kind)
+			if pr.kind == "pulso" then
+				for _, o in ipairs(allVehicles()) do
+					if o ~= pr.owner and (o.PrimaryPart.Position - pr.pos).Magnitude < pr.radius then
+						o:SetAttribute("SlowUntil", now() + 3)
+						Combat.knock(o, ((o.PrimaryPart.Position - pr.pos).Unit + Vector3.new(0, 0.8, 0)) * 70)
+					end
+				end
+			end
 		end
 	end
 	-- minas
@@ -391,14 +412,119 @@ local function shieldFx(m, dur, color)
 	Debris:AddItem(b, dur)
 end
 
+-- aura dañina alrededor (o al frente) durante un rato
+local function aura(m, dur, radius, dmg, cause, frontOnly, color)
+	local ch = m.PrimaryPart
+	local ring = Instance.new("Part")
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Size = Vector3.new(0.4, radius * 2, radius * 2)
+	ring.Material = Enum.Material.Neon
+	ring.Color = color or Color3.fromRGB(255, 120, 40)
+	ring.Transparency = 0.55
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
+	ring.Massless = true
+	ring.CFrame = ch.CFrame * CFrame.new(0, -ch.Size.Y / 2, frontOnly and -ch.Size.Z / 2 - radius * 0.5 or 0) * CFrame.Angles(0, 0, math.rad(90))
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = ch
+	w.Part1 = ring
+	w.Parent = ring
+	ring.Parent = m
+	if not frontOnly then
+		local f = Instance.new("Fire")
+		f.Size = 10
+		f.Color = color or Color3.fromRGB(255, 120, 40)
+		f.Parent = ch
+		Debris:AddItem(f, dur)
+	end
+	Debris:AddItem(ring, dur)
+	task.spawn(function()
+		local t0 = os.clock()
+		while os.clock() - t0 < dur and alive(m) do
+			local c = frontOnly and (ch.CFrame * CFrame.new(0, 0, -ch.Size.Z / 2 - radius * 0.5)).Position or ch.Position
+			for _, o in ipairs(allVehicles()) do
+				if o ~= m and (o.PrimaryPart.Position - c).Magnitude < radius + 4 then
+					Combat.damage(o, dmg, m, cause)
+				end
+			end
+			task.wait(0.15)
+		end
+	end)
+end
+
+-- rayo visual entre dos puntos
+local function bolt(a, b, color)
+	local segs = 6
+	local prev = a
+	for i = 1, segs do
+		local t = i / segs
+		local p = a:Lerp(b, t)
+		if i < segs then p += Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 4 end
+		tracer(prev, p, color or Color3.fromRGB(150, 210, 255))
+		prev = p
+	end
+end
+Combat.bolt = bolt
+
+-- onda alrededor: daño, empujón y efecto (lento)
+local function wave(m, radius, dmg, cause, slow, color)
+	local ch = m.PrimaryPart
+	local pos = ch.Position
+	local ring = Instance.new("Part")
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
+	ring.Material = Enum.Material.Neon
+	ring.Color = color or Color3.fromRGB(255, 200, 120)
+	ring.Size = Vector3.new(0.6, 4, 4)
+	ring.CFrame = CFrame.new(pos - Vector3.new(0, 2, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	ring.Parent = fxFolder
+	task.spawn(function()
+		for i = 1, 12 do
+			ring.Size = Vector3.new(0.6, radius * 2 * i / 12, radius * 2 * i / 12)
+			ring.Transparency = i / 12
+			task.wait(0.025)
+		end
+		ring:Destroy()
+	end)
+	ctx.remotes.Boom:FireAllClients(pos, radius)
+	for _, o in ipairs(allVehicles()) do
+		if o ~= m then
+			local d = (o.PrimaryPart.Position - pos)
+			if d.Magnitude < radius then
+				Combat.damage(o, dmg * (1 - d.Magnitude / radius * 0.5), m, cause)
+				Combat.knock(o, (d.Unit + Vector3.new(0, 0.7, 0)) * 50)
+				if slow then o:SetAttribute("SlowUntil", now() + slow) end
+			end
+		end
+	end
+end
+
+local function cannonShot(m, yaw)
+	local ch = m.PrimaryPart
+	local dir = (ch.CFrame * CFrame.Angles(0, yaw or 0, 0)).LookVector
+	spawnProjectile(m, "canon", dir)
+end
+
 -- dispara el arma que lleva el vehículo
 function Combat.fire(m)
 	if not alive(m) then return end
 	local t = now()
 	if (m:GetAttribute("NextFire") or 0) > t then return end
+	local V = Config.vehicleById(m:GetAttribute("VehicleId"))
 	local w = m:GetAttribute("Weapon") or ""
 	local n = m:GetAttribute("Charges") or 0
-	if w == "" or n <= 0 then return end
+	if (w == "" or n <= 0) then
+		-- el tanque tiene cañón propio
+		if V.cannon then
+			cannonShot(m, 0)
+			m:SetAttribute("NextFire", t + 3)
+		end
+		return
+	end
 	local cd = 0.45
 	if w == "metralla" then
 		task.spawn(function()
@@ -418,7 +544,7 @@ function Combat.fire(m)
 		spawnProjectile(m, "bomba")
 		cd = 0.8
 	elseif w == "fuego" then
-		flame(m, 1.6)
+		flame(m, V.boom and 2.4 or 1.6)
 		cd = 1.7
 	elseif w == "reparar" then
 		local mx = m:GetAttribute("MaxHP")
@@ -429,8 +555,43 @@ function Combat.fire(m)
 		m:SetAttribute("ShieldUntil", t + 6)
 		shieldFx(m, 6)
 	elseif w == "nitro" then
-		m:SetAttribute("BoostUntil", t + 2.6)
-		cd = 2.6
+		local d = V.turbo and 4.2 or 2.6
+		m:SetAttribute("BoostUntil", t + d)
+		cd = d
+	elseif w == "sierra" then
+		aura(m, 5, 9, 3.2, "sierra", true, Color3.fromRGB(220, 220, 230))
+		m:SetAttribute("RamUntil", t + 5)
+		cd = 5
+	elseif w == "iman" then
+		local target = nearestTarget(m, m.PrimaryPart.Position, 140)
+		if target then
+			task.spawn(function()
+				local t0 = os.clock()
+				while os.clock() - t0 < 3 and alive(m) and alive(target) do
+					local a, b = m.PrimaryPart.Position, target.PrimaryPart.Position
+					bolt(a + Vector3.new(0, 3, 0), b + Vector3.new(0, 2, 0), Color3.fromRGB(255, 90, 200))
+					Combat.knock(target, (a - b).Unit * 14)
+					Combat.damage(target, 2.5, m, "iman")
+					task.wait(0.2)
+				end
+			end)
+		end
+		cd = 3
+	elseif w == "rayos" then
+		local pos = m.PrimaryPart.Position
+		local list = {}
+		for _, o in ipairs(allVehicles()) do
+			if o ~= m and (o.PrimaryPart.Position - pos).Magnitude < 90 then table.insert(list, o) end
+		end
+		table.sort(list, function(x, y) return (x.PrimaryPart.Position - pos).Magnitude < (y.PrimaryPart.Position - pos).Magnitude end)
+		for i = 1, math.min(3, #list) do
+			bolt(pos + Vector3.new(0, 4, 0), list[i].PrimaryPart.Position, nil)
+			Combat.damage(list[i], 24, m, "rayos")
+			list[i]:SetAttribute("SlowUntil", t + 1.5)
+		end
+	elseif w == "pulso" then
+		spawnProjectile(m, "pulso")
+		cd = 0.8
 	elseif w == "especial" then
 		Combat.special(m)
 		cd = 1
@@ -458,9 +619,7 @@ function Combat.special(m)
 	elseif id == "monstruo" then
 		Combat.knock(m, Vector3.new(0, 95, 0))
 		task.delay(1.3, function()
-			if alive(m) then
-				Combat.explode(m.PrimaryPart.Position, 28, 42, m, m, "aplastamonstruo")
-			end
+			if alive(m) then Combat.explode(m.PrimaryPart.Position, 28, 42, m, m, "aplastamonstruo") end
 		end)
 	elseif id == "ariete" then
 		m:SetAttribute("ImmuneUntil", t + 5)
@@ -475,6 +634,84 @@ function Combat.special(m)
 				task.wait(0.18)
 			end
 		end)
+	elseif id == "excavadora" then
+		wave(m, 34, 36, "terremoto", nil, Color3.fromRGB(200, 160, 90))
+	elseif id == "cisterna" then
+		aura(m, 4, 16, 2.6, "llamas", false, Color3.fromRGB(255, 110, 30))
+	elseif id == "tanque" then
+		task.spawn(function()
+			for i = -2, 2 do
+				if not alive(m) then break end
+				cannonShot(m, i * 0.18)
+				task.wait(0.12)
+			end
+		end)
+	elseif id == "buggy" then
+		local pos = m.PrimaryPart.Position
+		local list = {}
+		for _, o in ipairs(allVehicles()) do
+			if o ~= m then table.insert(list, o) end
+		end
+		table.sort(list, function(x, y) return (x.PrimaryPart.Position - pos).Magnitude < (y.PrimaryPart.Position - pos).Magnitude end)
+		for i = 1, math.min(3, #list) do
+			local p = list[i].PrimaryPart.Position
+			bolt(p + Vector3.new(0, 80, 0), p, Color3.fromRGB(200, 230, 255))
+			Combat.explode(p, 10, 30, m, m, "rayos")
+		end
+	elseif id == "bolido" then
+		m:SetAttribute("BoostUntil", t + 4)
+		m:SetAttribute("RamUntil", t + 4)
+		aura(m, 4, 8, 2.4, "llamas", false, Color3.fromRGB(255, 90, 30))
+	elseif id == "quitanieves" then
+		wave(m, 32, 26, "ventisca", 4, Color3.fromRGB(180, 230, 255))
+	elseif id == "autobus" then
+		task.spawn(function()
+			for i = -3, 2 do
+				if not alive(m) then break end
+				local dir = (m.PrimaryPart.CFrame * CFrame.Angles(0.12, (i + 0.5) * 0.14, 0)).LookVector
+				spawnProjectile(m, "cohete", dir)
+				task.wait(0.1)
+			end
+		end)
+	elseif id == "lava" then
+		wave(m, 30, 34, "erupcion", nil, Color3.fromRGB(255, 90, 20))
+		aura(m, 4, 10, 2.2, "llamas", false, Color3.fromRGB(255, 90, 20))
+	elseif id == "escarcha" then
+		wave(m, 40, 28, "glaciazo", 5, Color3.fromRGB(150, 220, 255))
+	elseif id == "cosechadora" then
+		m:SetAttribute("BoostUntil", t + 6)
+		m:SetAttribute("RamUntil", t + 6)
+		aura(m, 6, 10, 4, "cuchillas", true, Color3.fromRGB(230, 230, 235))
+	elseif id == "corsario" then
+		task.spawn(function()
+			for k = 1, 4 do
+				if not alive(m) then break end
+				for _, side in ipairs({ -1, 1 }) do
+					cannonShot(m, side * math.pi / 2 + (k - 2.5) * 0.08)
+				end
+				task.wait(0.2)
+			end
+		end)
+	elseif id == "jengibre" then
+		local pos = m.PrimaryPart.Position
+		for i = 1, 5 do
+			local a = i / 5 * math.pi * 2
+			local gp = pos + Vector3.new(math.cos(a) * 16, 0, math.sin(a) * 16)
+			local g = Instance.new("Part")
+			g.Size = Vector3.new(3, 3, 3)
+			g.Anchored = true
+			g.CanCollide = false
+			g.CanQuery = false
+			g.CanTouch = false
+			g.Color = (i % 2 == 0) and Color3.fromRGB(200, 40, 40) or Color3.fromRGB(40, 150, 70)
+			g.Material = Enum.Material.SmoothPlastic
+			g.Position = gp
+			g.Parent = fxFolder
+			task.delay(2, function()
+				g:Destroy()
+				Combat.explode(gp, 15, 30, alive(m) and m or nil, m, "regalo")
+			end)
+		end
 	end
 end
 
@@ -498,6 +735,9 @@ local function onTouch(m, other)
 	row[o] = t
 	local ram = m:GetAttribute("Ram") or 1
 	if (m:GetAttribute("RamUntil") or 0) > now() then ram *= 2.3 end
+	local VA = Config.vehicleById(m:GetAttribute("VehicleId"))
+	if VA.sawRam then ram *= 1.3 end
+	if VA.freezeRam then o:SetAttribute("SlowUntil", now() + 2.5) end
 	local massA, massB = m:GetAttribute("Mass") or 1, o:GetAttribute("Mass") or 1
 	local dmg = math.clamp((sA / S - 3) * 1.6 * ram * math.sqrt(massA / math.max(massB, 0.6)), 2, 55)
 	Combat.damage(o, dmg, m, "embestida")

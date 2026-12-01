@@ -1,9 +1,12 @@
 -- Ecos de Aethra · Destrucción: servidor principal.
--- Arma la arena, da un vehículo a cada jugador, completa con bots, maneja rondas, puntos y destrozos.
+-- Arenas que rotan cada ronda, vehículos de jugadores y bots, rondas, puntos, Ecos, desbloqueos
+-- y progreso guardado (DataStore).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Debris = game:GetService("Debris")
+local HttpService = game:GetService("HttpService")
+local DataStoreService = game:GetService("DataStoreService")
 
 local Shared = ReplicatedStorage:WaitForChild("Aethra")
 local Config = require(Shared.Config)
@@ -13,31 +16,66 @@ local Arena = require(here.Arena)
 local Vehicles = require(here.Vehicles)
 local Combat = require(here.Combat)
 local Bots = require(here.Bots)
+local Hazards = require(here.Hazards)
 
 -- comunicación con los clientes
 local remotes = {}
 local rf = Shared:FindFirstChild("Remotes") or Instance.new("Folder")
 rf.Name = "Remotes"
 rf.Parent = Shared
-for _, n in ipairs({ "Fire", "Choose", "Knock", "Notice", "Hit", "Boom", "Round", "Feed" }) do
+for _, n in ipairs({ "Fire", "Choose", "Buy", "Knock", "Notice", "Hit", "Boom", "Round", "Feed" }) do
 	local r = rf:FindFirstChild(n) or Instance.new("RemoteEvent")
 	r.Name = n
 	r.Parent = rf
 	remotes[n] = r
 end
 
-local arena = Arena.build()
+-- ---------- progreso guardado ----------
+local store
+pcall(function() store = DataStoreService:GetDataStore("AethraDestruccion_v1") end)
+local data = {} -- [player] = { kills, wins, games, ecos, owned = {}, choice }
+
+local function publish(plr)
+	local d = data[plr]
+	if not d then return end
+	plr:SetAttribute("Ecos", d.ecos)
+	plr:SetAttribute("Kills", d.kills)
+	plr:SetAttribute("Wins", d.wins)
+	plr:SetAttribute("Games", d.games)
+	plr:SetAttribute("Owned", HttpService:JSONEncode(d.owned))
+	plr:SetAttribute("Choice", d.choice)
+end
+
+local function load(plr)
+	local d
+	if store then
+		local ok, res = pcall(function() return store:GetAsync("p" .. plr.UserId) end)
+		if ok and type(res) == "table" then d = res end
+	end
+	d = d or {}
+	d.kills, d.wins, d.games, d.ecos = d.kills or 0, d.wins or 0, d.games or 0, d.ecos or 300
+	d.owned = type(d.owned) == "table" and d.owned or {}
+	d.choice = d.choice or "monstruo"
+	if not Config.vehicleOk(d, Config.vehicleById(d.choice)) then d.choice = "monstruo" end
+	data[plr] = d
+	publish(plr)
+end
+
+local function save(plr)
+	local d = data[plr]
+	if not d or not store then return end
+	pcall(function() store:SetAsync("p" .. plr.UserId, d) end)
+end
+
+-- ---------- estado ----------
+local arenaList = Config.arenasOn()
+local arenaIndex = 1
+local arena = Arena.build(arenaList[arenaIndex])
 local vehiclesFolder = Instance.new("Folder")
 vehiclesFolder.Name = "Vehiculos"
 vehiclesFolder.Parent = workspace
 
-local state = {
-	phase = "play",
-	roundEnd = 0,
-	players = {}, -- [player] = { model, choice, respawnAt }
-	bots = {}, -- lista de { model, V, name, respawnAt, brain }
-	damage = {},
-}
+local state = { phase = "play", roundEnd = 0, players = {}, bots = {} }
 local lastAttacker = setmetatable({}, { __mode = "k" })
 
 local function leaderstats(plr)
@@ -56,9 +94,7 @@ local function addPoints(model, n)
 	local id = model and model:GetAttribute("OwnerId") or 0
 	if id ~= 0 then
 		local plr = Players:GetPlayerByUserId(id)
-		if plr and plr:FindFirstChild("leaderstats") then
-			plr.leaderstats.Puntos.Value += n
-		end
+		if plr and plr:FindFirstChild("leaderstats") then plr.leaderstats.Puntos.Value += n end
 	else
 		for _, b in ipairs(state.bots) do
 			if b.model == model then b.points = (b.points or 0) + n end
@@ -87,6 +123,12 @@ local function setOwner(model, plr)
 	end
 end
 
+local function gripFor(V)
+	local g = arena.arena.grip or 1
+	if V.iceGrip then g = math.max(g, 1) end
+	return g
+end
+
 -- destrozo: explota, vuela en pedazos y suma puntos al que lo destrozó
 local function kill(model, killer, cause)
 	if model:GetAttribute("Dead") then return end
@@ -94,6 +136,7 @@ local function kill(model, killer, cause)
 	model:SetAttribute("HP", 0)
 	local ch = model.PrimaryPart
 	local pos = ch.Position
+	local V = Config.vehicleById(model:GetAttribute("VehicleId"))
 	local seat = model:FindFirstChild("Seat")
 	if seat and seat.Occupant then
 		local hum = seat.Occupant
@@ -101,25 +144,28 @@ local function kill(model, killer, cause)
 		if sw then sw:Destroy() end
 		hum.Sit = false
 	end
-	Combat.explode(pos, 20, 18, killer, model, "destrozo")
+	-- la cisterna estalla con su tanque de fuego
+	if V.boom then
+		Combat.explode(pos, 30, 40, model, model, "llamas")
+	else
+		Combat.explode(pos, 20, 18, killer, model, "destrozo")
+	end
 	setOwner(model, nil)
 	for _, d in ipairs(model:GetDescendants()) do
-		if d:IsA("WeldConstraint") or d:IsA("HingeConstraint") then
-			d:Destroy()
-		end
+		if d:IsA("WeldConstraint") or d:IsA("HingeConstraint") then d:Destroy() end
 	end
 	for _, p in ipairs(model:GetDescendants()) do
 		if p:IsA("BasePart") then
-			p.CanCollide = true
+			p.CanCollide = p.Transparency < 1
 			p.Massless = false
 			if p.Name ~= "Ballast" and p.Name ~= "Seat" then
-				p.Color = p.Color:Lerp(Color3.fromRGB(30, 26, 24), 0.55)
+				if not p:IsA("MeshPart") then p.Color = p.Color:Lerp(Color3.fromRGB(30, 26, 24), 0.55) end
 				p:ApplyImpulse((Vector3.new(math.random() - 0.5, 0.9, math.random() - 0.5)).Unit * p.AssemblyMass * math.random(40, 90))
 			end
 		end
 	end
 	local fire = Instance.new("Fire")
-	fire.Size = 8
+	fire.Size = 10
 	fire.Parent = ch
 	local smoke = Instance.new("Smoke")
 	smoke.RiseVelocity = 10
@@ -136,6 +182,10 @@ local function kill(model, killer, cause)
 			local plr = Players:GetPlayerByUserId(kid)
 			if plr and plr:FindFirstChild("leaderstats") then
 				plr.leaderstats.Destrozos.Value += 1
+				if data[plr] then
+					data[plr].kills += 1
+					publish(plr)
+				end
 			end
 		else
 			for _, b in ipairs(state.bots) do
@@ -146,7 +196,6 @@ local function kill(model, killer, cause)
 	else
 		remotes.Feed:FireAllClients(victim .. " quedó hecho chatarra")
 	end
-	-- vuelve a aparecer
 	local id = model:GetAttribute("OwnerId") or 0
 	if id ~= 0 then
 		local plr = Players:GetPlayerByUserId(id)
@@ -174,6 +223,9 @@ Combat.init({
 	end,
 })
 Combat.populate(arena)
+Hazards.init(Combat, remotes)
+Hazards.start(arena)
+Shared:SetAttribute("Arena", arena.arena.id)
 
 local function spawnFor(plr)
 	local info = state.players[plr]
@@ -182,8 +234,15 @@ local function spawnFor(plr)
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not hum or hum.Health <= 0 then return end
 	if info.model and info.model.Parent then info.model:Destroy() end
-	local V = Config.vehicleById(info.choice)
-	local model = Vehicles.build(V, freeSpawn(), plr.DisplayName)
+	local d = data[plr]
+	local V = Config.vehicleById(d and d.choice or "monstruo")
+	if d and not Config.vehicleOk(d, V) then V = Config.vehicleById("monstruo") end
+	-- el vehículo de evento queda para siempre si lo usaste durante el evento
+	if d and V.event and Config.eventActive(V.event) and not d.owned[V.id] then
+		d.owned[V.id] = true
+		publish(plr)
+	end
+	local model = Vehicles.build(V, freeSpawn(), plr.DisplayName, gripFor(V))
 	model:SetAttribute("OwnerId", plr.UserId)
 	model:SetAttribute("SpawnGuard", workspace:GetServerTimeNow() + 3)
 	model.Parent = vehiclesFolder
@@ -198,10 +257,9 @@ local function spawnFor(plr)
 	hum.UseJumpPower = true
 	hum.JumpPower = 0
 	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
-		-- si se baja del vehículo (no debería), lo vuelve a sentar
 		if not seat.Occupant and not model:GetAttribute("Dead") and model.Parent then
 			task.wait(0.3)
-			if hum.Parent and hum.Health > 0 and not seat.Occupant and not model:GetAttribute("Dead") then
+			if hum.Parent and hum.Health > 0 and not seat.Occupant and not model:GetAttribute("Dead") and model.Parent then
 				char:PivotTo(seat.CFrame * CFrame.new(0, 3, 0))
 				seat:Sit(hum)
 			end
@@ -211,7 +269,10 @@ end
 
 local BOT_NAMES = { "Tuerca", "Óxido", "Chispa", "Pistón", "Remache", "Turbina", "Bujía", "Biela" }
 local function spawnBot(b)
-	local model = Vehicles.build(b.V, freeSpawn(), b.name)
+	-- los bots usan cualquier vehículo (también los que se ganan), para que se vean todos
+	local V = Config.VEHICLES[math.random(1, #Config.VEHICLES)]
+	if V.event and not Config.eventActive(V.event) then V = Config.VEHICLES[2] end
+	local model = Vehicles.build(V, freeSpawn(), b.name, gripFor(V))
 	model:SetAttribute("OwnerId", 0)
 	model:SetAttribute("SpawnGuard", workspace:GetServerTimeNow() + 3)
 	model.Parent = vehiclesFolder
@@ -228,8 +289,7 @@ local function balanceBots()
 	local want = math.max(0, Config.TOTAL_VEHICLES - humans)
 	while #state.bots < want do
 		local i = #state.bots + 1
-		local V = Config.VEHICLES[((i - 1) % #Config.VEHICLES) + 1]
-		table.insert(state.bots, { V = V, name = "Bot " .. BOT_NAMES[((i - 1) % #BOT_NAMES) + 1], respawnAt = os.clock() + 1 })
+		table.insert(state.bots, { name = "Bot " .. BOT_NAMES[((i - 1) % #BOT_NAMES) + 1], respawnAt = os.clock() + 1 })
 	end
 	while #state.bots > want do
 		local b = table.remove(state.bots)
@@ -239,9 +299,10 @@ end
 
 Players.PlayerAdded:Connect(function(plr)
 	leaderstats(plr)
-	state.players[plr] = { choice = "monstruo", respawnAt = os.clock() + 1 }
+	state.players[plr] = { respawnAt = os.clock() + 1 }
+	load(plr)
 	plr.CharacterAdded:Connect(function()
-		state.players[plr].respawnAt = os.clock() + 1.5
+		if state.players[plr] then state.players[plr].respawnAt = os.clock() + 1.5 end
 	end)
 	balanceBots()
 end)
@@ -250,7 +311,13 @@ Players.PlayerRemoving:Connect(function(plr)
 	local info = state.players[plr]
 	if info and info.model then info.model:Destroy() end
 	state.players[plr] = nil
+	save(plr)
+	data[plr] = nil
 	balanceBots()
+end)
+
+game:BindToClose(function()
+	for plr in pairs(data) do save(plr) end
 end)
 
 remotes.Fire.OnServerEvent:Connect(function(plr)
@@ -259,14 +326,36 @@ remotes.Fire.OnServerEvent:Connect(function(plr)
 end)
 
 remotes.Choose.OnServerEvent:Connect(function(plr, id, now)
-	local info = state.players[plr]
-	if not info or typeof(id) ~= "string" then return end
-	info.choice = Config.vehicleById(id).id
+	local info, d = state.players[plr], data[plr]
+	if not info or not d or typeof(id) ~= "string" then return end
+	local V = Config.vehicleById(id)
+	if not Config.vehicleOk(d, V) then
+		remotes.Notice:FireClient(plr, "Todavía no tienes ese vehículo")
+		return
+	end
+	d.choice = V.id
+	publish(plr)
 	if now == true and info.model and not info.model:GetAttribute("Dead") then
 		info.model:Destroy()
 		info.model = nil
 		info.respawnAt = os.clock() + 0.5
 	end
+end)
+
+remotes.Buy.OnServerEvent:Connect(function(plr, id)
+	local d = data[plr]
+	if not d or typeof(id) ~= "string" then return end
+	local V = Config.vehicleById(id)
+	if not V.price or d.owned[V.id] then return end
+	if d.ecos < V.price then
+		remotes.Notice:FireClient(plr, "Te faltan " .. (V.price - d.ecos) .. " Ecos")
+		return
+	end
+	d.ecos -= V.price
+	d.owned[V.id] = true
+	publish(plr)
+	save(plr)
+	remotes.Notice:FireClient(plr, "¡" .. V.name .. " es tuyo!")
 end)
 
 -- ---------- rondas ----------
@@ -279,9 +368,7 @@ local function startRound()
 			plr.leaderstats.Puntos.Value = 0
 		end
 	end
-	for _, b in ipairs(state.bots) do
-		b.kills, b.points = 0, 0
-	end
+	for _, b in ipairs(state.bots) do b.kills, b.points = 0, 0 end
 	Shared:SetAttribute("Phase", "play")
 	Shared:SetAttribute("RoundEnd", state.roundEnd)
 	remotes.Round:FireAllClients("play", state.roundEnd)
@@ -289,25 +376,64 @@ end
 
 local function endRound()
 	state.phase = "pause"
-	-- ganador: más destrozos, y si empatan, más puntos
-	local best, bk, bp = nil, -1, -1
+	local best, bk, bp, bestPlr = nil, -1, -1, nil
 	for plr in pairs(state.players) do
 		local ls = plr:FindFirstChild("leaderstats")
 		if ls then
 			local k, p = ls.Destrozos.Value, ls.Puntos.Value
-			if k > bk or (k == bk and p > bp) then best, bk, bp = plr.DisplayName, k, p end
+			if k > bk or (k == bk and p > bp) then best, bk, bp, bestPlr = plr.DisplayName, k, p, plr end
 		end
 	end
 	for _, b in ipairs(state.bots) do
 		local k, p = b.kills or 0, b.points or 0
-		if k > bk or (k == bk and p > bp) then best, bk, bp = b.name, k, p end
+		if k > bk or (k == bk and p > bp) then best, bk, bp, bestPlr = b.name, k, p, nil end
 	end
+	-- premios en Ecos
+	for plr in pairs(state.players) do
+		local d, ls = data[plr], plr:FindFirstChild("leaderstats")
+		if d and ls then
+			local k, p = ls.Destrozos.Value, ls.Puntos.Value
+			local gain = Config.ECOS.play + k * Config.ECOS.kill + math.floor(p * Config.ECOS.perPoints)
+			d.games += 1
+			if plr == bestPlr then
+				gain += Config.ECOS.win
+				d.wins += 1
+			end
+			d.ecos += gain
+			publish(plr)
+			remotes.Notice:FireClient(plr, "+" .. gain .. " Ecos")
+			task.spawn(save, plr)
+		end
+	end
+	arenaList = Config.arenasOn()
+	local nextA = arenaList[(arenaIndex % #arenaList) + 1]
 	state.roundEnd = workspace:GetServerTimeNow() + Config.ROUND_PAUSE
 	Shared:SetAttribute("Phase", "pause")
 	Shared:SetAttribute("RoundEnd", state.roundEnd)
 	Shared:SetAttribute("Winner", (best or "-") .. "|" .. tostring(math.max(bk, 0)))
+	Shared:SetAttribute("NextArena", nextA.name)
 	remotes.Round:FireAllClients("pause", state.roundEnd, best or "-", bk)
 	Combat.clearProjectiles()
+end
+
+local function changeArena()
+	arenaList = Config.arenasOn()
+	arenaIndex = (arenaIndex % #arenaList) + 1
+	for _, info in pairs(state.players) do
+		if info.model then info.model:Destroy() end
+		info.model = nil
+		info.respawnAt = os.clock() + 0.6
+	end
+	for _, b in ipairs(state.bots) do
+		if b.model then b.model:Destroy() end
+		b.model = nil
+		b.respawnAt = os.clock() + 0.8
+	end
+	Hazards.stop()
+	arena = Arena.build(arenaList[arenaIndex])
+	Combat.populate(arena)
+	Hazards.start(arena)
+	Shared:SetAttribute("Arena", arena.arena.id)
 end
 
 startRound()
@@ -317,19 +443,10 @@ RunService.Heartbeat:Connect(function(dt)
 	if state.phase == "play" and t >= state.roundEnd then
 		endRound()
 	elseif state.phase == "pause" and t >= state.roundEnd then
-		-- todos vuelven a aparecer con vida completa
-		for plr, info in pairs(state.players) do
-			if info.model then info.model:Destroy() end
-			info.model = nil
-			info.respawnAt = os.clock() + 0.2
-		end
-		for _, b in ipairs(state.bots) do
-			if b.model then b.model:Destroy() end
-			b.model = nil
-			b.respawnAt = os.clock() + 0.5
-		end
+		changeArena()
 		startRound()
 	end
+	Hazards.step(dt, state.phase == "play")
 	local c = os.clock()
 	for plr, info in pairs(state.players) do
 		if (not info.model or not info.model.Parent) and info.respawnAt and c >= info.respawnAt then
@@ -346,7 +463,6 @@ RunService.Heartbeat:Connect(function(dt)
 			if fire then Combat.fire(b.model) end
 		end
 	end
-	-- caer fuera del mapa = destrozo
 	for _, m in ipairs(Combat.allVehicles()) do
 		if m.PrimaryPart.Position.Y < -40 then kill(m, nil, "caida") end
 	end

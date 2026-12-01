@@ -76,6 +76,7 @@ function Bots.think(b, dt, Combat, playing)
 	-- disparar
 	local fire = false
 	local w = m:GetAttribute("Weapon") or ""
+	if w == "" and m:GetAttribute("VehicleId") == "tanque" then w = "canon" end
 	if w ~= "" and br.target and Combat.alive(br.target) then
 		local tp = br.target.PrimaryPart.Position
 		local d = (tp - pos).Magnitude
@@ -88,7 +89,11 @@ function Bots.think(b, dt, Combat, playing)
 			fire = d < 70 and look < -0.3 or math.random() < dt * 0.25
 		elseif w == "fuego" then
 			fire = d < 40 and look > 0.8
-		elseif w == "bomba" then
+		elseif w == "sierra" then
+			fire = d < 30 and look > 0.6
+		elseif w == "iman" or w == "rayos" then
+			fire = d < 85
+		elseif w == "bomba" or w == "pulso" then
 			fire = d > 40 and d < 130 and look > 0.85
 		else
 			fire = d < 220 and look > 0.9

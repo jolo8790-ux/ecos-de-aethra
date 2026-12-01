@@ -68,7 +68,12 @@ end
 local top = panel(gui, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(240, 62) })
 stroke(top)
 local timerL = label(top, { Size = UDim2.new(1, 0, 0, 34), Position = UDim2.fromOffset(0, 4), Text = "3:00", TextSize = 30, Font = Enum.Font.GothamBlack, TextColor3 = GOLD })
-label(top, { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 38), Text = Config.ARENA.name, TextSize = 14, TextColor3 = Color3.fromRGB(230, 215, 190) })
+local arenaL = label(top, { Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 38), Text = "", TextSize = 14, TextColor3 = Color3.fromRGB(230, 215, 190) })
+local function arenaName()
+	arenaL.Text = Config.arenaById(Shared:GetAttribute("Arena") or "chatarreria").name
+end
+Shared:GetAttributeChangedSignal("Arena"):Connect(arenaName)
+arenaName()
 
 -- vida
 local hpBox = panel(gui, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -16), Size = UDim2.fromOffset(300, 64) })
@@ -151,7 +156,7 @@ local function addFeed(text)
 end
 
 -- ---------- garaje ----------
-local choice = "monstruo"
+local HttpService = game:GetService("HttpService")
 local garageBtn = Instance.new("TextButton")
 garageBtn.Text = "Garaje"
 garageBtn.Font = Enum.Font.GothamBold
@@ -160,13 +165,17 @@ garageBtn.TextColor3 = INK
 garageBtn.BackgroundColor3 = GOLD
 garageBtn.Size = UDim2.fromOffset(120, 40)
 garageBtn.Position = UDim2.fromOffset(16, 70)
-garageBtn.AutoButtonColor = true
 garageBtn.Parent = gui
 corner(garageBtn, 10)
+local ecosL = label(gui, { Position = UDim2.fromOffset(16, 116), Size = UDim2.fromOffset(200, 24), Text = "", TextSize = 16, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left })
 
-local garage = panel(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(760, 400), Visible = false, BackgroundTransparency = 0.08 })
+local garage = panel(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.9, 0, 0.84, 0), Visible = false, BackgroundTransparency = 0.06 })
+local gsz = Instance.new("UISizeConstraint")
+gsz.MaxSize = Vector2.new(1100, 640)
+gsz.Parent = garage
 stroke(garage, GOLD, 3)
-label(garage, { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 10), Text = "GARAJE · elige tu vehículo", TextSize = 24, Font = Enum.Font.GothamBlack, TextColor3 = GOLD })
+label(garage, { Size = UDim2.new(1, -140, 0, 40), Position = UDim2.fromOffset(16, 10), Text = "GARAJE", TextSize = 26, Font = Enum.Font.GothamBlack, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Left })
+local gEcos = label(garage, { Size = UDim2.new(0, 260, 0, 40), Position = UDim2.new(0.5, -130, 0, 10), Text = "", TextSize = 18, TextColor3 = GOLD })
 local closeBtn = Instance.new("TextButton")
 closeBtn.Text = "Cerrar"
 closeBtn.Font = Enum.Font.GothamBold
@@ -178,18 +187,42 @@ closeBtn.AnchorPoint = Vector2.new(1, 0)
 closeBtn.Position = UDim2.new(1, -12, 0, 12)
 closeBtn.Parent = garage
 corner(closeBtn, 8)
-local cards = Instance.new("Frame")
+local cards = Instance.new("ScrollingFrame")
 cards.BackgroundTransparency = 1
-cards.Position = UDim2.fromOffset(16, 60)
-cards.Size = UDim2.new(1, -32, 1, -76)
+cards.BorderSizePixel = 0
+cards.Position = UDim2.fromOffset(16, 58)
+cards.Size = UDim2.new(1, -32, 1, -70)
+cards.ScrollBarThickness = 8
+cards.AutomaticCanvasSize = Enum.AutomaticSize.Y
+cards.CanvasSize = UDim2.new()
 cards.Parent = garage
 local grid = Instance.new("UIGridLayout")
-grid.CellSize = UDim2.new(0.25, -9, 1, 0)
-grid.CellPadding = UDim2.fromOffset(12, 0)
+grid.CellSize = UDim2.fromOffset(250, 330)
+grid.CellPadding = UDim2.fromOffset(12, 12)
 grid.Parent = cards
 
-local cardStroke = {}
-local function statBar(parent, y, name, frac)
+local function myData()
+	local owned = {}
+	pcall(function() owned = HttpService:JSONDecode(plr:GetAttribute("Owned") or "{}") end)
+	return { owned = owned, kills = plr:GetAttribute("Kills") or 0, wins = plr:GetAttribute("Wins") or 0, games = plr:GetAttribute("Games") or 0, ecos = plr:GetAttribute("Ecos") or 0 }
+end
+
+local function button(parent, text, y, bg, fg)
+	local b = Instance.new("TextButton")
+	b.Text = text
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 14
+	b.TextColor3 = fg or INK
+	b.BackgroundColor3 = bg or GOLD
+	b.AnchorPoint = Vector2.new(0.5, 1)
+	b.Position = UDim2.new(0.5, 0, 1, y)
+	b.Size = UDim2.new(1, -16, 0, 30)
+	b.Parent = parent
+	corner(b, 8)
+	return b
+end
+
+local statBar = function(parent, y, name, frac)
 	label(parent, { Size = UDim2.new(0.42, 0, 0, 16), Position = UDim2.new(0, 8, 0, y), Text = name, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(210, 200, 180) })
 	local bg = Instance.new("Frame")
 	bg.BackgroundColor3 = Color3.fromRGB(50, 44, 60)
@@ -206,57 +239,74 @@ local function statBar(parent, y, name, frac)
 	corner(f, 4)
 end
 
+local cardRefs = {}
+local function refreshGarage()
+	local d = myData()
+	local choice = plr:GetAttribute("Choice") or "monstruo"
+	ecosL.Text = "Ecos: " .. d.ecos
+	gEcos.Text = "Tus Ecos: " .. d.ecos
+	for _, V in ipairs(Config.VEHICLES) do
+		local c = cardRefs[V.id]
+		if c then
+			local ok = Config.vehicleOk(d, V)
+			c.stroke.Color = V.id == choice and GOLD or Color3.fromRGB(90, 80, 110)
+			c.use.Visible = ok
+			c.next.Visible = ok
+			c.buy.Visible = not ok and V.price ~= nil
+			c.lock.Visible = not ok and V.price == nil
+			if V.price then c.buy.Text = "Comprar · " .. V.price .. " Ecos" end
+			if V.lock then
+				c.lock.Text = V.lock.text .. "  (" .. math.min(d[V.lock.stat] or 0, V.lock.n) .. "/" .. V.lock.n .. ")"
+			elseif V.event then
+				c.lock.Text = "Solo durante la Navidad"
+			end
+		end
+	end
+end
+
 for _, V in ipairs(Config.VEHICLES) do
 	local c = Instance.new("Frame")
 	c.BackgroundColor3 = Color3.fromRGB(40, 34, 56)
 	c.BorderSizePixel = 0
 	c.Parent = cards
 	corner(c, 10)
-	cardStroke[V.id] = stroke(c, Color3.fromRGB(90, 80, 110), 2)
+	local st = stroke(c, Color3.fromRGB(90, 80, 110), 2)
 	local sw = Instance.new("Frame")
 	sw.BackgroundColor3 = V.color
 	sw.BorderSizePixel = 0
 	sw.Position = UDim2.fromOffset(8, 8)
-	sw.Size = UDim2.new(1, -16, 0, 10)
+	sw.Size = UDim2.new(1, -16, 0, 8)
 	sw.Parent = c
 	corner(sw, 4)
-	label(c, { Size = UDim2.new(1, -16, 0, 40), Position = UDim2.fromOffset(8, 22), Text = V.name, TextSize = 16, TextWrapped = true, Font = Enum.Font.GothamBlack })
-	label(c, { Size = UDim2.new(1, -16, 0, 50), Position = UDim2.fromOffset(8, 62), Text = V.desc, TextSize = 12, TextWrapped = true, Font = Enum.Font.Gotham, TextColor3 = Color3.fromRGB(215, 205, 190), TextYAlignment = Enum.TextYAlignment.Top })
-	statBar(c, 118, "Vida", V.hp / 170)
-	statBar(c, 138, "Velocidad", V.spd / 34)
-	statBar(c, 158, "Embestida", V.ram / 2)
-	label(c, { Size = UDim2.new(1, -16, 0, 40), Position = UDim2.fromOffset(8, 180), Text = "Especial: " .. V.special.name, TextSize = 13, TextWrapped = true, TextColor3 = GOLD })
-	local b1 = Instance.new("TextButton")
-	b1.Text = "Usar ahora"
-	b1.Font = Enum.Font.GothamBold
-	b1.TextSize = 15
-	b1.TextColor3 = INK
-	b1.BackgroundColor3 = GOLD
-	b1.AnchorPoint = Vector2.new(0.5, 1)
-	b1.Position = UDim2.new(0.5, 0, 1, -48)
-	b1.Size = UDim2.new(1, -16, 0, 32)
-	b1.Parent = c
-	corner(b1, 8)
-	local b2 = b1:Clone()
-	b2.Text = "Próxima vida"
-	b2.BackgroundColor3 = Color3.fromRGB(80, 70, 104)
-	b2.TextColor3 = Color3.new(1, 1, 1)
-	b2.Position = UDim2.new(0.5, 0, 1, -10)
-	b2.Parent = c
+	label(c, { Size = UDim2.new(1, -16, 0, 22), Position = UDim2.fromOffset(8, 20), Text = V.name, TextSize = 16, Font = Enum.Font.GothamBlack, TextScaled = true })
+	label(c, { Size = UDim2.new(1, -16, 0, 56), Position = UDim2.fromOffset(8, 46), Text = V.desc, TextSize = 12, TextWrapped = true, Font = Enum.Font.Gotham, TextColor3 = Color3.fromRGB(215, 205, 190), TextYAlignment = Enum.TextYAlignment.Top })
+	statBar(c, 106, "Vida", V.hp / 225)
+	statBar(c, 124, "Velocidad", V.spd / 34.5)
+	statBar(c, 142, "Embestida", V.ram / 2.4)
+	label(c, { Size = UDim2.new(1, -16, 0, 34), Position = UDim2.fromOffset(8, 162), Text = "Especial: " .. V.special.name, TextSize = 13, TextWrapped = true, TextColor3 = GOLD, TextYAlignment = Enum.TextYAlignment.Top })
+	if V.perk then
+		label(c, { Size = UDim2.new(1, -16, 0, 18), Position = UDim2.fromOffset(8, 196), Text = "Ventaja: " .. V.perk, TextSize = 12, TextColor3 = Color3.fromRGB(150, 220, 255) })
+	end
+	local use = button(c, "Usar ahora", -46)
+	local nxt = button(c, "Próxima vida", -10, Color3.fromRGB(80, 70, 104), Color3.new(1, 1, 1))
+	local buy = button(c, "Comprar", -10, Color3.fromRGB(90, 200, 120))
+	local lock = label(c, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -16, 0, 50), Text = "", TextSize = 13, TextWrapped = true, TextColor3 = Color3.fromRGB(230, 170, 150) })
+	cardRefs[V.id] = { stroke = st, use = use, next = nxt, buy = buy, lock = lock }
 	local function pick(now)
-		choice = V.id
-		for id, s in pairs(cardStroke) do
-			s.Color = id == choice and GOLD or Color3.fromRGB(90, 80, 110)
-		end
 		R.Choose:FireServer(V.id, now)
 		garage.Visible = false
 		showNotice(now and ("¡" .. V.name .. "!") or ("Próxima vida: " .. V.name))
 	end
-	b1.MouseButton1Click:Connect(function() pick(true) end)
-	b2.MouseButton1Click:Connect(function() pick(false) end)
+	use.MouseButton1Click:Connect(function() pick(true) end)
+	nxt.MouseButton1Click:Connect(function() pick(false) end)
+	buy.MouseButton1Click:Connect(function() R.Buy:FireServer(V.id) end)
 end
-cardStroke[choice].Color = GOLD
+for _, a in ipairs({ "Owned", "Ecos", "Kills", "Wins", "Games", "Choice" }) do
+	plr:GetAttributeChangedSignal(a):Connect(refreshGarage)
+end
+refreshGarage()
 garageBtn.MouseButton1Click:Connect(function()
+	refreshGarage()
 	garage.Visible = not garage.Visible
 end)
 closeBtn.MouseButton1Click:Connect(function()
@@ -327,7 +377,8 @@ R.Round.OnClientEvent:Connect(function(ph, t, winner, kills)
 		endWin.Text = "Ganó " .. tostring(winner) .. " con " .. tostring(kills or 0) .. " destrozos"
 	else
 		endBox.Visible = false
-		showNotice("¡A DESTROZAR!")
+		local A = Config.arenaById(Shared:GetAttribute("Arena") or "chatarreria")
+		showNotice(A.name .. " · ¡A destrozar!")
 	end
 end)
 
@@ -377,7 +428,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	local left = math.max(0, roundEnd - workspace:GetServerTimeNow())
 	if phase == "pause" then
-		endNext.Text = "Nueva ronda en " .. math.ceil(left) .. " s"
+		endNext.Text = "Próxima arena: " .. (Shared:GetAttribute("NextArena") or "") .. " · en " .. math.ceil(left) .. " s"
 		timerL.Text = "0:00"
 	else
 		timerL.Text = string.format("%d:%02d", math.floor(left / 60), math.floor(left % 60))
