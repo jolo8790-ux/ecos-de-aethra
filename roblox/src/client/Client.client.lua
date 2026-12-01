@@ -737,7 +737,10 @@ local function refreshMode()
 	end
 	refreshSky()
 end
-plr:GetAttributeChangedSignal("Mode"):Connect(refreshMode)
+plr:GetAttributeChangedSignal("Mode"):Connect(function()
+	menu.Visible = false
+	refreshMode()
+end)
 refreshMode()
 
 RunService.RenderStepped:Connect(function()
