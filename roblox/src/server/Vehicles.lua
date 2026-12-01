@@ -240,7 +240,7 @@ function Vehicles.build(V, cf, label, grip)
 			Shape = Enum.PartType.Cylinder,
 			Size = Vector3.new(ww, r * 2, r * 2),
 			CFrame = cf * CFrame.new(x, axleY, z),
-			Color = Color3.fromRGB(28, 28, 30),
+			Color = Color3.fromRGB(46, 44, 42),
 			Material = Enum.Material.Rubber,
 			Transparency = wheelVisible and 0 or 1,
 			CustomPhysicalProperties = wheelPhys,
@@ -252,9 +252,9 @@ function Vehicles.build(V, cf, label, grip)
 			hub.Parent = model
 			weld(wheel, hub)
 			-- tacos de la rueda
-			for i = 0, 9 do
-				local a = i / 10 * math.pi * 2
-				local t = part({ Name = "Taco", Size = Vector3.new(ww * 1.04, 0.35, r * 0.5), CFrame = wheel.CFrame * CFrame.Angles(a, 0, 0) * CFrame.new(0, r - 0.05, 0), Color = Color3.fromRGB(44, 40, 38), Material = Enum.Material.Rubber })
+			for i = 0, 13 do
+				local a = i / 14 * math.pi * 2
+				local t = part({ Name = "Taco", Size = Vector3.new(ww * 1.02, 0.22, r * 0.3), CFrame = wheel.CFrame * CFrame.Angles(a, 0, 0) * CFrame.new(0, r - 0.02, 0), Color = Color3.fromRGB(62, 58, 54), Material = Enum.Material.Rubber })
 				visualOnly(t)
 				t.Parent = model
 				weld(wheel, t)

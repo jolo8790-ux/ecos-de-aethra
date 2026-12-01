@@ -438,6 +438,16 @@ end
 
 startRound()
 
+-- solo en Studio: terminar la ronda ya (para probar el cambio de arena)
+if RunService:IsStudio() then
+	local skip = Instance.new("BindableEvent")
+	skip.Name = "SaltarRonda"
+	skip.Parent = script
+	skip.Event:Connect(function()
+		state.roundEnd = workspace:GetServerTimeNow()
+	end)
+end
+
 RunService.Heartbeat:Connect(function(dt)
 	local t = workspace:GetServerTimeNow()
 	if state.phase == "play" and t >= state.roundEnd then
