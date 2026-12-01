@@ -664,6 +664,16 @@ stroke(resBox, GOLD, 3)
 label(resBox, { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 10), Text = "RESULTADOS", TextSize = 28, Font = Enum.Font.GothamBlack, TextColor3 = GOLD })
 local resText = label(resBox, { Size = UDim2.new(1, -40, 1, -100), Position = UDim2.fromOffset(20, 56), Text = "", TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Font = Enum.Font.GothamMedium })
 local resNext = label(resBox, { Size = UDim2.new(1, 0, 0, 24), Position = UDim2.new(0, 0, 1, -34), Text = "", TextSize = 15, TextColor3 = Color3.fromRGB(210, 200, 180) })
+-- en pantallas chicas, los cuadros grandes se achican
+for _, box in ipairs({ resBox, endBox }) do
+	local sc = Instance.new("UIScale")
+	sc.Parent = box
+	local function fit()
+		sc.Scale = math.clamp(math.min(camera.ViewportSize.X / 560, camera.ViewportSize.Y / 420), 0.5, 1)
+	end
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	fit()
+end
 local bigCount = label(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromOffset(400, 120), Text = "", TextSize = 90, Font = Enum.Font.GothamBlack, TextColor3 = GOLD, TextStrokeTransparency = 0.2 })
 
 local function setMode(mode)
