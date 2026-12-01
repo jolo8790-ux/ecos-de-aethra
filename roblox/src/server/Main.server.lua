@@ -378,7 +378,7 @@ remotes.Buy.OnServerEvent:Connect(function(plr, id)
 end)
 
 -- ---------- modo de juego: Destrucción o Carreras ----------
-remotes.Mode.OnServerEvent:Connect(function(plr, mode)
+local function setMode(plr, mode)
 	if mode ~= "race" and mode ~= "derby" then return end
 	if plr:GetAttribute("Mode") == mode then return end
 	local info = state.players[plr]
@@ -397,7 +397,8 @@ remotes.Mode.OnServerEvent:Connect(function(plr, mode)
 		if info then info.respawnAt = os.clock() + 0.5 end
 	end
 	balanceBots()
-end)
+end
+remotes.Mode.OnServerEvent:Connect(setMode)
 
 remotes.KartChoose.OnServerEvent:Connect(function(plr, id)
 	local d = data[plr]
@@ -521,6 +522,12 @@ if RunService:IsStudio() then
 	local skip = Instance.new("BindableEvent")
 	skip.Name = "SaltarRonda"
 	skip.Parent = script
+	local force = Instance.new("BindableEvent")
+	force.Name = "ForzarModo"
+	force.Parent = script
+	force.Event:Connect(function(mode)
+		for _, p in ipairs(Players:GetPlayers()) do setMode(p, mode) end
+	end)
 	skip.Event:Connect(function(arenaId)
 		-- con un id, la próxima arena será esa
 		if type(arenaId) == "string" then

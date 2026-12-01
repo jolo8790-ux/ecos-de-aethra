@@ -687,6 +687,28 @@ garageBtn.MouseButton1Click:Connect(function()
 	end
 end)
 
+-- atajos de teclado: M abre el menú de modo, G el garaje
+ContextActionService:BindAction("AethraMenu", function(_, st, input)
+	if st ~= Enum.UserInputState.Begin then return Enum.ContextActionResult.Pass end
+	if input.KeyCode == Enum.KeyCode.M then
+		menu.Visible = not menu.Visible
+	elseif input.KeyCode == Enum.KeyCode.G then
+		if plr:GetAttribute("Mode") == "race" then
+			refreshKarts()
+			kartsPanel.Visible = not kartsPanel.Visible
+		else
+			refreshGarage()
+			garage.Visible = not garage.Visible
+		end
+	elseif menu.Visible and input.KeyCode == Enum.KeyCode.One then
+		setMode("derby")
+	elseif menu.Visible and input.KeyCode == Enum.KeyCode.Two then
+		setMode("race")
+	end
+	return Enum.ContextActionResult.Pass
+end, false, Enum.KeyCode.M, Enum.KeyCode.G, Enum.KeyCode.One, Enum.KeyCode.Two)
+label(menu, { Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 1, -30), Text = "Teclas: 1 Destrucción · 2 Carreras · M este menú · G garaje", TextSize = 13, TextColor3 = Color3.fromRGB(200, 190, 170), ZIndex = 21 })
+
 local function refreshMode()
 	local race = plr:GetAttribute("Mode") == "race"
 	top.Visible = not race
