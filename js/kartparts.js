@@ -1,7 +1,7 @@
 // Las piezas del taller se ven en el kart: tapacubos y clavos en las llantas, el motor a la vista atrás y las toberas del turbo.
 // Cada kart se mide una vez con rayos para pegar las piezas a su forma (sus ruedas, su cola y su lomo).
 import * as THREE from 'three';
-import { PART_IDS, partClone, loadPart, onPartLoaded } from './partmodels.js';
+import { PART_IDS, PART_TINT, partClone, loadPart, onPartLoaded } from './partmodels.js';
 
 const rc = new THREE.Raycaster(), o = new THREE.Vector3(), d = new THREE.Vector3(), probes = {};
 const S = (c, x = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: x.r ?? 0.35, metalness: x.m ?? 0.8, emissive: x.e || 0, emissiveIntensity: x.ei ?? 1, transparent: !!x.t, opacity: x.t || 1 });
@@ -160,7 +160,8 @@ export function addKartParts(kart, ids = {}, key = '') {
     missing.forEach(loadPart);
   }
   const P = probeKart(kart, key), g = new THREE.Group(); g.name = 'piezas';
-  const M = (id, size) => { const m = partClone(id); if (!m) return null; m.scale.setScalar(size); m.userData.dim = m.userData.size.clone().multiplyScalar(size); return m; };
+  const tintOf = id => [['llantas', L], ['motor', Mo], ['turbo', T]].map(([c, k]) => PART_IDS[c][k] === id && (PART_TINT[c] || {})[k]).find(Boolean);
+  const M = (id, size) => { const m = partClone(id); if (!m) return null; m.scale.setScalar(size); m.userData.dim = m.userData.size.clone().multiplyScalar(size); tintPart(m, tintOf(id)); return m; };
   // llantas nuevas: un poco más grandes que las de fábrica y con la cara de afuera apenas por fuera, así las tapan del todo
   if (L !== 'std') { const clip = []; // llantas de fábrica: se dejan tal cual; solo al elegir otro juego se cambian por las nuevas
     for (const w of P.wheels4 || P.wheels.flatMap(q => [1, -1].map(sd => ({ ...q, y: P.y0 + q.r, sd })))) {
@@ -209,4 +210,6 @@ export function addKartParts(kart, ids = {}, key = '') {
   return { group: g, turbo: P.turbo };
 }
 // miniatura de la tienda: el modelo real de la pieza si ya está, si no la versión simple
-export function kartPartThumb(cat, id) { const pid = (PART_IDS[cat] || {})[id]; const m = pid && partClone(pid); return m || kartPartMesh(cat, id); }
+export function kartPartThumb(cat, id) { const pid = (PART_IDS[cat] || {})[id]; const m = pid && partClone(pid); if (m) tintPart(m, (PART_TINT[cat] || {})[id]); return m || kartPartMesh(cat, id); }
+// pieza que reusa un modelo con otro color (las llantas de oro, el motor solar…)
+function tintPart(m, tint) { if (!tint) return; m.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.color.set(tint); } }); }

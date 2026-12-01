@@ -115,6 +115,8 @@ Object.assign(P, {
   carpeta: '<path class="d" d="M3 6h6l2 2h10v11H3z"/><path d="M3 6h6l2 2h10v11H3z"/>',
   cuadro: '<rect class="d" x="3" y="4" width="18" height="16" rx="2"/><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 17l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/>',
   enviar: '<path d="M4 14v6h16v-6M12 15V3M7 8l5-5 5 5"/>',
+  iman: '<path class="d" d="M5 4h4v8a3 3 0 0 0 6 0V4h4v8a7 7 0 0 1-14 0z"/><path d="M5 4h4v8a3 3 0 0 0 6 0V4h4v8a7 7 0 0 1-14 0zM5 8h4M15 8h4"/>',
+  gema: '<path class="d" d="M6 3h12l4 6-10 12L2 9z"/><path d="M6 3h12l4 6-10 12L2 9zM2 9h20M9 3l3 18M15 3l-3 18"/>',
 });
 
 // emoji (o símbolo que el sistema pinta como emoji) → icono
@@ -131,7 +133,7 @@ export const EMOJI_ICON = {
   '♾': 'infinito', '✨': 'brillo', '🌟': 'brillo', '🧩': 'pieza', '📨': 'sobre', '📩': 'sobre', '🎲': 'dado', '🌈': 'arcoiris', '🎮': 'mando',
   '💾': 'disco', '🐞': 'bicho', '⚠': 'aviso', '🎟': 'ticket', '🌉': 'puente', '🔀': 'cruce', '🌿': 'hoja', '🏜': 'desierto', '🌪': 'tornado',
   '🧊': 'hielo', '☄': 'cometa', '🏙': 'ciudad', '🏟': 'estadio', '🎖': 'medalla', '✈': 'avion', '🚌': 'bus', '✖': 'equis', '🪙': 'moneda',
-  '⭐': 'estrella', '♥': 'corazon', '⬆': 'arriba', '📍': 'pin', '🗂': 'carpeta', '🖼': 'cuadro', '📤': 'enviar',
+  '⭐': 'estrella', '♥': 'corazon', '⬆': 'arriba', '📍': 'pin', '🗂': 'carpeta', '🖼': 'cuadro', '📤': 'enviar', '🧲': 'iman',
 };
 
 export const icon = (name, cls = '') => P[name] ? `<svg class="gi ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name]}</svg>` : '';

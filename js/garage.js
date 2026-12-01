@@ -19,6 +19,13 @@ export const KARTS = [
     desc: 'Forjado en la lava de la Forja. Una bala en recta, pero pesado en las curvas.', stats: { vel: 3, acc: -1, giro: -2, turbo: 1 } },
   { id: 'sombra', name: 'Sombra de la Ciudadela', model: 'kart_ciudadela', img: 'assets/karts/sombra.jpg', cost: 1200, hue: [[255, 300]],
     desc: 'El kart de los villanos de la Ciudadela del Orden. Muy bueno en todo.', stats: { vel: 2, acc: 1, giro: 1, turbo: 1 } },
+  // nuevos (modelos de Artlist): con Ecos o con Gemas en la tienda
+  { id: 'abisal', name: 'Rape Abisal', model: 'kart_abisal', img: 'assets/karts/abisal.jpg', cost: 1400, gems: 35, hue: [[170, 215]],
+    desc: 'Pez de las profundidades con farolito propio. Gira como nadie y acelera ligero.', stats: { vel: 0, acc: 2, giro: 3, turbo: 1 } },
+  { id: 'reloj', name: 'Cuerda de Relojería', model: 'kart_reloj', img: 'assets/karts/reloj.jpg', cost: 1500, gems: 38, hue: [[22, 48]],
+    desc: 'Latón, engranajes y una llave gigante: cada derrape le da cuerda a su turbo.', stats: { vel: 1, acc: 1, giro: 1, turbo: 3 } },
+  { id: 'solar', name: 'Carroza Solar', model: 'kart_solar', img: 'assets/karts/solar.jpg', cost: 1800, gems: 45, hue: [[18, 50]],
+    desc: 'Oro pulido y aletas de sol: el más completo de los karts que se compran.', stats: { vel: 2, acc: 2, giro: 1, turbo: 2 } },
   // secretos: se ven oscurecidos hasta cumplir su reto (luego se compran)
   { id: 'dragon', name: 'Dragón de Ascuas', model: 'kart_dragon', img: 'assets/karts/dragon.jpg', cost: 800, hue: [[345, 360], [0, 15]], secret: 'wins5',
     desc: 'Un pequeño dragón con ruedas. Escupe un turbo enorme.', stats: { vel: 2, acc: 1, giro: 0, turbo: 3 } },
@@ -90,6 +97,8 @@ export const PARTS = {
     { id: 'todoterreno', name: 'Todoterreno', desc: '+2 aceleración. El barro, el agua y las trampas te frenan la mitad. Chispas doradas.', cost: 150, add: { acc: 2 }, perk: { trap: 0.5 }, spark: 0xffd24a },
     { id: 'hielo', name: 'Clavos de hielo', desc: '+2 giro y +1 aceleración. No patinas en el hielo ni en el vidrio. Chispas de escarcha.', cost: 300, add: { giro: 2, acc: 1 }, perk: { slide: 0.35, wall: 0.6 }, spark: 0xd8f4ff, lock: 'glaciar' },
     { id: 'tormenta', name: 'Llantas de tormenta', desc: 'Evento: +2 giro y +2 aceleración. El derrape carga un 20 % más rápido. Chispas eléctricas.', cost: 0, add: { giro: 2, acc: 2 }, perk: { mini: 1.2, wall: 0.6 }, spark: 0x9ad8ff, lock: 'ev_tormenta6' },
+    { id: 'oro', name: 'Llantas de oro', desc: '+2 giro y +2 aceleración. Las barandas no te frenan y el derrape carga un 20 % más rápido. Chispas doradas.', cost: 650, gems: 16, add: { giro: 2, acc: 2 }, perk: { wall: 0.3, mini: 1.2 }, spark: 0xffd24a },
+    { id: 'neon', name: 'Llantas de neón', desc: '+3 giro y +1 aceleración. No patinas nunca y el derrape carga un 25 % más rápido. Chispas rosas.', cost: 800, gems: 20, add: { giro: 3, acc: 1 }, perk: { slide: 0.3, mini: 1.25, wall: 0.5 }, spark: 0xff5ad8 },
     { id: 'garras', name: 'Garras de dragón', desc: '+3 giro y +1 turbo. El derrape carga un 30 % más rápido y las barandas no te frenan. Chispas de fuego.', cost: 450, add: { giro: 3, turbo: 1 }, perk: { mini: 1.3, wall: 0.3, trap: 0.7 }, spark: 0xff7030, lock: 'podium8' },
   ] },
   motor: { icon: '⚙', name: 'Motor', list: [
@@ -98,6 +107,8 @@ export const PARTS = {
     { id: 'rayo', name: 'Motor de rayo', desc: '+2 velocidad y +1 aceleración. Recupera la velocidad mucho más rápido. Zumba agudo.', cost: 380, add: { vel: 2, acc: 1 }, perk: { push: 1.6 }, sound: 1.35 },
     { id: 'lava', name: 'Corazón de lava', desc: '+3 velocidad. Los objetos te hacen girar menos tiempo. Ruge.', cost: 500, add: { vel: 3 }, perk: { hit: 0.6, push: 1.3 }, sound: 0.65, lock: 'wins3' },
     { id: 'eco', name: 'Motor de los Ecos', desc: '+3 velocidad y +2 aceleración. Aguanta los golpes y se recupera al instante. Canta.', cost: 900, add: { vel: 3, acc: 2 }, perk: { hit: 0.6, push: 1.8 }, sound: 1.6, lock: 'alltracks' },
+    { id: 'solar', name: 'Motor solar', desc: '+3 velocidad y +1 aceleración. Recupera la velocidad muy rápido tras un golpe. Brilla.', cost: 750, gems: 18, add: { vel: 3, acc: 1 }, perk: { push: 1.6 }, sound: 1.2 },
+    { id: 'cuantico', name: 'Motor cuántico', desc: '+4 velocidad y +2 aceleración. Los golpes casi no te frenan y te recuperas al instante. Vibra.', cost: 1300, gems: 32, add: { vel: 4, acc: 2 }, perk: { hit: 0.5, push: 2 }, sound: 1.75 },
     { id: 'espectral', name: 'Motor espectral', desc: 'Evento: +2 aceleración, +1 velocidad y +1 giro. Las trampas casi no te frenan. Susurra.', cost: 0, add: { acc: 2, vel: 1, giro: 1 }, perk: { trap: 0.4, push: 1.4 }, sound: 1.9, lock: 'ev_fantasma6' },
   ] },
   turbo: { icon: '🔥', name: 'Turbo', list: [
@@ -105,6 +116,8 @@ export const PARTS = {
     { id: 'doble', name: 'Doble escape', desc: '+2 turbo. Las placas de impulso te lanzan más lejos. Llamas más largas.', cost: 150, add: { turbo: 2 }, perk: { pad: 1.3 }, flame: 1.3 },
     { id: 'cristal', name: 'Turbo de cristal', desc: '+3 turbo. Placas de impulso y turbos mucho más largos. Llamas enormes.', cost: 380, add: { turbo: 3 }, perk: { pad: 1.5 }, flame: 1.6 },
     { id: 'nitro', name: 'Nitro infinito', desc: '+4 turbo y +1 velocidad. Cada turbo va más rápido. Un cohete.', cost: 700, add: { turbo: 4, vel: 1 }, perk: { pad: 1.6, kick: 1.06 }, flame: 2, lock: 'five' },
+    { id: 'plasma', name: 'Turbo de plasma', desc: '+4 turbo. Placas de impulso larguísimas y cada turbo va más rápido. Llamas celestes.', cost: 950, gems: 24, add: { turbo: 4 }, perk: { pad: 1.7, kick: 1.05 }, flame: 1.9 },
+    { id: 'arcoiris', name: 'Turbo arcoíris', desc: '+5 turbo y +1 velocidad. El turbo más potente que existe. Llamas de colores.', cost: 1500, gems: 38, add: { turbo: 5, vel: 1 }, perk: { pad: 1.8, kick: 1.08 }, flame: 2.4 },
     { id: 'dorado', name: 'Turbo dorado', desc: 'Evento: +3 turbo y +1 velocidad. Placas de impulso más largas. Llamas de oro.', cost: 0, add: { turbo: 3, vel: 1 }, perk: { pad: 1.5, kick: 1.03 }, flame: 1.8, lock: 'ev_oro6' },
     { id: 'cosmico', name: 'Turbo cósmico', desc: 'Evento: +4 turbo y +1 aceleración. Cada turbo va más rápido. Polvo de estrellas.', cost: 0, add: { turbo: 4, acc: 1 }, perk: { pad: 1.6, kick: 1.06 }, flame: 2.2, lock: 'ev_estrella6' },
   ] },
@@ -232,3 +245,8 @@ export function newUnlocks(sv) {
   for (const u of fresh) seen.push(u.key);
   return fresh;
 }
+
+// ---------- Gemas: la divisa propia de Aethra (se ganan jugando; los paquetes con dinero real llegarán más adelante) ----------
+export const gemsOf = sv => Math.max(0, (sv && sv.gemas) | 0);
+// precio en Gemas de algo que se compra con Ecos (si no trae uno propio)
+export const gemPrice = (ecos, own) => own || Math.max(2, Math.ceil((ecos || 0) / 40));

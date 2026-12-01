@@ -1477,7 +1477,7 @@ export class Race {
     $('raceEnd').classList.remove('hidden'); $('racePause').classList.add('hidden'); document.body.classList.add('raceover');
     try { this._general(p); } catch (e) { console.warn('clasificación', e); }
     try {
-      C.addEcos(rew);
+      C.addEcos(rew); if (p <= 3 && C.addGems && !this.opts.cup) setTimeout(() => C.addGems([3, 2, 1][p - 1], 'podio'), 1800); // las copas dan sus Gemas al final
       const sv = C.getSave();
       if (sv) {
         sv.race = sv.race || {}; const key = recKey(this.opts.track, this.laps);

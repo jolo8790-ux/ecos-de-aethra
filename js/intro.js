@@ -14,7 +14,7 @@ export function runIntro({ onStart, onEnd, sfx, onLogo }) {
   const $ = id => document.getElementById(id);
   const root = $('intro'), vid = $('introVid'), cap = $('introCap'), logo = $('introLogo'), gate = $('introGate'), skipB = $('introSkip');
   let phase = 'gate', t0 = 0, raf = 0, capIdx = -1, done = false, voiceOn = false;
-  const voice = new Audio('assets/intro/narracion.mp3'); voice.preload = 'auto'; voice.volume = 1;
+  const voice = { volume: 0, play() {}, pause() {} }; // sin narración hablada: solo el video, la música y los textos
   root.classList.remove('hidden');
   try { vid.load(); } catch (e) {}
 

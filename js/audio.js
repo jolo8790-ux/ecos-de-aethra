@@ -165,8 +165,12 @@ export class Audio {
   // que un sonido muy repetido no se amontone
   _throttle(name, gap) { const c = this.ctx, t = c.currentTime; if (t - (this._last[name] || -9) < gap) return false; this._last[name] = t; return true; }
 
+  // el sonido de presionar un botón (lo llama el aviso de clic, que es el único que suena)
+  press(name) { this._uiForce = true; try { this.play(name); } finally { this._uiForce = false; } if (this.ctx) this._uiQuiet = this.ctx.currentTime + 0.6; }
   play(name, pos) {
     if (!this.ctx || this.volume <= 0 || this.ctx.state !== 'running') return;
+    // un botón suena una sola vez, al presionarlo: lo que pasa después (se abre un menú, cambia la selección) no vuelve a sonar
+    if (UI_SND[name] && !this._uiForce && this.ctx.currentTime < (this._uiQuiet || 0)) return;
     // sonidos de los menús (grabados): uno por gesto y sin repetirse si el botón ya sonó
     { const U = UI_SND[name]; if (U && this.smp && this.smp['ui/' + U[0]]) { if (!this._throttle('ui', name === 'uiMove' ? 0.045 : 0.09)) return; const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = this.smp['ui/' + U[0]]; s.playbackRate.value = 1 + (Math.random() - 0.5) * 0.04; g.gain.value = U[1] * this.volume; s.connect(g); g.connect(c.destination); s.start(); return; } }
     // que muchos sonidos a la vez no saturen el audio (se notaba como cortes): como mucho unos pocos por instante

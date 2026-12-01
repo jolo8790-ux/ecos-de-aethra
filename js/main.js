@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Input } from './input.js';
 import { RaceBackdrop } from './racebg.js';
+import { renderTienda, ui as tiendaUI, addGems as addGemsSv, GEM_EARN } from './tienda.js';
 import { Physics } from './physics.js';
 import { Player, angleDiff, buildStaff } from './player.js';
 import { FollowCamera } from './camera.js';
@@ -1519,7 +1520,7 @@ const achvQ = []; let achvT = 0, glideRun = 0, bossHurt = false;
 // los logros son de la partida en juego (durante un desafío, de la partida desde la que se abrió)
 const partida = () => (challenge ? challenge.owner : save);
 function persistPartida() { const sv = partida(); if (!sv) return; if (challenge) writeSlot(getSlot(), sv); else writeSave(save); }
-function logro(id) { const L = unlock(partida(), id, isAutoMode()); if (L) { achvQ.push(L); persistPartida(); } }
+function logro(id) { const L = unlock(partida(), id, isAutoMode()); if (L) { achvQ.push(L); persistPartida(); setTimeout(() => addGems(GEM_EARN.logro, 'logro nuevo'), 2500); } }
 const bump = (k, by) => bumpL(partida(), k, by), addTo = (k, v) => addToL(partida(), k, v);
 let misT = 0;
 function logrosTick(dt) {
@@ -2086,8 +2087,8 @@ function menuNav() {
     el.dispatchEvent(new Event('change'));
   }
   // ✕ (PlayStation) o A (Xbox) acepta
-  if (input.pressed('jump') && el.tagName === 'BUTTON') { audio.play('open'); el.click(); }
-  if (input.pressed('dodge')) { audio.play('back'); const back = items.find(b => /Volver|Listo|Continuar|Seguir|Mis partidas/.test(b.textContent) && b.tagName === 'BUTTON'); if (back && state !== 'title') back.click(); else if (back && /Volver/.test(back.textContent)) back.click(); }
+  if (input.pressed('jump') && el.tagName === 'BUTTON') el.click(); // el clic ya suena (una vez)
+  if (input.pressed('dodge')) { const back = items.find(b => /Volver|Listo|Continuar|Seguir|Mis partidas/.test(b.textContent) && b.tagName === 'BUTTON'); if (back && (state !== 'title' || /Volver/.test(back.textContent))) back.click(); else audio.press('back'); }
 }
 
 // ---------- desafíos: Cristales del Cielo ----------
@@ -2899,7 +2900,7 @@ const arena = new Arena({
     marker.visible = false; $('objective').classList.add('hidden'); $('compass').classList.add('hidden'); $('prompt').classList.add('hidden');
     banner(Z.subtitle, Z.title);
   },
-  addEcos: n => { addEcos(n); if (save) writeSave(save); },
+  addEcos: n => { addEcos(n); if (save) writeSave(save); }, addGems: (n, why) => addGems(n, why),
   bump: k => (isAutoMode() ? 0 : bump(k)), bumpMax: (k, v) => (save && !isAutoMode() ? bumpMaxL(save, k, v) : v),
   checkMissions: () => { checkMissions(); if (save) writeSave(save); },
   pulseFx: (pos, r) => { const sph = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: 0xfff2a8, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending })); sph.position.copy(pos).setY(pos.y + 0.9); scene.add(sph); pulseFx.push({ m: sph, t: 0, r }); },
@@ -3199,7 +3200,7 @@ const race = new Race({
   charLib: () => charLib, getSave: () => save, save: () => { if (save) writeSave(save); }, unlocksAfter: () => save ? newUnlocks(save) : [],
   onFinish: () => maybeAskOpinion('carrera'), onBets: R => settleBets(R), openGeneral: () => openGeneral(),
   onError: (where, e) => { reportError('carrera:' + where, e); const el = $('raceErr'); if (!el) return; $('raceErrMsg').textContent = 'Algo falló en la carrera. Ya nos llegó el aviso.'; el.classList.remove('hidden'); },
-  addEcos: n => { addEcos(n); if (save) writeSave(save); },
+  addEcos: n => { addEcos(n); if (save) writeSave(save); }, addGems: (n, why) => addGems(n, why),
   loadRaceZone(Z) {
     if (flyover) flyover = null; document.body.classList.remove('cine');
     zone = Z; player.inSub = false; player.swimming = false; clearSeaFx(); audio.surface = 'wood';
@@ -3220,7 +3221,7 @@ const derby = new Derby({
   scene, camera, world, audio, music, input, player, toast, renderer,
   charLib: () => charLib, getSave: () => save, save: () => { if (save) writeSave(save); },
   onFinish: () => maybeAskOpinion('arena'), onError: (where, e) => reportError(where, e),
-  addEcos: n => { addEcos(n); if (save) writeSave(save); },
+  addEcos: n => { addEcos(n); if (save) writeSave(save); }, addGems: (n, why) => addGems(n, why),
   loadRaceZone: Z => race.ctx.loadRaceZone(Z),
 });
 const raceUI = { track: 'puerto', laps: 3, rivals: 5, from: 'title', who: 'cpu', code: '', mode: 'suelta', cupId: 'brisa', vehicle: 'monstruo', dWho: 'cpu', dBots: 5, dArena: 'chatarreria' };
@@ -3459,12 +3460,16 @@ function derbyMenu(sv) {
   requestAnimationFrame(() => { row.scrollLeft = keepX; const sel = row.querySelector('.sel'); if (sel) { const r = row.getBoundingClientRect(), c = sel.getBoundingClientRect(); if (c.left < r.left + 8 || c.right > r.right - 8) row.scrollLeft += (c.left + c.width / 2) - (r.left + r.width / 2); } const f = row.querySelector('.padFocus'); if (f) navShow(f); });
   const bar = (v, max) => `<i class="stbar"><b style="width:${Math.round(v / max * 100)}%"></b></i>`;
   for (const V of VEHICLES) { const ok = vehicleOk(sv, V), b = document.createElement('button'); b.className = 'trackCard' + (raceUI.vehicle === V.id ? ' sel' : '') + (ok ? '' : ' locked');
-    b.innerHTML = `<img class="vThumb" src="assets/vehicles/${V.id}.webp" alt=""><b>${ok ? '' : '🔒 '}${V.name}</b>${ok ? '' : `<small>${V.lock.text}</small>`}`; b.onclick = () => { raceUI.vehicle = V.id; audio.play('uiMove'); refreshRaceMenu(); }; row.appendChild(b); }
+    b.innerHTML = `<img class="vThumb" src="assets/vehicles/${V.id}.webp" alt=""><b>${ok ? '' : '🔒 '}${V.name}</b>${ok ? '' : `<small>${V.price ? `✧ ${V.price} Ecos o 💎 ${V.gems} Gemas` : V.lock.text}</small>`}`; b.onclick = () => { raceUI.vehicle = V.id; audio.play('uiMove'); refreshRaceMenu(); }; row.appendChild(b); }
   const V = VEHICLES.find(v => v.id === raceUI.vehicle) || VEHICLES[0], d = (sv.derby || {});
   tb.insertAdjacentHTML('beforeend', `<div class="raceCard"><span class="ic">💥</span><div><b>${V.name}</b><small>${V.desc}</small>
-    <div class="dStats"><span>Blindaje</span>${bar(V.hp, 200)}<span>Velocidad</span>${bar(V.spd, 34)}<span>Embestida</span>${bar(V.ram, 2.4)}<span>Giro</span>${bar(V.turn, 2.6)}</div>${V.perk ? `<div class="dPerk">★ ${V.perk}${vehicleOk(sv, V) ? '' : ` · 🔒 ${V.lock.text} (llevas ${V.lock.text.includes('Gana') ? (d.wins || 0) : (d.kills || 0)})`}</div>` : ''}
+    <div class="dStats"><span>Blindaje</span>${bar(V.hp, 200)}<span>Velocidad</span>${bar(V.spd, 34)}<span>Embestida</span>${bar(V.ram, 2.4)}<span>Giro</span>${bar(V.turn, 2.6)}</div>${V.perk ? `<div class="dPerk">★ ${V.perk}${vehicleOk(sv, V) ? '' : V.price ? ` · 🔒 Cuesta ✧ ${V.price} Ecos o 💎 ${V.gems} Gemas` : ` · 🔒 ${V.lock.text} (llevas ${V.lock.text.includes('Gana') ? (d.wins || 0) : (d.kills || 0)}) · o 💎 ${V.gems || 45} Gemas en la tienda`}</div>` : ''}
     <em>${d.games ? `${d.games} ${d.games === 1 ? 'partida' : 'partidas'} · ${d.kills || 0} ${d.kills === 1 ? 'destrozado' : 'destrozados'} · ${d.wins || 0} ${d.wins === 1 ? 'victoria' : 'victorias'}` : 'Arma de las cajas, embiste y destroza: gana quien destroce más en 3 minutos'}</em></div></div>
 `);
+  if (!vehicleOk(sv, V)) { const em = tb.querySelector('.raceCard em'), row2 = document.createElement('div'); row2.className = 'dBuy';
+    if (V.price) { const b = document.createElement('button'); b.className = 'btn small' + ((sv.ecos || 0) >= V.price ? '' : ' alt'); b.textContent = `Comprar · ✧ ${V.price} Ecos`;
+      b.onclick = () => { if ((save.ecos || 0) < V.price) { audio.play('powerFail'); toast(`Te faltan ${V.price - (save.ecos || 0)} Ecos`); return; } save.ecos -= V.price; const dg = derbyGarage(save); (dg.owned = dg.owned || []).push(V.id); audio.play('unlock'); writeSave(save); toast(`✔ ${V.name} es tuyo`); refreshRaceMenu(); }; row2.appendChild(b); }
+    const g = document.createElement('button'); g.className = 'btn small alt'; g.textContent = `💎 ${V.gems || 45} Gemas`; g.onclick = () => openTienda('raceMenu', 'destruccion'); row2.appendChild(g); em.after(row2); }
   { const up = upOf(save || {}, V.id), pt = (derbyGarage(save || {}).paint[V.id]) || 'orig'; tb.querySelector('.raceCard em').insertAdjacentHTML('afterend', `<div class="dPerk" style="color:#9fd8ff">🔧 Taller: blindaje ${up[0]}/3 · motor ${up[1]}/3 · embestida ${up[2]}/3 · pintura ${(DPAINTS.find(p => p.id === pt) || DPAINTS[0]).name.toLowerCase()}</div>`); }
   const opts = (box, list, key, label) => { box.innerHTML = ''; for (const v of list) { const b = document.createElement('button'); b.className = 'btn alt small' + (raceUI[key] === v ? ' sel' : ''); b.textContent = label(v); b.onclick = () => { raceUI[key] = v; audio.play('uiMove'); refreshRaceMenu(); }; box.appendChild(b); } };
   // arena: en la pública cambia cada ronda; contra la CPU o con código la eliges
@@ -3489,7 +3494,7 @@ function derbyMenu(sv) {
 }
 async function startDerby() {
   const V = raceUI.vehicle; let net = null;
-  { const VV = VEHICLES.find(v => v.id === V); if (VV && !vehicleOk(save, VV)) { audio.play('powerFail'); toast(`🔒 ${VV.lock.text}`); return; } }
+  { const VV = VEHICLES.find(v => v.id === V); if (VV && !vehicleOk(save, VV)) { audio.play('powerFail'); toast(VV.price ? `🔒 Cómpralo primero (✧ ${VV.price} Ecos o 💎 ${VV.gems} Gemas)` : `🔒 ${VV.lock.text}`); return; } }
   if (raceUI.dWho !== 'cpu') {
     const code = raceUI.dWho === 'publica' ? 'publica' : (($('raceCode').value || raceUI.code || '').trim().toLowerCase() || randomCode());
     $('bRaceGo').textContent = 'Conectando…'; $('bRaceGo').disabled = true;
@@ -3818,6 +3823,18 @@ function buildVitrina() {
   }
 }
 $('bRaceVit').onclick = () => openVitrina('raceMenu');
+// ---------- Tienda de Gemas ----------
+const tiendaCtx = { save: () => save, audio, toast, write: () => { if (save) writeSave(save); refreshRaceMenu(); }, vehicle: () => raceUI.vehicle };
+function openTienda(from, tab) {
+  if (!save) { toast('Crea o carga una partida primero'); return; }
+  tiendaUI.from = from; if (tab) tiendaUI.tab = tab; $(from).classList.add('hidden'); $('tienda').classList.remove('hidden'); renderTienda(tiendaCtx);
+}
+$('bTiendaBack').onclick = () => { $('tienda').classList.add('hidden'); $(tiendaUI.from).classList.remove('hidden'); if (tiendaUI.from === 'raceMenu') refreshRaceMenu(); };
+$('bRaceTienda').onclick = () => openTienda('raceMenu');
+$('bHubTienda').onclick = () => { if (!save) { const sv = loadSave(); if (sv) { save = sv; storeOf(save); } } openTienda('title'); };
+$('bTiendaPause').onclick = () => openTienda('pause');
+// Gemas ganadas jugando
+function addGems(n, why) { if (!save || isAutoMode() || !n) return; addGemsSv(save, n); writeSave(save); toast(`💎 +${n} ${n === 1 ? 'Gema' : 'Gemas'}${why ? ' · ' + why : ''}`); }
 $('bRaceAmigos').onclick = () => { vitUI.tab = 'amigos'; openVitrina('raceMenu'); };
 // ---------- Amigos: nick, código de amigo, solicitudes, salas y vitrinas ----------
 const esc2 = t => String(t ?? '').replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -4150,7 +4167,7 @@ $('bRaceAgain').onclick = () => {
 function cupFinish(cup) {
   const st = race.cupStandings(), place = st.findIndex(x => x.id === 'me') + 1, rew = cup.reward[place - 1] || 40;
   race.showPodium();
-  addEcos(rew); const r = (save.race = save.race || {}); r.cups = r.cups || {}; if (!r.cups[cup.id] || place < r.cups[cup.id]) r.cups[cup.id] = place;
+  addEcos(rew); if (place <= 3) setTimeout(() => addGems(GEM_EARN.copa[place - 1], 'copa'), 1500); const r = (save.race = save.race || {}); r.cups = r.cups || {}; if (!r.cups[cup.id] || place < r.cups[cup.id]) r.cups[cup.id] = place;
   trophiesOf(save); writeSave(save); const newT = place <= 3;
   if (newT) awardCup(cup, cup.event ? 'torneo' : cup.id, place).then(T => { const el = document.getElementById('cupTro'); if (el) el.innerHTML = T ? `🏆 Nuevo trofeo en tu vitrina: ${trophyLabel(T)}${T.l ? ' (sin conexión: queda solo en este dispositivo)' : ''}` : '🏆 No se pudo entregar el trofeo'; });
   const champ = st[0], dl = cup.event ? 'del ' + cup.event.name.replace(/[<>&]/g, '') : 'de la ' + cup.name;
@@ -4247,6 +4264,6 @@ document.addEventListener('click', e => {
   const txt = b.textContent || '';
   const kind = /Volver|Listo|Cancelar|Cerrar|Quitar|Mis partidas|^\s*◀/.test(txt) ? 'back'
     : b.closest('.raceOpts, #tallTabs, .vitTabs, #vitTabs, .trackRow, .swatches, .partGrid, .diffCards, .chipRow, .pauseGrid') && !b.closest('.diffCards') ? 'uiTab' : 'uiSel';
-  audio.play(kind);
+  audio.press(kind);
 }, true);
 

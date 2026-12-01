@@ -691,6 +691,14 @@
   #raceTracks .trackRow { width: 100%; box-sizing: border-box; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; max-width: 100%; padding: 4px 6px 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   #raceTracks .trackRow::-webkit-scrollbar { display: none; }
   #raceTracks .trackCard { flex: none; }
+  #tienda { justify-content: flex-start; padding-bottom: 110px; } #tiendaBody { width: min(980px, 96vw); }
+  .shopGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; margin: 8px 0 14px; }
+  .shopCard { display: flex; gap: 10px; align-items: center; justify-content: space-between; text-align: left; background: rgba(20,32,64,.72); border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 10px 12px; }
+  .shopCard b { display: block; } .shopCard small { display: block; opacity: .85; font-size: 13px; margin-top: 2px; } .shopCard em { display: block; font-size: 12px; opacity: .7; font-style: normal; margin-top: 3px; }
+  .shopCard.owned { opacity: .6; } .shopCard.soon { opacity: .75; } .shopCard .btn { flex: none; white-space: nowrap; }
+  .shopDaily { background: linear-gradient(135deg, rgba(120,70,200,.55), rgba(40,90,190,.55)); border-radius: 16px; padding: 14px; display: grid; gap: 8px; margin: 6px 0 12px; }
+  .shopDaily small { opacity: .9; } .shopNote { opacity: .85; font-size: 14px; } .shopH { margin: 12px 0 0; text-align: left; font-size: 17px; }
+  .shopSw { display: inline-block; width: 26px; height: 12px; border-radius: 4px; vertical-align: middle; }
   #raceMenu.overlay { background: #0a0f24; } body.racePv #raceMenu.overlay { background: radial-gradient(ellipse at center, rgba(8,14,34,.25), rgba(5,10,25,.72)); } body.racePv #raceBg, body.racePv #hud, body.racePv #onlineBadge, body.racePv #chatBtn, body.racePv #chatLog { display: none !important; } #raceMenu { overflow-y: auto; scroll-padding-bottom: 96px; scroll-padding-top: 12px; }
   .overlay { scroll-padding-bottom: 96px; }
   body.touch .partGrid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 5px; } body.touch .partCard { padding: 4px 7px; } body.touch .partCard small { font-size: 10.5px; } body.touch .partHead { margin: 4px 0 2px; font-size: 13px; }
@@ -799,69 +807,70 @@
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-  "./js/arena.js": "./js/arena.js?v=2611302216",
-  "./js/audio.js": "./js/audio.js?v=2611302216",
-  "./js/autonav.js": "./js/autonav.js?v=2611302216",
-  "./js/avatars.js": "./js/avatars.js?v=2611302216",
-  "./js/camera.js": "./js/camera.js?v=2611302216",
-  "./js/characters.js": "./js/characters.js?v=2611302216",
-  "./js/combat.js": "./js/combat.js?v=2611302216",
-  "./js/credits.js": "./js/credits.js?v=2611302216",
-  "./js/cuenta.js": "./js/cuenta.js?v=2611302216",
-  "./js/derby.js": "./js/derby.js?v=2611302216",
-  "./js/endless.js": "./js/endless.js?v=2611302216",
-  "./js/fireworks.js": "./js/fireworks.js?v=2611302216",
-  "./js/fx.js": "./js/fx.js?v=2611302216",
-  "./js/garage.js": "./js/garage.js?v=2611302216",
-  "./js/gear.js": "./js/gear.js?v=2611302216",
-  "./js/glbload.js": "./js/glbload.js?v=2611302216",
-  "./js/hazards.js": "./js/hazards.js?v=2611302216",
-  "./js/hd.js": "./js/hd.js?v=2611302216",
-  "./js/heroes.js": "./js/heroes.js?v=2611302216",
-  "./js/icons.js": "./js/icons.js?v=2611302216",
-  "./js/input.js": "./js/input.js?v=2611302216",
-  "./js/intro.js": "./js/intro.js?v=2611302216",
-  "./js/kartparts.js": "./js/kartparts.js?v=2611302216",
-  "./js/logros.js": "./js/logros.js?v=2611302216",
-  "./js/main.js": "./js/main.js?v=2611302216",
-  "./js/music.js": "./js/music.js?v=2611302216",
-  "./js/net.js": "./js/net.js?v=2611302216",
-  "./js/partmodels.js": "./js/partmodels.js?v=2611302216",
-  "./js/physics.js": "./js/physics.js?v=2611302216",
-  "./js/piezas.js": "./js/piezas.js?v=2611302216",
-  "./js/player.js": "./js/player.js?v=2611302216",
-  "./js/powers.js": "./js/powers.js?v=2611302216",
-  "./js/props.js": "./js/props.js?v=2611302216",
-  "./js/race.js": "./js/race.js?v=2611302216",
-  "./js/racebg.js": "./js/racebg.js?v=2611302216",
-  "./js/racehaz.js": "./js/racehaz.js?v=2611302216",
-  "./js/raceitems.js": "./js/raceitems.js?v=2611302216",
-  "./js/reef.js": "./js/reef.js?v=2611302216",
-  "./js/report.js": "./js/report.js?v=2611302216",
-  "./js/rig.js": "./js/rig.js?v=2611302216",
-  "./js/save.js": "./js/save.js?v=2611302216",
-  "./js/sea.js": "./js/sea.js?v=2611302216",
-  "./js/seafoes.js": "./js/seafoes.js?v=2611302216",
-  "./js/showroom.js": "./js/showroom.js?v=2611302216",
-  "./js/songs.js": "./js/songs.js?v=2611302216",
-  "./js/thumbs.js": "./js/thumbs.js?v=2611302216",
-  "./js/traps.js": "./js/traps.js?v=2611302216",
-  "./js/trophies.js": "./js/trophies.js?v=2611302216",
-  "./js/vfx.js": "./js/vfx.js?v=2611302216",
-  "./js/world.js": "./js/world.js?v=2611302216",
-  "./js/worldnet.js": "./js/worldnet.js?v=2611302216",
-  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2611302216",
-  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2611302216",
-  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2611302216",
-  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2611302216",
-  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2611302216",
-  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2611302216",
-  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2611302216",
-  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2611302216",
-  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2611302216",
-  "./js/zones/routegen.js": "./js/zones/routegen.js?v=2611302216",
-  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2611302216",
-  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2611302216"
+  "./js/arena.js": "./js/arena.js?v=2611302332",
+  "./js/audio.js": "./js/audio.js?v=2611302332",
+  "./js/autonav.js": "./js/autonav.js?v=2611302332",
+  "./js/avatars.js": "./js/avatars.js?v=2611302332",
+  "./js/camera.js": "./js/camera.js?v=2611302332",
+  "./js/characters.js": "./js/characters.js?v=2611302332",
+  "./js/combat.js": "./js/combat.js?v=2611302332",
+  "./js/credits.js": "./js/credits.js?v=2611302332",
+  "./js/cuenta.js": "./js/cuenta.js?v=2611302332",
+  "./js/derby.js": "./js/derby.js?v=2611302332",
+  "./js/endless.js": "./js/endless.js?v=2611302332",
+  "./js/fireworks.js": "./js/fireworks.js?v=2611302332",
+  "./js/fx.js": "./js/fx.js?v=2611302332",
+  "./js/garage.js": "./js/garage.js?v=2611302332",
+  "./js/gear.js": "./js/gear.js?v=2611302332",
+  "./js/glbload.js": "./js/glbload.js?v=2611302332",
+  "./js/hazards.js": "./js/hazards.js?v=2611302332",
+  "./js/hd.js": "./js/hd.js?v=2611302332",
+  "./js/heroes.js": "./js/heroes.js?v=2611302332",
+  "./js/icons.js": "./js/icons.js?v=2611302332",
+  "./js/input.js": "./js/input.js?v=2611302332",
+  "./js/intro.js": "./js/intro.js?v=2611302332",
+  "./js/kartparts.js": "./js/kartparts.js?v=2611302332",
+  "./js/logros.js": "./js/logros.js?v=2611302332",
+  "./js/main.js": "./js/main.js?v=2611302332",
+  "./js/music.js": "./js/music.js?v=2611302332",
+  "./js/net.js": "./js/net.js?v=2611302332",
+  "./js/partmodels.js": "./js/partmodels.js?v=2611302332",
+  "./js/physics.js": "./js/physics.js?v=2611302332",
+  "./js/piezas.js": "./js/piezas.js?v=2611302332",
+  "./js/player.js": "./js/player.js?v=2611302332",
+  "./js/powers.js": "./js/powers.js?v=2611302332",
+  "./js/props.js": "./js/props.js?v=2611302332",
+  "./js/race.js": "./js/race.js?v=2611302332",
+  "./js/racebg.js": "./js/racebg.js?v=2611302332",
+  "./js/racehaz.js": "./js/racehaz.js?v=2611302332",
+  "./js/raceitems.js": "./js/raceitems.js?v=2611302332",
+  "./js/reef.js": "./js/reef.js?v=2611302332",
+  "./js/report.js": "./js/report.js?v=2611302332",
+  "./js/rig.js": "./js/rig.js?v=2611302332",
+  "./js/save.js": "./js/save.js?v=2611302332",
+  "./js/sea.js": "./js/sea.js?v=2611302332",
+  "./js/seafoes.js": "./js/seafoes.js?v=2611302332",
+  "./js/showroom.js": "./js/showroom.js?v=2611302332",
+  "./js/songs.js": "./js/songs.js?v=2611302332",
+  "./js/thumbs.js": "./js/thumbs.js?v=2611302332",
+  "./js/tienda.js": "./js/tienda.js?v=2611302332",
+  "./js/traps.js": "./js/traps.js?v=2611302332",
+  "./js/trophies.js": "./js/trophies.js?v=2611302332",
+  "./js/vfx.js": "./js/vfx.js?v=2611302332",
+  "./js/world.js": "./js/world.js?v=2611302332",
+  "./js/worldnet.js": "./js/worldnet.js?v=2611302332",
+  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2611302332",
+  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2611302332",
+  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2611302332",
+  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2611302332",
+  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2611302332",
+  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2611302332",
+  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2611302332",
+  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2611302332",
+  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2611302332",
+  "./js/zones/routegen.js": "./js/zones/routegen.js?v=2611302332",
+  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2611302332",
+  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2611302332"
 } }
 </script>
 </head>
@@ -1028,7 +1037,7 @@
       <button class="btn alt small hidden pinHint" id="hubPin">🔑 Crea tu PIN para seguir tu partida en otro teléfono o PC</button>
       <div class="menuSec">Tu héroe</div>
       <div class="chipRow">
-        <button class="chipBtn" id="bHubHeroes">🧝 Héroe</button><button class="chipBtn" id="bHubCustom">🎨 Aspecto</button><button class="chipBtn" id="bHubPow">✨ Poderes</button><button class="chipBtn" id="bHubMis">🧩 Misiones</button><button class="chipBtn" id="bHubArm">🛒 Tienda</button><button class="chipBtn" id="bHubLogros">🏅 Logros</button>
+        <button class="chipBtn" id="bHubHeroes">🧝 Héroe</button><button class="chipBtn" id="bHubCustom">🎨 Aspecto</button><button class="chipBtn" id="bHubPow">✨ Poderes</button><button class="chipBtn" id="bHubMis">🧩 Misiones</button><button class="chipBtn" id="bHubArm">🛒 Tienda</button><button class="chipBtn" id="bHubTienda">💎 Gemas</button><button class="chipBtn" id="bHubLogros">🏅 Logros</button>
       </div>
       <div class="row2 hidden" id="hubExtras"></div>
       <div class="menuFoot"><button class="btn alt small" id="bHubBack">◀ Mis partidas</button><button class="btn warn small" id="bHubDelete">Borrar partida</button></div>
@@ -1102,7 +1111,7 @@
   <div class="raceOpts" id="raceRivals"></div>
   <div class="raceSoon">Cajas ❓ en la pista: 🔥 nitro · 💣 bomba · 🚀 cohete · 🎯 teledirigido · 🫧 escudo<br>Cada pista esconde un atajo con su propia regla y un carril colgante al que solo llegas saltando con nitro. Derrapa largo sin tocar los bordes para el 🌈 ultra turbo</div>
   <div class="raceKartRow" id="raceKart"></div>
-  <div class="actionBar"><button class="btn alt small" id="bRaceBack">◀ Volver</button><span class="abMid"><button class="chipBtn" id="bRaceTaller">🔧 Taller</button><button class="chipBtn" id="bRaceVit">🏆 Vitrina</button><button class="chipBtn" id="bRaceGen">📊 Clasificación</button><button class="chipBtn amigosBtn" id="bRaceAmigos">👥 Amigos</button></span><button class="btn" id="bRaceGo">¡A correr!</button></div>
+  <div class="actionBar"><button class="btn alt small" id="bRaceBack">◀ Volver</button><span class="abMid"><button class="chipBtn" id="bRaceTaller">🔧 Taller</button><button class="chipBtn" id="bRaceTienda">💎 Tienda</button><button class="chipBtn" id="bRaceVit">🏆 Vitrina</button><button class="chipBtn" id="bRaceGen">📊 Clasificación</button><button class="chipBtn amigosBtn" id="bRaceAmigos">👥 Amigos</button></span><button class="btn" id="bRaceGo">¡A correr!</button></div>
 </div>
 <div class="overlay hidden" id="arenaMenu">
   <h2>Arena de Aethra</h2>
@@ -1134,6 +1143,13 @@
     <div class="tallSide"><div class="powSlots" id="vitTabs"></div><div id="vitBody"></div></div>
   </div>
   <div class="tallFoot"><span></span><button class="btn" id="bVitBack">✔ Listo</button></div>
+</div>
+<div class="overlay hidden" id="tienda">
+  <h2>💎 Tienda de Gemas</h2>
+  <div class="sub" id="tiendaGems"></div>
+  <div class="raceOpts" id="tiendaTabs"></div>
+  <div id="tiendaBody"></div>
+  <div class="actionBar"><button class="btn alt small" id="bTiendaBack">◀ Volver</button></div>
 </div>
 <div class="overlay hidden" id="taller">
   <h2>🔧 Taller de karts</h2>
@@ -1213,7 +1229,7 @@
     <div class="pauseGrid">
       <button class="chipBtn" id="bHeroesPause">🧝 Cambiar de héroe</button><button class="chipBtn" id="bCustomPause">🎨 Aspecto</button>
       <button class="chipBtn" id="bPowPause">✨ Poderes especiales</button><button class="chipBtn" id="bMisPause">🧩 Misiones y piezas</button>
-      <button class="chipBtn" id="bArmPause">🛒 Tienda</button><button class="chipBtn" id="bLogrosPause">🏅 Logros</button>
+      <button class="chipBtn" id="bArmPause">🛒 Tienda</button><button class="chipBtn" id="bTiendaPause">💎 Gemas</button><button class="chipBtn" id="bLogrosPause">🏅 Logros</button>
     </div>
     <div class="menuSec">Otros modos de juego</div>
     <div class="pauseGrid three">
@@ -1280,6 +1296,6 @@
   </div>
 </div>
 
-<script type="module" src="js/main.js?v=2611302216"></script>
+<script type="module" src="js/main.js?v=2611302332"></script>
 </body>
 </html>
