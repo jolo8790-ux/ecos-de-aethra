@@ -91,6 +91,8 @@ local function buildTrack(T)
 			if i % 2 == 0 then
 				part(folder, { Name = "Baranda", Size = Vector3.new(1, 3.4, len * 2 + 1), CFrame = cf * CFrame.new(sx * (W / 2 + 0.6), 1.6, -len / 2), Material = Enum.Material.Wood, Color = rail })
 			end
+			-- pared invisible: nadie se cae de la pista por los lados
+			part(folder, { Name = "Limite", Size = Vector3.new(1, 16, len + 1), CFrame = cf * CFrame.new(sx * (W / 2 + 1.4), 7, 0), Transparency = 1 })
 		end
 		if i % 24 == 0 then
 			local base = (T.water and T.water.y or -10) * S + RC.ORIGIN.Y
