@@ -691,11 +691,15 @@
   #raceTracks .trackRow { width: 100%; box-sizing: border-box; flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; max-width: 100%; padding: 4px 6px 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   #raceTracks .trackRow::-webkit-scrollbar { display: none; }
   #raceTracks .trackCard { flex: none; }
-  #comunidadOv { justify-content: flex-start; padding-bottom: 110px; } #comBody { width: min(980px, 96vw); text-align: left; }
+  /* tienda y comunidades: el botón Volver va arriba, sin la banda oscura que tapaba las tarjetas */
+  #tienda .actionBar, #comunidadOv .actionBar { order: -1; position: sticky; top: 0; bottom: auto; margin: 0 auto 4px; padding: 6px 4px; background: none; border: 0; box-shadow: none; pointer-events: none; justify-content: flex-start; }
+  #tienda .actionBar .btn, #comunidadOv .actionBar .btn { pointer-events: auto; box-shadow: 0 4px 14px rgba(0,0,0,.45); }
+  #tienda, #comunidadOv { padding-bottom: 40px !important; }
+  #comunidadOv { justify-content: flex-start; } #comBody { width: min(980px, 96vw); text-align: left; }
   .comTwo { display: grid; grid-template-columns: 1.6fr 1fr; gap: 12px; } @media (max-width: 760px) { .comTwo { grid-template-columns: 1fr; } }
   .comCard { display: grid !important; gap: 8px; align-content: start; } .comCard input, #comEditBox input { padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.3); color: #fff; font: inherit; }
   .escEdit { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; } .escPrev { flex: none; filter: drop-shadow(0 6px 10px rgba(0,0,0,.4)); }
-  .escOpts { flex: 1; display: grid; gap: 6px; min-width: 240px; } .escRow { display: grid; grid-template-columns: 70px 1fr; gap: 6px; align-items: center; font-size: 13px; }
+  .escOpts { flex: 1; display: grid; gap: 6px; min-width: 240px; } .escRow { display: grid; grid-template-columns: 70px 1fr; gap: 6px; align-items: start; font-size: 13px; } .escRow > span { padding-top: 8px; }
   .escRow > div { display: flex; flex-wrap: wrap; gap: 4px; } .escRow .btn { padding: 3px 5px; min-width: 0; } .escRow .btn.sel { outline: 2px solid #ffd27a; }
   .escSw { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); cursor: pointer; } .escSw.sel { border-color: #ffd27a; transform: scale(1.15); }
   .comRow { display: flex; gap: 10px; align-items: center; background: rgba(20,32,64,.6); border-radius: 12px; padding: 8px 10px; margin: 6px 0; } .comRow > div { flex: 1; } .comRow small, .comRow em { display: block; font-size: 12px; opacity: .8; font-style: normal; }
@@ -819,71 +823,71 @@
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-  "./js/arena.js": "./js/arena.js?v=2612010139",
-  "./js/audio.js": "./js/audio.js?v=2612010139",
-  "./js/autonav.js": "./js/autonav.js?v=2612010139",
-  "./js/avatars.js": "./js/avatars.js?v=2612010139",
-  "./js/camera.js": "./js/camera.js?v=2612010139",
-  "./js/characters.js": "./js/characters.js?v=2612010139",
-  "./js/combat.js": "./js/combat.js?v=2612010139",
-  "./js/comunidad.js": "./js/comunidad.js?v=2612010139",
-  "./js/credits.js": "./js/credits.js?v=2612010139",
-  "./js/cuenta.js": "./js/cuenta.js?v=2612010139",
-  "./js/derby.js": "./js/derby.js?v=2612010139",
-  "./js/endless.js": "./js/endless.js?v=2612010139",
-  "./js/fireworks.js": "./js/fireworks.js?v=2612010139",
-  "./js/fx.js": "./js/fx.js?v=2612010139",
-  "./js/garage.js": "./js/garage.js?v=2612010139",
-  "./js/gear.js": "./js/gear.js?v=2612010139",
-  "./js/glbload.js": "./js/glbload.js?v=2612010139",
-  "./js/hazards.js": "./js/hazards.js?v=2612010139",
-  "./js/hd.js": "./js/hd.js?v=2612010139",
-  "./js/heroes.js": "./js/heroes.js?v=2612010139",
-  "./js/icons.js": "./js/icons.js?v=2612010139",
-  "./js/input.js": "./js/input.js?v=2612010139",
-  "./js/intro.js": "./js/intro.js?v=2612010139",
-  "./js/kartparts.js": "./js/kartparts.js?v=2612010139",
-  "./js/logros.js": "./js/logros.js?v=2612010139",
-  "./js/main.js": "./js/main.js?v=2612010139",
-  "./js/music.js": "./js/music.js?v=2612010139",
-  "./js/net.js": "./js/net.js?v=2612010139",
-  "./js/partmodels.js": "./js/partmodels.js?v=2612010139",
-  "./js/physics.js": "./js/physics.js?v=2612010139",
-  "./js/piezas.js": "./js/piezas.js?v=2612010139",
-  "./js/player.js": "./js/player.js?v=2612010139",
-  "./js/powers.js": "./js/powers.js?v=2612010139",
-  "./js/props.js": "./js/props.js?v=2612010139",
-  "./js/race.js": "./js/race.js?v=2612010139",
-  "./js/racebg.js": "./js/racebg.js?v=2612010139",
-  "./js/racehaz.js": "./js/racehaz.js?v=2612010139",
-  "./js/raceitems.js": "./js/raceitems.js?v=2612010139",
-  "./js/reef.js": "./js/reef.js?v=2612010139",
-  "./js/report.js": "./js/report.js?v=2612010139",
-  "./js/rig.js": "./js/rig.js?v=2612010139",
-  "./js/save.js": "./js/save.js?v=2612010139",
-  "./js/sea.js": "./js/sea.js?v=2612010139",
-  "./js/seafoes.js": "./js/seafoes.js?v=2612010139",
-  "./js/showroom.js": "./js/showroom.js?v=2612010139",
-  "./js/songs.js": "./js/songs.js?v=2612010139",
-  "./js/thumbs.js": "./js/thumbs.js?v=2612010139",
-  "./js/tienda.js": "./js/tienda.js?v=2612010139",
-  "./js/traps.js": "./js/traps.js?v=2612010139",
-  "./js/trophies.js": "./js/trophies.js?v=2612010139",
-  "./js/vfx.js": "./js/vfx.js?v=2612010139",
-  "./js/world.js": "./js/world.js?v=2612010139",
-  "./js/worldnet.js": "./js/worldnet.js?v=2612010139",
-  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2612010139",
-  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2612010139",
-  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2612010139",
-  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2612010139",
-  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2612010139",
-  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2612010139",
-  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2612010139",
-  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2612010139",
-  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2612010139",
-  "./js/zones/routegen.js": "./js/zones/routegen.js?v=2612010139",
-  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2612010139",
-  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2612010139"
+  "./js/arena.js": "./js/arena.js?v=2612010159",
+  "./js/audio.js": "./js/audio.js?v=2612010159",
+  "./js/autonav.js": "./js/autonav.js?v=2612010159",
+  "./js/avatars.js": "./js/avatars.js?v=2612010159",
+  "./js/camera.js": "./js/camera.js?v=2612010159",
+  "./js/characters.js": "./js/characters.js?v=2612010159",
+  "./js/combat.js": "./js/combat.js?v=2612010159",
+  "./js/comunidad.js": "./js/comunidad.js?v=2612010159",
+  "./js/credits.js": "./js/credits.js?v=2612010159",
+  "./js/cuenta.js": "./js/cuenta.js?v=2612010159",
+  "./js/derby.js": "./js/derby.js?v=2612010159",
+  "./js/endless.js": "./js/endless.js?v=2612010159",
+  "./js/fireworks.js": "./js/fireworks.js?v=2612010159",
+  "./js/fx.js": "./js/fx.js?v=2612010159",
+  "./js/garage.js": "./js/garage.js?v=2612010159",
+  "./js/gear.js": "./js/gear.js?v=2612010159",
+  "./js/glbload.js": "./js/glbload.js?v=2612010159",
+  "./js/hazards.js": "./js/hazards.js?v=2612010159",
+  "./js/hd.js": "./js/hd.js?v=2612010159",
+  "./js/heroes.js": "./js/heroes.js?v=2612010159",
+  "./js/icons.js": "./js/icons.js?v=2612010159",
+  "./js/input.js": "./js/input.js?v=2612010159",
+  "./js/intro.js": "./js/intro.js?v=2612010159",
+  "./js/kartparts.js": "./js/kartparts.js?v=2612010159",
+  "./js/logros.js": "./js/logros.js?v=2612010159",
+  "./js/main.js": "./js/main.js?v=2612010159",
+  "./js/music.js": "./js/music.js?v=2612010159",
+  "./js/net.js": "./js/net.js?v=2612010159",
+  "./js/partmodels.js": "./js/partmodels.js?v=2612010159",
+  "./js/physics.js": "./js/physics.js?v=2612010159",
+  "./js/piezas.js": "./js/piezas.js?v=2612010159",
+  "./js/player.js": "./js/player.js?v=2612010159",
+  "./js/powers.js": "./js/powers.js?v=2612010159",
+  "./js/props.js": "./js/props.js?v=2612010159",
+  "./js/race.js": "./js/race.js?v=2612010159",
+  "./js/racebg.js": "./js/racebg.js?v=2612010159",
+  "./js/racehaz.js": "./js/racehaz.js?v=2612010159",
+  "./js/raceitems.js": "./js/raceitems.js?v=2612010159",
+  "./js/reef.js": "./js/reef.js?v=2612010159",
+  "./js/report.js": "./js/report.js?v=2612010159",
+  "./js/rig.js": "./js/rig.js?v=2612010159",
+  "./js/save.js": "./js/save.js?v=2612010159",
+  "./js/sea.js": "./js/sea.js?v=2612010159",
+  "./js/seafoes.js": "./js/seafoes.js?v=2612010159",
+  "./js/showroom.js": "./js/showroom.js?v=2612010159",
+  "./js/songs.js": "./js/songs.js?v=2612010159",
+  "./js/thumbs.js": "./js/thumbs.js?v=2612010159",
+  "./js/tienda.js": "./js/tienda.js?v=2612010159",
+  "./js/traps.js": "./js/traps.js?v=2612010159",
+  "./js/trophies.js": "./js/trophies.js?v=2612010159",
+  "./js/vfx.js": "./js/vfx.js?v=2612010159",
+  "./js/world.js": "./js/world.js?v=2612010159",
+  "./js/worldnet.js": "./js/worldnet.js?v=2612010159",
+  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2612010159",
+  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2612010159",
+  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2612010159",
+  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2612010159",
+  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2612010159",
+  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2612010159",
+  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2612010159",
+  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2612010159",
+  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2612010159",
+  "./js/zones/routegen.js": "./js/zones/routegen.js?v=2612010159",
+  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2612010159",
+  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2612010159"
 } }
 </script>
 </head>
@@ -1315,6 +1319,6 @@
   </div>
 </div>
 
-<script type="module" src="js/main.js?v=2612010139"></script>
+<script type="module" src="js/main.js?v=2612010159"></script>
 </body>
 </html>
