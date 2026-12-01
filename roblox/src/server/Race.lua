@@ -271,6 +271,7 @@ local function spawnRacer(r, slot)
 			char:PivotTo(m.Seat.CFrame * CFrame.new(0, 3, 0))
 			task.wait()
 			m.Seat:Sit(hum)
+			ctx.Vehicles.pilot(char, true)
 		end
 		for _, p in ipairs(m:GetDescendants()) do
 			if p:IsA("BasePart") and not p.Anchored then pcall(function() p:SetNetworkOwner(r.plr) end) end
@@ -577,6 +578,10 @@ function Race.join(plr)
 	table.insert(racers, r)
 	plr:SetAttribute("RaceItem", "")
 	if phase == "idle" then startLobby() end
+	if track and plr.Character then
+		local i = (track.N - 30 - 1) % track.N + 1
+		plr.Character:PivotTo(CFrame.lookAt(track.pts[i] + Vector3.new(0, 4, 0), track.pts[1] + Vector3.new(0, 4, 0)))
+	end
 	if phase == "race" or phase == "countdown" or phase == "results" then
 		ctx.remotes.Notice:FireClient(plr, "Entras en la próxima carrera")
 	end
@@ -585,6 +590,7 @@ end
 function Race.leave(plr)
 	for i, r in ipairs(racers) do
 		if r.plr == plr then
+			ctx.Vehicles.pilot(plr.Character, false)
 			if r.model then r.model:Destroy() end
 			table.remove(racers, i)
 			break
@@ -615,6 +621,7 @@ function Race.step(dt)
 		startRace()
 	elseif phase == "results" and t >= phaseEnd then
 		for _, r in ipairs(racers) do
+			if r.plr then ctx.Vehicles.pilot(r.plr.Character, false) end
 			if r.model then r.model:Destroy() end
 			r.model = nil
 		end
@@ -730,6 +737,7 @@ function Race.reseat(plr)
 			if hum and not r.model.Seat.Occupant then
 				plr.Character:PivotTo(r.model.Seat.CFrame * CFrame.new(0, 3, 0))
 				r.model.Seat:Sit(hum)
+				ctx.Vehicles.pilot(plr.Character, true)
 			end
 		end
 	end

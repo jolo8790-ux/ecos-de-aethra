@@ -7,6 +7,23 @@ local Config = require(ReplicatedStorage.Aethra.Config)
 local S = Config.S
 
 local Vehicles = {}
+local PhysicsService = game:GetService("PhysicsService")
+pcall(function()
+	PhysicsService:RegisterCollisionGroup("Pilotos")
+	PhysicsService:CollisionGroupSetCollidable("Pilotos", "Default", false)
+	PhysicsService:CollisionGroupSetCollidable("Pilotos", "Pilotos", false)
+end)
+
+-- el piloto sentado no choca con nada ni pesa (si no, sus pies frenan el kart contra el suelo)
+function Vehicles.pilot(char, on)
+	if not char then return end
+	for _, p in ipairs(char:GetDescendants()) do
+		if p:IsA("BasePart") then
+			p.CollisionGroup = on and "Pilotos" or "Default"
+			p.Massless = on
+		end
+	end
+end
 
 local function part(props)
 	local p = Instance.new("Part")

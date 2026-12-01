@@ -151,6 +151,7 @@ local function kill(model, killer, cause)
 		local sw = seat:FindFirstChild("SeatWeld")
 		if sw then sw:Destroy() end
 		hum.Sit = false
+		Vehicles.pilot(hum.Parent, false)
 	end
 	-- la cisterna estalla con su tanque de fuego
 	if V.boom then
@@ -261,6 +262,7 @@ local function spawnFor(plr)
 	char:PivotTo(seat.CFrame * CFrame.new(0, 3, 0))
 	task.wait()
 	seat:Sit(hum)
+	Vehicles.pilot(char, true)
 	setOwner(model, plr)
 	hum.UseJumpPower = true
 	hum.JumpPower = 0
@@ -383,6 +385,7 @@ local function setMode(plr, mode)
 	if plr:GetAttribute("Mode") == mode then return end
 	local info = state.players[plr]
 	plr:SetAttribute("Mode", mode)
+	Vehicles.pilot(plr.Character, false)
 	if mode == "race" then
 		if info and info.model then
 			info.model:Destroy()
