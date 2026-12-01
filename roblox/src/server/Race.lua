@@ -461,15 +461,25 @@ local function botThink(r, dt)
 	local m = r.model
 	local ch = m.PrimaryPart
 	local N = track.N
-	local look = 14 + math.floor(ch.AssemblyLinearVelocity.Magnitude / 12)
+	local look = 18 + math.floor(ch.AssemblyLinearVelocity.Magnitude / 8)
 	local i = (r.idx + look - 1) % N + 1
 	local cf = CFrame.lookAt(track.pts[i], track.pts[i % N + 1])
 	local goal = (cf * CFrame.new(r.lane * track.W * 0.25, 0, 0)).Position
 	local rel = ch.CFrame:PointToObjectSpace(goal)
 	local ang = math.atan2(rel.X, -rel.Z)
-	local steer = math.clamp(ang * 2.2, -1, 1)
+	local steer = math.clamp(ang * 1.8, -1, 1)
 	local throttle = 1
-	if math.abs(ang) > 0.5 and ch.AssemblyLinearVelocity.Magnitude > RC.MAXV * S * 0.7 then throttle = 0.3 end
+	if math.abs(ang) > 0.9 and ch.AssemblyLinearVelocity.Magnitude > RC.MAXV * S * 0.75 then throttle = 0.5 end
+	-- atascado contra la baranda: marcha atrás un momento
+	if ch.AssemblyLinearVelocity.Magnitude < 6 then r.stuck = (r.stuck or 0) + dt else r.stuck = 0 end
+	if (r.stuck or 0) > 1.5 then
+		r.rev = 1
+		r.stuck = 0
+	end
+	if (r.rev or 0) > 0 then
+		r.rev -= dt
+		return -1, -steer
+	end
 	if r.item then
 		r.itemT = (r.itemT or 0) + dt
 		if r.itemT > 1.5 + math.random() * 3 then
