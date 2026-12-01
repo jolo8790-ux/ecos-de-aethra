@@ -21,7 +21,7 @@ export class RaceBackdrop {
   }
   show(on) {
     this.on = on; this.cv.style.display = on ? 'block' : 'none';
-    if (on && !this._raf) { let last = performance.now(); const loop = now => { if (!this.on) { this._raf = null; return; } this.t += Math.min(0.05, (now - last) / 1000); last = now; this.draw(); this._raf = requestAnimationFrame(loop); }; this._raf = requestAnimationFrame(loop); }
+    if (on && !this._raf) { let last = performance.now(); const loop = now => { if (!this.on) { this._raf = null; return; } this.t += Math.min(0.05, (now - last) / 1000); last = now; if (!document.body.classList.contains('racePv')) this.draw(); this._raf = requestAnimationFrame(loop); }; this._raf = requestAnimationFrame(loop); }
   }
   draw() {
     const cv = this.cv, dpr = Math.min(1.5, window.devicePixelRatio || 1), W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);

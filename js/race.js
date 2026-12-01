@@ -1068,12 +1068,19 @@ export class Race {
     this.pv = { id, root, track, s: Math.random() * track.L, k: 0, pos: null, look: new THREE.Vector3(), t: 0 };
   }
   previewTick(dt) {
-    const P = this.pv; if (!P || this.active) return; const T = P.track, cam = this.ctx.camera; P.t += dt;
-    P.s = (P.s + dt * 16) % T.L; let k = P.k; for (let n = 0; n < T.N && !(T.d[k] <= P.s && (k === T.N - 1 || T.d[k + 1] > P.s)); n++) k = (k + 1) % T.N; P.k = k;
-    const at = j => T.c[(j + T.N) % T.N], ahead = Math.round(T.N * 30 / T.L), c = at(k), r = T.r[k], sway = Math.sin(P.t * 0.23) * T.hw * 0.9;
-    const want = new THREE.Vector3(c.x + r.x * sway, c.y + (T.tube ? 2.2 : 5.5 + Math.sin(P.t * 0.17) * 2), c.z + r.z * sway), lk = at(k + ahead);
-    if (!P.pos) { P.pos = want.clone(); P.look.set(lk.x, lk.y + 1, lk.z); }
-    P.pos.lerp(want, Math.min(1, dt * 2.5)); P.look.lerp(new THREE.Vector3(lk.x, lk.y + 1, lk.z), Math.min(1, dt * 2));
+    const P = this.pv; if (!P || this.active) return; const T = P.track, cam = this.ctx.camera; dt = Math.min(dt, 0.05); P.t += dt;
+    P.s = (P.s + dt * 15) % T.L;
+    // punto exacto de la pista a una distancia dada (interpolado entre los puntos, sin saltos)
+    const at = (dist, out, side) => { const d = ((dist % T.L) + T.L) % T.L; let k = P.k;
+      if (T.d[k] > d) k = 0; while (k < T.N - 1 && T.d[k + 1] <= d) k++;
+      const k2 = (k + 1) % T.N, seg = (k2 ? T.d[k2] : T.L) - T.d[k], f = seg > 0 ? (d - T.d[k]) / seg : 0;
+      out.lerpVectors(T.c[k], T.c[k2], f); if (side) side.lerpVectors(T.r[k], T.r[k2], f); return k; };
+    const c = P._c || (P._c = new THREE.Vector3()), r = P._r || (P._r = new THREE.Vector3()), lk = P._l || (P._l = new THREE.Vector3());
+    P.k = at(P.s, c, r); at(P.s + 32, lk);
+    const sway = Math.sin(P.t * 0.18) * T.hw * 0.8, want = (P._w || (P._w = new THREE.Vector3())).set(c.x + r.x * sway, c.y + (T.tube ? 2.2 : 5.5 + Math.sin(P.t * 0.13) * 1.8), c.z + r.z * sway);
+    lk.y += 1;
+    if (!P.pos) { P.pos = want.clone(); P.look.copy(lk); }
+    const kp = 1 - Math.exp(-dt * 3), kl = 1 - Math.exp(-dt * 2.2); P.pos.lerp(want, kp); P.look.lerp(lk, kl);
     cam.position.copy(P.pos); cam.up.set(0, 1, 0); cam.lookAt(P.look);
   }
   endPreview(keepZone) {
@@ -1447,7 +1454,7 @@ export class Race {
   }
   _finish() {
     const C = this.ctx;
-    this.phase = 'end'; this.endT = 2.2; this._endCamT = 0; try { this._hudLights(-1); this.track.setLights(0); } catch (e) {}
+    this.phase = 'end'; this.endT = 2.2; this._endCamT = 0; this._endDir = null; this._endLook = null; try { this._hudLights(-1); this.track.setLights(0); } catch (e) {}
     const p = this.me.place;
     this._flash(p === 1 ? '¡GANASTE!' : `¡Meta! Llegaste ${p}.º`, p === 1 ? '#ffd27a' : '#ffffff');
     if (p === 1) try { if (!this.fw) this.fw = new Fireworks(this.root, C.camera, C.audio); this.fw.start(12); } catch (e) { console.warn('fuegos', e); } // ¡fuegos artificiales a lo lejos!
@@ -1746,11 +1753,15 @@ export class Race {
       this.camPos = fp.clone();
     } else if (this.phase === 'end') {
       // al llegar: cámara de frente que acompaña a tu kart por la pista mientras se ven los resultados
-      const T = this.track, t = T.t[R.i], r = T.r[R.i], side = Math.sin(this.clock * 0.35) * 2.2;
-      const front = new THREE.Vector3(R.pos.x + t.x * 7.5 + r.x * side, R.pos.y + 2.0, R.pos.z + t.z * 7.5 + r.z * side);
+      // dirección de la pista suavizada (los puntos de la pista van a saltos: sin esto la cámara da tirones)
+      const T = this.track, tt = T.t[R.i], ed = this._endDir || (this._endDir = new THREE.Vector3(tt.x, 0, tt.z).normalize());
+      ed.lerp(new THREE.Vector3(tt.x, 0, tt.z).normalize(), damp(1.6, dt)).normalize();
+      const side = Math.sin(this.clock * 0.35) * 2.2, rx = ed.z, rz = -ed.x; // lado: perpendicular a la dirección suavizada
+      const front = new THREE.Vector3(R.pos.x + ed.x * 7.5 + rx * side, R.pos.y + 2.0, R.pos.z + ed.z * 7.5 + rz * side);
       if (!this.camPos) this.camPos = front.clone();
-      this._endCamT = (this._endCamT || 0) + dt; this.camPos.lerp(front, this._endCamT > 1.5 ? 1 : damp(2.5, dt));
-      this._camSet(this.camPos, new THREE.Vector3(R.pos.x, R.pos.y + 0.9, R.pos.z), R);
+      this._endCamT = (this._endCamT || 0) + dt; this.camPos.lerp(front, this._endCamT > 1.5 ? damp(10, dt) : damp(2.5, dt));
+      const lt = this._endLook || (this._endLook = new THREE.Vector3(R.pos.x, R.pos.y + 0.9, R.pos.z)); lt.lerp(new THREE.Vector3(R.pos.x, R.pos.y + 0.9, R.pos.z), damp(14, dt));
+      this._camSet(this.camPos, lt, R);
       if (this.shown) { const w = innerWidth, h = innerHeight; cam.setViewOffset(w, h, -w * 0.24, 0, w, h); this._offset = true; } // el kart a la derecha, los resultados a la izquierda
     } else {
       if (!this.camPos) this.camPos = want.clone();
