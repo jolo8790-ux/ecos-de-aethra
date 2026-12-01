@@ -582,7 +582,7 @@ local function spawnCrate(pos)
 	local q = Instance.new("TextLabel")
 	q.BackgroundTransparency = 1
 	q.Size = UDim2.fromScale(1, 1)
-	q.Text = golden and "★" or "?"
+	q.Text = golden and "!" or "?"
 	q.TextScaled = true
 	q.Font = Enum.Font.GothamBlack
 	q.TextColor3 = golden and Color3.fromRGB(255, 220, 90) or Color3.new(1, 1, 1)

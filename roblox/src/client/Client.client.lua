@@ -225,7 +225,7 @@ for _, V in ipairs(Config.VEHICLES) do
 	statBar(c, 118, "Vida", V.hp / 170)
 	statBar(c, 138, "Velocidad", V.spd / 34)
 	statBar(c, 158, "Embestida", V.ram / 2)
-	label(c, { Size = UDim2.new(1, -16, 0, 40), Position = UDim2.fromOffset(8, 180), Text = "★ " .. V.special.name, TextSize = 13, TextWrapped = true, TextColor3 = GOLD })
+	label(c, { Size = UDim2.new(1, -16, 0, 40), Position = UDim2.fromOffset(8, 180), Text = "Especial: " .. V.special.name, TextSize = 13, TextWrapped = true, TextColor3 = GOLD })
 	local b1 = Instance.new("TextButton")
 	b1.Text = "Usar ahora"
 	b1.Font = Enum.Font.GothamBold

@@ -47,16 +47,16 @@ end
 
 -- armas de las cajas: n = usos, w = probabilidad
 Config.WEAPONS = {
-	metralla = { name = "Metralleta", n = 6, w = 3, icon = "≡" },
-	cohete = { name = "Cohetes", n = 3, w = 3, icon = "➤" },
-	misil = { name = "Misil teledirigido", n = 1, w = 1.6, icon = "◎" },
-	minas = { name = "Minas", n = 3, w = 2, icon = "✱" },
-	bomba = { name = "Bombas", n = 2, w = 2.2, icon = "●" },
-	fuego = { name = "Lanzallamas", n = 2, w = 2, icon = "▲" },
+	metralla = { name = "Metralleta", n = 6, w = 3, icon = "///" },
+	cohete = { name = "Cohetes", n = 3, w = 3, icon = "»" },
+	misil = { name = "Misil teledirigido", n = 1, w = 1.6, icon = "(+)" },
+	minas = { name = "Minas", n = 3, w = 2, icon = "×" },
+	bomba = { name = "Bombas", n = 2, w = 2.2, icon = "•" },
+	fuego = { name = "Lanzallamas", n = 2, w = 2, icon = "^^" },
 	reparar = { name = "Reparación", n = 1, w = 1.4, icon = "+" },
-	escudo = { name = "Escudo", n = 1, w = 1, icon = "◯" },
-	nitro = { name = "Nitro", n = 2, w = 1.5, icon = "»" },
-	especial = { name = "Poder especial", n = 1, w = 0, icon = "★" },
+	escudo = { name = "Escudo", n = 1, w = 1, icon = "( )" },
+	nitro = { name = "Nitro", n = 2, w = 1.5, icon = "»»" },
+	especial = { name = "Poder especial", n = 1, w = 0, icon = "*" },
 }
 
 -- sorteo de arma (la reparación sale más cuando tienes poca vida)
