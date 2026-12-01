@@ -443,7 +443,13 @@ if RunService:IsStudio() then
 	local skip = Instance.new("BindableEvent")
 	skip.Name = "SaltarRonda"
 	skip.Parent = script
-	skip.Event:Connect(function()
+	skip.Event:Connect(function(arenaId)
+		-- con un id, la próxima arena será esa
+		if type(arenaId) == "string" then
+			for i, A in ipairs(Config.arenasOn()) do
+				if A.id == arenaId then arenaIndex = (i - 2) % #Config.arenasOn() + 1 end
+			end
+		end
 		state.roundEnd = workspace:GetServerTimeNow()
 	end)
 end
