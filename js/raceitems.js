@@ -283,7 +283,7 @@ export class RaceItems {
       // un misil o una bomba que pasa por una caja también la rompe (sin dar objeto a nadie)
       for (const B of this.boxes) { if (B.t > 0) continue; const by = B.m.position.y, sy = S.g.position.y;
         if (Math.hypot(B.m.position.x - S.pos.x, B.m.position.z - S.pos.z) < 1.7 && Math.abs(by - sy) < 2.2) { B.t = B.gold ? 6 : 3; this._pop(B.m.position, 0xffd24a, 1.2); this._shards(B.m.position);
-          const me = race.me; if (me && Math.hypot(me.pos.x - S.pos.x, me.pos.z - S.pos.z) < 40) race.ctx.audio.play('crack');
+          const me = race.me, dd = me ? Math.hypot(me.pos.x - S.pos.x, me.pos.z - S.pos.z) : 99; if (dd < 70 || (S.owner && S.owner.you)) { const A = race.ctx.audio; if (!(A.sample && A.sample('caja' + (1 + Math.floor(Math.random() * 3)), { vol: Math.max(0.3, 0.8 * (1 - dd / 70)), vary: 0.1 }))) A.play('crack'); }
           const O = S.owner; if (!S.remote && O && !O.remote && !O.item && !(O.roll > 0)) { O.roll = O.you ? 1.0 : 0.4; O.rollFor = B.gold || race.opts.allGold ? rollGold() : roll(O.place, race.racers.length, race.opts.items); if (O.you) { race.ctx.audio.play('crystal'); race._flash(B.gold ? '¡Caja dorada!' : '¡Caja!', '#ffd24a'); } } } }
       let hit = null;
       if (T.tube) { if (Math.abs(F.lat) > T.hw) { const r = T.r[S.i], sh = -Math.sign(F.lat) * 2 * T.hw; S.pos.x += r.x * sh; S.pos.z += r.z * sh; } }
@@ -306,7 +306,11 @@ export class RaceItems {
     const r = S.kind === 'bomba' ? 4 : 2.2, kind = S.fx || 'quema';
     this._pop(p, kind === 'congela' ? 0xbff0ff : kind === 'oscura' ? 0x9a5aff : S.kind === 'guiado' ? 0xc08aff : 0xffa040, r);
     const me = race.me, d = me.pos.distanceTo(p);
-    if (d < 40) { const v = Math.max(0.2, 1 - d / 40) * (S.kind === 'bomba' ? 0.9 : 0.65); if (!(A.sample && A.sample(Math.random() < 0.5 ? 'explosion' : 'explosion2', { vol: v, rate: S.kind === 'bomba' ? 1 : 1.25, gap: 0.05 }))) A.play(S.kind === 'bomba' ? 'slam' : 'fire'); if (kind === 'congela') A.play('crystal'); }
+    // se oye siempre si es tuyo o te pega; si no, hasta lejos (los misiles vuelan rápido y explotan muy por delante)
+    const mine = S.owner && S.owner.you, onMe = direct === me || d < r + 1;
+    if (mine || onMe || d < 110) { const v = Math.max(mine || onMe ? 0.6 : 0.18, 1 - d / 110) * (S.kind === 'bomba' ? 1 : 0.85);
+      if (!(A.sample && A.sample(Math.random() < 0.5 ? 'explosion' : 'explosion2', { vol: v, rate: S.kind === 'bomba' ? 0.95 : 1.15, vary: 0.1 }))) A.play(S.kind === 'bomba' ? 'slam' : 'fire');
+      if (kind === 'congela') A.play('crystal'); if (onMe) try { race.ctx.input.rumble(220, 0.7); } catch (e) {} }
     if (visual) return;
     for (const R of race.racers) {
       const dd = Math.hypot(R.pos.x - p.x, R.pos.z - p.z);

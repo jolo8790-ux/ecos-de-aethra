@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Input } from './input.js';
+import { RaceBackdrop } from './racebg.js';
 import { Physics } from './physics.js';
 import { Player, angleDiff, buildStaff } from './player.js';
 import { FollowCamera } from './camera.js';
@@ -3327,7 +3328,13 @@ function openRace(from) {
   $(from).classList.add('hidden'); $('raceMenu').classList.remove('hidden'); refreshRaceMenu();
 }
 const ATAJO = { seto: '🌿 Atajo con seto: rómpelo con nitro o estrella, o se abre en la última vuelta si no vas primero', llave: '🗝 Atajo con llave: búscala en el aire (rampa o carril colgante) y se abre para ti', peaje: '🎟 Atajo con peaje: pasas pagando con el objeto que lleves', puente: '🌉 Atajo con puente levadizo: cruza cuando la luz esté verde', doble: '🔀 Atajo doble: cada vuelta se abre una entrada distinta (mira el mapa)', riesgo: '⚠ Atajo peligroso: siempre abierto, pero sin barandas y con manchas de barro' };
+let raceBg = null; // fondo de pista animado detrás del menú de carreras
+function raceBackdrop() {
+  if (!raceBg) try { raceBg = new RaceBackdrop($('raceMenu')); new MutationObserver(() => raceBg.show(!$('raceMenu').classList.contains('hidden'))).observe($('raceMenu'), { attributes: true, attributeFilter: ['class'] }); } catch (e) { console.warn('fondo carreras', e); }
+  return raceBg;
+}
 function refreshRaceMenu() {
+  { const B = raceBackdrop(); if (B) { B.setTrack(raceUI.mode === 'derby' ? null : TRACKS[raceUI.track]); B.show(!$('raceMenu').classList.contains('hidden')); } }
   const sv = save || {}, best = (sv.race || {})[recKey(raceUI.track, raceUI.laps)];
   // modo: carrera suelta, copa (contra la CPU) o torneo semanal (con todos)
   $('raceMode').innerHTML = [['suelta', '🏁 Carrera'], ['copa', '🏆 Copas'], ['mision', '⚔ Misiones'], ['evento', '🎟 Evento'], ['torneo', '🌐 Torneo'], ['derby', '💥 Destrucción']].map(([m, t]) => `<button class="btn alt small${raceUI.mode === m ? ' sel' : ''}" data-m="${m}">${t}</button>`).join('');
