@@ -201,7 +201,8 @@ function Vehicles.build(V, cf, label, grip)
 	if shell then
 		local bottom = groundY + (wheeled and math.max(0, (F.wr - (F.wy or 0))) * S * 0.55 or 0)
 		local bcf, bsize = shell:GetBoundingBox()
-		local target = cf * CFrame.new(0, bottom + bsize.Y / 2, 0)
+		-- el importador deja el frente del modelo hacia +Z: se gira para que mire a -Z (adelante en Roblox)
+		local target = cf * CFrame.new(0, bottom + bsize.Y / 2, 0) * CFrame.Angles(0, math.pi, 0)
 		shell:PivotTo(target * bcf:ToObjectSpace(shell:GetPivot()))
 		shell.Name = "Carroceria"
 		for _, p in ipairs(shell:GetDescendants()) do
