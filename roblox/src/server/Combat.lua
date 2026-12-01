@@ -1,0 +1,651 @@
+-- Combate de Destrucción: daño, explosiones, armas de las cajas, poderes especiales,
+-- embestidas, cajas de armas y barriles explosivos.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local Debris = game:GetService("Debris")
+local CollectionService = game:GetService("CollectionService")
+local Config = require(ReplicatedStorage.Aethra.Config)
+local S = Config.S
+
+local Combat = {}
+local ctx -- funciones que pone Main: kill(model, killer), remotes
+local projectiles = {}
+local mines = {}
+local fxFolder
+
+local function now()
+	return workspace:GetServerTimeNow()
+end
+
+local function vehicleOf(inst)
+	while inst and inst ~= workspace do
+		if inst:IsA("Model") and CollectionService:HasTag(inst, "AethraVehicle") then return inst end
+		inst = inst.Parent
+	end
+	return nil
+end
+Combat.vehicleOf = vehicleOf
+
+local function alive(m)
+	return m and m.Parent and m.PrimaryPart and not m:GetAttribute("Dead")
+end
+Combat.alive = alive
+
+local function ownerPlayer(m)
+	local id = m:GetAttribute("OwnerId") or 0
+	if id == 0 then return nil end
+	return Players:GetPlayerByUserId(id)
+end
+Combat.ownerPlayer = ownerPlayer
+
+local function allVehicles()
+	local t = {}
+	for _, m in ipairs(CollectionService:GetTagged("AethraVehicle")) do
+		if alive(m) then table.insert(t, m) end
+	end
+	return t
+end
+Combat.allVehicles = allVehicles
+
+-- empujón: los vehículos de jugador los mueve su propio cliente
+function Combat.knock(m, impulse)
+	if not alive(m) then return end
+	local plr = ownerPlayer(m)
+	local ch = m.PrimaryPart
+	if plr then
+		ctx.remotes.Knock:FireClient(plr, impulse)
+	else
+		ch:ApplyImpulse(impulse * ch.AssemblyMass)
+	end
+end
+
+function Combat.notice(m, text)
+	local plr = ownerPlayer(m)
+	if plr then ctx.remotes.Notice:FireClient(plr, text) end
+end
+
+-- daño (con escudo o inmunidad no pasa nada)
+function Combat.damage(m, amount, attacker, cause)
+	if not alive(m) or amount <= 0 then return end
+	local t = now()
+	if (m:GetAttribute("ShieldUntil") or 0) > t or (m:GetAttribute("ImmuneUntil") or 0) > t then return end
+	if (m:GetAttribute("SpawnGuard") or 0) > t then return end
+	local hp = (m:GetAttribute("HP") or 0) - amount
+	m:SetAttribute("HP", math.max(0, hp))
+	if attacker and attacker ~= m then
+		m:SetAttribute("LastHitBy", attacker:GetAttribute("Label"))
+		m:SetAttribute("LastHitAt", t)
+		ctx.lastAttacker[m] = attacker
+		ctx.addDamage(attacker, amount)
+	end
+	ctx.updateTag(m)
+	local plr = ownerPlayer(m)
+	if plr then ctx.remotes.Hit:FireClient(plr, amount, cause) end
+	if hp <= 0 then
+		local killer = attacker
+		if not killer or killer == m then
+			local la = ctx.lastAttacker[m]
+			if la and t - (m:GetAttribute("LastHitAt") or 0) < 8 then killer = la end
+		end
+		ctx.kill(m, killer ~= m and killer or nil, cause)
+	end
+end
+
+-- efecto de explosión (solo visual) y daño con caída por distancia
+function Combat.explode(pos, radius, dmg, attacker, exempt, cause)
+	local e = Instance.new("Explosion")
+	e.Position = pos
+	e.BlastRadius = radius
+	e.BlastPressure = 0
+	e.DestroyJointRadiusPercent = 0
+	e.ExplosionType = Enum.ExplosionType.NoCraters
+	e.Parent = workspace
+	local flash = Instance.new("Part")
+	flash.Shape = Enum.PartType.Ball
+	flash.Anchored = true
+	flash.CanCollide = false
+	flash.CanQuery = false
+	flash.CanTouch = false
+	flash.Material = Enum.Material.Neon
+	flash.Color = Color3.fromRGB(255, 170, 60)
+	flash.Size = Vector3.one * radius * 0.9
+	flash.Position = pos
+	flash.Transparency = 0.15
+	flash.Parent = fxFolder
+	task.spawn(function()
+		for i = 1, 8 do
+			flash.Size = Vector3.one * radius * (0.9 + i * 0.12)
+			flash.Transparency = 0.15 + i * 0.1
+			task.wait(0.03)
+		end
+		flash:Destroy()
+	end)
+	ctx.remotes.Boom:FireAllClients(pos, radius)
+	for _, m in ipairs(allVehicles()) do
+		if m ~= exempt then
+			local d = (m.PrimaryPart.Position - pos).Magnitude
+			if d < radius then
+				local k = 1 - (d / radius) * 0.6
+				Combat.damage(m, dmg * k, attacker, cause or "explosion")
+				local dir = (m.PrimaryPart.Position - pos + Vector3.new(0, 4, 0)).Unit
+				Combat.knock(m, dir * 55 * k)
+			end
+		end
+	end
+	-- reacción en cadena de barriles
+	for _, b in ipairs(CollectionService:GetTagged("AethraBarrel")) do
+		if b.Parent and (b.Position - pos).Magnitude < radius * 0.9 and not b:GetAttribute("Gone") then
+			task.delay(0.12, function()
+				Combat.barrelBoom(b, attacker)
+			end)
+		end
+	end
+end
+
+-- ---------- proyectiles ----------
+local function muzzle(m, side)
+	local ch = m.PrimaryPart
+	local sz = ch.Size
+	return ch.CFrame * CFrame.new((side or 0) * sz.X * 0.35, sz.Y / 2 + 1.2, -sz.Z / 2 - 2)
+end
+
+local function tracer(from, to, color)
+	local d = (to - from)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Material = Enum.Material.Neon
+	p.Color = color or Color3.fromRGB(255, 220, 120)
+	p.Size = Vector3.new(0.25, 0.25, d.Magnitude)
+	p.CFrame = CFrame.lookAt(from + d / 2, to)
+	p.Parent = fxFolder
+	Debris:AddItem(p, 0.06)
+end
+
+local function rayParams(m)
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Exclude
+	rp.FilterDescendantsInstances = { m, fxFolder }
+	return rp
+end
+
+local function bullet(m, side, dmg, spread)
+	if not alive(m) then return end
+	local cf = muzzle(m, side)
+	local dir = (cf.LookVector + Vector3.new((math.random() - 0.5) * spread, (math.random() - 0.5) * spread * 0.4, (math.random() - 0.5) * spread)).Unit
+	local range = 240
+	local res = workspace:Raycast(cf.Position, dir * range, rayParams(m))
+	local hitPos = res and res.Position or (cf.Position + dir * range)
+	tracer(cf.Position, hitPos)
+	if res then
+		local v = vehicleOf(res.Instance)
+		if v then
+			Combat.damage(v, dmg, m, "metralla")
+		elseif CollectionService:HasTag(res.Instance, "AethraBarrel") then
+			Combat.barrelBoom(res.Instance, m)
+		end
+	end
+end
+
+local function nearestTarget(m, pos, maxD, coneDot)
+	local best, bd = nil, maxD
+	local fwd = m.PrimaryPart.CFrame.LookVector
+	for _, o in ipairs(allVehicles()) do
+		if o ~= m then
+			local d = o.PrimaryPart.Position - pos
+			if d.Magnitude < bd and (not coneDot or fwd:Dot(d.Unit) > coneDot) then
+				best, bd = o, d.Magnitude
+			end
+		end
+	end
+	return best
+end
+Combat.nearestTarget = nearestTarget
+
+local function spawnProjectile(m, kind)
+	local cf = muzzle(m, 0)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Size = kind == "bomba" and Vector3.new(2.2, 2.2, 2.2) or Vector3.new(0.9, 0.9, 3.2)
+	p.Shape = kind == "bomba" and Enum.PartType.Ball or Enum.PartType.Block
+	p.Material = Enum.Material.Metal
+	p.Color = kind == "misil" and Color3.fromRGB(200, 60, 50) or (kind == "bomba" and Color3.fromRGB(30, 30, 34) or Color3.fromRGB(220, 220, 225))
+	p.CFrame = cf
+	p.Parent = fxFolder
+	local glow = Instance.new("PointLight")
+	glow.Color = Color3.fromRGB(255, 160, 60)
+	glow.Brightness = 3
+	glow.Range = 10
+	glow.Parent = p
+	local att = Instance.new("Attachment")
+	att.Parent = p
+	local fire = Instance.new("Fire")
+	fire.Size = 3
+	fire.Heat = 0
+	fire.Parent = p
+	local vel = m.PrimaryPart.AssemblyLinearVelocity
+	local pr = {
+		part = p, owner = m, kind = kind, born = os.clock(),
+		pos = cf.Position, vel = cf.LookVector * 170 + vel,
+		life = 3, radius = 16, dmg = 28, rp = rayParams(m),
+	}
+	if kind == "misil" then
+		pr.vel = cf.LookVector * 125 + vel * 0.5
+		pr.life, pr.dmg = 6, 42
+		pr.target = nearestTarget(m, cf.Position, 420, 0.1) or nearestTarget(m, cf.Position, 420)
+	elseif kind == "aguijon" then
+		pr.vel = (cf.LookVector + Vector3.new((math.random() - 0.5) * 0.6, 0.25, 0)).Unit * 120 + vel * 0.5
+		pr.life, pr.dmg, pr.radius = 6, 30, 13
+		pr.target = nearestTarget(m, cf.Position, 420)
+		pr.kind = "misil"
+	elseif kind == "bomba" then
+		pr.vel = cf.LookVector * 95 + Vector3.new(0, 55, 0) + vel
+		pr.life, pr.dmg, pr.radius, pr.gravity = 5, 36, 21, true
+	elseif kind == "canon" then
+		pr.vel = cf.LookVector * 190 + vel
+		pr.life, pr.dmg, pr.radius = 3, 26, 14
+	end
+	table.insert(projectiles, pr)
+end
+
+local function stepProjectiles(dt)
+	for i = #projectiles, 1, -1 do
+		local pr = projectiles[i]
+		local done = false
+		if os.clock() - pr.born > pr.life then done = true end
+		if not done then
+			if pr.kind == "misil" and pr.target and alive(pr.target) then
+				local want = (pr.target.PrimaryPart.Position - pr.pos).Unit
+				local speed = pr.vel.Magnitude
+				local cur = pr.vel.Unit
+				local turned = cur:Lerp(want, math.clamp(dt * 3.2, 0, 1)).Unit
+				pr.vel = turned * math.min(speed + dt * 60, 190)
+			end
+			if pr.gravity then pr.vel += Vector3.new(0, -workspace.Gravity * 0.55 * dt, 0) end
+			local step = pr.vel * dt
+			local res = workspace:Raycast(pr.pos, step, pr.rp)
+			if res then
+				pr.pos = res.Position
+				done = true
+			else
+				pr.pos += step
+				pr.part.CFrame = CFrame.lookAt(pr.pos, pr.pos + pr.vel)
+				-- espoleta de proximidad
+				for _, m in ipairs(allVehicles()) do
+					if m ~= pr.owner and (m.PrimaryPart.Position - pr.pos).Magnitude < 6 then
+						done = true
+						break
+					end
+				end
+			end
+		end
+		if done then
+			pr.part:Destroy()
+			table.remove(projectiles, i)
+			Combat.explode(pr.pos, pr.radius, pr.dmg, alive(pr.owner) and pr.owner or nil, pr.owner, pr.kind)
+		end
+	end
+	-- minas
+	local t = os.clock()
+	for i = #mines, 1, -1 do
+		local mn = mines[i]
+		local boom = false
+		if t - mn.born > 45 or not mn.part.Parent then
+			mn.part:Destroy()
+			table.remove(mines, i)
+		elseif t - mn.born > 1 then
+			mn.part.Color = (math.floor(t * 4) % 2 == 0) and Color3.fromRGB(255, 60, 40) or Color3.fromRGB(90, 20, 20)
+			for _, m in ipairs(allVehicles()) do
+				if (m ~= mn.owner or t - mn.born > 6) and (m.PrimaryPart.Position - mn.part.Position).Magnitude < 10 then
+					boom = true
+					break
+				end
+			end
+			if boom then
+				local pos = mn.part.Position
+				mn.part:Destroy()
+				table.remove(mines, i)
+				Combat.explode(pos, 15, 32, alive(mn.owner) and mn.owner or nil, nil, "minas")
+			end
+		end
+	end
+end
+
+local function dropMine(m)
+	local ch = m.PrimaryPart
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.Shape = Enum.PartType.Cylinder
+	p.Size = Vector3.new(0.7, 3, 3)
+	p.Material = Enum.Material.Neon
+	p.Color = Color3.fromRGB(255, 60, 40)
+	local back = ch.CFrame * CFrame.new(0, 0, ch.Size.Z / 2 + 4)
+	local res = workspace:Raycast(back.Position + Vector3.new(0, 4, 0), Vector3.new(0, -30, 0), rayParams(m))
+	local y = res and res.Position.Y or 0
+	p.CFrame = CFrame.new(back.Position.X, y + 0.35, back.Position.Z) * CFrame.Angles(0, 0, math.rad(90))
+	p.Parent = fxFolder
+	table.insert(mines, { part = p, owner = m, born = os.clock() })
+end
+
+local function flame(m, dur)
+	local ch = m.PrimaryPart
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Texture = "rbxasset://textures/particles/fire_main.dds"
+	emitter.Color = ColorSequence.new(Color3.fromRGB(255, 200, 80), Color3.fromRGB(255, 60, 20))
+	emitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 7) })
+	emitter.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+	emitter.Lifetime = NumberRange.new(0.35, 0.5)
+	emitter.Speed = NumberRange.new(80, 95)
+	emitter.SpreadAngle = Vector2.new(12, 12)
+	emitter.Rate = 220
+	emitter.LightEmission = 1
+	local a = Instance.new("Attachment")
+	a.CFrame = CFrame.new(0, ch.Size.Y / 2 + 0.8, -ch.Size.Z / 2 - 1.5)
+	a.Parent = ch
+	emitter.EmissionDirection = Enum.NormalId.Front
+	emitter.Parent = a
+	task.spawn(function()
+		local t0 = os.clock()
+		while os.clock() - t0 < dur and alive(m) do
+			local cf = ch.CFrame
+			for _, o in ipairs(allVehicles()) do
+				if o ~= m then
+					local d = o.PrimaryPart.Position - cf.Position
+					if d.Magnitude < 42 and cf.LookVector:Dot(d.Unit) > 0.8 then
+						Combat.damage(o, 2.4, m, "fuego")
+					end
+				end
+			end
+			task.wait(0.1)
+		end
+		a:Destroy()
+	end)
+end
+
+local function shieldFx(m, dur, color)
+	local ch = m.PrimaryPart
+	local b = Instance.new("Part")
+	b.Shape = Enum.PartType.Ball
+	b.Size = Vector3.one * (ch.Size.Z + 6)
+	b.Material = Enum.Material.ForceField
+	b.Color = color or Color3.fromRGB(120, 200, 255)
+	b.CanCollide = false
+	b.CanQuery = false
+	b.CanTouch = false
+	b.Massless = true
+	b.CFrame = ch.CFrame
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = ch
+	w.Part1 = b
+	w.Parent = b
+	b.Parent = m
+	Debris:AddItem(b, dur)
+end
+
+-- dispara el arma que lleva el vehículo
+function Combat.fire(m)
+	if not alive(m) then return end
+	local t = now()
+	if (m:GetAttribute("NextFire") or 0) > t then return end
+	local w = m:GetAttribute("Weapon") or ""
+	local n = m:GetAttribute("Charges") or 0
+	if w == "" or n <= 0 then return end
+	local cd = 0.45
+	if w == "metralla" then
+		task.spawn(function()
+			for i = 1, 5 do
+				bullet(m, (i % 2 == 0) and 1 or -1, 4, 0.05)
+				task.wait(0.07)
+			end
+		end)
+	elseif w == "cohete" then
+		spawnProjectile(m, "cohete")
+		cd = 0.6
+	elseif w == "misil" then
+		spawnProjectile(m, "misil")
+	elseif w == "minas" then
+		dropMine(m)
+	elseif w == "bomba" then
+		spawnProjectile(m, "bomba")
+		cd = 0.8
+	elseif w == "fuego" then
+		flame(m, 1.6)
+		cd = 1.7
+	elseif w == "reparar" then
+		local mx = m:GetAttribute("MaxHP")
+		m:SetAttribute("HP", math.min(mx, (m:GetAttribute("HP") or 0) + mx * 0.45))
+		ctx.updateTag(m)
+		Combat.notice(m, "Reparado")
+	elseif w == "escudo" then
+		m:SetAttribute("ShieldUntil", t + 6)
+		shieldFx(m, 6)
+	elseif w == "nitro" then
+		m:SetAttribute("BoostUntil", t + 2.6)
+		cd = 2.6
+	elseif w == "especial" then
+		Combat.special(m)
+		cd = 1
+	end
+	n -= 1
+	m:SetAttribute("Charges", n)
+	if n <= 0 then m:SetAttribute("Weapon", "") end
+	m:SetAttribute("NextFire", t + cd)
+end
+
+-- poderes especiales de cada vehículo
+function Combat.special(m)
+	local id = m:GetAttribute("VehicleId")
+	local t = now()
+	if id == "chatarra" then
+		task.spawn(function()
+			local t0 = os.clock()
+			local i = 0
+			while os.clock() - t0 < 4 and alive(m) do
+				i += 1
+				bullet(m, (i % 2 == 0) and 1 or -1, 3, 0.06)
+				task.wait(0.08)
+			end
+		end)
+	elseif id == "monstruo" then
+		Combat.knock(m, Vector3.new(0, 95, 0))
+		task.delay(1.3, function()
+			if alive(m) then
+				Combat.explode(m.PrimaryPart.Position, 28, 42, m, m, "aplastamonstruo")
+			end
+		end)
+	elseif id == "ariete" then
+		m:SetAttribute("ImmuneUntil", t + 5)
+		m:SetAttribute("RamUntil", t + 5)
+		m:SetAttribute("BoostUntil", t + 3)
+		shieldFx(m, 5, Color3.fromRGB(255, 170, 60))
+	elseif id == "pincho" then
+		task.spawn(function()
+			for _ = 1, 4 do
+				if not alive(m) then break end
+				spawnProjectile(m, "aguijon")
+				task.wait(0.18)
+			end
+		end)
+	end
+end
+
+-- ---------- embestidas ----------
+local ramDebounce = setmetatable({}, { __mode = "k" })
+local function onTouch(m, other)
+	if not alive(m) then return end
+	local o = vehicleOf(other)
+	if not o or o == m or not alive(o) then return end
+	local t = os.clock()
+	local row = ramDebounce[m]
+	if not row then
+		row = setmetatable({}, { __mode = "k" })
+		ramDebounce[m] = row
+	end
+	if row[o] and t - row[o] < 0.7 then return end
+	local a, b = m.PrimaryPart, o.PrimaryPart
+	local dir = (b.Position - a.Position).Unit
+	local sA = a.AssemblyLinearVelocity:Dot(dir) - b.AssemblyLinearVelocity:Dot(dir)
+	if sA < 14 then return end
+	row[o] = t
+	local ram = m:GetAttribute("Ram") or 1
+	if (m:GetAttribute("RamUntil") or 0) > now() then ram *= 2.3 end
+	local massA, massB = m:GetAttribute("Mass") or 1, o:GetAttribute("Mass") or 1
+	local dmg = math.clamp((sA / S - 3) * 1.6 * ram * math.sqrt(massA / math.max(massB, 0.6)), 2, 55)
+	Combat.damage(o, dmg, m, "embestida")
+	Combat.knock(o, dir * math.min(sA * 0.5, 60) * math.sqrt(massA / massB) + Vector3.new(0, 10, 0))
+end
+
+function Combat.hookVehicle(m)
+	local ch = m.PrimaryPart
+	ch.Touched:Connect(function(other)
+		onTouch(m, other)
+		-- barril embestido: explota
+		if CollectionService:HasTag(other, "AethraBarrel") and ch.AssemblyLinearVelocity.Magnitude > 20 then
+			Combat.barrelBoom(other, m)
+		end
+	end)
+end
+
+-- ---------- barriles ----------
+function Combat.barrelBoom(b, attacker)
+	if not b.Parent or b:GetAttribute("Gone") then return end
+	b:SetAttribute("Gone", true)
+	local pos = b.Position
+	b:Destroy()
+	Combat.explode(pos, 18, 30, attacker, nil, "barril")
+end
+
+local function spawnBarrel(pos)
+	local b = Instance.new("Part")
+	b.Name = "Barril"
+	b.Shape = Enum.PartType.Cylinder
+	b.Size = Vector3.new(4.4, 3.2, 3.2)
+	b.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90))
+	b.Color = Color3.fromRGB(200, 40, 30)
+	b.Material = Enum.Material.Metal
+	b.Anchored = false
+	b.CustomPhysicalProperties = PhysicalProperties.new(0.6, 0.5, 0.2, 1, 1)
+	local band = Instance.new("Part")
+	band.Shape = Enum.PartType.Cylinder
+	band.Size = Vector3.new(0.6, 3.3, 3.3)
+	band.CFrame = b.CFrame
+	band.Color = Color3.fromRGB(240, 200, 50)
+	band.Material = Enum.Material.SmoothPlastic
+	band.CanCollide = false
+	band.CanTouch = false
+	band.CanQuery = false
+	band.Massless = true
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = b
+	w.Part1 = band
+	w.Parent = band
+	band.Parent = b
+	b:AddTag("AethraBarrel")
+	b.Parent = workspace.Arena
+	b.Destroying:Connect(function()
+		task.delay(20, function()
+			if workspace:FindFirstChild("Arena") then spawnBarrel(pos) end
+		end)
+	end)
+end
+
+-- ---------- cajas de armas ----------
+local function spawnCrate(pos)
+	local golden = math.random() < 1 / 6
+	local c = Instance.new("Part")
+	c.Name = golden and "CajaDorada" or "Caja"
+	c.Size = Vector3.new(3.6, 3.6, 3.6)
+	c.Anchored = true
+	c.CanCollide = false
+	c.Material = golden and Enum.Material.Neon or Enum.Material.WoodPlanks
+	c.Color = golden and Color3.fromRGB(255, 200, 60) or Color3.fromRGB(176, 120, 60)
+	c.CFrame = CFrame.new(pos)
+	local light = Instance.new("PointLight")
+	light.Color = golden and Color3.fromRGB(255, 210, 90) or Color3.fromRGB(120, 200, 255)
+	light.Range = 12
+	light.Brightness = 2
+	light.Parent = c
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromOffset(40, 40)
+	bb.StudsOffset = Vector3.new(0, 3.5, 0)
+	bb.AlwaysOnTop = false
+	bb.MaxDistance = 160
+	local q = Instance.new("TextLabel")
+	q.BackgroundTransparency = 1
+	q.Size = UDim2.fromScale(1, 1)
+	q.Text = golden and "★" or "?"
+	q.TextScaled = true
+	q.Font = Enum.Font.GothamBlack
+	q.TextColor3 = golden and Color3.fromRGB(255, 220, 90) or Color3.new(1, 1, 1)
+	q.TextStrokeTransparency = 0.3
+	q.Parent = bb
+	bb.Parent = c
+	c:SetAttribute("Golden", golden)
+	c:AddTag("AethraCrate")
+	c.Parent = workspace.Arena
+	local taken = false
+	c.Touched:Connect(function(other)
+		if taken then return end
+		local m = vehicleOf(other)
+		if not alive(m) then return end
+		taken = true
+		local hpF = (m:GetAttribute("HP") or 0) / (m:GetAttribute("MaxHP") or 1)
+		local w = golden and "especial" or Config.rollWeapon(hpF)
+		m:SetAttribute("Weapon", w)
+		m:SetAttribute("Charges", Config.WEAPONS[w].n)
+		local label = Config.WEAPONS[w].name
+		if w == "especial" then
+			local V = Config.vehicleById(m:GetAttribute("VehicleId"))
+			label = V.special.name
+		end
+		Combat.notice(m, "Arma: " .. label)
+		c:Destroy()
+		task.delay(9, function()
+			if workspace:FindFirstChild("Arena") then spawnCrate(pos) end
+		end)
+	end)
+end
+
+function Combat.populate(arenaInfo)
+	for _, p in ipairs(arenaInfo.crates) do spawnCrate(p) end
+	for _, p in ipairs(arenaInfo.barrels) do spawnBarrel(p) end
+end
+
+-- cajas giran (solo visual)
+local spinT = 0
+local function spinCrates(dt)
+	spinT += dt
+	for _, c in ipairs(CollectionService:GetTagged("AethraCrate")) do
+		local p = c.Position
+		c.CFrame = CFrame.new(p) * CFrame.Angles(0, spinT * 1.6, 0) * CFrame.Angles(math.rad(20), 0, math.rad(20))
+	end
+end
+
+function Combat.clearProjectiles()
+	for _, pr in ipairs(projectiles) do pr.part:Destroy() end
+	table.clear(projectiles)
+	for _, mn in ipairs(mines) do mn.part:Destroy() end
+	table.clear(mines)
+end
+
+function Combat.init(c)
+	ctx = c
+	fxFolder = Instance.new("Folder")
+	fxFolder.Name = "AethraFX"
+	fxFolder.Parent = workspace
+	RunService.Heartbeat:Connect(function(dt)
+		stepProjectiles(dt)
+		spinCrates(dt)
+	end)
+end
+
+return Combat
