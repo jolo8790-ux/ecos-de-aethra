@@ -375,6 +375,13 @@ local function spawnRacer(r, slot)
 	m:SetAttribute("Spark", look.spark or 0x6ad0ff)
 	m:SetAttribute("Flame", look.flame or 1)
 	m:SetAttribute("Kart", true)
+	-- sin fricción: el agarre y la velocidad los pone el manejo arcade (si no, las carrocerías bajas rozan y frenan)
+	for _, p in ipairs(m:GetDescendants()) do
+		if p:IsA("BasePart") and p.CanCollide then
+			local cur = p.CurrentPhysicalProperties
+			p.CustomPhysicalProperties = PhysicalProperties.new(cur.Density, 0, 0, 100, 100)
+		end
+	end
 	m.Parent = folder
 	r.model = m
 	r.finished = false

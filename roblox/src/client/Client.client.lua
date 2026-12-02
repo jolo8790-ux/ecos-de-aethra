@@ -103,7 +103,7 @@ local wName = label(wBox, { Size = UDim2.new(1, -80, 0, 24), Position = UDim2.fr
 local wHint = label(wBox, { Size = UDim2.new(1, -80, 0, 20), Position = UDim2.fromOffset(72, 38), Text = "Busca una caja", TextSize = 13, TextColor3 = Color3.fromRGB(200, 190, 170), TextXAlignment = Enum.TextXAlignment.Left })
 
 -- avisos al centro y destrozos a la derecha
-local notice = label(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.28), Size = UDim2.fromOffset(600, 50), Text = "", TextSize = 30, Font = Enum.Font.GothamBlack, TextColor3 = GOLD, TextTransparency = 1, TextStrokeTransparency = 1 })
+local notice = label(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 215), Size = UDim2.fromOffset(600, 50), Text = "", TextSize = 30, Font = Enum.Font.GothamBlack, TextColor3 = GOLD, TextTransparency = 1, TextStrokeTransparency = 1 })
 local feed = Instance.new("Frame")
 feed.BackgroundTransparency = 1
 feed.AnchorPoint = Vector2.new(1, 0)
