@@ -332,6 +332,32 @@ function Scenery.visual(name, size, byWidth, cf, weldTo, parent)
 	return m
 end
 
+-- signo pintado en las caras de una caja (en vez de flotar encima)
+function Scenery.paintSign(part, text, color, faces)
+	for _, face in ipairs(faces or { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right, Enum.NormalId.Top }) do
+		local sg = Instance.new("SurfaceGui")
+		sg.Face = face
+		sg.LightInfluence = 1
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		sg.PixelsPerStud = 60
+		sg.MaxDistance = 220
+		local t = Instance.new("TextLabel")
+		t.AnchorPoint = Vector2.new(0.5, 0.5)
+		t.Position = UDim2.fromScale(0.5, 0.52)
+		t.Size = UDim2.fromScale(0.62, 0.62)
+		t.BackgroundTransparency = 1
+		t.Text = text
+		t.TextScaled = true
+		t.Font = Enum.Font.FredokaOne
+		t.TextColor3 = color
+		t.TextStrokeColor3 = Color3.fromRGB(40, 26, 14)
+		t.TextStrokeTransparency = 0.35
+		t.Rotation = (face == Enum.NormalId.Top) and 0 or 0
+		t.Parent = sg
+		sg.Parent = part
+	end
+end
+
 -- luz cálida en lo alto de una farola
 function Scenery.lampLight(m)
 	local top, best = nil, -math.huge

@@ -261,26 +261,14 @@ local function makeBox(b)
 	-- caja de objetos de colores con marco blanco (si está el modelo)
 	if Scenery.visual("caja_item", 3.6, true, CFrame.new(b.pos - Vector3.new(0, 1.8, 0)), c, c) then
 		c.Transparency = 1
+		c.Size = Vector3.new(3.66, 3.66, 3.66)
 		local l = Instance.new("PointLight")
 		l.Range = 12
 		l.Brightness = 1.5
 		l.Color = Color3.fromRGB(200, 160, 255)
 		l.Parent = c
 	end
-	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(34, 34)
-	bb.StudsOffset = Vector3.new(0, 3, 0)
-	bb.MaxDistance = 140
-	local q = Instance.new("TextLabel")
-	q.Size = UDim2.fromScale(1, 1)
-	q.BackgroundTransparency = 1
-	q.Text = "?"
-	q.TextScaled = true
-	q.Font = Enum.Font.GothamBlack
-	q.TextColor3 = Color3.new(1, 1, 1)
-	q.TextStrokeTransparency = 0.3
-	q.Parent = bb
-	bb.Parent = c
+	Scenery.paintSign(c, "?", Color3.new(1, 1, 1), { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right, Enum.NormalId.Top, Enum.NormalId.Bottom })
 	b.part = c
 end
 

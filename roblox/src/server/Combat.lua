@@ -803,31 +803,21 @@ local function spawnCrate(pos)
 	c.CanCollide = false
 	c.Material = golden and Enum.Material.Neon or Enum.Material.WoodPlanks
 	c.Color = golden and Color3.fromRGB(255, 200, 60) or Color3.fromRGB(176, 120, 60)
-	c.CFrame = CFrame.new(pos)
-	-- caja de madera con esquinas de metal (o dorada con gemas)
-	if Scenery.visual(golden and "caja_dorada" or "caja_arma", 3.8, true, CFrame.new(pos - Vector3.new(0, 1.9, 0)) * CFrame.Angles(0, math.random() * 6, 0), nil, c) then
+	local rot = CFrame.Angles(0, math.random() * 6, 0)
+	c.CFrame = CFrame.new(pos) * rot
+	-- caja de madera con esquinas de metal (o dorada con gemas); el signo va pintado en sus caras
+	if Scenery.visual(golden and "caja_dorada" or "caja_arma", 3.8, true, CFrame.new(pos - Vector3.new(0, 1.9, 0)) * rot, nil, c) then
 		c.Transparency = 1
+		c.Size = Vector3.new(3.86, 3.86, 3.86)
+		Scenery.paintSign(c, golden and "!" or "?", golden and Color3.fromRGB(255, 250, 235) or Color3.fromRGB(255, 208, 70))
+	else
+		Scenery.paintSign(c, golden and "!" or "?", Color3.new(1, 1, 1))
 	end
 	local light = Instance.new("PointLight")
-	light.Color = golden and Color3.fromRGB(255, 210, 90) or Color3.fromRGB(120, 200, 255)
-	light.Range = 12
-	light.Brightness = 2
+	light.Color = golden and Color3.fromRGB(255, 210, 90) or Color3.fromRGB(255, 200, 140)
+	light.Range = 10
+	light.Brightness = golden and 2 or 0.8
 	light.Parent = c
-	local bb = Instance.new("BillboardGui")
-	bb.Size = UDim2.fromOffset(40, 40)
-	bb.StudsOffset = Vector3.new(0, 3.5, 0)
-	bb.AlwaysOnTop = false
-	bb.MaxDistance = 160
-	local q = Instance.new("TextLabel")
-	q.BackgroundTransparency = 1
-	q.Size = UDim2.fromScale(1, 1)
-	q.Text = golden and "!" or "?"
-	q.TextScaled = true
-	q.Font = Enum.Font.GothamBlack
-	q.TextColor3 = golden and Color3.fromRGB(255, 220, 90) or Color3.new(1, 1, 1)
-	q.TextStrokeTransparency = 0.3
-	q.Parent = bb
-	bb.Parent = c
 	c:SetAttribute("Golden", golden)
 	c:AddTag("AethraCrate")
 	c.Parent = workspace.Arena
