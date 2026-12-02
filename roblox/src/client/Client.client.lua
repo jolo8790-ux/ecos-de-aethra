@@ -363,22 +363,17 @@ local function myVehicle()
 	return nil
 end
 
--- disparo: F, E, clic o el botón táctil
+-- disparo: F, el gatillo del mando o el botón táctil
 local function fireAction(_, st)
 	if st == Enum.UserInputState.Begin then
 		R.Fire:FireServer()
 	end
 	return Enum.ContextActionResult.Pass
 end
-ContextActionService:BindAction("AethraDisparar", fireAction, true, Enum.KeyCode.F, Enum.KeyCode.E, Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonX)
+-- solo con una tecla pensada para eso: F (o el gatillo del mando / el botón táctil). Ni el clic ni la E, que se tocan sin querer
+ContextActionService:BindAction("AethraDisparar", fireAction, true, Enum.KeyCode.F, Enum.KeyCode.ButtonR2)
 ContextActionService:SetTitle("AethraDisparar", "Usar")
 ContextActionService:SetPosition("AethraDisparar", UDim2.new(1, -150, 1, -190))
-UserInputService.InputBegan:Connect(function(input, processed)
-	if processed then return end
-	if input.UserInputType == Enum.UserInputType.MouseButton1 and myVehicle() then
-		R.Fire:FireServer()
-	end
-end)
 -- derrape (espacio, shift, L2 o el botón táctil); el salto no saca al piloto del vehículo
 local drifting = false
 ContextActionService:BindActionAtPriority("AethraNoSaltar", function(_, st)
@@ -602,7 +597,7 @@ RunService.RenderStepped:Connect(function(dt)
 			wHint.Text = "Busca una caja"
 		else
 			local pc = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-			wHint.Text = "x" .. (m:GetAttribute("Charges") or 0) .. "  ·  " .. (pc and "toca Usar" or "F o clic")
+			wHint.Text = "x" .. (m:GetAttribute("Charges") or 0) .. "  ·  " .. (pc and "toca Usar" or "F")
 		end
 	else
 		hpText.Text = "Esperando vehículo…"
@@ -894,7 +889,7 @@ plr:GetAttributeChangedSignal("RaceItem"):Connect(function()
 			itSlot.Size = UDim2.fromOffset(124, 124)
 			TweenService:Create(itSlot, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(96, 96) }):Play()
 			local pc = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-			showNotice("¡" .. I.name .. "!  ·  " .. (pc and "toca Usar" or "F o clic para usar"), I.color)
+			showNotice("¡" .. I.name .. "!  ·  " .. (pc and "toca Usar" or "F para usar"), I.color)
 		end
 	end)
 end)
@@ -1012,7 +1007,7 @@ RunService.RenderStepped:Connect(function()
 		itIcon.Text = I.icon
 		itName.Text = I.name
 		local pc = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-		itHint.Text = "x" .. (plr:GetAttribute("RaceUses") or 1) .. "  ·  " .. (pc and "toca Usar" or "F o clic")
+		itHint.Text = "x" .. (plr:GetAttribute("RaceUses") or 1) .. "  ·  " .. (pc and "toca Usar" or "F")
 	end
 	if ph == "lobby" then
 		bigCount.TextSize = 34
