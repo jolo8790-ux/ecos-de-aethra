@@ -104,7 +104,7 @@ function Drive.apply(model, throttle, steer, dt, drift)
 		local keep = up * av:Dot(up)
 		local rest = av - keep
 		local target = axis * (model:GetAttribute("Kart") and 5 or 2.5)
-		local a = math.clamp(dt * (model:GetAttribute("Kart") and 6 or 3), 0, 1)
+		local a = math.clamp(dt * (model:GetAttribute("Kart") and 11 or 3), 0, 1)
 		chassis.AssemblyAngularVelocity = keep + rest:Lerp(target, a)
 	end
 	-- enderezarse solo si quedó volcado
