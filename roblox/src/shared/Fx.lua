@@ -280,7 +280,7 @@ function Fx.explosion(pos, radius, kind)
 	end
 	-- mancha quemada en el suelo
 	local hit = workspace:Raycast(pos + Vector3.new(0, 3, 0), Vector3.new(0, -radius - 6, 0), rp)
-	if hit then
+	if hit and hit.Normal.Y > 0.75 and (hit.Instance:IsA("Terrain") or (hit.Instance.Anchored and hit.Instance.Size.Magnitude > 20)) then
 		local sc = Instance.new("Part")
 		sc.Shape = Enum.PartType.Cylinder
 		sc.Anchored = true
@@ -289,9 +289,9 @@ function Fx.explosion(pos, radius, kind)
 		sc.CanTouch = false
 		sc.CastShadow = false
 		sc.Material = Enum.Material.Slate
-		sc.Color = Color3.fromRGB(22, 20, 19)
-		sc.Transparency = 0.25
-		sc.Size = Vector3.new(0.08, radius * 0.9, radius * 0.9)
+		sc.Color = Color3.fromRGB(38, 32, 28)
+		sc.Transparency = 0.5
+		sc.Size = Vector3.new(0.08, radius * 0.7, radius * 0.7)
 		sc.CFrame = CFrame.lookAt(hit.Position + hit.Normal * 0.05, hit.Position + hit.Normal * 2) * CFrame.Angles(0, math.rad(90), 0)
 		sc.Parent = root()
 		TweenService:Create(sc, TweenInfo.new(8, Enum.EasingStyle.Linear), { Transparency = 1 }):Play()
