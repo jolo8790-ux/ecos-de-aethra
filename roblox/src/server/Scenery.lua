@@ -371,6 +371,75 @@ function Scenery.nightLights(T, pts, W, parent)
 	end
 end
 
+-- ambiente de carrera: tribunas y banderas en la salida, muros de neumáticos en las curvas, globos en el cielo
+function Scenery.trackside(T, pts, tan, W, parent)
+	local lib = ServerStorage:FindFirstChild("AethraDecor")
+	if not lib then return end
+	local N = #pts
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { Terrain }
+	local function put(name, cf, size, byWidth)
+		local src = lib:FindFirstChild(name)
+		if not src then return end
+		local m = src:Clone()
+		local _, ext = m:GetBoundingBox()
+		local k = size / math.max(byWidth and ext.X or ext.Y, 0.01)
+		m:ScaleTo(m:GetScale() * k)
+		m:PivotTo(cf)
+		m.Parent = parent
+		return m
+	end
+	local function ground(p, maxDrop)
+		local hit = workspace:Raycast(p + Vector3.new(0, 4, 0), Vector3.new(0, -(maxDrop + 4), 0), params)
+		return hit and hit.Material ~= M.Water and hit.Position
+	end
+	local rng = Random.new(#T.id * 41)
+	-- salida: tribunas mirando al camino y banderas
+	for _, info in ipairs({ { N - 10, 1 }, { 14, -1 }, { N - 10, -1 }, { 14, 1 } }) do
+		local i = (info[1] - 1) % N + 1
+		local cf = CFrame.lookAt(pts[i], pts[i % N + 1])
+		local spot = (cf * CFrame.new(info[2] * (W / 2 + 18), 0, 0)).Position
+		local g = ground(spot, 30)
+		if g then
+			put("tribuna_" .. ((i % 2) + 1), CFrame.lookAt(g, Vector3.new(pts[i].X, g.Y, pts[i].Z)) * CFrame.Angles(0, math.pi, 0), 40, true)
+		end
+	end
+	for k = -3, 3 do
+		local i = (k * 3 - 1) % N + 1
+		local cf = CFrame.lookAt(pts[i], pts[i % N + 1])
+		for _, sx in ipairs({ -1, 1 }) do
+			put("bandera_" .. rng:NextInteger(1, 3), cf * CFrame.new(sx * (W / 2 + 3), -0.6, 0) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), 15)
+		end
+	end
+	-- curvas: muro de neumáticos (o fardos de paja en pistas de campo) por fuera
+	local soft = (T.decor == "circo" or T.decor == "bosque" or T.decor == "faroles" or T.decor == "puerto")
+	local i = 1
+	while i <= N do
+		local a, b = tan[i], tan[(i + 6 - 1) % N + 1]
+		local turn = a:Cross(b).Y
+		if math.abs(turn) > 0.32 then
+			local outer = turn > 0 and 1 or -1
+			for k = 0, 4 do
+				local j = (i + k * 2 - 1) % N + 1
+				local cf = CFrame.lookAt(pts[j], pts[j % N + 1])
+				local p = cf * CFrame.new(outer * (W / 2 + 4.5), -0.6, 0)
+				if soft then put("fardo", p * CFrame.Angles(0, math.pi / 2, 0), 7, true) else put("neumaticos_" .. ((k % 2) + 1), p, 4.2) end
+			end
+			i += 14
+		else
+			i += 2
+		end
+	end
+	-- globos aerostáticos en los cielos de día
+	if T.decor == "puerto" or T.decor == "circo" or T.decor == "nubes" or T.decor == "ruinas" or T.decor == "bosque" or T.decor == "glaciar" or T.decor == "cristales" then
+		for k = 1, 7 do
+			local p = pts[rng:NextInteger(1, N)]
+			put("globo_" .. ((k % 3) + 1), CFrame.new(p + Vector3.new(rng:NextNumber(-260, 260), rng:NextNumber(60, 150), rng:NextNumber(-260, 260))) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), rng:NextNumber(30, 44))
+		end
+	end
+end
+
 -- decoración: modelos 3D (ServerStorage.AethraDecor) sobre el terreno, lejos del camino
 function Scenery.decorate(T, area, W, parent, key)
 	key = key or "race"
