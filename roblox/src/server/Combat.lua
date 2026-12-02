@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Aethra.Config)
 local Scenery = require(script.Parent.Scenery)
 local Sfx = require(ReplicatedStorage.Aethra.Sfx)
 local hitSnd = setmetatable({}, { __mode = "k" })
+local burnFx = setmetatable({}, { __mode = "k" })
 local S = Config.S
 
 local Combat = {}
@@ -91,6 +92,10 @@ function Combat.damage(m, amount, attacker, cause)
 		ctx.addDamage(attacker, amount)
 	end
 	ctx.updateTag(m)
+	if (cause == "fuego" or cause == "llamas" or cause == "lava") and os.clock() - (burnFx[m] or 0) > 0.9 then
+		burnFx[m] = os.clock()
+		fxAll("burn", m)
+	end
 	-- golpe que se escucha (sin saturar: uno cada tanto por vehículo)
 	if cause ~= "lava" and cause ~= "llamas" and cause ~= "fuego" and os.clock() - (hitSnd[m] or 0) > 0.12 then
 		hitSnd[m] = os.clock()
@@ -356,7 +361,11 @@ local function stepProjectiles(dt)
 			mn.part:Destroy()
 			table.remove(mines, i)
 		elseif t - mn.born > 0.35 then
-			mn.part.Color = (math.floor(t * 4) % 2 == 0) and Color3.fromRGB(255, 60, 40) or Color3.fromRGB(90, 20, 20)
+			local on = math.floor(t * 4) % 2 == 0
+			if mn.dome then
+				mn.dome.Color = on and Color3.fromRGB(255, 60, 40) or Color3.fromRGB(90, 20, 20)
+				mn.light.Brightness = on and 4 or 0.5
+			end
 			for _, m in ipairs(allVehicles()) do
 				if (m ~= mn.owner or t - mn.born > 3) and (m.PrimaryPart.Position - mn.part.Position).Magnitude < math.max(10, m.PrimaryPart.Size.Magnitude * 0.55) then
 					boom = true
@@ -375,21 +384,51 @@ end
 
 local function dropMine(m)
 	local ch = m.PrimaryPart
+	-- mina: disco de metal oscuro con cúpula roja que parpadea y luz
 	local p = Instance.new("Part")
 	p.Anchored = true
 	p.CanCollide = false
 	p.CanTouch = false
 	p.CanQuery = false
 	p.Shape = Enum.PartType.Cylinder
-	p.Size = Vector3.new(0.7, 3, 3)
-	p.Material = Enum.Material.Neon
-	p.Color = Color3.fromRGB(255, 60, 40)
+	p.Size = Vector3.new(0.9, 4, 4)
+	p.Material = Enum.Material.DiamondPlate
+	p.Color = Color3.fromRGB(52, 54, 58)
 	local back = ch.CFrame * CFrame.new(0, 0, ch.Size.Z / 2 + 4)
 	local res = workspace:Raycast(back.Position + Vector3.new(0, 4, 0), Vector3.new(0, -30, 0), rayParams(m))
 	local y = res and res.Position.Y or 0
-	p.CFrame = CFrame.new(back.Position.X, y + 0.35, back.Position.Z) * CFrame.Angles(0, 0, math.rad(90))
+	p.CFrame = CFrame.new(back.Position.X, y + 0.45, back.Position.Z) * CFrame.Angles(0, 0, math.rad(90))
+	local dome = Instance.new("Part")
+	dome.Shape = Enum.PartType.Ball
+	dome.Size = Vector3.new(1.3, 1.3, 1.3)
+	dome.Material = Enum.Material.Neon
+	dome.Color = Color3.fromRGB(255, 60, 40)
+	dome.Anchored = true
+	dome.CanCollide = false
+	dome.CanTouch = false
+	dome.CanQuery = false
+	dome.CFrame = CFrame.new(back.Position.X, y + 1, back.Position.Z)
+	dome.Parent = p
+	local ring = Instance.new("Part")
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Size = Vector3.new(0.1, 10, 10)
+	ring.Material = Enum.Material.Neon
+	ring.Color = Color3.fromRGB(255, 60, 40)
+	ring.Transparency = 0.75
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanTouch = false
+	ring.CanQuery = false
+	ring.CastShadow = false
+	ring.CFrame = CFrame.new(back.Position.X, y + 0.1, back.Position.Z) * CFrame.Angles(0, 0, math.rad(90))
+	ring.Parent = p
+	local l = Instance.new("PointLight")
+	l.Color = Color3.fromRGB(255, 60, 40)
+	l.Range = 12
+	l.Brightness = 3
+	l.Parent = dome
 	p.Parent = fxFolder
-	table.insert(mines, { part = p, owner = m, born = os.clock() })
+	table.insert(mines, { part = p, owner = m, born = os.clock(), dome = dome, light = l })
 end
 
 local function flame(m, dur)
@@ -552,7 +591,7 @@ local function wave(m, radius, dmg, cause, slow, color)
 		end
 		ring:Destroy()
 	end)
-	ctx.remotes.Boom:FireAllClients(pos, radius)
+	ctx.remotes.Boom:FireAllClients(pos, radius, cause)
 	for _, o in ipairs(allVehicles()) do
 		if o ~= m then
 			local d = (o.PrimaryPart.Position - pos)
@@ -616,6 +655,7 @@ function Combat.fire(m)
 	elseif w == "reparar" then
 		local mx = m:GetAttribute("MaxHP")
 		m:SetAttribute("HP", math.min(mx, (m:GetAttribute("HP") or 0) + mx * 0.45))
+		fxAll("repair", m, mx * 0.45)
 		ctx.updateTag(m)
 		Combat.notice(m, "Reparado")
 	elseif w == "escudo" then
@@ -627,6 +667,7 @@ function Combat.fire(m)
 		cd = d
 	elseif w == "sierra" then
 		aura(m, 5, 9, 3.2, "sierra", true, Color3.fromRGB(220, 220, 230))
+		fxAll("saw", m, 5)
 		m:SetAttribute("RamUntil", t + 5)
 		cd = 5
 	elseif w == "iman" then
@@ -684,9 +725,46 @@ function Combat.special(m)
 			end
 		end)
 	elseif id == "monstruo" then
-		Combat.knock(m, Vector3.new(0, 95, 0))
-		task.delay(1.3, function()
-			if alive(m) then Combat.explode(m.PrimaryPart.Position, 28, 42, m, m, "aplastamonstruo") end
+		-- Aplastamonstruo: salta alto hacia el rival más cercano al frente y cae en picada; al tocar el suelo, onda que lanza todo
+		local ch = m.PrimaryPart
+		local pos = ch.Position
+		local f = ch.CFrame.LookVector
+		local tgt = aimTarget(m, pos, Vector3.new(f.X, 0, f.Z).Unit, 110, 0.2)
+		local hor = Vector3.new(f.X, 0, f.Z).Unit * 25
+		if tgt then
+			local d = tgt.PrimaryPart.Position - pos
+			hor = Vector3.new(d.X, 0, d.Z) / 0.85
+			if hor.Magnitude > 110 then hor = hor.Unit * 110 end
+		end
+		m:SetAttribute("ImmuneUntil", t + 1.6)
+		fxAll("jump", pos - Vector3.new(0, ch.Size.Y / 2, 0))
+		Sfx.play("arena/especial", ch, { volume = 1 })
+		Combat.knock(m, Vector3.new(0, 115, 0) + hor)
+		task.spawn(function()
+			task.wait(0.55)
+			if not alive(m) then return end
+			Combat.knock(m, Vector3.new(0, -170, 0))
+			local t0 = os.clock()
+			local rp = rayParams(m)
+			while os.clock() - t0 < 2 and alive(m) do
+				local hit = workspace:Raycast(ch.Position, Vector3.new(0, -(ch.Size.Y / 2 + 7), 0), rp)
+				if hit and not vehicleOf(hit.Instance) then break end
+				task.wait()
+			end
+			if not alive(m) then return end
+			local p = ch.Position
+			Combat.explode(p, 32, 46, m, m, "aplastamonstruo")
+			-- los que estaban cerca vuelan por el aire
+			for _, o in ipairs(allVehicles()) do
+				if o ~= m then
+					local d = o.PrimaryPart.Position - p
+					if d.Magnitude < 32 then
+						local k = 1 - d.Magnitude / 32
+						Combat.knock(o, (Vector3.new(d.X, 0, d.Z).Unit * 40 + Vector3.new(0, 75, 0)) * (0.4 + k))
+						o:SetAttribute("SlowUntil", now() + 1.5)
+					end
+				end
+			end
 		end)
 	elseif id == "ariete" then
 		m:SetAttribute("ImmuneUntil", t + 5)
@@ -749,6 +827,7 @@ function Combat.special(m)
 		m:SetAttribute("BoostUntil", t + 6)
 		m:SetAttribute("RamUntil", t + 6)
 		aura(m, 6, 10, 4, "cuchillas", true, Color3.fromRGB(230, 230, 235))
+		fxAll("saw", m, 6)
 	elseif id == "corsario" then
 		task.spawn(function()
 			for k = 1, 4 do

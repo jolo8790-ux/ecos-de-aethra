@@ -192,7 +192,8 @@ function Fx.explosion(pos, radius, kind)
 	radius = math.max(radius or 12, 6)
 	local s = radius / 14
 	local p, a = anchorAt(pos, 7)
-	local tint = (kind == "pulso" or kind == "plasma") and Color3.fromRGB(120, 200, 255) or nil
+	local tint = (kind == "pulso" or kind == "plasma" or kind == "rayos") and Color3.fromRGB(120, 200, 255)
+		or ((kind == "ventisca" or kind == "glaciazo") and Color3.fromRGB(200, 240, 255)) or nil
 	-- destello
 	flashLight(a, tint or Color3.fromRGB(255, 180, 90), 14, radius * 3.2, 0.55)
 	emitter(a, {
@@ -328,6 +329,338 @@ function Fx.boxBreak(pos)
 		TweenService:Create(d, TweenInfo.new(0.9), { Transparency = 1 }):Play()
 		Debris:AddItem(d, 0.95)
 	end
+end
+
+-- ---------- estados de cada vehículo (se dibujan solos según sus atributos) ----------
+local states = setmetatable({}, { __mode = "k" })
+local function att(ch, pos, name)
+	local a = Instance.new("Attachment")
+	a.Name = name or "FxEstado"
+	a.Position = pos
+	a.Parent = ch
+	return a
+end
+local function buildStates(m)
+	local ch = m.PrimaryPart
+	local sz = ch.Size
+	local S = {}
+	local scale = math.clamp(sz.X / 7, 0.6, 1.8)
+	-- nitro: dos chorros de fuego atrás, estelas y luz
+	S.jets = {}
+	for sx = -1, 1, 2 do
+		local a = att(ch, Vector3.new(sx * sz.X * 0.28, 0.2, sz.Z / 2 + 0.3))
+		local core = emitter(a, {
+			Texture = TEX.fire, LightEmission = 1, Color = cs(Color3.fromRGB(190, 230, 255), Color3.fromRGB(255, 200, 90), Color3.fromRGB(255, 90, 30)),
+			EmissionDirection = Enum.NormalId.Back, Size = ns(1.6 * scale, 0.3), Transparency = ns(0, 1), Lifetime = NumberRange.new(0.12, 0.2),
+			Speed = NumberRange.new(28, 40), SpreadAngle = Vector2.new(6, 6), Rate = 140,
+		})
+		local smoke = emitter(a, {
+			Texture = TEX.smoke, Color = cs(Color3.fromRGB(120, 116, 112)), EmissionDirection = Enum.NormalId.Back, Size = ns(1 * scale, 4 * scale),
+			Transparency = ns(0.5, 1), Lifetime = NumberRange.new(0.5, 0.8), Speed = NumberRange.new(10, 16), Rate = 30,
+		})
+		table.insert(S.jets, core)
+		table.insert(S.jets, smoke)
+	end
+	S.jetLight = Instance.new("PointLight")
+	S.jetLight.Color = Color3.fromRGB(255, 170, 80)
+	S.jetLight.Range = 18
+	S.jetLight.Brightness = 0
+	S.jetLight.Parent = att(ch, Vector3.new(0, 0.2, sz.Z / 2 + 1))
+	S.trails = {}
+	for sx = -1, 1, 2 do
+		local a0 = att(ch, Vector3.new(sx * sz.X * 0.5, sz.Y * 0.4, sz.Z / 2))
+		local a1 = att(ch, Vector3.new(sx * sz.X * 0.5, sz.Y * 0.4 + 0.5, sz.Z / 2))
+		local tr = Instance.new("Trail")
+		tr.Attachment0, tr.Attachment1 = a0, a1
+		tr.LightEmission = 1
+		tr.Color = cs(Color3.fromRGB(255, 210, 120), Color3.fromRGB(255, 120, 40))
+		tr.Transparency = ns(0.2, 1)
+		tr.Lifetime = 0.35
+		tr.Enabled = false
+		tr.Parent = ch
+		table.insert(S.trails, tr)
+	end
+	-- lento / electrocutado: chispas azules y una luz que parpadea
+	local ca = att(ch, Vector3.new(0, sz.Y * 0.6, 0))
+	S.shock = emitter(ca, {
+		Texture = TEX.spark, LightEmission = 1, Color = cs(Color3.new(1, 1, 1), Color3.fromRGB(120, 200, 255)), Size = ns(0.6 * scale, 0.05),
+		Lifetime = NumberRange.new(0.1, 0.3), Speed = NumberRange.new(8, 22), SpreadAngle = Vector2.new(180, 180), Rate = 50,
+	})
+	S.shockLight = Instance.new("PointLight")
+	S.shockLight.Color = Color3.fromRGB(130, 200, 255)
+	S.shockLight.Range = 14
+	S.shockLight.Brightness = 0
+	S.shockLight.Parent = ca
+	-- embestida / invulnerable: chispas doradas al frente y brillo
+	local fa = att(ch, Vector3.new(0, 0, -sz.Z / 2 - 0.5))
+	S.ram = emitter(fa, {
+		Texture = TEX.spark, LightEmission = 1, Color = cs(Color3.new(1, 1, 0.8), Color3.fromRGB(255, 150, 40)), Size = ns(0.7 * scale, 0.05),
+		Lifetime = NumberRange.new(0.2, 0.4), Speed = NumberRange.new(10, 25), SpreadAngle = Vector2.new(70, 70), EmissionDirection = Enum.NormalId.Front,
+		Acceleration = Vector3.new(0, -40, 0), Rate = 60,
+	})
+	S.ramLight = Instance.new("PointLight")
+	S.ramLight.Color = Color3.fromRGB(255, 170, 70)
+	S.ramLight.Range = 16
+	S.ramLight.Brightness = 0
+	S.ramLight.Parent = fa
+	-- daño: humo gris, después negro y fuego
+	local da = att(ch, Vector3.new(0, sz.Y * 0.5, -sz.Z * 0.2))
+	S.smoke = emitter(da, {
+		Texture = TEX.smoke, Rotation = NumberRange.new(0, 360), Color = cs(Color3.fromRGB(110, 106, 102)), Size = ns(1.2 * scale, 5 * scale),
+		Transparency = ns(0.35, 1), Lifetime = NumberRange.new(1.2, 2), Speed = NumberRange.new(2, 5), Acceleration = Vector3.new(0, 6, 0), Rate = 0,
+	})
+	S.smoke.Enabled = true
+	S.fire = emitter(da, {
+		Texture = TEX.fire, LightEmission = 1, Color = cs(YELLOW, Color3.fromRGB(255, 100, 30)), Size = ns(1.4 * scale, 0.3), Transparency = ns(0.1, 1),
+		Lifetime = NumberRange.new(0.3, 0.5), Speed = NumberRange.new(3, 6), Acceleration = Vector3.new(0, 8, 0), Rate = 40,
+	})
+	S.scale = scale
+	return S
+end
+
+local function setJets(S, on)
+	for _, e in ipairs(S.jets) do e.Enabled = on end
+	for _, t in ipairs(S.trails) do t.Enabled = on end
+	S.jetLight.Brightness = on and (4 + math.random() * 2) or 0
+end
+
+-- llamar cada cuadro para los vehículos de combate cercanos
+function Fx.vehicleState(m, t)
+	local ch = m.PrimaryPart
+	if not ch then return end
+	local S = states[m]
+	if S == nil then
+		local ok, res = pcall(buildStates, m)
+		S = ok and res or false
+		states[m] = S
+	end
+	if not S then return end
+	local dead = m:GetAttribute("Dead")
+	setJets(S, not dead and (m:GetAttribute("BoostUntil") or 0) > t)
+	local slow = not dead and (m:GetAttribute("SlowUntil") or 0) > t
+	S.shock.Enabled = slow
+	S.shockLight.Brightness = slow and (math.random() < 0.5 and 5 or 1) or 0
+	local ram = not dead and ((m:GetAttribute("RamUntil") or 0) > t or (m:GetAttribute("ImmuneUntil") or 0) > t)
+	S.ram.Enabled = ram
+	S.ramLight.Brightness = ram and 3 or 0
+	local mx = m:GetAttribute("MaxHP") or 100
+	local f = (m:GetAttribute("HP") or mx) / mx
+	S.smoke.Rate = (f < 0.55 and not dead) and (f < 0.3 and 30 or 12) or 0
+	S.smoke.Color = cs(f < 0.3 and Color3.fromRGB(40, 36, 34) or Color3.fromRGB(120, 116, 112))
+	S.fire.Enabled = f < 0.28 and not dead
+end
+
+-- reparación: destellos verdes que suben, un aro y "+vida"
+function Fx.repair(m, amount)
+	local ch = m and m.PrimaryPart
+	if not ch then return end
+	local sz = ch.Size
+	local a = att(ch, Vector3.new(0, 0, 0), "FxReparar")
+	emitter(a, {
+		Texture = TEX.spark, LightEmission = 1, Color = cs(Color3.new(1, 1, 1), Color3.fromRGB(90, 255, 130)), Size = ns(0.8, 0.1),
+		Lifetime = NumberRange.new(0.8, 1.3), Speed = NumberRange.new(4, 9), SpreadAngle = Vector2.new(60, 60), EmissionDirection = Enum.NormalId.Top,
+		Acceleration = Vector3.new(0, 10, 0), count = 60,
+	})
+	local e = emitter(a, {
+		Texture = TEX.spark, LightEmission = 1, Color = cs(Color3.fromRGB(150, 255, 170)), Size = ns(0.5, 0.05),
+		Lifetime = NumberRange.new(0.6, 1), Speed = NumberRange.new(2, 4), SpreadAngle = Vector2.new(180, 180), Rate = 60,
+	})
+	e.Enabled = true
+	task.delay(1.2, function() e.Enabled = false end)
+	flashLight(a, Color3.fromRGB(100, 255, 140), 6, 22, 1.2)
+	Debris:AddItem(a, 2.5)
+	local ring = Instance.new("Part")
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Anchored = true
+	ring.CanCollide = false
+	ring.CanQuery = false
+	ring.CanTouch = false
+	ring.CastShadow = false
+	ring.Material = Enum.Material.Neon
+	ring.Color = Color3.fromRGB(90, 255, 130)
+	ring.Transparency = 0.3
+	ring.Size = Vector3.new(0.3, sz.Z, sz.Z)
+	ring.CFrame = CFrame.new(ch.Position - Vector3.new(0, sz.Y / 2, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	ring.Parent = root()
+	TweenService:Create(ring, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.3, sz.Z * 2.4, sz.Z * 2.4), CFrame = ring.CFrame + Vector3.new(0, sz.Y * 1.5, 0), Transparency = 1 }):Play()
+	Debris:AddItem(ring, 0.85)
+	if amount then
+		local g = Instance.new("BillboardGui")
+		g.Size = UDim2.fromOffset(120, 40)
+		g.AlwaysOnTop = true
+		g.StudsOffset = Vector3.new(0, sz.Y + 3, 0)
+		g.Adornee = ch
+		local l = Instance.new("TextLabel")
+		l.Size = UDim2.fromScale(1, 1)
+		l.BackgroundTransparency = 1
+		l.Font = Enum.Font.GothamBlack
+		l.TextScaled = true
+		l.Text = "+" .. math.floor(amount) .. " vida"
+		l.TextColor3 = Color3.fromRGB(110, 255, 150)
+		l.TextStrokeTransparency = 0.2
+		l.Parent = g
+		g.Parent = root()
+		TweenService:Create(g, TweenInfo.new(1.2), { StudsOffset = Vector3.new(0, sz.Y + 9, 0) }):Play()
+		TweenService:Create(l, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		Debris:AddItem(g, 1.25)
+	end
+end
+
+-- quemadura: el vehículo alcanzado arde un momento
+function Fx.burn(m)
+	local ch = m and m.PrimaryPart
+	if not ch then return end
+	local sz = ch.Size
+	local a = att(ch, Vector3.new(0, sz.Y * 0.4, 0), "FxQuema")
+	local e = emitter(a, {
+		Texture = TEX.fire, LightEmission = 1, Color = cs(YELLOW, Color3.fromRGB(255, 90, 20)), Size = ns(2.2, 0.4), Transparency = ns(0.1, 1),
+		Lifetime = NumberRange.new(0.35, 0.6), Speed = NumberRange.new(3, 7), SpreadAngle = Vector2.new(50, 50), EmissionDirection = Enum.NormalId.Top,
+		Acceleration = Vector3.new(0, 10, 0), Rate = 70,
+	})
+	e.Enabled = true
+	flashLight(a, Color3.fromRGB(255, 130, 50), 4, 16, 1.2)
+	task.delay(1.1, function() e.Enabled = false end)
+	Debris:AddItem(a, 2)
+end
+
+-- sierras: dos discos dentados girando al frente, con chispas
+function Fx.saws(m, dur)
+	local ch = m and m.PrimaryPart
+	if not ch then return end
+	local sz = ch.Size
+	local blades = {}
+	local r = math.clamp(sz.X * 0.3, 1.6, 3.4)
+	for sx = -1, 1, 2 do
+		local disc = Instance.new("Part")
+		disc.Shape = Enum.PartType.Cylinder
+		disc.Size = Vector3.new(0.25, r * 2, r * 2)
+		disc.Material = Enum.Material.DiamondPlate
+		disc.Color = Color3.fromRGB(200, 204, 210)
+		disc.Reflectance = 0.25
+		disc.Anchored = true
+		disc.CanCollide = false
+		disc.CanQuery = false
+		disc.CanTouch = false
+		disc.Parent = root()
+		local edge = Instance.new("Part")
+		edge.Shape = Enum.PartType.Cylinder
+		edge.Size = Vector3.new(0.18, r * 2.25, r * 2.25)
+		edge.Material = Enum.Material.Neon
+		edge.Color = Color3.fromRGB(255, 120, 60)
+		edge.Transparency = 0.45
+		edge.Anchored = true
+		edge.CanCollide = false
+		edge.CanQuery = false
+		edge.CanTouch = false
+		edge.Parent = root()
+		table.insert(blades, { disc = disc, edge = edge, x = sx * sz.X * 0.32 })
+	end
+	local fa = att(ch, Vector3.new(0, -sz.Y * 0.2, -sz.Z / 2 - r * 0.8), "FxSierra")
+	local sp = emitter(fa, {
+		Texture = TEX.spark, LightEmission = 1, Color = cs(Color3.new(1, 1, 0.8), ORANGE), Size = ns(0.5, 0.05), Lifetime = NumberRange.new(0.2, 0.45),
+		Speed = NumberRange.new(20, 40), SpreadAngle = Vector2.new(40, 40), EmissionDirection = Enum.NormalId.Top, Acceleration = Vector3.new(0, -60, 0), Rate = 90,
+	})
+	sp.Enabled = true
+	local t0 = os.clock()
+	local con
+	con = RunService.RenderStepped:Connect(function()
+		local alive = ch.Parent and not m:GetAttribute("Dead") and os.clock() - t0 < dur
+		if not alive then
+			con:Disconnect()
+			for _, b in ipairs(blades) do b.disc:Destroy() b.edge:Destroy() end
+			fa:Destroy()
+			return
+		end
+		local ang = (os.clock() - t0) * 40
+		for _, b in ipairs(blades) do
+			local cf = ch.CFrame * CFrame.new(b.x, -sz.Y * 0.1, -sz.Z / 2 - r * 0.6) * CFrame.Angles(ang, 0, 0) * CFrame.Angles(0, 0, 0)
+			b.disc.CFrame = cf
+			b.edge.CFrame = cf
+		end
+	end)
+end
+
+-- golpe contra el suelo (Aplastamonstruo, Terremoto): polvo en anillo, rocas, grietas y onda
+function Fx.slam(pos, radius, color)
+	radius = radius or 28
+	color = color or Color3.fromRGB(150, 120, 90)
+	local _, a = anchorAt(pos + Vector3.new(0, 1, 0), 6)
+	flashLight(a, Color3.fromRGB(255, 220, 170), 8, radius * 2, 0.5)
+	emitter(a, {
+		Texture = TEX.smoke, Rotation = NumberRange.new(0, 360), Color = cs(color:Lerp(Color3.new(1, 1, 1), 0.25), color),
+		Size = ns(radius * 0.25, radius * 0.6), Transparency = ns(0.15, 1), Lifetime = NumberRange.new(1.2, 2.2),
+		Speed = NumberRange.new(radius * 1.6, radius * 2.4), SpreadAngle = Vector2.new(85, 85), EmissionDirection = Enum.NormalId.Top,
+		Drag = 3.5, Acceleration = Vector3.new(0, -2, 0), count = 60,
+	})
+	emitter(a, {
+		Texture = TEX.smoke, Rotation = NumberRange.new(0, 360), Color = cs(color), Size = ns(radius * 0.3, radius * 0.7), Transparency = ns(0.3, 1),
+		Lifetime = NumberRange.new(1.5, 2.5), Speed = NumberRange.new(radius * 0.3, radius * 0.6), EmissionDirection = Enum.NormalId.Top,
+		SpreadAngle = Vector2.new(20, 20), Drag = 1, count = 10,
+	})
+	-- onda gruesa
+	for i = 1, 2 do
+		local ring = Instance.new("Part")
+		ring.Shape = Enum.PartType.Cylinder
+		ring.Anchored = true
+		ring.CanCollide = false
+		ring.CanQuery = false
+		ring.CanTouch = false
+		ring.CastShadow = false
+		ring.Material = i == 1 and Enum.Material.Neon or Enum.Material.SmoothPlastic
+		ring.Color = i == 1 and Color3.fromRGB(255, 230, 190) or color
+		ring.Transparency = i == 1 and 0.4 or 0.2
+		ring.Size = Vector3.new(i == 1 and 0.4 or 1.6, 4, 4)
+		ring.CFrame = CFrame.new(pos + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90))
+		ring.Parent = root()
+		TweenService:Create(ring, TweenInfo.new(0.55 + i * 0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(ring.Size.X, radius * 2.2, radius * 2.2), Transparency = 1 }):Play()
+		Debris:AddItem(ring, 0.8)
+	end
+	-- rocas que saltan
+	for i = 1, 12 do
+		local d = Instance.new("Part")
+		local sz = 0.6 + math.random() * 1.6
+		d.Size = Vector3.new(sz, sz * 0.8, sz * 1.1)
+		d.Material = Enum.Material.Rock
+		d.Color = color:Lerp(Color3.fromRGB(70, 60, 50), math.random() * 0.6)
+		d.CanQuery = false
+		d.CanTouch = false
+		local ang = i / 12 * math.pi * 2
+		d.CFrame = CFrame.new(pos + Vector3.new(math.cos(ang) * 3, 1.5, math.sin(ang) * 3)) * CFrame.Angles(math.random() * 6, math.random() * 6, 0)
+		d.Parent = root()
+		d.AssemblyLinearVelocity = Vector3.new(math.cos(ang), 1.4 + math.random(), math.sin(ang)).Unit * (radius * (1 + math.random()))
+		d.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 20
+		Debris:AddItem(d, 2.5)
+	end
+	-- grietas en el suelo
+	for i = 1, 8 do
+		local ang = i / 8 * math.pi * 2 + math.random() * 0.4
+		local len = radius * (0.35 + math.random() * 0.35)
+		local c = Instance.new("Part")
+		c.Anchored = true
+		c.CanCollide = false
+		c.CanQuery = false
+		c.CanTouch = false
+		c.CastShadow = false
+		c.Material = Enum.Material.Slate
+		c.Color = Color3.fromRGB(30, 26, 22)
+		c.Transparency = 0.2
+		c.Size = Vector3.new(0.6 + math.random() * 0.6, 0.1, len)
+		local dir = Vector3.new(math.cos(ang), 0, math.sin(ang))
+		c.CFrame = CFrame.lookAt(pos + dir * len / 2 + Vector3.new(0, 0.12, 0), pos + dir * len + Vector3.new(0, 0.12, 0))
+		c.Parent = root()
+		TweenService:Create(c, TweenInfo.new(5, Enum.EasingStyle.Linear), { Transparency = 1 }):Play()
+		Debris:AddItem(c, 5.1)
+	end
+end
+
+-- polvo al despegar (salto del Monstruo)
+function Fx.jump(pos)
+	local _, a = anchorAt(pos, 3)
+	emitter(a, {
+		Texture = TEX.smoke, Rotation = NumberRange.new(0, 360), Color = cs(Color3.fromRGB(170, 150, 120)), Size = ns(3, 9), Transparency = ns(0.3, 1),
+		Lifetime = NumberRange.new(0.8, 1.4), Speed = NumberRange.new(20, 35), SpreadAngle = Vector2.new(80, 80), EmissionDirection = Enum.NormalId.Top,
+		Drag = 4, count = 24,
+	})
 end
 
 -- ---------- rayos eléctricos ----------

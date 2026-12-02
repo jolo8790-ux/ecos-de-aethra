@@ -411,7 +411,14 @@ end)
 R.Boom.OnClientEvent:Connect(function(pos, radius, kind)
 	local d = (camera.CFrame.Position - pos).Magnitude
 	if d < radius * 5 then shake = math.max(shake, math.clamp(1 - d / (radius * 5), 0, 0.8)) end
-	if d < 900 then Fx.explosion(pos, radius, kind) end
+	if d < 900 then
+		if kind == "aplastamonstruo" or kind == "terremoto" then
+			Fx.slam(pos, radius)
+			Fx.explosion(pos, radius * 0.35, kind)
+		else
+			Fx.explosion(pos, radius, kind)
+		end
+	end
 end)
 
 -- marcador de impacto: una X en el centro y el daño que hiciste flotando sobre el rival
@@ -487,6 +494,14 @@ R.Fx.OnClientEvent:Connect(function(kind, a, b, c, d, e)
 		Fx.bolt(a, b, c)
 	elseif kind == "dealt" then
 		showDealt(a, b, c)
+	elseif kind == "repair" then
+		Fx.repair(a, b)
+	elseif kind == "burn" then
+		Fx.burn(a)
+	elseif kind == "saw" then
+		Fx.saws(a, b)
+	elseif kind == "jump" then
+		Fx.jump(a)
 	elseif kind == "boxbreak" then
 		if (camera.CFrame.Position - a).Magnitude < 500 then Fx.boxBreak(a) end
 	end
@@ -1365,6 +1380,9 @@ RunService:BindToRenderStep("AethraCamara", Enum.RenderPriority.Camera.Value + 1
 					local boost = (m:GetAttribute("BoostUntil") or 0) > t
 					f.flame.Enabled = boost
 					f.light.Brightness = boost and 3 or 0
+				end
+				if tag == "AethraVehicle" and (m.PrimaryPart.Position - camera.CFrame.Position).Magnitude < 450 then
+					Fx.vehicleState(m, t)
 				end
 			end
 		end
