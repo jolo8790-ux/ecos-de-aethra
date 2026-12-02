@@ -1444,8 +1444,15 @@ RunService:BindToRenderStep("AethraCamara", Enum.RenderPriority.Camera.Value + 1
 		rp.FilterDescendantsInstances = ex
 		local from = ch.Position + Vector3.new(0, 3, 0)
 		local hit = workspace:Spherecast(from, 1.2, want - from, rp)
-		if hit and hit.Instance.CanCollide then
-			want = from + (want - from).Unit * math.max(4, hit.Distance - 0.5)
+		if hit and hit.Instance.CanCollide and hit.Distance < (want - from).Magnitude * 0.85 then
+			-- algo tapa la vista: primero probar más arriba y algo más cerca, mirando desde lo alto
+			local alt = ch.Position + rot:VectorToWorldSpace(Vector3.new(0, height + 12, dist * 0.6))
+			local hit2 = workspace:Spherecast(from, 1.2, alt - from, rp)
+			if not hit2 or not hit2.Instance.CanCollide then
+				want = alt
+			else
+				want = from + (want - from).Unit * math.max(10, hit.Distance - 0.5)
+			end
 		end
 	end
 	local target = ch.Position + rot:VectorToWorldSpace(Vector3.new(0, kart and 4 or 4, kart and -16 or -10))
