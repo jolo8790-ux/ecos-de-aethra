@@ -349,6 +349,26 @@ local function weather(root, A, R)
 end
 
 local function rock(root, A, cf, s, h, rng)
+	if A.id ~= "glaciar" and A.id ~= "navidad" then
+		-- roca modelada de la biblioteca (en la caldera, oscurecida como roca volcánica) con choque invisible
+		local m = Scenery.visual(rng:NextNumber() < 0.5 and "roca" or "pena", s * 1.15, true, cf * CFrame.new(0, -s * h * 0.35, 0) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), nil, root)
+		if m then
+			local _, ext = m:GetBoundingBox()
+			if h > 1.2 then
+				m:ScaleTo(m:GetScale() * math.min(h, 2))
+			end
+			for _, d in ipairs(m:GetDescendants()) do
+				if d:IsA("BasePart") then
+					d.Anchored = true
+					d.Color = d.Color:Lerp(A.rock, 0.55)
+				elseif d:IsA("SurfaceAppearance") then
+					pcall(function() d.Color = A.rock:Lerp(Color3.new(1, 1, 1), 0.35) end)
+				end
+			end
+			local c, size = m:GetBoundingBox()
+			return part(root, { Name = "Roca", Shape = Enum.PartType.Ball, Size = Vector3.new(size.X * 0.85, size.Y * 0.9, size.Z * 0.85), CFrame = c, Transparency = 1 })
+		end
+	end
 	return part(root, {
 		Name = "Roca", Shape = Enum.PartType.Ball, Size = Vector3.new(s, s * h, s * rng:NextNumber(0.8, 1.2)),
 		CFrame = cf * CFrame.Angles(rng:NextNumber(0, 3), rng:NextNumber(0, 3), 0),
