@@ -675,6 +675,7 @@ function Combat.fire(m)
 		if target then
 			task.spawn(function()
 				local t0 = os.clock()
+				target:SetAttribute("ImanUntil", now() + 3)
 				while os.clock() - t0 < 3 and alive(m) and alive(target) do
 					local a, b = m.PrimaryPart.Position, target.PrimaryPart.Position
 					bolt(a + Vector3.new(0, 3, 0), b + Vector3.new(0, 2, 0), Color3.fromRGB(255, 90, 200))
@@ -981,11 +982,13 @@ local function spawnCrate(pos)
 		m:SetAttribute("Weapon", w)
 		m:SetAttribute("Charges", Config.WEAPONS[w].n)
 		local label = Config.WEAPONS[w].name
+		local tip = Config.WEAPONS[w].tip
 		if w == "especial" then
 			local V = Config.vehicleById(m:GetAttribute("VehicleId"))
 			label = V.special.name
+			tip = V.special.desc
 		end
-		Combat.notice(m, "Arma: " .. label)
+		Combat.notice(m, label .. (tip and ("\n" .. tip) or ""))
 		Sfx.play(golden and "arena/dorada" or "arena/caja*", c.Position, { volume = 0.75 })
 		c:Destroy()
 		task.delay(9, function()

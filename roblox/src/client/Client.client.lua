@@ -135,12 +135,21 @@ label(endBox, { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 14
 local endWin = label(endBox, { Size = UDim2.new(1, -20, 0, 34), Position = UDim2.fromOffset(10, 64), Text = "", TextSize = 24 })
 local endNext = label(endBox, { Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 116), Text = "", TextSize = 16, TextColor3 = Color3.fromRGB(210, 200, 180) })
 
+notice.RichText = true
+notice.Size = UDim2.fromOffset(700, 84)
+notice.TextWrapped = true
 local function showNotice(text, color)
-	notice.Text = text
+	-- con dos líneas: título grande y debajo la explicación (por ejemplo, qué hace el arma)
+	local title, sub = string.match(text, "^(.-)\n(.*)$")
+	if title then
+		notice.Text = title .. '\n<font size="18" face="Gotham" weight="medium" color="#FFFFFF">' .. sub .. "</font>"
+	else
+		notice.Text = text
+	end
 	notice.TextColor3 = color or GOLD
 	notice.TextTransparency = 0
 	notice.TextStrokeTransparency = 0.4
-	local tw = TweenService:Create(notice, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 1.2), { TextTransparency = 1, TextStrokeTransparency = 1 })
+	local tw = TweenService:Create(notice, TweenInfo.new(1.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, title and 2.6 or 1.2), { TextTransparency = 1, TextStrokeTransparency = 1 })
 	tw:Play()
 end
 
@@ -602,6 +611,12 @@ RunService.RenderStepped:Connect(function(dt)
 	else
 		hpText.Text = "Esperando vehículo…"
 		hpFill.Size = UDim2.fromScale(0, 1)
+		if lastWeapon ~= nil then
+			lastWeapon = nil
+			wIcon.Text = ""
+			wName.Text = "Sin arma"
+			wHint.Text = ""
+		end
 	end
 	-- reloj (también por atributo, por si el aviso llegó antes de cargar)
 	phase = Shared:GetAttribute("Phase") or phase
@@ -1383,6 +1398,12 @@ RunService:BindToRenderStep("AethraCamara", Enum.RenderPriority.Camera.Value + 1
 		end
 	end
 	local m, seat = myVehicle()
+	do
+		-- guía de alcance del arma que llevas (solo en Junkyard)
+		local w = m and not m:GetAttribute("Kart") and (m:GetAttribute("Weapon") or "") or ""
+		local W = w ~= "" and (m:GetAttribute("Charges") or 0) > 0 and Config.WEAPONS[w] or nil
+		Fx.rangeGuide(m, w, W, CollectionService:GetTagged("AethraVehicle"))
+	end
 	if not m or not m.PrimaryPart then
 		if camera.CameraType == Enum.CameraType.Scriptable then
 			camera.CameraType = Enum.CameraType.Custom

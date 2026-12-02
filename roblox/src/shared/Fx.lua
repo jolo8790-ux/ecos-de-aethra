@@ -428,6 +428,22 @@ local function buildStates(m)
 		Texture = TEX.fire, LightEmission = 0.4, Color = cs(Color3.fromRGB(255, 210, 80), Color3.fromRGB(240, 80, 20)), Size = ns(2.4 * scale, 0.5), Transparency = ns(0, 1),
 		Lifetime = NumberRange.new(0.35, 0.6), Speed = NumberRange.new(3, 7), Acceleration = Vector3.new(0, 10, 0), Rate = 60,
 	})
+	-- atraído por un imán: brillo morado
+	S.iman = emitter(ca, {
+		Texture = TEX.spark, LightEmission = 0.5, Color = cs(Color3.new(1, 1, 1), Color3.fromRGB(255, 70, 200)), Size = ns(1.2 * scale, 0.1),
+		Lifetime = NumberRange.new(0.3, 0.6), Speed = NumberRange.new(4, 10), SpreadAngle = Vector2.new(180, 180), Rate = 50,
+	})
+	S.imanLight = Instance.new("PointLight")
+	S.imanLight.Color = Color3.fromRGB(255, 80, 210)
+	S.imanLight.Range = 18
+	S.imanLight.Brightness = 0
+	S.imanLight.Parent = ca
+	-- escudo: brillo celeste que titila
+	S.shield = emitter(ca, {
+		Texture = TEX.spark, LightEmission = 0.6, Color = cs(Color3.new(1, 1, 1), Color3.fromRGB(110, 200, 255)), Size = ns(0.9 * scale, 0.1),
+		Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(180, 180), Rate = 40,
+	})
+	S.size, S.c0, S.lastArc = sz, c0, 0
 	S.scale = scale
 	return S
 end
@@ -454,6 +470,32 @@ function Fx.vehicleState(m, t)
 	local slow = not dead and (m:GetAttribute("SlowUntil") or 0) > t
 	S.shock.Enabled = slow
 	S.shockLight.Brightness = slow and (math.random() < 0.5 and 5 or 1) or 0
+	if slow and os.clock() - S.lastArc > 0.18 then
+		-- arcos eléctricos cortos que saltan sobre la carrocería
+		S.lastArc = os.clock()
+		local h = S.size / 2
+		local function rp() return ch.CFrame:PointToWorldSpace(S.c0 + Vector3.new((math.random() * 2 - 1) * h.X, (math.random() * 0.6 + 0.2) * h.Y * 2 - h.Y, (math.random() * 2 - 1) * h.Z)) end
+		local a0, b0 = rp(), rp()
+		local mid = (a0 + b0) / 2 + Vector3.new(0, 1.5, 0) + Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * 2
+		for _, sg in ipairs({ { a0, mid }, { mid, b0 } }) do
+			local p = Instance.new("Part")
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CastShadow = false
+			p.Material = Enum.Material.Neon
+			p.Color = Color3.fromRGB(170, 220, 255)
+			p.Size = Vector3.new(0.18, 0.18, (sg[2] - sg[1]).Magnitude)
+			p.CFrame = CFrame.lookAt((sg[1] + sg[2]) / 2, sg[2])
+			p.Parent = root()
+			Debris:AddItem(p, 0.08)
+		end
+	end
+	local iman = not dead and (m:GetAttribute("ImanUntil") or 0) > t
+	S.iman.Enabled = iman
+	S.imanLight.Brightness = iman and 4 or 0
+	S.shield.Enabled = not dead and (m:GetAttribute("ShieldUntil") or 0) > t
 	local ram = not dead and ((m:GetAttribute("RamUntil") or 0) > t or (m:GetAttribute("ImmuneUntil") or 0) > t)
 	S.ram.Enabled = ram
 	S.ramLight.Brightness = ram and 3 or 0
@@ -675,6 +717,130 @@ function Fx.jump(pos)
 		Lifetime = NumberRange.new(0.8, 1.4), Speed = NumberRange.new(20, 35), SpreadAngle = Vector2.new(80, 80), EmissionDirection = Enum.NormalId.Top,
 		Drag = 4, count = 24,
 	})
+end
+
+-- ---------- guía de alcance del arma que llevas (aro o cono en el suelo y mira sobre los rivales que alcanzarías) ----------
+local guide = { lines = {}, marks = {} }
+local function gp(color, transp, shape)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Material = Enum.Material.Neon
+	p.Color = color
+	p.Transparency = transp
+	if shape then p.Shape = shape end
+	p.Parent = root()
+	return p
+end
+local function mark(i)
+	local g = guide.marks[i]
+	if g and g.Parent then return g end
+	g = Instance.new("BillboardGui")
+	g.Size = UDim2.fromOffset(46, 46)
+	g.AlwaysOnTop = true
+	g.LightInfluence = 0
+	local f = Instance.new("Frame")
+	f.Size = UDim2.fromScale(1, 1)
+	f.BackgroundTransparency = 1
+	f.Parent = g
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(1, 0)
+	c.Parent = f
+	local st = Instance.new("UIStroke")
+	st.Color = Color3.fromRGB(255, 70, 50)
+	st.Thickness = 3
+	st.Parent = f
+	local dot = Instance.new("Frame")
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.fromScale(0.5, 0.5)
+	dot.Size = UDim2.fromOffset(6, 6)
+	dot.BackgroundColor3 = Color3.fromRGB(255, 70, 50)
+	dot.BorderSizePixel = 0
+	dot.Parent = f
+	g.Parent = root()
+	guide.marks[i] = g
+	return g
+end
+local GCOL = { fuego = Color3.fromRGB(255, 120, 40), rayos = Color3.fromRGB(110, 190, 255), sierra = Color3.fromRGB(240, 240, 240), iman = Color3.fromRGB(255, 90, 200) }
+
+function Fx.rangeGuide(m, w, W, others)
+	local ch = m and m.PrimaryPart
+	local targets = {}
+	local show = ch and W and W.range and not m:GetAttribute("Dead")
+	-- rivales que alcanzaría
+	if show then
+		local pos = ch.Position
+		local f = ch.CFrame.LookVector
+		local fwd = Vector3.new(f.X, 0, f.Z)
+		fwd = fwd.Magnitude > 0.01 and fwd.Unit or Vector3.new(0, 0, -1)
+		local list = {}
+		for _, o in ipairs(others) do
+			if o ~= m and o.PrimaryPart and not o:GetAttribute("Dead") then
+				local d = o.PrimaryPart.Position - pos
+				local dist = d.Magnitude
+				if dist < W.range + 4 then
+					local dot = fwd:Dot(Vector3.new(d.X, 0, d.Z).Unit)
+					if not W.dot or dot > W.dot then
+						table.insert(list, { o = o, dist = dist, score = dist * (1 + (1 - dot) * 8) })
+					end
+				end
+			end
+		end
+		local n = (w == "rayos") and 3 or ((w == "fuego" or w == "sierra") and 6 or 1)
+		table.sort(list, function(a, b) return (W.dot and a.score or a.dist) < (W.dot and b.score or b.dist) end)
+		for i = 1, math.min(n, #list) do targets[i] = list[i].o end
+		-- aro (armas de área) o cono (armas al frente); las de largo alcance solo marcan al objetivo
+		local gy = pos.Y - ch.Size.Y / 2 + 0.3
+		local col = GCOL[w] or Color3.fromRGB(255, 220, 90)
+		if W.shape == "ring" and W.range <= 100 then
+			guide.ring = guide.ring or gp(col, 0.86, Enum.PartType.Cylinder)
+			guide.ring.Color = col
+			guide.ring.Size = Vector3.new(0.12, W.range * 2, W.range * 2)
+			guide.ring.CFrame = CFrame.new(pos.X, gy, pos.Z) * CFrame.Angles(0, 0, math.rad(90))
+		elseif guide.ring then
+			guide.ring:Destroy()
+			guide.ring = nil
+		end
+		if W.shape == "cone" and W.range <= 60 then
+			local half = math.acos(W.dot or 0.8)
+			local L = W.range
+			local pts = {}
+			for i = 0, 6 do
+				local a = -half + (2 * half) * i / 6
+				table.insert(pts, Vector3.new(pos.X, gy, pos.Z) + (CFrame.Angles(0, a, 0):VectorToWorldSpace(fwd)) * L)
+			end
+			local o = Vector3.new(pos.X, gy, pos.Z)
+			local segs = { { o, pts[1] }, { o, pts[7] } }
+			for i = 1, 6 do table.insert(segs, { pts[i], pts[i + 1] }) end
+			for i, sg in ipairs(segs) do
+				local l = guide.lines[i] or gp(col, 0.45)
+				guide.lines[i] = l
+				l.Color = col
+				l.Size = Vector3.new(0.35, 0.12, (sg[2] - sg[1]).Magnitude)
+				l.CFrame = CFrame.lookAt((sg[1] + sg[2]) / 2, sg[2])
+			end
+		else
+			for _, l in ipairs(guide.lines) do l:Destroy() end
+			table.clear(guide.lines)
+		end
+	else
+		if guide.ring then guide.ring:Destroy() guide.ring = nil end
+		for _, l in ipairs(guide.lines) do l:Destroy() end
+		table.clear(guide.lines)
+	end
+	for i = 1, 6 do
+		local o = targets[i]
+		if o then
+			local g = mark(i)
+			g.Adornee = o.PrimaryPart
+			g.Enabled = true
+		elseif guide.marks[i] then
+			guide.marks[i].Enabled = false
+		end
+	end
 end
 
 -- ---------- rayos eléctricos ----------

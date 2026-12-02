@@ -126,20 +126,20 @@ end
 
 -- armas de las cajas: n = usos, w = probabilidad
 Config.WEAPONS = {
-	metralla = { name = "Metralleta", n = 6, w = 3, icon = "///" },
-	cohete = { name = "Cohetes", n = 3, w = 3, icon = "»" },
-	misil = { name = "Misil teledirigido", n = 1, w = 1.6, icon = "(+)" },
-	minas = { name = "Minas", n = 3, w = 2, icon = "×" },
-	bomba = { name = "Bombas", n = 2, w = 2.2, icon = "•" },
-	fuego = { name = "Lanzallamas", n = 2, w = 2, icon = "^^" },
-	reparar = { name = "Reparación", n = 1, w = 1.4, icon = "+" },
-	escudo = { name = "Escudo", n = 1, w = 1, icon = "( )" },
-	nitro = { name = "Nitro", n = 2, w = 1.5, icon = "»»" },
-	sierra = { name = "Sierras giratorias", n = 1, w = 1.6, icon = "<O>" },
-	iman = { name = "Imán gigante", n = 1, w = 1.2, icon = "U" },
-	rayos = { name = "Bobina de rayos", n = 1, w = 1.3, icon = "/\\/" },
-	pulso = { name = "Granada de pulso", n = 2, w = 1.5, icon = "(o)" },
-	especial = { name = "Poder especial", n = 1, w = 0, icon = "*" },
+	metralla = { name = "Metralleta", n = 6, w = 3, icon = "///", tip = "Ráfaga de 7 balas que apunta sola al rival de enfrente", range = 260, shape = "cone", dot = 0.86 },
+	cohete = { name = "Cohetes", n = 3, w = 3, icon = "»", tip = "Cohete recto que explota al impactar; se orienta al rival de enfrente", range = 280, shape = "cone", dot = 0.93 },
+	misil = { name = "Misil teledirigido", n = 1, w = 1.6, icon = "(+)", tip = "Sube y persigue al rival más cercano hasta alcanzarlo", range = 480 },
+	minas = { name = "Minas", n = 3, w = 2, icon = "×", tip = "Suelta una mina detrás: explota cuando un rival pasa encima" },
+	bomba = { name = "Bombas", n = 2, w = 2.2, icon = "•", tip = "Bomba que sale en arco y explota al caer: área grande" },
+	fuego = { name = "Lanzallamas", n = 2, w = 2, icon = "^^", tip = "Chorro de fuego al frente que quema a todos en el cono", range = 46, shape = "cone", dot = 0.78 },
+	reparar = { name = "Reparación", n = 1, w = 1.4, icon = "+", tip = "Recupera casi la mitad de la vida al instante" },
+	escudo = { name = "Escudo", n = 1, w = 1, icon = "( )", tip = "Burbuja de 6 s que bloquea todo el daño" },
+	nitro = { name = "Nitro", n = 2, w = 1.5, icon = "»»", tip = "Turbo de velocidad: ideal para escapar o embestir" },
+	sierra = { name = "Sierras giratorias", n = 1, w = 1.6, icon = "<O>", tip = "5 s de sierras al frente: tritura a quien toques", range = 12, shape = "ring" },
+	iman = { name = "Imán gigante", n = 1, w = 1.2, icon = "U", tip = "Atrae al rival más cercano y le quita vida durante 3 s", range = 140, shape = "ring" },
+	rayos = { name = "Bobina de rayos", n = 1, w = 1.3, icon = "/\\/", tip = "Rayos sobre los 3 rivales más cercanos: daño y los deja lentos", range = 90, shape = "ring" },
+	pulso = { name = "Granada de pulso", n = 2, w = 1.5, icon = "(o)", tip = "Granada eléctrica: daña y frena a todos en el área" },
+	especial = { name = "Poder especial", n = 1, w = 0, icon = "*", tip = "El poder propio de tu vehículo" },
 }
 
 function Config.rollWeapon(hpFrac)
