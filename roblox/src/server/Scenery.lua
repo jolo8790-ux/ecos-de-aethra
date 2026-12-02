@@ -307,6 +307,31 @@ function Scenery.build(T, pts, W, info)
 	return { x0 = x0, z0 = z0, x1 = x1, z1 = z1, height = height, field = field, theme = th }
 end
 
+-- pieza visual de la librería pegada a otra parte (barriles, cajas, armas): size = alto (o ancho si byWidth)
+function Scenery.visual(name, size, byWidth, cf, weldTo, parent)
+	local lib = ServerStorage:FindFirstChild("AethraDecor")
+	local src = lib and lib:FindFirstChild(name)
+	if not src then return nil end
+	local m = src:Clone()
+	local _, ext = m:GetBoundingBox()
+	m:ScaleTo(m:GetScale() * (size / math.max(byWidth and ext.X or ext.Y, 0.01)))
+	m:PivotTo(cf)
+	for _, p in ipairs(m:GetDescendants()) do
+		if p:IsA("BasePart") then
+			p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
+			if weldTo then
+				p.Anchored = false
+				p.Massless = true
+				local w = Instance.new("WeldConstraint")
+				w.Part0, w.Part1 = weldTo, p
+				w.Parent = p
+			end
+		end
+	end
+	m.Parent = parent or weldTo
+	return m
+end
+
 -- luz cálida en lo alto de una farola
 function Scenery.lampLight(m)
 	local top, best = nil, -math.huge

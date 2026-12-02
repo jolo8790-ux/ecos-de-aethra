@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local Debris = game:GetService("Debris")
 local CollectionService = game:GetService("CollectionService")
 local Config = require(ReplicatedStorage.Aethra.Config)
+local Scenery = require(script.Parent.Scenery)
 local S = Config.S
 
 local Combat = {}
@@ -150,6 +151,10 @@ end
 -- ---------- proyectiles ----------
 local function muzzle(m, side)
 	local ch = m.PrimaryPart
+	local mount = ch:FindFirstChild("ArmaPunto")
+	if mount and not side then
+		return ch.CFrame * mount.CFrame * CFrame.new(0, 1.2, -3)
+	end
 	local sz = ch.Size
 	return ch.CFrame * CFrame.new((side or 0) * sz.X * 0.35, sz.Y / 2 + 1.2, -sz.Z / 2 - 2)
 end
@@ -774,21 +779,11 @@ local function spawnBarrel(pos)
 	b.Material = Enum.Material.Metal
 	b.Anchored = false
 	b.CustomPhysicalProperties = PhysicalProperties.new(0.6, 0.5, 0.2, 1, 1)
-	local band = Instance.new("Part")
-	band.Shape = Enum.PartType.Cylinder
-	band.Size = Vector3.new(0.6, 3.3, 3.3)
-	band.CFrame = b.CFrame
-	band.Color = Color3.fromRGB(240, 200, 50)
-	band.Material = Enum.Material.SmoothPlastic
-	band.CanCollide = false
-	band.CanTouch = false
-	band.CanQuery = false
-	band.Massless = true
-	local w = Instance.new("WeldConstraint")
-	w.Part0 = b
-	w.Part1 = band
-	w.Parent = band
-	band.Parent = b
+	-- tambor de aceite de verdad (modelo); si no está, una franja amarilla
+	b.Transparency = 1
+	if not Scenery.visual("barril_explosivo", 4.4, false, CFrame.new(pos - Vector3.new(0, 2.2, 0)) * CFrame.Angles(0, math.random() * 6, 0), b, b) then
+		b.Transparency = 0
+	end
 	b:AddTag("AethraBarrel")
 	b.Parent = workspace.Arena
 	b.Destroying:Connect(function()
@@ -809,6 +804,10 @@ local function spawnCrate(pos)
 	c.Material = golden and Enum.Material.Neon or Enum.Material.WoodPlanks
 	c.Color = golden and Color3.fromRGB(255, 200, 60) or Color3.fromRGB(176, 120, 60)
 	c.CFrame = CFrame.new(pos)
+	-- caja de madera con esquinas de metal (o dorada con gemas)
+	if Scenery.visual(golden and "caja_dorada" or "caja_arma", 3.8, true, CFrame.new(pos - Vector3.new(0, 1.9, 0)) * CFrame.Angles(0, math.random() * 6, 0), nil, c) then
+		c.Transparency = 1
+	end
 	local light = Instance.new("PointLight")
 	light.Color = golden and Color3.fromRGB(255, 210, 90) or Color3.fromRGB(120, 200, 255)
 	light.Range = 12

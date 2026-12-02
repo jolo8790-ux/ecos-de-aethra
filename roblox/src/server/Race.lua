@@ -258,6 +258,15 @@ end
 
 local function makeBox(b)
 	local c = part(fx, { Name = "Caja", Size = Vector3.new(3.4, 3.4, 3.4), CFrame = CFrame.new(b.pos), Color = Color3.fromRGB(255, 190, 60), Material = Enum.Material.Neon, CanCollide = false, Transparency = 0.15 })
+	-- caja de objetos de colores con marco blanco (si está el modelo)
+	if Scenery.visual("caja_item", 3.6, true, CFrame.new(b.pos - Vector3.new(0, 1.8, 0)), c, c) then
+		c.Transparency = 1
+		local l = Instance.new("PointLight")
+		l.Range = 12
+		l.Brightness = 1.5
+		l.Color = Color3.fromRGB(200, 160, 255)
+		l.Parent = c
+	end
 	local bb = Instance.new("BillboardGui")
 	bb.Size = UDim2.fromOffset(34, 34)
 	bb.StudsOffset = Vector3.new(0, 3, 0)

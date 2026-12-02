@@ -399,6 +399,27 @@ function Vehicles.build(V, cf, label, grip)
 	makeTag(chassis, label, (shell and (groundY + Hs) or h) + 3)
 	model:AddTag(V.tag or "AethraVehicle")
 	if V.up then Vehicles.addUpgrades(model, V.up) end
+	-- arma montada arriba (la del arma que lleva; sin arma, una torreta doble como en la web)
+	if F.gun and not F.noGun then
+		local gy = groundY + (wheeled and math.max(0, (F.wr - (F.wy or 0))) * S * 0.55 or 0) + F.gun[1] * S
+		local mount = Instance.new("Attachment")
+		mount.Name = "ArmaPunto"
+		mount.CFrame = CFrame.new(0, gy, -F.gun[2] * S)
+		mount.Parent = chassis
+		local width = math.clamp(Ws * 0.34, 2.6, 4.6)
+		local function refresh()
+			local old = model:FindFirstChild("Arma")
+			if old then old:Destroy() end
+			local w = model:GetAttribute("Weapon") or ""
+			local name = (w ~= "" and ("arma_" .. w)) or "arma_torreta"
+			local Scen = require(script.Parent.Scenery)
+			local vis = Scen.visual(name, width, true, chassis.CFrame * mount.CFrame * CFrame.Angles(0, math.pi, 0), chassis, model)
+				or Scen.visual("arma_torreta", width, true, chassis.CFrame * mount.CFrame * CFrame.Angles(0, math.pi, 0), chassis, model)
+			if vis then vis.Name = "Arma" end
+		end
+		refresh()
+		model:GetAttributeChangedSignal("Weapon"):Connect(refresh)
+	end
 	return model
 end
 
