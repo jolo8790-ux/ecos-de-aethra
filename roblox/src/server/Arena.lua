@@ -656,6 +656,33 @@ function Arena.build(A)
 			jersey(root, base, 12, rng:NextNumber() < 0.5)
 			for k = 1, rng:NextInteger(0, 3) do cone(root, base * CFrame.new(rng:NextNumber(-8, 8), 0, rng:NextNumber(-6, -3))) end
 		end
+		-- asfalto gastado: parches reparados, grietas, alcantarillas y manchas de aceite
+		for _ = 1, 40 do
+			local a2, d2 = rng:NextNumber(0, 6.28), rng:NextNumber(0, R * 0.95)
+			local w2, l2 = rng:NextNumber(6, 22), rng:NextNumber(6, 22)
+			local g = rng:NextInteger(44, 70)
+			part(root, { Name = "Bache", Size = Vector3.new(w2, 0.06, l2), CFrame = CFrame.new(math.cos(a2) * d2, 0.03, math.sin(a2) * d2) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), Color = Color3.fromRGB(g, g, g + 2), Material = Enum.Material.Asphalt, CanCollide = false, CastShadow = false })
+		end
+		for _ = 1, 30 do
+			local o = Vector3.new(rng:NextNumber(-R, R) * 0.9, 0.07, rng:NextNumber(-R, R) * 0.9)
+			local ang = rng:NextNumber(0, 6.28)
+			for k = 1, rng:NextInteger(2, 4) do
+				local len = rng:NextNumber(3, 8)
+				local dir = Vector3.new(math.cos(ang), 0, math.sin(ang))
+				part(root, { Name = "Grieta", Size = Vector3.new(0.25, 0.04, len), CFrame = CFrame.lookAt(o + dir * len / 2, o + dir * len), Color = Color3.fromRGB(24, 24, 26), Material = Enum.Material.SmoothPlastic, CanCollide = false, CastShadow = false })
+				o = o + dir * len
+				ang += rng:NextNumber(-0.8, 0.8)
+			end
+		end
+		for _ = 1, 10 do
+			local c2 = Vector3.new(rng:NextNumber(-R, R) * 0.85, 0.06, rng:NextNumber(-R, R) * 0.85)
+			part(root, { Name = "Alcantarilla", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.12, 3.4, 3.4), CFrame = CFrame.new(c2) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(58, 56, 52), Material = Enum.Material.DiamondPlate, CanCollide = false })
+		end
+		for _ = 1, 14 do
+			local c2 = Vector3.new(rng:NextNumber(-R, R) * 0.85, 0.05, rng:NextNumber(-R, R) * 0.85)
+			local sz2 = rng:NextNumber(3, 8)
+			part(root, { Name = "Aceite", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.05, sz2, sz2 * rng:NextNumber(0.6, 1)), CFrame = CFrame.new(c2) * CFrame.Angles(0, rng:NextNumber(0, 6), math.rad(90)), Color = Color3.fromRGB(20, 20, 24), Material = Enum.Material.Glass, Reflectance = 0.15, Transparency = 0.25, CanCollide = false, CastShadow = false })
+		end
 		-- calles que se cruzan: líneas discontinuas y paso de cebra
 		for _, rot in ipairs({ 0, math.pi / 2 }) do
 			for x = -R + 20, R - 20, 22 do
@@ -677,6 +704,17 @@ function Arena.build(A)
 		end
 		-- barco encallado y contenedores
 		ship(root, CFrame.new(0, -2, 0) * CFrame.Angles(0, 0.4, math.rad(10)), rng, container)
+		-- muelle: franjas amarillas de carga, charcos y manchas de óxido
+		for k = -6, 6 do
+			for _, x in ipairs({ -R * 0.62, R * 0.62 }) do
+				part(root, { Name = "Franja", Size = Vector3.new(0.9, 0.06, 14), CFrame = CFrame.new(x, 0.04, k * 34) * CFrame.Angles(0, 0, 0), Color = Color3.fromRGB(226, 182, 40), Material = Enum.Material.SmoothPlastic, CanCollide = false, CastShadow = false })
+			end
+		end
+		for _ = 1, 22 do
+			local c2 = Vector3.new(rng:NextNumber(-R, R) * 0.85, 0.05, rng:NextNumber(-R, R) * 0.85)
+			local sz2 = rng:NextNumber(5, 14)
+			part(root, { Name = "Charco", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.05, sz2, sz2 * rng:NextNumber(0.5, 1)), CFrame = CFrame.new(c2) * CFrame.Angles(0, rng:NextNumber(0, 6), math.rad(90)), Color = Color3.fromRGB(60, 72, 84), Material = Enum.Material.Glass, Reflectance = 0.35, Transparency = 0.2, CanCollide = false, CastShadow = false })
+		end
 		for _ = 1, 14 do
 			local base = spot(0.3, 0.88)
 			container(root, base * CFrame.Angles(0, math.pi / 2, 0), 20, rng, true)
