@@ -378,10 +378,25 @@ local function rock(root, A, cf, s, h, rng)
 			return part(root, { Name = "Roca", Shape = Enum.PartType.Ball, Size = Vector3.new(size.X * 0.85, size.Y * 0.9, size.Z * 0.85), CFrame = c, Transparency = 1 })
 		end
 	end
+	if A.id == "glaciar" then
+		-- bloque de glaciar: varios témpanos angulosos inclinados, de celeste a blanco, con nieve encima
+		local base = cf * CFrame.new(0, -s * h * 0.45, 0)
+		local main
+		local ice = { Color3.fromRGB(170, 214, 240), Color3.fromRGB(140, 196, 232), Color3.fromRGB(200, 232, 248), Color3.fromRGB(120, 176, 220) }
+		for k = 1, rng:NextInteger(3, 5) do
+			local hh = s * h * rng:NextNumber(0.55, 1.1)
+			local w = s * rng:NextNumber(0.3, 0.55)
+			local c = base * CFrame.new(rng:NextNumber(-s * 0.35, s * 0.35), hh * 0.45, rng:NextNumber(-s * 0.3, s * 0.3)) * CFrame.Angles(rng:NextNumber(-0.35, 0.35), rng:NextNumber(0, 6.28), rng:NextNumber(-0.35, 0.35))
+			local p = part(root, { Name = "Tempano", Size = Vector3.new(w, hh, w * rng:NextNumber(0.6, 1.1)), CFrame = c, Color = ice[rng:NextInteger(1, #ice)], Material = (k % 2 == 0) and Enum.Material.Glacier or Enum.Material.Ice, Reflectance = 0.08 })
+			main = main or p
+			part(root, { Name = "Nieve", Size = Vector3.new(w * 1.05, math.min(1.2, hh * 0.1), w * 1.05), CFrame = c * CFrame.new(0, hh / 2, 0), Color = Color3.fromRGB(246, 250, 255), Material = Enum.Material.Snow, CanCollide = false })
+		end
+		return main
+	end
 	return part(root, {
 		Name = "Roca", Shape = Enum.PartType.Ball, Size = Vector3.new(s, s * h, s * rng:NextNumber(0.8, 1.2)),
 		CFrame = cf * CFrame.Angles(rng:NextNumber(0, 3), rng:NextNumber(0, 3), 0),
-		Color = A.rock, Material = A.id == "glaciar" and Enum.Material.Ice or (A.id == "navidad" and Enum.Material.Snow or Enum.Material.Rock),
+		Color = A.rock, Material = A.id == "navidad" and Enum.Material.Snow or Enum.Material.Rock,
 	})
 end
 
@@ -486,10 +501,19 @@ local function gift(root, cf, s, rng)
 end
 
 local function ramp(root, cf, col)
-	part(root, { Name = "Rampa", Size = Vector3.new(16, 6, 22), CFrame = cf * CFrame.new(0, 3, 0), Color = col or Color3.fromRGB(110, 104, 98), Material = Enum.Material.DiamondPlate }, "WedgePart")
+	-- rampa de acero: plancha antideslizante, laterales con franjas de peligro y vigas de apoyo
+	part(root, { Name = "Rampa", Size = Vector3.new(16, 6, 22), CFrame = cf * CFrame.new(0, 3, 0), Color = col or Color3.fromRGB(118, 114, 108), Material = Enum.Material.DiamondPlate }, "WedgePart")
 	for _, sx in ipairs({ -1, 1 }) do
-		part(root, { Name = "RampaBorde", Size = Vector3.new(1, 6.4, 22.4), CFrame = cf * CFrame.new(sx * 8.4, 3, 0), Color = Color3.fromRGB(230, 180, 40), Material = Enum.Material.SmoothPlastic, CanCollide = false }, "WedgePart")
+		part(root, { Name = "RampaBorde", Size = Vector3.new(0.8, 6.3, 22.3), CFrame = cf * CFrame.new(sx * 8.3, 3.05, 0), Color = Color3.fromRGB(40, 40, 40), Material = Enum.Material.Metal, CanCollide = false }, "WedgePart")
+		-- franjas amarillas y negras sobre el lateral
+		for k = 0, 4 do
+			local z = -9 + k * 4.5
+			local y = 6 * (z + 11) / 22
+			part(root, { Name = "Peligro", Size = Vector3.new(0.85, 0.9, 1.6), CFrame = cf * CFrame.new(sx * 8.3, math.max(0.5, y - 0.5), z) * CFrame.Angles(math.rad(35), 0, 0), Color = (k % 2 == 0) and Color3.fromRGB(240, 186, 30) or Color3.fromRGB(26, 26, 26), Material = Enum.Material.SmoothPlastic, CanCollide = false })
+		end
 	end
+	-- borde superior reforzado
+	part(root, { Name = "RampaLabio", Size = Vector3.new(16.4, 0.6, 1), CFrame = cf * CFrame.new(0, 6, 10.6), Color = Color3.fromRGB(240, 186, 30), Material = Enum.Material.Metal, CanCollide = false })
 end
 
 -- construye la arena A
