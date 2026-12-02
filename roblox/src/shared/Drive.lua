@@ -5,6 +5,7 @@ local Drive = {}
 local MAX_STEER = math.rad(32)
 local flipTimers = setmetatable({}, { __mode = "k" })
 local drifts = setmetatable({}, { __mode = "k" }) -- derrape de cada kart: { dir, charge }
+local smooth = setmetatable({}, { __mode = "k" }) -- acelerador y dirección suavizados (teclado → analógico)
 
 -- nivel del derrape (0 nada, 1 azul, 2 naranja, 3 morado) para las chispas
 function Drive.driftLevel(model)
@@ -23,6 +24,16 @@ end
 function Drive.apply(model, throttle, steer, dt, drift)
 	local chassis = model.PrimaryPart
 	if not chassis or model:GetAttribute("Dead") or model:GetAttribute("Frozen") then return end
+	-- entradas suaves: la dirección entra y vuelve al centro con un poco de recorrido, el acelerador sube progresivo
+	do
+		local st0 = smooth[model]
+		if not st0 then st0 = { th = 0, st = 0 } smooth[model] = st0 end
+		local rs = (math.abs(steer) < math.abs(st0.st) or steer * st0.st < 0) and 9 or 5.5
+		st0.st += (steer - st0.st) * math.clamp(dt * rs, 0, 1)
+		local rt = (throttle * st0.th < 0 or math.abs(throttle) < math.abs(st0.th)) and 10 or 4
+		st0.th += (throttle - st0.th) * math.clamp(dt * rt, 0, 1)
+		steer, throttle = st0.st, st0.th
+	end
 	local spd = model:GetAttribute("Speed") or 80
 	local acc = model:GetAttribute("Accel") or 60
 	local r = model:GetAttribute("WheelR") or 2

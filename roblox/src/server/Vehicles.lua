@@ -69,32 +69,36 @@ local function attachment(parent, cf, name)
 end
 
 local function makeTag(chassis, label, h)
+	-- etiqueta discreta: mide en studs (se achica con la distancia) y se oculta lejos
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "Tag"
-	bb.Size = UDim2.fromOffset(150, 40)
+	bb.Size = UDim2.new(6, 0, 1.15, 0)
 	bb.StudsOffset = Vector3.new(0, h, 0)
-	bb.MaxDistance = 260
+	bb.MaxDistance = 130
 	bb.LightInfluence = 0
 	bb.Adornee = chassis
 	local name = Instance.new("TextLabel")
 	name.Name = "Name"
 	name.BackgroundTransparency = 1
-	name.Size = UDim2.new(1, 0, 0, 20)
+	name.Size = UDim2.fromScale(1, 0.62)
 	name.Font = Enum.Font.GothamBold
 	name.TextScaled = true
-	name.TextColor3 = Color3.new(1, 1, 1)
-	name.TextStrokeTransparency = 0.4
+	name.TextColor3 = Color3.fromRGB(245, 245, 245)
+	name.TextStrokeTransparency = 0.55
+	name.TextTransparency = 0.08
 	name.Text = label
 	name.Parent = bb
 	local bar = Instance.new("Frame")
 	bar.Name = "Bar"
-	bar.Position = UDim2.new(0.1, 0, 0, 24)
-	bar.Size = UDim2.new(0.8, 0, 0, 9)
-	bar.BackgroundColor3 = Color3.fromRGB(30, 20, 20)
+	bar.AnchorPoint = Vector2.new(0.5, 0)
+	bar.Position = UDim2.fromScale(0.5, 0.72)
+	bar.Size = UDim2.fromScale(0.62, 0.16)
+	bar.BackgroundColor3 = Color3.fromRGB(20, 16, 16)
+	bar.BackgroundTransparency = 0.25
 	bar.BorderSizePixel = 0
 	bar.Parent = bb
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 4)
+	corner.CornerRadius = UDim.new(1, 0)
 	corner.Parent = bar
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
@@ -396,7 +400,7 @@ function Vehicles.build(V, cf, label, grip)
 	model:SetAttribute("Charges", 0)
 	model:SetAttribute("Label", label)
 	model:SetAttribute("TopY", shell and (groundY + Hs) or (h / 2 + 3))
-	makeTag(chassis, label, (shell and (groundY + Hs) or h) + 3)
+	makeTag(chassis, label, (shell and (groundY + Hs) or h) + 1.6)
 	model:AddTag(V.tag or "AethraVehicle")
 	if V.up then Vehicles.addUpgrades(model, V.up) end
 	-- arma montada arriba (la del arma que lleva; sin arma, una torreta doble como en la web)

@@ -446,6 +446,8 @@ RunService.RenderStepped:Connect(function(dt)
 			if kst ~= 0 then st = kst end
 		end
 		Drive.apply(m, th, st, dt, drifting)
+		local myTag = m.PrimaryPart and m.PrimaryPart:FindFirstChild("Tag")
+		if myTag and myTag.Enabled then myTag.Enabled = false end -- tu propia vida ya está abajo en pantalla
 		local hp, mx = m:GetAttribute("HP") or 0, m:GetAttribute("MaxHP") or 1
 		local f = math.clamp(hp / mx, 0, 1)
 		hpFill.Size = UDim2.fromScale(f, 1)
