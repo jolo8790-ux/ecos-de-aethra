@@ -11,7 +11,7 @@ local RES = 4
 
 -- temas: materiales, cuánta tierra hay, alto de cerros, si el camino va sobre tierra (embank) o en pilares
 local THEMES = {
-	puerto = { top = M.Grass, alt = M.LeafyGrass, beach = M.Sand, rock = M.Rock, deep = M.Ground, shoulder = M.Ground, land = 0.42, amp = 60, hills = 150, emb = 0.45, water = Color3.fromRGB(40, 110, 130), props = { palmera = 10, arbol_redondo = 10, arbusto = 10, flores = 8, casa = 4, puesto = 3, barril = 4, caja = 4, torre_alta = 2, roca = 6, valla = 4 } },
+	puerto = { top = M.Grass, alt = M.LeafyGrass, beach = M.Sand, rock = M.Rock, deep = M.Ground, shoulder = M.Ground, land = 0.5, amp = 60, hills = 150, emb = 0.45, water = Color3.fromRGB(40, 110, 130), props = { palmera = 10, arbol_redondo = 10, arbusto = 10, flores = 8, casa = 4, puesto = 3, barril = 4, caja = 4, torre_alta = 2, roca = 6, valla = 4 } },
 	bosque = { top = M.LeafyGrass, alt = M.Grass, beach = M.Mud, rock = M.Rock, deep = M.Ground, shoulder = M.Ground, land = 0.85, amp = 80, hills = 230, emb = 0.85, water = Color3.fromRGB(50, 90, 70), props = { arbol_redondo = 30, arbol_alto = 14, pino = 10, arbusto = 16, hongo = 10, seta = 4, flores = 8, roca = 8 } },
 	glaciar = { top = M.Snow, alt = M.Glacier, beach = M.Glacier, rock = M.Slate, deep = M.Slate, shoulder = M.Snow, land = 0.5, amp = 70, hills = 280, emb = 0.5, water = Color3.fromRGB(90, 150, 190), snowAll = true, props = { pino_nieve = 26, pino_nevado = 8, roca = 10, cristales = 4, casa = 2 } },
 	ruinas = { top = M.Sand, alt = M.Sandstone, beach = M.Sand, rock = M.Sandstone, deep = M.Sandstone, shoulder = M.Sand, land = 0.7, amp = 90, hills = 240, emb = 0.65, terrace = 18, water = Color3.fromRGB(70, 120, 110), props = { columna_alta = 10, arco_ancho = 5, obelisco = 3, pena = 12, cactus = 10, roca = 8, arbol_seco = 4 } },
@@ -75,7 +75,7 @@ function Scenery.build(T, pts, W, info)
 		bx0, bx1 = math.min(bx0, p.X), math.max(bx1, p.X)
 		bz0, bz1 = math.min(bz0, p.Z), math.max(bz1, p.Z)
 	end
-	local MARGIN = 440
+	local MARGIN = 360
 	local x0 = math.floor((bx0 - MARGIN) / RES) * RES
 	local x1 = math.ceil((bx1 + MARGIN) / RES) * RES
 	local z0 = math.floor((bz0 - MARGIN) / RES) * RES
@@ -159,7 +159,7 @@ function Scenery.build(T, pts, W, info)
 		end
 		-- montañas que cierran el horizonte
 		local e = math.min(x - x0, x1 - x, z - z0, z1 - z)
-		local rim = smooth(1 - e / 320)
+		local rim = smooth(1 - e / 280)
 		h += rim * rim * th.hills * (0.7 + 0.6 * math.noise(x / 200, z / 200, seed + 50) + 0.3)
 		for _, v in ipairs(volcs) do
 			local d = math.sqrt((x - v.x) ^ 2 + (z - v.z) ^ 2)
@@ -252,7 +252,7 @@ function Scenery.build(T, pts, W, info)
 						if g0 and vb + RES > g0 and vb < g1 then occ = 0 end
 						if occ > 0 then
 							local depth = h - (vb + RES)
-							mi[y][j] = depth > 7 and th.deep or (depth > 2.5 and (slope > 0.7 and th.rock or th.deep) or sm)
+							mi[y][j] = depth > 10 and th.deep or (depth > 5 and (slope > 0.9 and th.rock or th.deep) or sm)
 							oi[y][j] = occ
 						elseif not th.lava and info.hasWater and vb + RES / 2 < waterY and not g0 then
 							mi[y][j] = WATER

@@ -680,6 +680,23 @@ end
 
 function Race.init(c)
 	ctx = c
+	-- prueba en Studio: ir directo a una pista (ServerScriptService.Aethra.PistaPrueba:Fire("bosque"))
+	if game:GetService("RunService"):IsStudio() then
+		local be = Instance.new("BindableEvent")
+		be.Name = "PistaPrueba"
+		be.Parent = script.Parent
+		be.Event:Connect(function(id)
+			for i, T in ipairs(Tracks) do
+				if T.id == id then trackIndex = i - 1 end
+			end
+			for _, r in ipairs(racers) do
+				if r.plr then ctx.Vehicles.pilot(r.plr.Character, false) end
+				if r.model then r.model:Destroy() end
+				r.model = nil
+			end
+			startLobby()
+		end)
+	end
 end
 
 function Race.step(dt)
