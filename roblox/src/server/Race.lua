@@ -3,6 +3,7 @@
 -- La pista se arma lejos de la arena de Destrucción (Config.RACE.ORIGIN), así los dos modos conviven.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
 local Debris = game:GetService("Debris")
 
@@ -582,7 +583,7 @@ local function botThink(r, dt)
 	local look = 18 + math.floor(ch.AssemblyLinearVelocity.Magnitude / 8)
 	local i = (r.idx + look - 1) % N + 1
 	local cf = CFrame.lookAt(track.pts[i], track.pts[i % N + 1])
-	local goal = (cf * CFrame.new(r.lane * track.W * 0.25, 0, 0)).Position
+	local goal = (cf * CFrame.new((r.lane or 0) * track.W * 0.25, 0, 0)).Position
 	local rel = ch.CFrame:PointToObjectSpace(goal)
 	local ang = math.atan2(rel.X, -rel.Z)
 	local steer = math.clamp(ang * 1.8, -1, 1)
@@ -867,6 +868,11 @@ function Race.step(dt)
 			if not r.plr then
 				local th, st = botThink(r, dt)
 				Drive.apply(m, th, st, dt)
+			elseif RunService:IsStudio() and r.plr:GetAttribute("PruebaAuto") then
+				-- prueba en Studio: el piloto automático de los bots maneja el kart del jugador
+				local th, st = botThink(r, dt)
+				r.plr:SetAttribute("AutoTh", th)
+				r.plr:SetAttribute("AutoSt", st)
 			end
 		elseif m and m.PrimaryPart and r.finished and not r.plr then
 			-- después de la meta los bots siguen dando la vuelta despacio

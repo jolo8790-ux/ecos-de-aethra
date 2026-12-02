@@ -554,6 +554,14 @@ RunService.RenderStepped:Connect(function(dt)
 			if kth ~= 0 then th = kth end
 			if kst ~= 0 then st = kst end
 		end
+		-- solo en Studio: manejo de prueba desde la consola o con piloto automático (para probar sin teclado)
+		if RunService:IsStudio() then
+			if plr:GetAttribute("PruebaAuto") then
+				th, st = plr:GetAttribute("AutoTh") or 0, plr:GetAttribute("AutoSt") or 0
+			elseif plr:GetAttribute("PruebaTh") then
+				th, st = plr:GetAttribute("PruebaTh"), plr:GetAttribute("PruebaSt") or 0
+			end
+		end
 		Drive.apply(m, th, st, dt, drifting)
 		local myTag = m.PrimaryPart and m.PrimaryPart:FindFirstChild("Tag")
 		if myTag and myTag.Enabled then myTag.Enabled = false end -- tu propia vida ya está abajo en pantalla
