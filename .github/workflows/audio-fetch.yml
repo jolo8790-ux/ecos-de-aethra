@@ -1,0 +1,19 @@
+name: audio-fetch
+on:
+  push:
+    branches: [audio-fetch]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: audio-fetch
+      - run: |
+          mkdir -p fetched
+          while read -r name url; do curl -sSL -o "fetched/$name" "$url"; done < urls.txt
+          ls -la fetched
+          git config user.name "audio-fetch"; git config user.email "audio-fetch@users.noreply.github.com"
+          git add fetched && git commit -m "audio descargado" && git push
