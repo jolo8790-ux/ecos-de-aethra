@@ -299,6 +299,37 @@ function Fx.explosion(pos, radius, kind)
 	end
 end
 
+-- caja de objetos que estalla en pedazos de colores
+local BOXCOLS = { Color3.fromRGB(255, 80, 80), Color3.fromRGB(80, 170, 255), Color3.fromRGB(255, 210, 60), Color3.fromRGB(110, 230, 110), Color3.fromRGB(220, 110, 255) }
+function Fx.boxBreak(pos)
+	local _, a = anchorAt(pos, 2)
+	flashLight(a, Color3.fromRGB(255, 230, 180), 6, 20, 0.3)
+	emitter(a, {
+		Texture = TEX.spark, LightEmission = 1, Color = cs(Color3.new(1, 1, 1), Color3.fromRGB(255, 220, 120)), Size = ns(1, 0.1),
+		Lifetime = NumberRange.new(0.3, 0.6), Speed = NumberRange.new(15, 35), SpreadAngle = Vector2.new(180, 180), Drag = 3, count = 30,
+	})
+	emitter(a, {
+		Texture = TEX.core, LightEmission = 1, Color = cs(Color3.new(1, 1, 1)), Size = ns(3, 7), Transparency = ns(0.2, 1),
+		Lifetime = NumberRange.new(0.15, 0.2), Speed = NumberRange.new(0), count = 1,
+	})
+	for i = 1, 10 do
+		local d = Instance.new("Part")
+		d.Size = Vector3.new(0.9, 0.9, 0.15) * (0.7 + math.random() * 0.6)
+		d.Material = Enum.Material.Glass
+		d.Transparency = 0.2
+		d.Color = BOXCOLS[i % #BOXCOLS + 1]
+		d.CanQuery = false
+		d.CanTouch = false
+		d.CanCollide = false
+		d.CFrame = CFrame.new(pos) * CFrame.Angles(math.random() * 6, math.random() * 6, 0)
+		d.Parent = root()
+		d.AssemblyLinearVelocity = Vector3.new(math.random() - 0.5, 0.5 + math.random(), math.random() - 0.5).Unit * (18 + math.random() * 14)
+		d.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 25
+		TweenService:Create(d, TweenInfo.new(0.9), { Transparency = 1 }):Play()
+		Debris:AddItem(d, 0.95)
+	end
+end
+
 -- ---------- rayos eléctricos ----------
 function Fx.bolt(a, b, color)
 	color = color or Color3.fromRGB(160, 215, 255)

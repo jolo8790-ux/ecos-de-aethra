@@ -839,13 +839,15 @@ function Race.step(dt)
 				end
 			end
 			-- cajas
-			if not r.item then
-				for _, b in ipairs(boxes) do
-					if b.part and (b.pos - pos).Magnitude < 7 then
-						Sfx.play("arena/caja*", b.pos, { volume = 0.6 })
-						b.part:Destroy()
-						b.part = nil
-						b.back = t + 2
+			-- cajas: se rompen siempre al pasar; si no llevas nada, te dan un objeto
+			for _, b in ipairs(boxes) do
+				if b.part and (b.pos - pos).Magnitude < 8.5 then
+					Sfx.play("arena/caja*", b.pos, { volume = 0.7 })
+					b.part:Destroy()
+					b.part = nil
+					b.back = t + 2.5
+					if ctx.remotes.Fx then ctx.remotes.Fx:FireAllClients("boxbreak", b.pos) end
+					if not r.item then
 						local it = Config.rollRaceItem(place, n)
 						r.item = it
 						r.uses = Config.RACE_ITEMS[it].uses or 1
@@ -853,7 +855,6 @@ function Race.step(dt)
 							r.plr:SetAttribute("RaceItem", it)
 							r.plr:SetAttribute("RaceUses", r.uses)
 						end
-						break
 					end
 				end
 			end

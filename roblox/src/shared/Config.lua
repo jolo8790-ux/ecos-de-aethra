@@ -251,14 +251,14 @@ Config.RACE = { LAPS = 3, RACERS = 6, MAXV = 27, ACC = 17, LOBBY = 12, RESULTS =
 
 -- objetos de las cajas de carreras (mismos que la web)
 Config.RACE_ITEMS = {
-	nitro = { name = "Nitro", icon = "»" },
-	nitro3 = { name = "Triple nitro", icon = "»»»", uses = 3 },
-	bomba = { name = "Bomba", icon = "•" },
-	cohete = { name = "Cohete", icon = "»-" },
-	guiado = { name = "Cohete teledirigido", icon = "(+)" },
-	escudo = { name = "Burbuja escudo", icon = "( )" },
-	rayo = { name = "Rayo", icon = "/\\/" },
-	estrella = { name = "Estrella", icon = "*" },
+	nitro = { name = "Nitro", icon = "»", color = Color3.fromRGB(255, 140, 40) },
+	nitro3 = { name = "Triple nitro", icon = "»»»", color = Color3.fromRGB(255, 90, 30), uses = 3 },
+	bomba = { name = "Bomba", icon = "•", color = Color3.fromRGB(60, 60, 70) },
+	cohete = { name = "Cohete", icon = "»-", color = Color3.fromRGB(220, 60, 50) },
+	guiado = { name = "Cohete teledirigido", icon = "(+)", color = Color3.fromRGB(160, 90, 230) },
+	escudo = { name = "Burbuja escudo", icon = "( )", color = Color3.fromRGB(70, 160, 255) },
+	rayo = { name = "Rayo", icon = "/\\/", color = Color3.fromRGB(255, 220, 40) },
+	estrella = { name = "Estrella", icon = "*", color = Color3.fromRGB(255, 190, 40) },
 }
 
 -- lo que toca según el puesto: adelante, para defenderse; atrás, para remontar

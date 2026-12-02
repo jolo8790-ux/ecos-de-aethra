@@ -487,6 +487,8 @@ R.Fx.OnClientEvent:Connect(function(kind, a, b, c, d, e)
 		Fx.bolt(a, b, c)
 	elseif kind == "dealt" then
 		showDealt(a, b, c)
+	elseif kind == "boxbreak" then
+		if (camera.CFrame.Position - a).Magnitude < 500 then Fx.boxBreak(a) end
 	end
 end)
 
@@ -821,6 +823,58 @@ stroke(itemBox, Color3.fromRGB(150, 215, 255))
 local itIcon = label(itemBox, { Size = UDim2.fromOffset(64, 60), Position = UDim2.fromOffset(8, 8), Text = "?", TextScaled = true, Font = Enum.Font.GothamBlack, TextColor3 = GOLD })
 local itName = label(itemBox, { Size = UDim2.new(1, -84, 0, 24), Position = UDim2.fromOffset(78, 12), Text = "", TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left })
 local itHint = label(itemBox, { Size = UDim2.new(1, -84, 0, 20), Position = UDim2.fromOffset(78, 40), Text = "", TextSize = 13, TextColor3 = Color3.fromRGB(200, 190, 170), TextXAlignment = Enum.TextXAlignment.Left })
+-- casilla grande del objeto arriba al centro (con ruleta al agarrar una caja)
+local itSlot = Instance.new("Frame")
+itSlot.AnchorPoint = Vector2.new(0.5, 0)
+itSlot.Position = UDim2.new(0.5, 0, 0, 64)
+itSlot.Size = UDim2.fromOffset(96, 96)
+itSlot.BackgroundColor3 = Color3.fromRGB(20, 22, 30)
+itSlot.BackgroundTransparency = 0.25
+itSlot.Visible = false
+itSlot.Parent = gui
+corner(itSlot, 18)
+local itSlotStroke = stroke(itSlot, Color3.new(1, 1, 1), 3)
+local itSlotIcon = label(itSlot, { Size = UDim2.new(1, -16, 1, -16), Position = UDim2.fromOffset(8, 8), Text = "", TextScaled = true, Font = Enum.Font.GothamBlack, TextColor3 = Color3.new(1, 1, 1) })
+local itSlotName = label(itSlot, { Size = UDim2.new(0, 220, 0, 22), Position = UDim2.new(0.5, -110, 1, 6), Text = "", TextSize = 18, Font = Enum.Font.GothamBlack, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.3 })
+local rouletteUntil = 0
+local SfxR = require(Shared:WaitForChild("Sfx"))
+local function paintSlot(id)
+	local I = Config.RACE_ITEMS[id]
+	if not I then return end
+	itSlotIcon.Text = I.icon
+	itSlot.BackgroundColor3 = I.color or Color3.fromRGB(20, 22, 30)
+	itSlotStroke.Color = Color3.new(1, 1, 1)
+end
+plr:GetAttributeChangedSignal("RaceItem"):Connect(function()
+	local it = plr:GetAttribute("RaceItem") or ""
+	if it == "" then return end
+	if os.clock() < rouletteUntil then return end
+	-- ruleta: pasan los objetos rápido y se frena en el que te tocó
+	rouletteUntil = os.clock() + 0.9
+	task.spawn(function()
+		local keys = {}
+		for k in pairs(Config.RACE_ITEMS) do table.insert(keys, k) end
+		local i = 0
+		while os.clock() < rouletteUntil do
+			i += 1
+			paintSlot(keys[i % #keys + 1])
+			itSlotName.Text = ""
+			SfxR.play("ui/mover", nil, { volume = 0.25 })
+			task.wait(0.07 + (1 - (rouletteUntil - os.clock()) / 0.9) * 0.08)
+		end
+		local now2 = plr:GetAttribute("RaceItem") or ""
+		if now2 ~= "" then
+			paintSlot(now2)
+			local I = Config.RACE_ITEMS[now2]
+			itSlotName.Text = I.name
+			SfxR.play("ui/aceptar", nil, { volume = 0.5 })
+			itSlot.Size = UDim2.fromOffset(124, 124)
+			TweenService:Create(itSlot, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(96, 96) }):Play()
+			local pc = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+			showNotice("¡" .. I.name .. "!  ·  " .. (pc and "toca Usar" or "F o clic para usar"), I.color)
+		end
+	end)
+end)
 local resBox = panel(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromOffset(480, 330), Visible = false })
 stroke(resBox, GOLD, 3)
 label(resBox, { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 10), Text = "RESULTADOS", TextSize = 28, Font = Enum.Font.GothamBlack, TextColor3 = GOLD })
@@ -888,6 +942,7 @@ local function refreshMode()
 	wBox.Visible = not race
 	raceBox.Visible = race
 	itemBox.Visible = race
+	if not race then itSlot.Visible = false end
 	garageBtn.Text = race and "Karts" or "Garaje"
 	if not race then
 		kartsPanel.Visible = false
@@ -914,6 +969,17 @@ RunService.RenderStepped:Connect(function()
 	nL.Text = "de " .. (plr:GetAttribute("RaceN") or 1) .. " · " .. T.short
 	lapL.Text = "Vuelta " .. (plr:GetAttribute("RaceLap") or 1) .. "/" .. Config.RACE.LAPS
 	local it = plr:GetAttribute("RaceItem") or ""
+	itSlot.Visible = (ph == "race" or ph == "countdown")
+	if it == "" and os.clock() >= rouletteUntil then
+		itSlotIcon.Text = ""
+		itSlotName.Text = ""
+		itSlot.BackgroundColor3 = Color3.fromRGB(20, 22, 30)
+		itSlotStroke.Color = Color3.fromRGB(150, 215, 255)
+	elseif it ~= "" and os.clock() >= rouletteUntil then
+		paintSlot(it)
+		local u = plr:GetAttribute("RaceUses") or 1
+		itSlotName.Text = Config.RACE_ITEMS[it].name .. (u > 1 and ("  x" .. u) or "")
+	end
 	if it == "" then
 		itIcon.Text = "?"
 		itName.Text = "Sin objeto"
@@ -1344,12 +1410,29 @@ RunService:BindToRenderStep("AethraCamara", Enum.RenderPriority.Camera.Value + 1
 		want = Vector3.new(want.X, camPos.Y + (want.Y - camPos.Y) * math.clamp(dt * 8, 0, 1), want.Z)
 	end
 	camPos = want
+	-- que la cámara no se meta dentro de cerros, túneles ni paredes
+	do
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Exclude
+		local ex = { m }
+		if plr.Character then table.insert(ex, plr.Character) end
+		local fxl = workspace:FindFirstChild("FxLocal")
+		if fxl then table.insert(ex, fxl) end
+		local afx = workspace:FindFirstChild("AethraFX")
+		if afx then table.insert(ex, afx) end
+		rp.FilterDescendantsInstances = ex
+		local from = ch.Position + Vector3.new(0, 3, 0)
+		local hit = workspace:Spherecast(from, 1.2, want - from, rp)
+		if hit and hit.Instance.CanCollide then
+			want = from + (want - from).Unit * math.max(4, hit.Distance - 0.5)
+		end
+	end
 	local target = ch.Position + rot:VectorToWorldSpace(Vector3.new(0, kart and 4 or 4, kart and -16 or -10))
 	local shakeOff = Vector3.zero
 	if shake > 0.01 then
 		shakeOff = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * shake * 0.8
 	end
-	camera.CFrame = CFrame.lookAt(camPos + shakeOff, target)
+	camera.CFrame = CFrame.lookAt(want + shakeOff, target)
 	local speed = ch.AssemblyLinearVelocity.Magnitude
 	local boost = (m:GetAttribute("BoostUntil") or 0) > t
 	local fov = baseFov + math.clamp(speed / 12, 0, 10) + (boost and 8 or 0)

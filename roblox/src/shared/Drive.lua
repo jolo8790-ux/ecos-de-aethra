@@ -142,7 +142,7 @@ function Drive.apply(model, throttle, steer, dt, drift)
 		local av = chassis.AssemblyAngularVelocity
 		local upC = chassis.CFrame.UpVector
 		local cur = av:Dot(upC)
-		local spdK = math.clamp(math.abs(v1) / 14, 0, 1)
+		local spdK = math.clamp(math.abs(v1) / 14, math.abs(throttle) > 0.05 and 0.55 or 0, 1)
 		local yawWant = -steer * turn * 1.05 * spdK * (v1 >= 0 and 1 or -1)
 		if not onGround then yawWant = cur end
 		chassis.AssemblyAngularVelocity = av + upC * ((yawWant - cur) * math.clamp(dt * 14, 0, 1))
