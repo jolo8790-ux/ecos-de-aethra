@@ -238,3 +238,25 @@ export function container(L, H, W, hex) {
   g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
   return g;
 }
+
+// suelo fotográfico (generado con Artlist): se repite sin que se note el patrón mezclando dos escalas
+const PHOTO_GROUND = { chatarreria: 'assets/hd/suelo_chatarreria.jpg' };
+export function photoGround(T, mat, rep = 34) {
+  const url = PHOTO_GROUND[T]; if (!url) return false;
+  new THREE.TextureLoader().load(url, t => {
+    t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8;
+    mat.map = t; mat.bumpMap = t; mat.bumpScale = 1.2; mat.color.setHex(0xffffff); mat.roughness = 0.95;
+    mat.onBeforeCompile = sh => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
+        #ifdef USE_MAP
+        vec2 gu = vMapUv; vec2 gu2 = mat2(0.8, -0.6, 0.6, 0.8) * gu * 0.37 + 0.13;
+        vec4 ga = texture2D(map, gu), gb = texture2D(map, gu2);
+        float gm = smoothstep(0.3, 0.7, 0.5 + 0.5 * sin(gu.x * 0.21 + sin(gu.y * 0.17) * 2.0) * cos(gu.y * 0.19 + sin(gu.x * 0.13) * 1.7));
+        vec4 sampledDiffuseColor = mix(ga, gb, gm * 0.65);
+        diffuseColor *= sampledDiffuseColor;
+        #endif`);
+    };
+    mat.customProgramCacheKey = () => 'photoGround'; mat.needsUpdate = true;
+  });
+  return true;
+}

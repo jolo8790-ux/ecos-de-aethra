@@ -9,7 +9,7 @@ import { garageOf, DRIVERS, retoOk, currentEvent } from './garage.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { glbBuffer, LOW_MEM, shrinkTextures } from './glbload.js';
 import { partClone } from './partmodels.js';
-import { fxTex, makeMount, tickMount, realWheel, rockGeo, rockTex, corrugTex, container } from './derbyfx.js';
+import { fxTex, makeMount, tickMount, realWheel, rockGeo, rockTex, corrugTex, container, photoGround } from './derbyfx.js';
 import { SERVER } from './net.js';
 export const ROUND_ON = 300; // en la arena pública: rondas de 5 minutos, iguales para todos (por la hora)
 const httpURL = p => SERVER.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:') + p;
@@ -454,6 +454,7 @@ function buildField(D, A = ARENAS[0]) {
   const T0 = A.id, T = T0 === 'navidad' ? 'glaciar' : T0, xmas = T0 === 'navidad', g = new THREE.Group(); const obs = []; const ramps = []; const barrels = []; const lava = [];
   const ground = new THREE.Mesh(new THREE.CircleGeometry(260, 72), new THREE.MeshStandardMaterial({ map: groundTex(T), roughness: T === 'glaciar' ? 0.35 : 0.95, metalness: T === 'glaciar' ? 0.15 : 0 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; g.add(ground);
+  photoGround(T, ground.material);
   const rockM = T === 'glaciar' ? new THREE.MeshStandardMaterial({ color: 0xbfe2fa, roughness: 0.2, metalness: 0.1, emissive: 0x1a3858, emissiveIntensity: 0.35, flatShading: true })
     : T === 'caldera' ? new THREE.MeshStandardMaterial({ color: 0x302826, roughness: 0.9, flatShading: true })
     : T === 'ciudad' ? new THREE.MeshStandardMaterial({ color: 0x8a8680, roughness: 0.95, flatShading: true })
@@ -516,7 +517,7 @@ function buildField(D, A = ARENAS[0]) {
   }
   const scrap = new THREE.MeshStandardMaterial({ color: T === 'caldera' ? 0x2a2220 : T === 'glaciar' ? 0x6a7a88 : 0x5a4a40, map: rustTex(), roughness: 0.85, metalness: 0.5 });
   const cont = (T === 'glaciar' ? [0x7aa0c0, 0x5a7a9a, 0x9ac0dc, 0x6a8ab0] : [0xb04a30, 0x3a6a9a, 0x5a8a4a, 0xc8a040]).map(c => new THREE.MeshStandardMaterial({ color: c, map: rustTex(), roughness: 0.7, metalness: 0.45 }));
-  const tireM = M(0x1c1a18, { r: 0.95, m: 0 });
+  const tireM = M(0x3a3734, { r: 0.85, m: 0 });
   const rocks = n => { for (let k = 0; k < n; k++) { const p = place(3.2); if (!p) continue; const s = r2(2.4, 3.4); rock(p[0], p[1], s, r2(0.9, 1.6)); obs.push({ x: p[0], z: p[1], r: s * 0.95 }); } };
   const long = (n, mats, L, H, W, r) => { for (let k = 0; k < n; k++) { const p = place(L / 2 + 0.7); if (!p) continue; // contenedores / autobuses (varios círculos a lo largo)
     const yaw = rnd2() * 3.14, m = L < 9 ? add(container(L, H, W, mats[k % mats.length].color.getHex()), p[0], 0, p[1], yaw) : add(new THREE.Mesh(new THREE.BoxGeometry(W, H, L), mats[k % mats.length]), p[0], H / 2, p[1], yaw);
@@ -525,7 +526,7 @@ function buildField(D, A = ARENAS[0]) {
     const yaw = rnd2() * 6.28, c = new THREE.Group(); c.position.set(p[0], 0, p[1]); c.rotation.set(r2(-0.1, 0.1), yaw, r2(-0.2, 0.2)); g.add(c); const mt = mats[k % mats.length];
     const sh = crushed(k, mt.color.getHex(), T); if (sh) c.add(sh); else { c.add(box(2.1, 0.8, 4.0, mt, 0, 0.45, 0)); c.add(box(1.8, 0.5, 1.8, mt, 0, 1.0, -0.3)); } obs.push({ x: p[0], z: p[1], r: 2.1 }); } };
   const tires = n => { for (let k = 0; k < n; k++) { const p = place(1.4); if (!p) continue; const nn = 2 + Math.floor(rnd2() * 3);
-    for (let j = 0; j < nn; j++) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.32, 8, 16), tireM); t.rotation.x = Math.PI / 2; t.position.set(p[0], 0.32 + j * 0.6, p[1]); t.castShadow = true; g.add(t); } obs.push({ x: p[0], z: p[1], r: 1.15, soft: true }); } };
+    for (let j = 0; j < nn; j++) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.32, 10, 26), tireM); t.rotation.x = Math.PI / 2; t.position.set(p[0], 0.32 + j * 0.6, p[1]); t.castShadow = true; g.add(t); } obs.push({ x: p[0], z: p[1], r: 1.15, soft: true }); } };
   if (xmas) { // Aldea Navideña: pinos con luces, regalos gigantes, bastones de caramelo y muñecos de nieve
     const pine = M(0x1e6a3a, { r: 0.8 }), trunk = M(0x5a3a22, { r: 0.9 }), star = glow(0xffd84a, 1.4), snowM = M(0xf6fbff, { r: 0.85 });
     const bulbs = [0xff3a3a, 0xffd84a, 0x4ad0ff, 0x7aff6a, 0xff7ad8].map(c => glow(c, 1.6));
