@@ -54,6 +54,11 @@ local ROAD = {
 	sand = { Enum.Material.Sandstone, Color3.fromRGB(214, 160, 110) },
 	basalt = { Enum.Material.Basalt, Color3.fromRGB(70, 56, 52) },
 	glass = { Enum.Material.Glass, Color3.fromRGB(220, 200, 255) },
+	marble = { Enum.Material.Marble, Color3.fromRGB(236, 236, 242) },
+	metal = { Enum.Material.DiamondPlate, Color3.fromRGB(120, 116, 108) },
+	circo = { Enum.Material.WoodPlanks, Color3.fromRGB(196, 70, 70) },
+	sombra = { Enum.Material.Slate, Color3.fromRGB(60, 58, 70) },
+	neon = { Enum.Material.Asphalt, Color3.fromRGB(40, 36, 60) },
 }
 
 local function buildTrack(T)
