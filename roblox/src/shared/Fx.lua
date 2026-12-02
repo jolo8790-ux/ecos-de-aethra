@@ -220,10 +220,12 @@ function Fx.explosion(pos, radius, kind)
 		Size = ns(0.6 * s + 0.2, 0.05), Lifetime = NumberRange.new(0.6, 1.5), Speed = NumberRange.new(radius * 1.8, radius * 3.6),
 		SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, -70, 0), Drag = 1.2, count = math.floor(40 * math.clamp(s, 0.7, 1.6)),
 	})
-	-- humo negro que sube
+	-- humo que sube (más liviano si la cámara está encima, para no tapar la pantalla)
+	local camD = (workspace.CurrentCamera.CFrame.Position - pos).Magnitude
+	local near = math.clamp(camD / (radius * 3), 0.35, 1)
 	emitter(a, {
-		Texture = TEX.esmoke, Color = cs(Color3.fromRGB(70, 62, 56), Color3.fromRGB(34, 32, 32)), Rotation = NumberRange.new(0, 360),
-		RotSpeed = NumberRange.new(-30, 30), Size = ns(radius * 0.4, radius * 1.1, radius * 1.6), Transparency = ns(0.15, 0.45, 1),
+		Texture = TEX.esmoke, Color = cs(Color3.fromRGB(96, 88, 80), Color3.fromRGB(58, 54, 52)), Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(-30, 30), Size = ns(radius * 0.4 * near, radius * 1.0 * near, radius * 1.4 * near), Transparency = ns(0.35, 0.6, 1),
 		Lifetime = NumberRange.new(2.2, 3.6), Speed = NumberRange.new(radius * 0.25, radius * 0.6), SpreadAngle = Vector2.new(70, 70),
 		EmissionDirection = Enum.NormalId.Top, Acceleration = Vector3.new(0, radius * 0.35, 0), Drag = 1.5,
 		count = math.floor(12 * math.clamp(s, 0.7, 1.5)),
