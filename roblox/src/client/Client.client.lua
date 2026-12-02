@@ -171,6 +171,7 @@ corner(garageBtn, 10)
 local ecosL = label(gui, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 112), Size = UDim2.fromOffset(200, 24), Text = "", TextSize = 16, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Right })
 
 local garage = panel(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.9, 0, 0.84, 0), Visible = false, BackgroundTransparency = 0.06 })
+garage.ZIndex = 10
 local gsz = Instance.new("UISizeConstraint")
 gsz.MaxSize = Vector2.new(1100, 640)
 gsz.Parent = garage
