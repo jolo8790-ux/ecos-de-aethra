@@ -74,37 +74,33 @@ end
 local function beam(root, a, b, th, color, coll)
 	return part(root, { Name = "Viga", Size = Vector3.new(th, th, (b - a).Magnitude), CFrame = CFrame.lookAt((a + b) / 2, b), Color = color, Material = Enum.Material.Metal, CanCollide = coll or false })
 end
-local function latticeCrane(root, base, rng)
+local function latticeCrane(root, base, rng, H)
 	local Y = Color3.fromRGB(214, 164, 38)
-	local H, W = 44, 4.5
-	local o = base.Position
-	local c = { Vector3.new(-W / 2, 0, -W / 2), Vector3.new(W / 2, 0, -W / 2), Vector3.new(W / 2, 0, W / 2), Vector3.new(-W / 2, 0, W / 2) }
-	for i = 1, 4 do beam(root, o + c[i], o + c[i] + Vector3.new(0, H, 0), 0.7, Y, true) end
+	H = H or 44
+	local W = 4.5
+	local function P(x, y, z) return base:PointToWorldSpace(Vector3.new(x, y, z)) end
+	local c = { { -W / 2, -W / 2 }, { W / 2, -W / 2 }, { W / 2, W / 2 }, { -W / 2, W / 2 } }
+	for i = 1, 4 do beam(root, P(c[i][1], 0, c[i][2]), P(c[i][1], H, c[i][2]), 0.7, Y, true) end
 	for y = 0, H - 5, 5 do
 		for i = 1, 4 do
 			local a, b = c[i], c[i % 4 + 1]
-			beam(root, o + a + Vector3.new(0, y, 0), o + b + Vector3.new(0, y + 5, 0), 0.3, Y)
-			beam(root, o + a + Vector3.new(0, y + 5, 0), o + b + Vector3.new(0, y + 5, 0), 0.35, Y)
+			beam(root, P(a[1], y, a[2]), P(b[1], y + 5, b[2]), 0.3, Y)
+			beam(root, P(a[1], y + 5, a[2]), P(b[1], y + 5, b[2]), 0.35, Y)
 		end
 	end
-	-- cabina y contrapeso
-	part(root, { Name = "Cabina", Size = Vector3.new(5.5, 4, 5), CFrame = CFrame.new(o + Vector3.new(0, H + 2, 0)), Color = Y, Material = Enum.Material.Metal })
-	part(root, { Name = "Vidrio", Size = Vector3.new(5.6, 1.8, 3.8), CFrame = CFrame.new(o + Vector3.new(0, H + 2.6, 0)), Color = Color3.fromRGB(40, 60, 70), Material = Enum.Material.Glass, Transparency = 0.2, CanCollide = false })
-	-- pluma de celosía (dos cordones y diagonales)
+	part(root, { Name = "Cabina", Size = Vector3.new(5.5, 4, 5), CFrame = base * CFrame.new(0, H + 2, 0), Color = Y, Material = Enum.Material.Metal })
+	part(root, { Name = "Vidrio", Size = Vector3.new(5.6, 1.8, 3.8), CFrame = base * CFrame.new(0, H + 2.6, 0), Color = Color3.fromRGB(40, 60, 70), Material = Enum.Material.Glass, Transparency = 0.2, CanCollide = false })
 	local L = 46
-	local j0 = o + Vector3.new(-12, H + 4.5, 0)
-	local j1 = o + Vector3.new(L - 12, H + 4.5, 0)
 	for _, z in ipairs({ -1.2, 1.2 }) do
-		beam(root, j0 + Vector3.new(0, 0, z), j1 + Vector3.new(0, 0, z), 0.5, Y)
-		beam(root, j0 + Vector3.new(0, 2.2, 0), j1 + Vector3.new(0, 1, 0), 0.4, Y)
+		beam(root, P(-12, H + 4.5, z), P(L - 12, H + 4.5, z), 0.5, Y)
 		for x = 0, L - 4, 4 do
-			beam(root, j0 + Vector3.new(x, 0, z), j0 + Vector3.new(x + 4, 2.2 - (x + 4) / L * 1.2, 0), 0.25, Y)
+			beam(root, P(-12 + x, H + 4.5, z), P(-12 + x + 4, H + 6.7 - (x + 4) / L * 1.2, 0), 0.25, Y)
 		end
 	end
-	part(root, { Name = "Contrapeso", Size = Vector3.new(5, 3.5, 4), CFrame = CFrame.new(j0 + Vector3.new(1, -0.5, 0)), Color = Color3.fromRGB(90, 90, 86), Material = Enum.Material.Concrete })
-	-- cable, electroimán y auto colgando
-	local tip = j1 + Vector3.new(-3, 0, 0)
-	local hookY = 22
+	beam(root, P(-12, H + 6.7, 0), P(L - 12, H + 5.5, 0), 0.4, Y)
+	part(root, { Name = "Contrapeso", Size = Vector3.new(5, 3.5, 4), CFrame = base * CFrame.new(-11, H + 4, 0), Color = Color3.fromRGB(90, 90, 86), Material = Enum.Material.Concrete })
+	local tip = P(L - 15, H + 4.5, 0)
+	local hookY = base.Position.Y + H * 0.5
 	beam(root, tip, Vector3.new(tip.X, hookY + 1.5, tip.Z), 0.15, Color3.fromRGB(30, 30, 30))
 	part(root, { Name = "Electroiman", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.2, 7, 7), CFrame = CFrame.new(tip.X, hookY + 0.6, tip.Z) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(46, 46, 50), Material = Enum.Material.DiamondPlate, CanCollide = false })
 	return Vector3.new(tip.X, hookY, tip.Z)
@@ -560,7 +556,7 @@ function Arena.build(A)
 		for i = 1, 8 do
 			local a = i / 8 * math.pi * 2 + 0.2
 			local d = R + 60
-			part(root, { Name = "Grua", Size = Vector3.new(6, rng:NextNumber(80, 140), 6), CFrame = CFrame.new(math.cos(a) * d, 50, math.sin(a) * d), Color = Color3.fromRGB(200, 120, 40), Material = Enum.Material.Metal })
+			latticeCrane(root, CFrame.new(math.cos(a) * d, 0, math.sin(a) * d) * CFrame.Angles(0, -a + math.pi, 0), rng, rng:NextNumber(60, 90))
 		end
 	end
 	task.spawn(function()
@@ -709,6 +705,11 @@ function Arena.build(A)
 		end
 		-- barco encallado y contenedores
 		ship(root, CFrame.new(0, -2, 0) * CFrame.Angles(0, 0.4, math.rad(10)), rng, container)
+		-- juntas de las losas de hormigón
+		for k = -R, R, 24 do
+			part(root, { Name = "Junta", Size = Vector3.new(0.3, 0.05, R * 2), CFrame = CFrame.new(k, 0.03, 0), Color = Color3.fromRGB(70, 72, 76), Material = Enum.Material.SmoothPlastic, CanCollide = false, CastShadow = false })
+			part(root, { Name = "Junta", Size = Vector3.new(R * 2, 0.05, 0.3), CFrame = CFrame.new(0, 0.03, k), Color = Color3.fromRGB(70, 72, 76), Material = Enum.Material.SmoothPlastic, CanCollide = false, CastShadow = false })
+		end
 		-- muelle: franjas amarillas de carga, charcos y manchas de óxido
 		for k = -6, 6 do
 			for _, x in ipairs({ -R * 0.62, R * 0.62 }) do
