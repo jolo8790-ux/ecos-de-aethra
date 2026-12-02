@@ -27,7 +27,7 @@ end
 
 -- contenedor marítimo oxidado: cuerpo, nervaduras en la cara que se ve, marcos, puertas y manchas de óxido
 local CONT_COLS = { Color3.fromRGB(122, 40, 24), Color3.fromRGB(26, 58, 98), Color3.fromRGB(34, 78, 46), Color3.fromRGB(196, 96, 20), Color3.fromRGB(80, 82, 80), Color3.fromRGB(92, 26, 28), Color3.fromRGB(20, 90, 100) }
-local function container(root, cf, len, rng)
+local function container(root, cf, len, rng, bothSides)
 	local h, d = 9, 8
 	local col = CONT_COLS[rng:NextInteger(1, #CONT_COLS)]
 	col = col:Lerp(Color3.fromRGB(70, 46, 32), rng:NextNumber(0, 0.2))
@@ -36,7 +36,9 @@ local function container(root, cf, len, rng)
 	local ribs = math.floor(len / 2.2)
 	for k = 1, ribs - 1 do
 		local x = -len / 2 + k * len / ribs
-		part(root, { Name = "Nervio", Size = Vector3.new(0.35, h - 0.9, 0.3), CFrame = cf * CFrame.new(x, h / 2, -d / 2 - 0.12), Color = col:Lerp(Color3.new(0, 0, 0), 0.2), Material = Enum.Material.Metal, CanCollide = false, CastShadow = false })
+		for _, sz in ipairs(bothSides and { -1, 1 } or { -1 }) do
+			part(root, { Name = "Nervio", Size = Vector3.new(0.35, h - 0.9, 0.3), CFrame = cf * CFrame.new(x, h / 2, sz * (d / 2 + 0.12)), Color = col:Lerp(Color3.new(0, 0, 0), 0.2), Material = Enum.Material.Metal, CanCollide = false, CastShadow = false })
+		end
 	end
 	-- marcos superior e inferior y esquineros
 	for _, y in ipairs({ 0.25, h - 0.25 }) do
@@ -106,6 +108,175 @@ local function latticeCrane(root, base, rng)
 	beam(root, tip, Vector3.new(tip.X, hookY + 1.5, tip.Z), 0.15, Color3.fromRGB(30, 30, 30))
 	part(root, { Name = "Electroiman", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.2, 7, 7), CFrame = CFrame.new(tip.X, hookY + 0.6, tip.Z) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(46, 46, 50), Material = Enum.Material.DiamondPlate, CanCollide = false })
 	return Vector3.new(tip.X, hookY, tip.Z)
+end
+
+-- ===== modelos detallados de cada arena =====
+local function wedge(root, props) return part(root, props, "WedgePart") end
+
+-- barrera de hormigón tipo "New Jersey": base ancha, caras inclinadas y franjas pintadas
+local function jersey(root, cf, len, striped)
+	local C = Color3.fromRGB(196, 192, 182)
+	part(root, { Name = "Barrera", Size = Vector3.new(len, 1.2, 2.6), CFrame = cf * CFrame.new(0, 0.6, 0), Color = C, Material = Enum.Material.Concrete })
+	part(root, { Name = "Barrera", Size = Vector3.new(len, 2.6, 0.9), CFrame = cf * CFrame.new(0, 2.5, 0), Color = C, Material = Enum.Material.Concrete })
+	for _, sz in ipairs({ -1, 1 }) do
+		wedge(root, { Name = "BarreraTalud", Size = Vector3.new(len, 1.1, 0.85), CFrame = cf * CFrame.new(0, 1.75, sz * 0.87) * CFrame.Angles(0, sz < 0 and math.pi or 0, 0), Color = C, Material = Enum.Material.Concrete, CanCollide = false })
+	end
+	if striped then
+		for k = -2, 2 do
+			if k % 2 == 0 then part(root, { Name = "Franja", Size = Vector3.new(len / 5, 0.8, 0.95), CFrame = cf * CFrame.new(k * len / 5, 3.1, 0), Color = Color3.fromRGB(210, 50, 40), Material = Enum.Material.SmoothPlastic, CanCollide = false }) end
+		end
+	end
+end
+
+-- muro de sacos de arena: filas de sacos redondeados, intercalados
+local function sandbags(root, cf, len, rows, rng)
+	local cols = { Color3.fromRGB(168, 148, 104), Color3.fromRGB(150, 132, 92), Color3.fromRGB(176, 158, 116), Color3.fromRGB(138, 124, 88) }
+	local bl = 3
+	for r = 0, rows - 1 do
+		local n = math.floor(len / bl)
+		local off = (r % 2 == 1) and bl / 2 or 0
+		for k = 0, n - 1 do
+			local x = -len / 2 + bl / 2 + k * bl + off
+			if x < len / 2 then
+				part(root, { Name = "Saco", Shape = Enum.PartType.Cylinder, Size = Vector3.new(bl * 0.98, 1.15, 1.9), CFrame = cf * CFrame.new(x, 0.55 + r * 1.0, (r % 2) * 0.1) * CFrame.Angles(rng:NextNumber(-0.05, 0.05), rng:NextNumber(-0.06, 0.06), 0), Color = cols[rng:NextInteger(1, #cols)], Material = Enum.Material.Fabric, CanCollide = r == 0 })
+			end
+		end
+	end
+	part(root, { Name = "SacosColision", Size = Vector3.new(len, rows * 1.0 + 0.2, 1.9), CFrame = cf * CFrame.new(0, (rows * 1.0 + 0.2) / 2, 0), Transparency = 1 })
+end
+
+-- cono de tránsito: base negra y tres tramos que se angostan, con franja reflectiva
+local function cone(root, cf)
+	part(root, { Name = "ConoBase", Size = Vector3.new(1.7, 0.25, 1.7), CFrame = cf * CFrame.new(0, 0.12, 0), Color = Color3.fromRGB(30, 30, 30), Material = Enum.Material.Rubber })
+	local r = { 1.15, 0.85, 0.55 }
+	for k = 1, 3 do
+		part(root, { Name = "Cono", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.85, r[k], r[k]), CFrame = cf * CFrame.new(0, 0.25 + (k - 0.5) * 0.85, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = k == 2 and Color3.new(1, 1, 1) or Color3.fromRGB(240, 100, 20), Material = k == 2 and Enum.Material.SmoothPlastic or Enum.Material.Plastic, CanCollide = k == 1 })
+	end
+end
+
+-- autobús: carrocería, ventanillas, techo, paragolpes, ruedas y franja; puede estar volcado
+local function bus(root, cf, rng)
+	local m = Instance.new("Model")
+	m.Name = "Autobus"
+	local Y = Color3.fromRGB(214, 164, 30):Lerp(Color3.fromRGB(110, 80, 50), rng:NextNumber(0, 0.35))
+	local L, W, H = 30, 8, 8
+	part(m, { Name = "Carroceria", Size = Vector3.new(W, H - 1.5, L), CFrame = cf * CFrame.new(0, 2.6 + (H - 1.5) / 2, 0), Color = Y, Material = Enum.Material.Metal })
+	part(m, { Name = "Techo", Size = Vector3.new(W - 0.4, 0.5, L - 0.6), CFrame = cf * CFrame.new(0, 2.6 + H - 1.2, 0), Color = Color3.fromRGB(230, 230, 224), Material = Enum.Material.Metal })
+	part(m, { Name = "Bajo", Size = Vector3.new(W - 0.6, 1.4, L - 2), CFrame = cf * CFrame.new(0, 1.9, 0), Color = Color3.fromRGB(34, 34, 36), Material = Enum.Material.Metal })
+	for _, sx in ipairs({ -1, 1 }) do
+		part(m, { Name = "Ventanillas", Size = Vector3.new(0.15, 2.4, L - 6), CFrame = cf * CFrame.new(sx * (W / 2 + 0.05), 7.3, -1), Color = Color3.fromRGB(26, 34, 40), Material = Enum.Material.Glass, Reflectance = 0.2, CanCollide = false })
+		for k = -5, 5 do
+			part(m, { Name = "Parante", Size = Vector3.new(0.2, 2.5, 0.35), CFrame = cf * CFrame.new(sx * (W / 2 + 0.1), 7.3, -1 + k * (L - 6) / 11), Color = Y, Material = Enum.Material.Metal, CanCollide = false })
+		end
+		part(m, { Name = "Franja", Size = Vector3.new(0.12, 0.6, L - 0.4), CFrame = cf * CFrame.new(sx * (W / 2 + 0.06), 4.6, 0), Color = Color3.fromRGB(30, 30, 30), Material = Enum.Material.SmoothPlastic, CanCollide = false })
+		for _, z in ipairs({ -L / 2 + 5, L / 2 - 6 }) do
+			part(m, { Name = "Rueda", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.4, 3.6, 3.6), CFrame = cf * CFrame.new(sx * (W / 2 - 0.5), 1.8, z), Color = Color3.fromRGB(28, 28, 28), Material = Enum.Material.Rubber, CanCollide = false })
+		end
+	end
+	part(m, { Name = "Parabrisas", Size = Vector3.new(W - 0.8, 3.2, 0.15), CFrame = cf * CFrame.new(0, 7, -L / 2 - 0.05), Color = Color3.fromRGB(26, 34, 40), Material = Enum.Material.Glass, Reflectance = 0.25, CanCollide = false })
+	part(m, { Name = "Paragolpes", Size = Vector3.new(W + 0.2, 1, 0.6), CFrame = cf * CFrame.new(0, 2.4, -L / 2 - 0.2), Color = Color3.fromRGB(40, 40, 42), Material = Enum.Material.Metal, CanCollide = false })
+	for _, sx in ipairs({ -1, 1 }) do
+		part(m, { Name = "Faro", Size = Vector3.new(1.1, 0.7, 0.2), CFrame = cf * CFrame.new(sx * (W / 2 - 1.2), 3.6, -L / 2 - 0.1), Color = Color3.fromRGB(230, 230, 210), Material = Enum.Material.Glass, CanCollide = false })
+	end
+	m.Parent = root
+	return m
+end
+
+-- edificio: ventanas en las cuatro caras con alféizar, franjas por piso, cornisa, azotea con equipos y planta baja
+local function building2(root, cf, w, h, d, col, rng, broken)
+	local m = Instance.new("Model")
+	m.Name = "Edificio"
+	part(m, { Name = "Cuerpo", Size = Vector3.new(w, h, d), CFrame = cf * CFrame.new(0, h / 2, 0), Color = col, Material = rng:NextNumber() < 0.5 and Enum.Material.Concrete or Enum.Material.Brick })
+	local trim = col:Lerp(Color3.fromRGB(235, 230, 220), 0.45)
+	part(m, { Name = "Cornisa", Size = Vector3.new(w + 1, 1.2, d + 1), CFrame = cf * CFrame.new(0, h + 0.6, 0), Color = trim, Material = Enum.Material.Concrete })
+	part(m, { Name = "Zocalo", Size = Vector3.new(w + 0.4, 3, d + 0.4), CFrame = cf * CFrame.new(0, 1.5, 0), Color = col:Lerp(Color3.new(0, 0, 0), 0.35), Material = Enum.Material.Slate })
+	local faces = { { CFrame.new(0, 0, -d / 2), w }, { CFrame.new(0, 0, d / 2) * CFrame.Angles(0, math.pi, 0), w }, { CFrame.new(-w / 2, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0), d }, { CFrame.new(w / 2, 0, 0) * CFrame.Angles(0, math.pi / 2, 0), d } }
+	for _, f in ipairs(faces) do
+		local fc, fw = cf * f[1], f[2]
+		for y = 7, h - 4, 7 do
+			part(m, { Name = "Piso", Size = Vector3.new(fw, 0.5, 0.4), CFrame = fc * CFrame.new(0, y - 2.4, -0.15), Color = trim, Material = Enum.Material.Concrete, CanCollide = false })
+			for x = -fw / 2 + 3.5, fw / 2 - 3.5, 5.5 do
+				local lit = rng:NextNumber() < 0.12
+				local broke = broken and rng:NextNumber() < 0.25
+				part(m, { Name = "Ventana", Size = Vector3.new(2.8, 3.6, 0.3), CFrame = fc * CFrame.new(x, y, -0.12), Color = broke and Color3.fromRGB(12, 12, 14) or (lit and Color3.fromRGB(255, 210, 120) or Color3.fromRGB(36, 46, 56)), Material = lit and Enum.Material.Neon or (broke and Enum.Material.Slate or Enum.Material.Glass), Reflectance = (lit or broke) and 0 or 0.3, CanCollide = false })
+				part(m, { Name = "Alfeizar", Size = Vector3.new(3.3, 0.3, 0.6), CFrame = fc * CFrame.new(x, y - 1.95, -0.3), Color = trim, Material = Enum.Material.Concrete, CanCollide = false })
+			end
+		end
+	end
+	-- azotea
+	for _ = 1, rng:NextInteger(1, 3) do
+		part(m, { Name = "Equipo", Size = Vector3.new(rng:NextNumber(2.5, 4), rng:NextNumber(1.5, 2.5), rng:NextNumber(2.5, 4)), CFrame = cf * CFrame.new(rng:NextNumber(-w / 3, w / 3), h + 2, rng:NextNumber(-d / 3, d / 3)), Color = Color3.fromRGB(170, 170, 166), Material = Enum.Material.Metal })
+	end
+	if rng:NextNumber() < 0.5 then
+		part(m, { Name = "Tanque", Shape = Enum.PartType.Cylinder, Size = Vector3.new(4, 4, 4), CFrame = cf * CFrame.new(w / 4, h + 3.2, -d / 4) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(120, 90, 60), Material = Enum.Material.WoodPlanks })
+	end
+	if broken then
+		for _ = 1, 7 do
+			part(m, { Name = "Escombro", Size = Vector3.new(rng:NextNumber(2, 6), rng:NextNumber(1.5, 3.5), rng:NextNumber(2, 6)), CFrame = cf * CFrame.new(rng:NextNumber(-w, w) * 0.6, 1, -d / 2 - rng:NextNumber(2, 8)) * CFrame.Angles(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0, 3), rng:NextNumber(-0.5, 0.5)), Color = col:Lerp(Color3.fromRGB(90, 86, 80), 0.4), Material = Enum.Material.Concrete })
+		end
+		for _ = 1, 4 do
+			part(m, { Name = "Hierro", Size = Vector3.new(0.25, 0.25, rng:NextNumber(3, 6)), CFrame = cf * CFrame.new(rng:NextNumber(-w, w) * 0.5, 1.5, -d / 2 - rng:NextNumber(2, 6)) * CFrame.Angles(rng:NextNumber(-1, 1), rng:NextNumber(0, 3), 0), Color = Color3.fromRGB(90, 60, 45), Material = Enum.Material.CorrodedMetal, CanCollide = false })
+		end
+	end
+	m.Parent = root
+	return m
+end
+
+-- hangar abovedado: bóveda con costillas, fachada con portón y luces
+local function hangar(root, cf, rng)
+	local m = Instance.new("Model")
+	m.Name = "Hangar"
+	local L, Rr = 50, 17
+	local C = Color3.fromRGB(104, 110, 92)
+	part(m, { Name = "Boveda", Shape = Enum.PartType.Cylinder, Size = Vector3.new(L, Rr * 2, Rr * 2), CFrame = cf * CFrame.Angles(0, math.rad(90), 0), Color = C, Material = Enum.Material.Metal })
+	for k = -4, 4 do
+		part(m, { Name = "Costilla", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.8, Rr * 2 + 0.6, Rr * 2 + 0.6), CFrame = cf * CFrame.new(0, 0, k * L / 9) * CFrame.Angles(0, math.rad(90), 0), Color = C:Lerp(Color3.new(0, 0, 0), 0.25), Material = Enum.Material.Metal, CanCollide = false })
+	end
+	-- fachada: muro con portón oscuro y franjas de peligro
+	part(m, { Name = "Fachada", Size = Vector3.new(Rr * 1.9, Rr * 0.95, 0.6), CFrame = cf * CFrame.new(0, Rr * 0.47, -L / 2 - 0.2), Color = Color3.fromRGB(140, 140, 132), Material = Enum.Material.Concrete })
+	part(m, { Name = "Porton", Size = Vector3.new(Rr * 1.2, Rr * 0.75, 0.4), CFrame = cf * CFrame.new(0, Rr * 0.375, -L / 2 - 0.55), Color = Color3.fromRGB(46, 48, 44), Material = Enum.Material.DiamondPlate })
+	for k = -3, 3 do
+		part(m, { Name = "Peligro", Size = Vector3.new(1.4, 1, 0.3), CFrame = cf * CFrame.new(k * 2.6, Rr * 0.78, -L / 2 - 0.6) * CFrame.Angles(0, 0, math.rad(35)), Color = (k % 2 == 0) and Color3.fromRGB(230, 180, 30) or Color3.fromRGB(30, 30, 30), Material = Enum.Material.SmoothPlastic, CanCollide = false })
+	end
+	local lamp = part(m, { Name = "Luz", Size = Vector3.new(1.2, 0.6, 0.8), CFrame = cf * CFrame.new(0, Rr * 0.9, -L / 2 - 0.8), Color = Color3.fromRGB(255, 230, 170), Material = Enum.Material.Neon, CanCollide = false })
+	local l = Instance.new("SpotLight")
+	l.Face = Enum.NormalId.Bottom
+	l.Range = 30
+	l.Brightness = 2
+	l.Angle = 70
+	l.Parent = lamp
+	m.Parent = root
+	return m
+end
+
+-- barco encallado: casco con proa en cuña, cubierta, puente con ventanas, chimenea y contenedores en cubierta
+local function ship(root, cf, rng, contFn)
+	local m = Instance.new("Model")
+	m.Name = "Barco"
+	local L, W, H = 80, 26, 14
+	local hull = Color3.fromRGB(58, 34, 30)
+	part(m, { Name = "Casco", Size = Vector3.new(W, H, L * 0.8), CFrame = cf * CFrame.new(0, H / 2, L * 0.1), Color = hull, Material = Enum.Material.CorrodedMetal })
+	wedge(m, { Name = "Proa", Size = Vector3.new(W, H, L * 0.2), CFrame = cf * CFrame.new(0, H / 2, -L * 0.4) * CFrame.Angles(0, math.pi, 0), Color = hull, Material = Enum.Material.CorrodedMetal })
+	part(m, { Name = "Linea", Size = Vector3.new(W + 0.2, 1.4, L * 0.8 + 0.2), CFrame = cf * CFrame.new(0, 3, L * 0.1), Color = Color3.fromRGB(150, 30, 28), Material = Enum.Material.Metal })
+	part(m, { Name = "Cubierta", Size = Vector3.new(W - 1, 0.6, L * 0.8 - 1), CFrame = cf * CFrame.new(0, H + 0.3, L * 0.1), Color = Color3.fromRGB(80, 90, 84), Material = Enum.Material.DiamondPlate })
+	-- puente de mando
+	local bcf = cf * CFrame.new(0, H, L * 0.38)
+	part(m, { Name = "Puente", Size = Vector3.new(W - 6, 14, 12), CFrame = bcf * CFrame.new(0, 7, 0), Color = Color3.fromRGB(226, 224, 216), Material = Enum.Material.Metal })
+	for y = 4, 12, 4 do
+		part(m, { Name = "Ventanas", Size = Vector3.new(W - 7, 1.4, 0.2), CFrame = bcf * CFrame.new(0, y, -6.05), Color = Color3.fromRGB(30, 40, 50), Material = Enum.Material.Glass, Reflectance = 0.3, CanCollide = false })
+	end
+	part(m, { Name = "Chimenea", Size = Vector3.new(5, 9, 6), CFrame = bcf * CFrame.new(0, 18.5, 3), Color = Color3.fromRGB(160, 40, 34), Material = Enum.Material.Metal })
+	part(m, { Name = "ChimeneaBorde", Size = Vector3.new(5.2, 1.4, 6.2), CFrame = bcf * CFrame.new(0, 22.4, 3), Color = Color3.fromRGB(30, 30, 30), Material = Enum.Material.Metal, CanCollide = false })
+	-- contenedores en cubierta
+	for k = 0, 3 do
+		for j = -1, 1, 2 do
+			if rng:NextNumber() < 0.8 then
+				contFn(m, cf * CFrame.new(j * 4.5, H + 0.6, -L * 0.25 + k * 10.5) * CFrame.Angles(0, math.pi / 2, 0), 8.5, rng, true)
+			end
+		end
+	end
+	m.Parent = root
+	return m
 end
 
 local function setupLighting(A)
@@ -326,13 +497,13 @@ function Arena.build(A)
 			part(root, { Name = "Nieve", Size = Vector3.new(seg, 1.4, 4.6), CFrame = cf * CFrame.new(0, 10.6, 0), Color = Color3.new(1, 1, 1), Material = Enum.Material.Snow })
 			if i % 7 == 0 then pine(root, cf * CFrame.new(0, 0, 12), rng:NextNumber(30, 44), true, rng) end
 		elseif A.id == "ciudad" then
-			part(root, { Name = "Barrera", Size = Vector3.new(seg, 5, 3), CFrame = cf * CFrame.new(0, 2.5, 0), Color = Color3.fromRGB(184, 178, 168), Material = Enum.Material.Concrete })
-			if i % 2 == 0 then part(root, { Size = Vector3.new(seg * 0.4, 0.8, 3.1), CFrame = cf * CFrame.new(0, 4, 0), Color = Color3.fromRGB(220, 60, 40), Material = Enum.Material.SmoothPlastic }) end
+			jersey(root, cf, seg, i % 2 == 0)
+			if i % 6 == 0 then cone(root, cf * CFrame.new(rng:NextNumber(-6, 6), 0, -3)) end
 		elseif A.id == "puerto" then
 			part(root, { Name = "Muelle", Size = Vector3.new(seg, 4, 5), CFrame = cf * CFrame.new(0, 2, 0), Color = Color3.fromRGB(106, 110, 114), Material = Enum.Material.Concrete })
 			if i % 3 == 0 then part(root, { Name = "Bolardo", Shape = Enum.PartType.Cylinder, Size = Vector3.new(3, 2.4, 2.4), CFrame = cf * CFrame.new(0, 5.5, -1.5) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(42, 44, 48), Material = Enum.Material.Metal }) end
 		elseif A.id == "base" then
-			part(root, { Name = "Sacos", Size = Vector3.new(seg, 5, 4), CFrame = cf * CFrame.new(0, 2.5, 0), Color = Color3.fromRGB(150, 130, 90), Material = Enum.Material.Fabric })
+			sandbags(root, cf, seg, 3, rng)
 			part(root, { Name = "Poste", Size = Vector3.new(0.5, 12, 0.5), CFrame = cf * CFrame.new(0, 6, 1.5), Color = Color3.fromRGB(74, 74, 64), Material = Enum.Material.Metal })
 			for _, y in ipairs({ 7, 9, 11 }) do part(root, { Size = Vector3.new(seg, 0.15, 0.15), CFrame = cf * CFrame.new(0, y, 1.5), Color = Color3.fromRGB(58, 58, 52), Material = Enum.Material.Metal, CanCollide = false }) end
 		else
@@ -449,20 +620,30 @@ function Arena.build(A)
 		end
 		for _ = 1, 10 do rock(root, A, spot(0.2, 0.9) * CFrame.new(0, 4, 0), rng:NextNumber(10, 18), rng:NextNumber(0.8, 1.6), rng) end
 	elseif A.id == "ciudad" then
+		local bcols = { Color3.fromRGB(150, 140, 126), Color3.fromRGB(170, 120, 96), Color3.fromRGB(126, 132, 140), Color3.fromRGB(184, 170, 140), Color3.fromRGB(120, 84, 70) }
 		for _ = 1, 10 do
 			local base = spot(0.3, 0.85)
-			building(root, base, rng:NextNumber(20, 34), rng:NextNumber(18, 40), rng:NextNumber(16, 26), Color3.fromRGB(rng:NextInteger(120, 160), rng:NextInteger(116, 150), rng:NextInteger(108, 140)), rng, true)
+			building2(root, base, rng:NextNumber(20, 34), rng:NextNumber(18, 40), rng:NextNumber(16, 26), bcols[rng:NextInteger(1, #bcols)], rng, true)
 		end
 		for _ = 1, 6 do
 			local base = spot(0.2, 0.8)
-			local bus = Instance.new("Model")
-			bus.Name = "Autobus"
-			part(bus, { Size = Vector3.new(8, 8, 30), CFrame = base * CFrame.new(0, 5, 0) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-10, 80))), Color = Color3.fromRGB(216, 168, 32), Material = Enum.Material.Metal })
-			bus.Parent = root
+			-- algunos volcados de costado
+			local tip = rng:NextNumber() < 0.45 and CFrame.Angles(0, 0, math.rad(90)) * CFrame.new(4, -4.5, 0) or CFrame.new()
+			bus(root, base * tip, rng)
 		end
 		for _ = 1, 14 do
 			local base = spot(0.15, 0.9)
-			part(root, { Name = "Barrera", Size = Vector3.new(12, 4, 2.4), CFrame = base * CFrame.new(0, 2, 0), Color = Color3.fromRGB(200, 196, 186), Material = Enum.Material.Concrete })
+			jersey(root, base, 12, rng:NextNumber() < 0.5)
+			for k = 1, rng:NextInteger(0, 3) do cone(root, base * CFrame.new(rng:NextNumber(-8, 8), 0, rng:NextNumber(-6, -3))) end
+		end
+		-- calles que se cruzan: líneas discontinuas y paso de cebra
+		for _, rot in ipairs({ 0, math.pi / 2 }) do
+			for x = -R + 20, R - 20, 22 do
+				if math.abs(x) > 30 then part(root, { Name = "Linea", Size = Vector3.new(1, 0.08, 9), CFrame = CFrame.Angles(0, rot, 0) * CFrame.new(0, 0.05, x), Color = Color3.fromRGB(240, 230, 200), Material = Enum.Material.SmoothPlastic, CanCollide = false }) end
+			end
+			for k = -5, 5 do
+				part(root, { Name = "Cebra", Size = Vector3.new(1.6, 0.08, 12), CFrame = CFrame.Angles(0, rot, 0) * CFrame.new(k * 3.2, 0.05, 26), Color = Color3.fromRGB(240, 240, 236), Material = Enum.Material.SmoothPlastic, CanCollide = false })
+			end
 		end
 	elseif A.id == "puerto" then
 		-- canales de agua que frenan
@@ -475,16 +656,11 @@ function Arena.build(A)
 			end
 		end
 		-- barco encallado y contenedores
-		local ship = Instance.new("Model")
-		ship.Name = "Barco"
-		part(ship, { Size = Vector3.new(26, 16, 80), CFrame = CFrame.new(0, 6, 0) * CFrame.Angles(0, 0.4, math.rad(12)), Color = Color3.fromRGB(60, 40, 36), Material = Enum.Material.CorrodedMetal })
-		part(ship, { Size = Vector3.new(18, 12, 20), CFrame = CFrame.new(0, 18, 0) * CFrame.Angles(0, 0.4, math.rad(12)) * CFrame.new(0, 0, 18), Color = Color3.fromRGB(230, 230, 225), Material = Enum.Material.Metal })
-		ship.Parent = root
-		local cc = { Color3.fromRGB(180, 50, 40), Color3.fromRGB(40, 90, 160), Color3.fromRGB(60, 140, 70), Color3.fromRGB(210, 150, 40) }
+		ship(root, CFrame.new(0, -2, 0) * CFrame.Angles(0, 0.4, math.rad(10)), rng, container)
 		for _ = 1, 14 do
 			local base = spot(0.3, 0.88)
-			part(root, { Name = "Contenedor", Size = Vector3.new(8, 8, 20), CFrame = base * CFrame.new(0, 4, 0), Color = cc[rng:NextInteger(1, 4)], Material = Enum.Material.CorrodedMetal })
-			if rng:NextNumber() < 0.4 then part(root, { Name = "Contenedor", Size = Vector3.new(8, 8, 20), CFrame = base * CFrame.new(0, 12, 0) * CFrame.Angles(0, 0.2, 0), Color = cc[rng:NextInteger(1, 4)], Material = Enum.Material.CorrodedMetal }) end
+			container(root, base * CFrame.Angles(0, math.pi / 2, 0), 20, rng, true)
+			if rng:NextNumber() < 0.4 then container(root, base * CFrame.Angles(0, math.pi / 2 + rng:NextNumber(-0.25, 0.25), 0) * CFrame.new(rng:NextNumber(-1, 1), 9, 0), 20, rng, true) end
 		end
 	elseif A.id == "base" then
 		part(root, { Name = "Pista", Size = Vector3.new(40, 0.3, R * 1.6), CFrame = CFrame.new(0, 0.1, 0) * CFrame.Angles(0, 0.6, 0), Color = Color3.fromRGB(70, 70, 72), Material = Enum.Material.Asphalt, CanCollide = false })
@@ -493,10 +669,7 @@ function Arena.build(A)
 		end
 		for _ = 1, 3 do
 			local base = spot(0.55, 0.8)
-			local h = Instance.new("Model")
-			h.Name = "Hangar"
-			part(h, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(50, 34, 34), CFrame = base * CFrame.new(0, 0, 0) * CFrame.Angles(0, math.rad(90), 0), Color = Color3.fromRGB(110, 116, 100), Material = Enum.Material.Metal })
-			h.Parent = root
+			hangar(root, base, rng)
 		end
 		for _ = 1, 16 do
 			local base = spot(0.2, 0.9)
@@ -507,7 +680,7 @@ function Arena.build(A)
 		end
 		for _ = 1, 8 do
 			local base = spot(0.3, 0.85)
-			part(root, { Name = "Sacos", Size = Vector3.new(16, 4, 3), CFrame = base * CFrame.new(0, 2, 0), Color = Color3.fromRGB(150, 130, 90), Material = Enum.Material.Fabric })
+			sandbags(root, base, 16, 4, rng)
 		end
 	end
 
