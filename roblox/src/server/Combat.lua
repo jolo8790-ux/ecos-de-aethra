@@ -305,7 +305,8 @@ local function stepProjectiles(dt)
 				pr.part.CFrame = CFrame.lookAt(pr.pos, pr.pos + pr.vel)
 				-- espoleta de proximidad
 				for _, m in ipairs(allVehicles()) do
-					if m ~= pr.owner and (m.PrimaryPart.Position - pr.pos).Magnitude < 6 then
+					local reach = math.max(6, m.PrimaryPart.Size.Magnitude * 0.55)
+					if m ~= pr.owner and (m.PrimaryPart.Position - pr.pos).Magnitude < reach then
 						done = true
 						break
 					end
@@ -334,10 +335,10 @@ local function stepProjectiles(dt)
 		if t - mn.born > 45 or not mn.part.Parent then
 			mn.part:Destroy()
 			table.remove(mines, i)
-		elseif t - mn.born > 1 then
+		elseif t - mn.born > 0.35 then
 			mn.part.Color = (math.floor(t * 4) % 2 == 0) and Color3.fromRGB(255, 60, 40) or Color3.fromRGB(90, 20, 20)
 			for _, m in ipairs(allVehicles()) do
-				if (m ~= mn.owner or t - mn.born > 6) and (m.PrimaryPart.Position - mn.part.Position).Magnitude < 10 then
+				if (m ~= mn.owner or t - mn.born > 3) and (m.PrimaryPart.Position - mn.part.Position).Magnitude < math.max(10, m.PrimaryPart.Size.Magnitude * 0.55) then
 					boom = true
 					break
 				end
@@ -769,7 +770,7 @@ function Combat.hookVehicle(m)
 	ch.Touched:Connect(function(other)
 		onTouch(m, other)
 		-- barril embestido: explota
-		if CollectionService:HasTag(other, "AethraBarrel") and ch.AssemblyLinearVelocity.Magnitude > 20 then
+		if CollectionService:HasTag(other, "AethraBarrel") and ch.AssemblyLinearVelocity.Magnitude > 6 then
 			Combat.barrelBoom(other, m)
 		end
 	end)
@@ -800,6 +801,13 @@ local function spawnBarrel(pos)
 		b.Transparency = 0
 	end
 	b:AddTag("AethraBarrel")
+	-- explota apenas lo toca cualquier parte de un vehículo (ruedas, carrocería) que vaya andando
+	b.Touched:Connect(function(other)
+		local v = vehicleOf(other)
+		if v and alive(v) and v.PrimaryPart and v.PrimaryPart.AssemblyLinearVelocity.Magnitude > 4 then
+			Combat.barrelBoom(b, v)
+		end
+	end)
 	b.Parent = workspace.Arena
 	b.Destroying:Connect(function()
 		task.delay(20, function()

@@ -360,13 +360,13 @@ function Vehicles.build(V, cf, label, grip)
 		local xk = sx * (w / 2 - 0.3)
 		local knuckle = part({
 			Name = "Knuckle" .. info[3],
-			Size = Vector3.new(0.6, 0.6, 0.6),
+			Size = Vector3.new(1, 1, 1),
 			CFrame = cf * CFrame.new(xk, axleY, zF),
 			Transparency = 1,
 			CanCollide = false,
 			CanTouch = false,
 			CanQuery = false,
-			CustomPhysicalProperties = PhysicalProperties.new(2, 0.3, 0, 1, 1),
+			CustomPhysicalProperties = PhysicalProperties.new(10, 0.3, 0, 1, 1),
 		})
 		knuckle.Parent = model
 		local steer = Instance.new("HingeConstraint")
@@ -374,8 +374,10 @@ function Vehicles.build(V, cf, label, grip)
 		steer.Attachment0 = attachment(chassis, CFrame.new(xk, axleY, zF) * up, info[3] .. "A0")
 		steer.Attachment1 = attachment(knuckle, up, "S1")
 		steer.ActuatorType = Enum.ActuatorType.Servo
-		steer.ServoMaxTorque = 1e7
-		steer.AngularSpeed = 7
+		-- servo firme pero no exagerado (con fuerza enorme y pieza liviana la dirección tiembla sola)
+		steer.ServoMaxTorque = 2.5e5
+		steer.AngularSpeed = 5
+		pcall(function() steer.AngularResponsiveness = 45 end)
 		steer.LimitsEnabled = true
 		steer.LowerAngle = -38
 		steer.UpperAngle = 38
