@@ -11,19 +11,19 @@ local RES = 4
 
 -- temas: materiales, cuánta tierra hay, alto de cerros, si el camino va sobre tierra (embank) o en pilares
 local THEMES = {
-	puerto = { top = M.Grass, alt = M.LeafyGrass, beach = M.Sand, rock = M.Rock, deep = M.Ground, shoulder = M.Ground, land = 0.42, amp = 60, hills = 150, emb = 0.45, water = Color3.fromRGB(40, 110, 130), props = { arbol = 14, casa = 5, puesto = 3, barril = 4, caja = 4, torre_alta = 2, roca = 5 } },
-	bosque = { top = M.LeafyGrass, alt = M.Grass, beach = M.Mud, rock = M.Rock, deep = M.Ground, shoulder = M.Ground, land = 0.85, amp = 80, hills = 230, emb = 0.85, water = Color3.fromRGB(50, 90, 70), props = { arbol = 40, seta = 10, roca = 6, espora = 4 } },
-	glaciar = { top = M.Snow, alt = M.Glacier, beach = M.Glacier, rock = M.Slate, deep = M.Slate, shoulder = M.Snow, land = 0.5, amp = 70, hills = 280, emb = 0.5, water = Color3.fromRGB(90, 150, 190), snowAll = true, props = { pino_nevado = 34, roca = 5, cristales = 4, casa = 2 } },
-	ruinas = { top = M.Sand, alt = M.Sandstone, beach = M.Sand, rock = M.Sandstone, deep = M.Sandstone, shoulder = M.Sand, land = 0.7, amp = 90, hills = 240, emb = 0.65, terrace = 18, water = Color3.fromRGB(70, 120, 110), props = { columna_alta = 10, arco_ancho = 5, obelisco = 4, roca = 6, barril = 2 } },
-	cloaca = { top = M.Mud, alt = M.Ground, beach = M.Mud, rock = M.Slate, deep = M.Slate, shoulder = M.Mud, land = 0.3, amp = 40, hills = 160, emb = 0.2, water = Color3.fromRGB(40, 60, 45), props = { barril = 8, caja = 8, engranaje_plano = 3 } },
-	volcan = { top = M.Basalt, alt = M.Rock, beach = M.CrackedLava, rock = M.Basalt, deep = M.Basalt, shoulder = M.Basalt, land = 0.55, amp = 70, hills = 260, emb = 0.55, lava = true, volcanoes = 5, props = { roca = 14, obelisco = 3 } },
-	cristales = { top = M.Salt, alt = M.Limestone, beach = M.Sand, rock = M.Limestone, deep = M.Limestone, shoulder = M.Salt, land = 0.5, amp = 60, hills = 200, emb = 0.5, water = Color3.fromRGB(170, 120, 190), props = { cristales = 24, obelisco = 6, roca = 4 } },
-	engranajes = { top = M.Ground, alt = M.Pavement, beach = M.Mud, rock = M.Slate, deep = M.Slate, shoulder = M.Pavement, land = 0.7, amp = 50, hills = 200, emb = 0.7, water = Color3.fromRGB(70, 80, 70), props = { engranaje_plano = 14, torre_alta = 6, barril = 6, caja = 6, columna_alta = 3 } },
-	faroles = { top = M.Grass, alt = M.LeafyGrass, beach = M.Sand, rock = M.Rock, deep = M.Ground, shoulder = M.Ground, land = 0.55, amp = 50, hills = 180, emb = 0.55, water = Color3.fromRGB(20, 40, 70), props = { arbol = 22, casa = 6, puesto = 4, carpa = 3, roca = 4 } },
-	nubes = { top = M.Snow, alt = M.Rock, beach = M.Rock, rock = M.Rock, deep = M.Rock, shoulder = M.Rock, land = 0.32, amp = 150, hills = 120, emb = 0, peaks = true, water = Color3.fromRGB(150, 190, 220), props = { columna_alta = 8, arco_ancho = 4, pino_nevado = 10 } },
-	circo = { top = M.Grass, alt = M.LeafyGrass, beach = M.Sand, rock = M.Rock, deep = M.Ground, shoulder = M.Sand, land = 0.75, amp = 40, hills = 170, emb = 0.85, water = Color3.fromRGB(60, 140, 160), props = { carpa = 8, puesto = 8, arbol = 14, barril = 6, caja = 4 } },
-	sombras = { top = M.Ground, alt = M.Mud, beach = M.Mud, rock = M.Slate, deep = M.Slate, shoulder = M.Mud, land = 0.55, amp = 60, hills = 220, emb = 0.5, water = Color3.fromRGB(20, 25, 40), props = { raiz = 0, arbol = 10, roca = 10, obelisco = 5, seta = 4 } },
-	ovni = { top = M.Salt, alt = M.Basalt, beach = M.Basalt, rock = M.Basalt, deep = M.Basalt, shoulder = M.Basalt, land = 0.5, amp = 60, hills = 220, emb = 0.5, water = Color3.fromRGB(20, 40, 80), props = { cristales = 14, obelisco = 8, roca = 8, espora = 6 } },
+	puerto = { top = M.Grass, alt = M.LeafyGrass, beach = M.Sand, rock = M.Rock, deep = M.Ground, shoulder = M.Ground, land = 0.42, amp = 60, hills = 150, emb = 0.45, water = Color3.fromRGB(40, 110, 130), props = { palmera = 10, arbol_redondo = 10, arbusto = 10, flores = 8, casa = 4, puesto = 3, barril = 4, caja = 4, torre_alta = 2, roca = 6, valla = 4 } },
+	bosque = { top = M.LeafyGrass, alt = M.Grass, beach = M.Mud, rock = M.Rock, deep = M.Ground, shoulder = M.Ground, land = 0.85, amp = 80, hills = 230, emb = 0.85, water = Color3.fromRGB(50, 90, 70), props = { arbol_redondo = 30, arbol_alto = 14, pino = 10, arbusto = 16, hongo = 10, seta = 4, flores = 8, roca = 8 } },
+	glaciar = { top = M.Snow, alt = M.Glacier, beach = M.Glacier, rock = M.Slate, deep = M.Slate, shoulder = M.Snow, land = 0.5, amp = 70, hills = 280, emb = 0.5, water = Color3.fromRGB(90, 150, 190), snowAll = true, props = { pino_nieve = 26, pino_nevado = 8, roca = 10, cristales = 4, casa = 2 } },
+	ruinas = { top = M.Sand, alt = M.Sandstone, beach = M.Sand, rock = M.Sandstone, deep = M.Sandstone, shoulder = M.Sand, land = 0.7, amp = 90, hills = 240, emb = 0.65, terrace = 18, water = Color3.fromRGB(70, 120, 110), props = { columna_alta = 10, arco_ancho = 5, obelisco = 3, pena = 12, cactus = 10, roca = 8, arbol_seco = 4 } },
+	cloaca = { top = M.Mud, alt = M.Ground, beach = M.Mud, rock = M.Slate, deep = M.Slate, shoulder = M.Mud, land = 0.3, amp = 40, hills = 160, emb = 0.2, water = Color3.fromRGB(40, 60, 45), props = { barril = 8, caja = 8, engranaje_plano = 3, roca = 6 } },
+	volcan = { top = M.Basalt, alt = M.Rock, beach = M.CrackedLava, rock = M.Basalt, deep = M.Basalt, shoulder = M.Basalt, land = 0.55, amp = 70, hills = 260, emb = 0.55, lava = true, volcanoes = 5, props = { arbol_seco = 12, roca = 16, pena = 8, obelisco = 3 } },
+	cristales = { top = M.Salt, alt = M.Limestone, beach = M.Sand, rock = M.Limestone, deep = M.Limestone, shoulder = M.Salt, land = 0.5, amp = 60, hills = 200, emb = 0.5, water = Color3.fromRGB(170, 120, 190), props = { cristales = 24, obelisco = 6, pena = 6, roca = 6 } },
+	engranajes = { top = M.Ground, alt = M.Pavement, beach = M.Mud, rock = M.Slate, deep = M.Slate, shoulder = M.Pavement, land = 0.7, amp = 50, hills = 200, emb = 0.7, water = Color3.fromRGB(70, 80, 70), props = { engranaje_plano = 14, torre_alta = 6, barril = 6, caja = 6, columna_alta = 3, farola = 10, roca = 4 } },
+	faroles = { top = M.Grass, alt = M.LeafyGrass, beach = M.Sand, rock = M.Rock, deep = M.Ground, shoulder = M.Ground, land = 0.55, amp = 50, hills = 180, emb = 0.55, water = Color3.fromRGB(20, 40, 70), props = { arbol_redondo = 14, arbol_otono = 8, farola = 16, casa = 6, puesto = 4, carpa = 3, arbusto = 8, flores = 6, valla = 6 } },
+	nubes = { top = M.Snow, alt = M.Rock, beach = M.Rock, rock = M.Rock, deep = M.Rock, shoulder = M.Rock, land = 0.32, amp = 150, hills = 120, emb = 0, peaks = true, water = Color3.fromRGB(150, 190, 220), props = { columna_alta = 8, arco_ancho = 4, pino_nieve = 12, pena = 6 } },
+	circo = { top = M.Grass, alt = M.LeafyGrass, beach = M.Sand, rock = M.Rock, deep = M.Ground, shoulder = M.Sand, land = 0.75, amp = 40, hills = 170, emb = 0.85, water = Color3.fromRGB(60, 140, 160), props = { carpa = 8, puesto = 8, arbol_redondo = 12, arbol_otono = 6, barril = 6, caja = 4, flores = 10, arbusto = 8, valla = 6 } },
+	sombras = { top = M.Ground, alt = M.Mud, beach = M.Mud, rock = M.Slate, deep = M.Slate, shoulder = M.Mud, land = 0.55, amp = 60, hills = 220, emb = 0.5, water = Color3.fromRGB(20, 25, 40), props = { arbol_seco = 18, roca = 10, obelisco = 5, hongo = 6, farola = 6 } },
+	ovni = { top = M.Salt, alt = M.Basalt, beach = M.Basalt, rock = M.Basalt, deep = M.Basalt, shoulder = M.Basalt, land = 0.5, amp = 60, hills = 220, emb = 0.5, water = Color3.fromRGB(20, 40, 80), props = { cristales = 14, obelisco = 8, roca = 8, espora = 6, hongo = 4 } },
 }
 Scenery.THEMES = THEMES
 
@@ -295,32 +295,39 @@ function Scenery.decorate(T, area, W, parent)
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { Terrain }
 	local count = 0
-	local SIZES = { arbol = { 26, 46 }, pino_nevado = { 30, 54 }, casa = { 26, 34 }, puesto = { 14, 18 }, carpa = { 22, 34 }, barril = { 5, 7 }, caja = { 5, 7 }, torre_alta = { 46, 62 }, roca = { 10, 30 }, seta = { 10, 24 }, espora = { 10, 18 }, cristales = { 14, 34 }, obelisco = { 22, 40 }, columna_alta = { 24, 40 }, arco_ancho = { 26, 36 }, engranaje_plano = { 20, 40 } }
+	local SIZES = { arbol = { 26, 46 }, pino_nevado = { 30, 54 }, casa = { 26, 34 }, puesto = { 14, 18 }, carpa = { 22, 34 }, barril = { 5, 7 }, caja = { 5, 7 }, torre_alta = { 46, 62 }, roca = { 8, 24 }, seta = { 10, 24 }, espora = { 10, 18 }, cristales = { 14, 34 }, obelisco = { 22, 40 }, columna_alta = { 24, 40 }, arco_ancho = { 26, 36 }, engranaje_plano = { 20, 40 },
+		palmera = { 30, 44 }, arbol_redondo = { 26, 44 }, arbol_alto = { 30, 46 }, arbol_otono = { 24, 38 }, pino = { 28, 52 }, pino_nieve = { 28, 52 }, arbusto = { 6, 10 }, flores = { 3, 5 }, hongo = { 6, 14 }, pena = { 20, 40 }, arbol_seco = { 20, 34 }, farola = { 16, 18 }, valla = { 5, 6 }, cactus = { 12, 20 } }
+	local WIDE = { roca = true, cristales = true, carpa = true, casa = true, puesto = true, valla = true, arbusto = true, flores = true }
+	local NEAR = { barril = 90, caja = 90, puesto = 90, carpa = 110, flores = 90, arbusto = 120, valla = 60, farola = 34 }
 	local placedPts = {}
 	for name, n in pairs(th.props) do
-		local src = lib:FindFirstChild(name)
-		if src and n > 0 then
+		local srcs = {}
+		for _, c in ipairs(lib:GetChildren()) do
+			if c.Name == name or c.Name:match("^" .. name .. "_%d+$") then table.insert(srcs, c) end
+		end
+		if #srcs > 0 and n > 0 then
 			local placed, tries = 0, 0
 			while placed < n * 3 and tries < n * 30 do -- ×3: el mapa es grande
 				tries += 1
 				local x = rng:NextNumber(area.x0 + 60, area.x1 - 60)
 				local z = rng:NextNumber(area.z0 + 60, area.z1 - 60)
 				local d = area.field(x, z)
-				local near = (name == "barril" or name == "caja" or name == "puesto" or name == "carpa") and 90 or 260
+				local near = NEAR[name] or 260
 				if d > W / 2 + 16 and d < W / 2 + near then
 					local hit = workspace:Raycast(Vector3.new(x, 2000, z), Vector3.new(0, -4000, 0), params)
 					if hit and hit.Material ~= WATER and hit.Material ~= M.CrackedLava and hit.Normal.Y > 0.8 then
 						local ok = true
+						local gapMin = (NEAR[name] and 6 or 14)
 						for _, q in ipairs(placedPts) do
-							if (q - hit.Position).Magnitude < 14 then ok = false break end
+							if (q - hit.Position).Magnitude < gapMin then ok = false break end
 						end
 						if ok then
-							local m = src:Clone()
+							local m = srcs[rng:NextInteger(1, #srcs)]:Clone()
 							local sz = SIZES[name] or { 10, 20 }
 							local target = rng:NextNumber(sz[1], sz[2])
 							local _, ext = m:GetBoundingBox()
 							local k = target / math.max(ext.Y, 0.01)
-							if name == "roca" or name == "cristales" or name == "carpa" or name == "casa" or name == "puesto" then
+							if WIDE[name] then
 								k = target / math.max(ext.X, ext.Z, 0.01)
 							end
 							m:ScaleTo(m:GetScale() * k)
