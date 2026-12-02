@@ -340,15 +340,29 @@ local function att(ch, pos, name)
 	a.Parent = ch
 	return a
 end
+-- medidas del modelo visible (la caja de física es más chica que la carrocería)
+local function dims(m)
+	local ch = m.PrimaryPart
+	local ok, cf, size = pcall(function()
+		local c, _ = m:GetBoundingBox()
+		return c, m:GetExtentsSize()
+	end)
+	if not ok or not size then return ch.Size, Vector3.zero end
+	local center = ch.CFrame:PointToObjectSpace(cf.Position)
+	size = Vector3.new(math.clamp(size.X, ch.Size.X, 18), math.clamp(size.Y, ch.Size.Y, 14), math.clamp(size.Z, ch.Size.Z, 24))
+	return size, Vector3.new(0, center.Y, center.Z)
+end
+Fx.dims = dims
+
 local function buildStates(m)
 	local ch = m.PrimaryPart
-	local sz = ch.Size
+	local sz, c0 = dims(m)
 	local S = {}
 	local scale = math.clamp(sz.X / 7, 0.6, 1.8)
 	-- nitro: dos chorros de fuego atrás, estelas y luz
 	S.jets = {}
 	for sx = -1, 1, 2 do
-		local a = att(ch, Vector3.new(sx * sz.X * 0.28, 0.2, sz.Z / 2 + 0.3))
+		local a = att(ch, c0 + Vector3.new(sx * sz.X * 0.28, 0.2, sz.Z / 2 + 0.3))
 		local core = emitter(a, {
 			Texture = TEX.fire, LightEmission = 1, Color = cs(Color3.fromRGB(190, 230, 255), Color3.fromRGB(255, 200, 90), Color3.fromRGB(255, 90, 30)),
 			EmissionDirection = Enum.NormalId.Back, Size = ns(1.6 * scale, 0.3), Transparency = ns(0, 1), Lifetime = NumberRange.new(0.12, 0.2),
@@ -365,11 +379,11 @@ local function buildStates(m)
 	S.jetLight.Color = Color3.fromRGB(255, 170, 80)
 	S.jetLight.Range = 18
 	S.jetLight.Brightness = 0
-	S.jetLight.Parent = att(ch, Vector3.new(0, 0.2, sz.Z / 2 + 1))
+	S.jetLight.Parent = att(ch, c0 + Vector3.new(0, 0.2, sz.Z / 2 + 1))
 	S.trails = {}
 	for sx = -1, 1, 2 do
-		local a0 = att(ch, Vector3.new(sx * sz.X * 0.5, sz.Y * 0.4, sz.Z / 2))
-		local a1 = att(ch, Vector3.new(sx * sz.X * 0.5, sz.Y * 0.4 + 0.5, sz.Z / 2))
+		local a0 = att(ch, c0 + Vector3.new(sx * sz.X * 0.5, sz.Y * 0.4, sz.Z / 2))
+		local a1 = att(ch, c0 + Vector3.new(sx * sz.X * 0.5, sz.Y * 0.4 + 0.5, sz.Z / 2))
 		local tr = Instance.new("Trail")
 		tr.Attachment0, tr.Attachment1 = a0, a1
 		tr.LightEmission = 1
@@ -381,7 +395,7 @@ local function buildStates(m)
 		table.insert(S.trails, tr)
 	end
 	-- lento / electrocutado: chispas azules y una luz que parpadea
-	local ca = att(ch, Vector3.new(0, sz.Y * 0.6, 0))
+	local ca = att(ch, c0 + Vector3.new(0, sz.Y * 0.6, 0))
 	S.shock = emitter(ca, {
 		Texture = TEX.spark, LightEmission = 1, Color = cs(Color3.new(1, 1, 1), Color3.fromRGB(120, 200, 255)), Size = ns(0.6 * scale, 0.05),
 		Lifetime = NumberRange.new(0.1, 0.3), Speed = NumberRange.new(8, 22), SpreadAngle = Vector2.new(180, 180), Rate = 50,
@@ -392,7 +406,7 @@ local function buildStates(m)
 	S.shockLight.Brightness = 0
 	S.shockLight.Parent = ca
 	-- embestida / invulnerable: chispas doradas al frente y brillo
-	local fa = att(ch, Vector3.new(0, 0, -sz.Z / 2 - 0.5))
+	local fa = att(ch, c0 + Vector3.new(0, 0, -sz.Z / 2 - 0.5))
 	S.ram = emitter(fa, {
 		Texture = TEX.spark, LightEmission = 1, Color = cs(Color3.new(1, 1, 0.8), Color3.fromRGB(255, 150, 40)), Size = ns(0.7 * scale, 0.05),
 		Lifetime = NumberRange.new(0.2, 0.4), Speed = NumberRange.new(10, 25), SpreadAngle = Vector2.new(70, 70), EmissionDirection = Enum.NormalId.Front,
@@ -404,7 +418,7 @@ local function buildStates(m)
 	S.ramLight.Brightness = 0
 	S.ramLight.Parent = fa
 	-- daño: humo gris, después negro y fuego
-	local da = att(ch, Vector3.new(0, sz.Y * 0.5, -sz.Z * 0.2))
+	local da = att(ch, c0 + Vector3.new(0, sz.Y * 0.5, -sz.Z * 0.2))
 	S.smoke = emitter(da, {
 		Texture = TEX.smoke, Rotation = NumberRange.new(0, 360), Color = cs(Color3.fromRGB(110, 106, 102)), Size = ns(1.2 * scale, 5 * scale),
 		Transparency = ns(0.35, 1), Lifetime = NumberRange.new(1.2, 2), Speed = NumberRange.new(2, 5), Acceleration = Vector3.new(0, 6, 0), Rate = 0,
@@ -454,7 +468,7 @@ end
 function Fx.repair(m, amount)
 	local ch = m and m.PrimaryPart
 	if not ch then return end
-	local sz = ch.Size
+	local sz = dims(m)
 	local a = att(ch, Vector3.new(0, 0, 0), "FxReparar")
 	emitter(a, {
 		Texture = TEX.spark, LightEmission = 1, Color = cs(Color3.new(1, 1, 1), Color3.fromRGB(90, 255, 130)), Size = ns(0.8, 0.1),
@@ -510,7 +524,7 @@ end
 function Fx.burn(m)
 	local ch = m and m.PrimaryPart
 	if not ch then return end
-	local sz = ch.Size
+	local sz = dims(m)
 	local a = att(ch, Vector3.new(0, sz.Y * 0.4, 0), "FxQuema")
 	local e = emitter(a, {
 		Texture = TEX.fire, LightEmission = 1, Color = cs(YELLOW, Color3.fromRGB(255, 90, 20)), Size = ns(2.2, 0.4), Transparency = ns(0.1, 1),
@@ -527,9 +541,9 @@ end
 function Fx.saws(m, dur)
 	local ch = m and m.PrimaryPart
 	if not ch then return end
-	local sz = ch.Size
+	local sz, c0 = dims(m)
 	local blades = {}
-	local r = math.clamp(sz.X * 0.3, 1.6, 3.4)
+	local r = math.clamp(sz.X * 0.22, 1.8, 3.6)
 	for sx = -1, 1, 2 do
 		local disc = Instance.new("Part")
 		disc.Shape = Enum.PartType.Cylinder
@@ -555,7 +569,7 @@ function Fx.saws(m, dur)
 		edge.Parent = root()
 		table.insert(blades, { disc = disc, edge = edge, x = sx * sz.X * 0.32 })
 	end
-	local fa = att(ch, Vector3.new(0, -sz.Y * 0.2, -sz.Z / 2 - r * 0.8), "FxSierra")
+	local fa = att(ch, c0 + Vector3.new(0, -sz.Y * 0.3, -sz.Z / 2 - r * 0.8), "FxSierra")
 	local sp = emitter(fa, {
 		Texture = TEX.spark, LightEmission = 1, Color = cs(Color3.new(1, 1, 0.8), ORANGE), Size = ns(0.5, 0.05), Lifetime = NumberRange.new(0.2, 0.45),
 		Speed = NumberRange.new(20, 40), SpreadAngle = Vector2.new(40, 40), EmissionDirection = Enum.NormalId.Top, Acceleration = Vector3.new(0, -60, 0), Rate = 90,
@@ -573,7 +587,7 @@ function Fx.saws(m, dur)
 		end
 		local ang = (os.clock() - t0) * 40
 		for _, b in ipairs(blades) do
-			local cf = ch.CFrame * CFrame.new(b.x, -sz.Y * 0.1, -sz.Z / 2 - r * 0.6) * CFrame.Angles(ang, 0, 0) * CFrame.Angles(0, 0, 0)
+			local cf = ch.CFrame * CFrame.new(b.x, c0.Y - sz.Y / 2 + r + 0.2, c0.Z - sz.Z / 2 - r * 0.55) * CFrame.Angles(ang, 0, 0)
 			b.disc.CFrame = cf
 			b.edge.CFrame = cf
 		end
