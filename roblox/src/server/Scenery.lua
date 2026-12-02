@@ -27,8 +27,8 @@ local THEMES = {
 }
 Scenery.THEMES = THEMES
 
-local lastRegion -- { x0, z0, x1, z1, y0, y1 }
-local decorFolder
+local regions = {} -- clave ("race"/"arena") → { x0, z0, x1, z1, y0, y1 }
+local decorFolders = {}
 
 local function smooth(t)
 	t = math.clamp(t, 0, 1)
@@ -46,12 +46,13 @@ local function fbm(x, z, seed)
 	return v -- aprox. -1..1
 end
 
--- borra el terreno de la pista anterior (por trozos)
-function Scenery.clear()
-	if decorFolder then decorFolder:Destroy() decorFolder = nil end
-	local R = lastRegion
+-- borra el terreno anterior de esa zona (por trozos)
+function Scenery.clear(key)
+	key = key or "race"
+	if decorFolders[key] then decorFolders[key]:Destroy() decorFolders[key] = nil end
+	local R = regions[key]
 	if not R then return end
-	lastRegion = nil
+	regions[key] = nil
 	local step = 512
 	for x = R.x0, R.x1, step do
 		for z = R.z0, R.z1, step do
@@ -62,9 +63,74 @@ function Scenery.clear()
 	end
 end
 
+-- escribe el terreno por trozos de 32×32 columnas: height(x,z) → alto, distancia, hueco0, hueco1; surfaceMat(x,z,h,d,pendiente)
+local function writeTerrain(x0, z0, x1, z1, height, surfaceMat, th, waterY, hasWater)
+	local nx, nz = (x1 - x0) / RES, (z1 - z0) / RES
+	local CH = 32
+	local yLow = math.floor((waterY - 60) / RES) * RES
+	local maxY = yLow
+	for ci = 0, nx - 1, CH do
+		for cj = 0, nz - 1, CH do
+			local w, dpt = math.min(CH, nx - ci), math.min(CH, nz - cj)
+			local hs, ds, g0s, g1s = {}, {}, {}, {}
+			local top = waterY
+			for i = 1, w + 2 do
+				hs[i], ds[i], g0s[i], g1s[i] = {}, {}, {}, {}
+				for j = 1, dpt + 2 do
+					local x = x0 + (ci + i - 2) * RES + RES / 2
+					local z = z0 + (cj + j - 2) * RES + RES / 2
+					local h, d, a, b = height(x, z)
+					hs[i][j], ds[i][j], g0s[i][j], g1s[i][j] = h, d, a, b
+					if h > top then top = h end
+				end
+			end
+			local yHigh = math.ceil((top + 8) / RES) * RES
+			if yHigh > maxY then maxY = yHigh end
+			local ny = (yHigh - yLow) / RES
+			local mats, occs = table.create(w), table.create(w)
+			for i = 1, w do
+				local mi, oi = table.create(ny), table.create(ny)
+				for y = 1, ny do
+					mi[y] = table.create(dpt, AIR)
+					oi[y] = table.create(dpt, 0)
+				end
+				mats[i], occs[i] = mi, oi
+				for j = 1, dpt do
+					local h = hs[i + 1][j + 1]
+					local d = ds[i + 1][j + 1]
+					local sx = (hs[i + 2][j + 1] - hs[i][j + 1]) / (2 * RES)
+					local sz = (hs[i + 1][j + 2] - hs[i + 1][j]) / (2 * RES)
+					local slope = math.sqrt(sx * sx + sz * sz)
+					local x = x0 + (ci + i - 1) * RES + RES / 2
+					local z = z0 + (cj + j - 1) * RES + RES / 2
+					local sm = surfaceMat(x, z, h, d, slope)
+					local g0, g1 = g0s[i + 1][j + 1], g1s[i + 1][j + 1]
+					for y = 1, ny do
+						local vb = yLow + (y - 1) * RES -- base del vóxel
+						local occ = math.clamp((h - vb) / RES, 0, 1)
+						if g0 and vb + RES > g0 and vb < g1 then occ = 0 end
+						if occ > 0 then
+							local depth = h - (vb + RES)
+							mi[y][j] = depth > 10 and th.deep or (depth > 5 and (slope > 0.9 and th.rock or th.deep) or sm)
+							oi[y][j] = occ
+						elseif not th.lava and hasWater and vb + RES / 2 < waterY and not g0 then
+							mi[y][j] = WATER
+							oi[y][j] = 1
+						end
+					end
+				end
+			end
+			local reg = Region3.new(Vector3.new(x0 + ci * RES, yLow, z0 + cj * RES), Vector3.new(x0 + (ci + w) * RES, yHigh, z0 + (cj + dpt) * RES))
+			Terrain:WriteVoxels(reg, RES, mats, occs)
+			task.wait()
+		end
+	end
+	return yLow, maxY + RES
+end
+
 -- genera el terreno: pts = puntos del camino (studs), W ancho, info = { waterY, bridges = {{a,b}}, tunnels = {{a,b}} } en índices
 function Scenery.build(T, pts, W, info)
-	Scenery.clear()
+	Scenery.clear("race")
 	local th = THEMES[T.decor] or THEMES.puerto
 	local N = #pts
 	local seed = (#T.id * 7.31) % 50
@@ -80,7 +146,6 @@ function Scenery.build(T, pts, W, info)
 	local x1 = math.ceil((bx1 + MARGIN) / RES) * RES
 	local z0 = math.floor((bz0 - MARGIN) / RES) * RES
 	local z1 = math.ceil((bz1 + MARGIN) / RES) * RES
-	local nx, nz = (x1 - x0) / RES, (z1 - z0) / RES
 
 	-- qué tramos van sobre tierra (1), sobre pilares (0) o dentro de un cerro (2 = túnel)
 	local emb = table.create(N, 0)
@@ -206,67 +271,8 @@ function Scenery.build(T, pts, W, info)
 		return th.top
 	end
 
-	-- escribir por trozos de 32×32 columnas
-	local CH = 32
-	local yLow = math.floor((waterY - 60) / RES) * RES
-	local maxY = yLow
-	for ci = 0, nx - 1, CH do
-		for cj = 0, nz - 1, CH do
-			local w, dpt = math.min(CH, nx - ci), math.min(CH, nz - cj)
-			local hs, ds, g0s, g1s = {}, {}, {}, {}
-			local top = waterY
-			for i = 1, w + 2 do
-				hs[i], ds[i], g0s[i], g1s[i] = {}, {}, {}, {}
-				for j = 1, dpt + 2 do
-					local x = x0 + (ci + i - 2) * RES + RES / 2
-					local z = z0 + (cj + j - 2) * RES + RES / 2
-					local h, d, a, b = height(x, z)
-					hs[i][j], ds[i][j], g0s[i][j], g1s[i][j] = h, d, a, b
-					if h > top then top = h end
-				end
-			end
-			local yHigh = math.ceil((top + 8) / RES) * RES
-			if yHigh > maxY then maxY = yHigh end
-			local ny = (yHigh - yLow) / RES
-			local mats, occs = table.create(w), table.create(w)
-			for i = 1, w do
-				local mi, oi = table.create(ny), table.create(ny)
-				for y = 1, ny do
-					mi[y] = table.create(dpt, AIR)
-					oi[y] = table.create(dpt, 0)
-				end
-				mats[i], occs[i] = mi, oi
-				for j = 1, dpt do
-					local h = hs[i + 1][j + 1]
-					local d = ds[i + 1][j + 1]
-					local sx = (hs[i + 2][j + 1] - hs[i][j + 1]) / (2 * RES)
-					local sz = (hs[i + 1][j + 2] - hs[i + 1][j]) / (2 * RES)
-					local slope = math.sqrt(sx * sx + sz * sz)
-					local x = x0 + (ci + i - 1) * RES + RES / 2
-					local z = z0 + (cj + j - 1) * RES + RES / 2
-					local sm = surfaceMat(x, z, h, d, slope)
-					local g0, g1 = g0s[i + 1][j + 1], g1s[i + 1][j + 1]
-					for y = 1, ny do
-						local vb = yLow + (y - 1) * RES -- base del vóxel
-						local occ = math.clamp((h - vb) / RES, 0, 1)
-						if g0 and vb + RES > g0 and vb < g1 then occ = 0 end
-						if occ > 0 then
-							local depth = h - (vb + RES)
-							mi[y][j] = depth > 10 and th.deep or (depth > 5 and (slope > 0.9 and th.rock or th.deep) or sm)
-							oi[y][j] = occ
-						elseif not th.lava and info.hasWater and vb + RES / 2 < waterY and not g0 then
-							mi[y][j] = WATER
-							oi[y][j] = 1
-						end
-					end
-				end
-			end
-			local reg = Region3.new(Vector3.new(x0 + ci * RES, yLow, z0 + cj * RES), Vector3.new(x0 + (ci + w) * RES, yHigh, z0 + (cj + dpt) * RES))
-			Terrain:WriteVoxels(reg, RES, mats, occs)
-			task.wait()
-		end
-	end
-	lastRegion = { x0 = x0, z0 = z0, x1 = x1, z1 = z1, y0 = yLow, y1 = maxY + RES }
+	local y0, y1 = writeTerrain(x0, z0, x1, z1, height, surfaceMat, th, waterY, info.hasWater)
+	regions.race = { x0 = x0, z0 = z0, x1 = x1, z1 = z1, y0 = y0, y1 = y1 }
 	local clouds = Terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
 	clouds.Cover = th.peaks and 0.75 or 0.55
 	clouds.Density = 0.6
@@ -283,10 +289,12 @@ function Scenery.build(T, pts, W, info)
 end
 
 -- decoración: modelos 3D (ServerStorage.AethraDecor) sobre el terreno, lejos del camino
-function Scenery.decorate(T, area, W, parent)
+function Scenery.decorate(T, area, W, parent, key)
+	key = key or "race"
 	local lib = ServerStorage:FindFirstChild("AethraDecor")
 	if not lib then return 0 end
-	decorFolder = Instance.new("Folder")
+	local decorFolder = Instance.new("Folder")
+	decorFolders[key] = decorFolder
 	decorFolder.Name = "Decorado"
 	decorFolder.Parent = parent
 	local th = area.theme
@@ -347,6 +355,72 @@ function Scenery.decorate(T, area, W, parent)
 		end
 	end
 	return count
+end
+
+-- paisaje alrededor de las arenas de Destrucción (el campo de juego sigue siendo el suelo de la arena)
+local ARENA_THEMES = {
+	chatarreria = { top = M.Sand, alt = M.Sandstone, beach = M.Sand, rock = M.Sandstone, deep = M.Sandstone, shoulder = M.Sand, amp = 30, hills = 170, terrace = 16, props = { pena = 10, cactus = 14, roca = 10, arbol_seco = 6, barril = 4 } },
+	glaciar = { top = M.Snow, alt = M.Glacier, beach = M.Glacier, rock = M.Slate, deep = M.Slate, shoulder = M.Snow, amp = 40, hills = 260, snowAll = true, props = { pino_nieve = 30, roca = 10, cristales = 6 } },
+	caldera = { top = M.Basalt, alt = M.Rock, beach = M.CrackedLava, rock = M.Basalt, deep = M.Basalt, shoulder = M.CrackedLava, amp = 40, hills = 240, volcanoes = 4, props = { arbol_seco = 12, roca = 14, pena = 6 } },
+	ciudad = { top = M.Grass, alt = M.Pavement, beach = M.Concrete, rock = M.Concrete, deep = M.Concrete, shoulder = M.Pavement, amp = 20, hills = 120, start = 250, props = { farola = 10, arbusto = 10, arbol_redondo = 8 } },
+	puerto = { top = M.Grass, alt = M.Rock, beach = M.Sand, rock = M.Rock, deep = M.Rock, shoulder = M.Concrete, amp = 50, hills = 200, water = Color3.fromRGB(40, 70, 90), waterY = -6, props = { palmera = 6, casa = 4, torre_alta = 3, roca = 8, barril = 4, caja = 4 } },
+	base = { top = M.Grass, alt = M.Ground, beach = M.Mud, rock = M.Rock, deep = M.Ground, shoulder = M.Ground, amp = 35, hills = 190, props = { pino = 16, arbusto = 14, roca = 10, arbol_redondo = 8, valla = 8 } },
+	navidad = { top = M.Snow, alt = M.Snow, beach = M.Snow, rock = M.Slate, deep = M.Slate, shoulder = M.Snow, amp = 35, hills = 220, snowAll = true, props = { pino_nieve = 30, casa = 6, farola = 8 } },
+}
+
+function Scenery.buildArena(A, R, parent)
+	Scenery.clear("arena")
+	local th = ARENA_THEMES[A.id] or ARENA_THEMES.chatarreria
+	local seed = (#A.id * 5.17) % 50
+	local E = R + 520
+	local x0, z0, x1, z1 = -math.ceil(E / RES) * RES, -math.ceil(E / RES) * RES, math.ceil(E / RES) * RES, math.ceil(E / RES) * RES
+	local waterY = th.waterY or -30
+	local start = th.start or 30
+	local volcs = {}
+	if th.volcanoes then
+		for i = 1, th.volcanoes do
+			local a = i / th.volcanoes * math.pi * 2 + 0.4
+			table.insert(volcs, { x = math.cos(a) * (R + 380), z = math.sin(a) * (R + 380), r = 150, h = 220 })
+		end
+	end
+	local function height(x, z)
+		local r = math.sqrt(x * x + z * z)
+		local t = r - R - start
+		if t < 0 then return -1e4, r - R, -1e5, 1e5 end
+		local n = fbm(x / 400, z / 400, seed)
+		local rise = smooth(t / 300)
+		local h = -1.5 + rise * th.hills * (0.75 + 0.5 * n) + math.noise(x / 80, z / 80, seed + 3) * th.amp * smooth(t / 50)
+		if th.waterY then
+			h = waterY - 8 + smooth((t - 60) / 260) * (th.hills + 20) * (0.7 + 0.6 * n)
+		end
+		if th.terrace then
+			local q = math.floor(h / th.terrace) * th.terrace
+			h = q + smooth((h - q) / th.terrace * 3 - 2) * th.terrace
+		end
+		for _, v in ipairs(volcs) do
+			local d = math.sqrt((x - v.x) ^ 2 + (z - v.z) ^ 2)
+			if d < v.r then
+				local cone = v.h * (1 - d / v.r)
+				if d < v.r * 0.16 then cone = v.h * 0.84 - (v.r * 0.16 - d) * 1.2 end
+				h = math.max(h, cone)
+			end
+		end
+		return h, r - R
+	end
+	local function surfaceMat(x, z, h, d, slope)
+		if th.waterY and h < waterY + 3 then return th.beach end
+		if d < start + 25 then return th.shoulder end
+		if slope > 1.1 then return th.rock end
+		if th.snowAll then return slope > 0.6 and th.alt or th.top end
+		if h > 190 then return M.Snow end
+		if math.noise(x / 60, z / 60, seed + 70) > 0.22 then return th.alt end
+		return th.top
+	end
+	local y0, y1 = writeTerrain(x0, z0, x1, z1, height, surfaceMat, th, waterY, th.waterY ~= nil)
+	regions.arena = { x0 = x0, z0 = z0, x1 = x1, z1 = z1, y0 = y0, y1 = y1 }
+	if th.water then Terrain.WaterColor = th.water end
+	local area = { x0 = x0, z0 = z0, x1 = x1, z1 = z1, theme = th, field = function(x, z) return math.sqrt(x * x + z * z) - R - start end }
+	return Scenery.decorate({ id = A.id }, area, 0, parent, "arena")
 end
 
 return Scenery

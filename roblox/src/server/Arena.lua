@@ -3,6 +3,7 @@
 -- Devuelve los puntos de aparición, cajas y barriles, y las zonas.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lighting = game:GetService("Lighting")
+local Scenery = require(script.Parent.Scenery)
 local Config = require(ReplicatedStorage.Aethra.Config)
 
 local Arena = {}
@@ -196,7 +197,7 @@ function Arena.build(A)
 	setupLighting(A)
 
 	-- suelo
-	part(root, { Name = "Suelo", Size = Vector3.new(R * 2 + 500, 8, R * 2 + 500), CFrame = CFrame.new(0, -4, 0), Color = A.ground, Material = mat(A.groundMat) })
+	part(root, { Name = "Suelo", Size = Vector3.new(R * 2 + 90, 8, R * 2 + 90), CFrame = CFrame.new(0, -4, 0), Color = A.ground, Material = mat(A.groundMat) })
 	for _ = 1, 26 do
 		local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(0, R * 0.95)
 		local s = rng:NextNumber(30, 80)
@@ -234,30 +235,24 @@ function Arena.build(A)
 		part(root, { Name = "Limite", Size = Vector3.new(seg, 60, 4), CFrame = cf * CFrame.new(0, 30, 4), Transparency = 1 })
 	end
 
-	-- paisaje lejano
-	for i = 1, 36 do
-		local a = i / 36 * math.pi * 2 + rng:NextNumber(-0.08, 0.08)
-		local d = R + rng:NextNumber(60, 220)
-		if A.id == "ciudad" then
+	-- paisaje lejano: terreno de verdad con decorado (en la ciudad, además, edificios)
+	if A.id == "ciudad" then
+		for i = 1, 36 do
+			local a = i / 36 * math.pi * 2 + rng:NextNumber(-0.08, 0.08)
+			local d = R + rng:NextNumber(70, 220)
 			building(root, CFrame.new(math.cos(a) * d, 0, math.sin(a) * d) * CFrame.lookAt(Vector3.zero, Vector3.new(-math.cos(a), 0, -math.sin(a))).Rotation, rng:NextNumber(30, 60), rng:NextNumber(60, 200), rng:NextNumber(30, 60), Color3.fromRGB(rng:NextInteger(110, 150), rng:NextInteger(106, 140), rng:NextInteger(100, 130)), rng, false)
-		elseif A.id == "glaciar" or A.id == "navidad" then
-			local h = rng:NextNumber(80, 260)
-			part(root, { Name = "Montana", Size = Vector3.new(h * 0.9, h, h * 0.9), CFrame = CFrame.new(math.cos(a) * d, h * 0.3, math.sin(a) * d) * CFrame.Angles(0, rng:NextNumber(0, 6), math.rad(45)) * CFrame.Angles(math.rad(45), 0, 0), Color = (i % 3 == 0) and Color3.fromRGB(154, 200, 234) or Color3.fromRGB(244, 250, 255), Material = (i % 3 == 0) and Enum.Material.Ice or Enum.Material.Snow })
-		elseif A.id == "caldera" then
-			local h = rng:NextNumber(90, 260)
-			part(root, { Name = "Volcan", Shape = Enum.PartType.Cylinder, Size = Vector3.new(h, h * 0.8, h * 0.8), CFrame = CFrame.new(math.cos(a) * d, h * 0.35, math.sin(a) * d) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(36, 28, 26), Material = Enum.Material.Basalt })
-			if i % 3 == 0 then part(root, { Name = "Crater", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2, h * 0.3, h * 0.3), CFrame = CFrame.new(math.cos(a) * d, h * 0.85 + 1, math.sin(a) * d) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(255, 110, 30), Material = Enum.Material.Neon }) end
-		elseif A.id == "puerto" then
-			if i % 2 == 0 then
-				part(root, { Name = "Mar", Size = Vector3.new(200, 2, 200), CFrame = CFrame.new(math.cos(a) * (R + 160), -1.5, math.sin(a) * (R + 160)), Color = Color3.fromRGB(30, 50, 70), Material = Enum.Material.Glass, Transparency = 0.15 })
-			else
-				part(root, { Name = "Grua", Size = Vector3.new(6, rng:NextNumber(80, 140), 6), CFrame = CFrame.new(math.cos(a) * d, 50, math.sin(a) * d), Color = Color3.fromRGB(200, 120, 40), Material = Enum.Material.Metal })
-			end
-		else
-			local s = rng:NextNumber(60, 140)
-			part(root, { Name = "Duna", Shape = Enum.PartType.Ball, Size = Vector3.new(s * 1.6, s, s * 1.4), CFrame = CFrame.new(math.cos(a) * d, -s * 0.25, math.sin(a) * d), Color = A.ground:Lerp(A.ground2, rng:NextNumber()), Material = mat(A.groundMat) })
+		end
+	elseif A.id == "puerto" then
+		for i = 1, 8 do
+			local a = i / 8 * math.pi * 2 + 0.2
+			local d = R + 60
+			part(root, { Name = "Grua", Size = Vector3.new(6, rng:NextNumber(80, 140), 6), CFrame = CFrame.new(math.cos(a) * d, 50, math.sin(a) * d), Color = Color3.fromRGB(200, 120, 40), Material = Enum.Material.Metal })
 		end
 	end
+	task.spawn(function()
+		local ok, err = pcall(Scenery.buildArena, A, R, root)
+		if not ok then warn("Paisaje arena:", err) end
+	end)
 
 	-- rampas en anillo
 	for i = 0, 5 do
