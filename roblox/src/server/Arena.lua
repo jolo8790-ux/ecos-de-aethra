@@ -116,7 +116,7 @@ local function wreck(root, cf, rng, colors)
 	end
 	local m = src:Clone()
 	local _, ext = m:GetBoundingBox()
-	m:ScaleTo(m:GetScale() * (13 / math.max(ext.Z, ext.X, 0.01)))
+	m:ScaleTo(m:GetScale() * (15 / math.max(ext.Z, ext.X, 0.01)))
 	local c2, size = m:GetBoundingBox()
 	local tilt = CFrame.Angles(math.rad(rng:NextNumber(-6, 6)), rng:NextNumber(0, 6.28), math.rad(rng:NextNumber(-14, 14)))
 	m:PivotTo(cf * CFrame.new(0, size.Y / 2 - 0.6, 0) * tilt * c2:ToObjectSpace(m:GetPivot()))
@@ -147,9 +147,9 @@ local function wreck(root, cf, rng, colors)
 end
 
 local function tireStack(root, cf, n)
-	local ok = Scenery.visual("neumaticos_" .. ((n % 2) + 1), 1.2 + n * 1.6, false, cf * CFrame.Angles(0, n, 0), nil, root)
+	local ok = Scenery.visual("neumaticos_" .. ((n % 2) + 1), 4.8, true, cf * CFrame.Angles(0, n, 0), nil, root)
 	-- choque invisible
-	part(root, { Name = "Neumatico", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.6 * n, 4.6, 4.6), CFrame = cf * CFrame.new(0, 0.8 * n, 0) * CFrame.Angles(0, 0, math.rad(90)), Transparency = ok and 1 or 0, Color = Color3.fromRGB(32, 30, 30), Material = Enum.Material.Rubber })
+	part(root, { Name = "Neumatico", Shape = Enum.PartType.Cylinder, Size = Vector3.new(ok and 4.4 or 1.6 * n, 4.6, 4.6), CFrame = cf * CFrame.new(0, ok and 2.2 or 0.8 * n, 0) * CFrame.Angles(0, 0, math.rad(90)), Transparency = ok and 1 or 0, Color = Color3.fromRGB(32, 30, 30), Material = Enum.Material.Rubber })
 end
 
 local function building(root, cf, w, h, d, col, rng, broken)
