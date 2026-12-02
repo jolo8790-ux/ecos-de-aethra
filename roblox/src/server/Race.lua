@@ -231,7 +231,7 @@ local function buildTrack(T)
 		end
 		local waterY = RC.ORIGIN.Y + (T.water and T.water.y or -10) * S
 		local ok, err = pcall(function()
-			local area = Scenery.build(T, pts, W, { waterY = waterY, hasWater = T.water ~= nil and not T.lava, bridges = rng2(T.bridges), tunnels = rng2(T.tunnels) })
+			local area = Scenery.build(T, pts, W, { origin = RC.ORIGIN, waterY = waterY, hasWater = T.water ~= nil and not T.lava, bridges = rng2(T.bridges), tunnels = rng2(T.tunnels) })
 			-- lava: lago incandescente del tamaño del valle (las montañas del borde lo tapan)
 			if T.lava then
 				local lv = part(folder, { Name = "Lava", Size = Vector3.new(area.x1 - area.x0 - 80, 2, area.z1 - area.z0 - 80), CFrame = CFrame.new((area.x0 + area.x1) / 2, waterY, (area.z0 + area.z1) / 2), Color = Color3.fromRGB(255, 96, 20), Material = Enum.Material.Neon, CanCollide = false })

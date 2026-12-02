@@ -57,17 +57,22 @@ local function fbm(x, z, seed)
 end
 
 -- borra el terreno anterior de esa zona (por trozos)
-function Scenery.clear(key)
+function Scenery.clear(key, box)
 	key = key or "race"
 	if decorFolders[key] then decorFolders[key]:Destroy() decorFolders[key] = nil end
+	-- se borra lo último que se escribió y, además, la caja fija de la zona (por si quedó terreno de antes)
 	local R = regions[key]
-	if not R then return end
 	regions[key] = nil
+	local list = {}
+	if R then table.insert(list, R) end
+	if box then table.insert(list, box) end
 	local step = 256
-	for x = R.x0, R.x1, step do
-		for z = R.z0, R.z1, step do
-			local reg = Region3.new(Vector3.new(x, R.y0, z), Vector3.new(math.min(x + step, R.x1 + RES), R.y1, math.min(z + step, R.z1 + RES))):ExpandToGrid(RES)
-			Terrain:FillRegion(reg, RES, AIR)
+	for _, B in ipairs(list) do
+		for x = B.x0, B.x1, step do
+			for z = B.z0, B.z1, step do
+				local reg = Region3.new(Vector3.new(x, B.y0, z), Vector3.new(math.min(x + step, B.x1 + RES), B.y1, math.min(z + step, B.z1 + RES))):ExpandToGrid(RES)
+				Terrain:FillRegion(reg, RES, AIR)
+			end
 			task.wait()
 		end
 	end
@@ -140,7 +145,8 @@ end
 
 -- genera el terreno: pts = puntos del camino (studs), W ancho, info = { waterY, bridges = {{a,b}}, tunnels = {{a,b}} } en índices
 function Scenery.build(T, pts, W, info)
-	Scenery.clear("race")
+	local O = info.origin or Vector3.new(6000, 0, 0)
+	Scenery.clear("race", { x0 = O.X - 900, x1 = O.X + 900, z0 = O.Z - 1150, z1 = O.Z + 500, y0 = O.Y - 220, y1 = O.Y + 520 })
 	local th = THEMES[T.decor] or THEMES.puerto
 	local N = #pts
 	local seed = (#T.id * 7.31) % 50
@@ -445,7 +451,7 @@ local ARENA_THEMES = {
 }
 
 function Scenery.buildArena(A, R, parent)
-	Scenery.clear("arena")
+	Scenery.clear("arena", { x0 = -(R + 540), x1 = R + 540, z0 = -(R + 540), z1 = R + 540, y0 = -120, y1 = 420 })
 	local th = ARENA_THEMES[A.id] or ARENA_THEMES.chatarreria
 	local seed = (#A.id * 5.17) % 50
 	local E = R + 520
