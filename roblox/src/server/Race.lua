@@ -208,7 +208,9 @@ local function buildTrack(T)
 	for _, f in ipairs(T.ramps or {}) do
 		local i = math.floor(f * N) % N + 1
 		local cf = CFrame.lookAt(pts[i], pts[i % N + 1])
-		part(folder, { Name = "Rampa", Size = Vector3.new(W * 0.9, 2.6, 12), CFrame = cf * CFrame.new(0, 1.3, 0) * CFrame.Angles(0, math.pi, 0), Color = Color3.fromRGB(230, 180, 40), Material = Enum.Material.DiamondPlate }, "WedgePart")
+		-- rampa: tabla inclinada que sube hacia adelante (la parte de atrás queda al ras del camino)
+		local L, ang = 16, math.rad(11)
+		part(folder, { Name = "Rampa", Size = Vector3.new(W * 0.9, 0.8, L), CFrame = cf * CFrame.new(0, (L / 2) * math.sin(ang) - 0.3, 0) * CFrame.Angles(ang, 0, 0), Color = Color3.fromRGB(230, 180, 40), Material = Enum.Material.DiamondPlate })
 	end
 	-- agua o lava debajo
 	if T.water then
