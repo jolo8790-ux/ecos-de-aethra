@@ -127,14 +127,18 @@ end
 -- muro de sacos de arena: filas de sacos redondeados, intercalados
 local function sandbags(root, cf, len, rows, rng)
 	local cols = { Color3.fromRGB(168, 148, 104), Color3.fromRGB(150, 132, 92), Color3.fromRGB(176, 158, 116), Color3.fromRGB(138, 124, 88) }
-	local bl = 3
+	local bl = 3.6
 	for r = 0, rows - 1 do
 		local n = math.floor(len / bl)
 		local off = (r % 2 == 1) and bl / 2 or 0
 		for k = 0, n - 1 do
 			local x = -len / 2 + bl / 2 + k * bl + off
 			if x < len / 2 then
-				part(root, { Name = "Saco", Shape = Enum.PartType.Cylinder, Size = Vector3.new(bl * 0.98, 1.15, 1.9), CFrame = cf * CFrame.new(x, 0.55 + r * 1.0, (r % 2) * 0.1) * CFrame.Angles(rng:NextNumber(-0.05, 0.05), rng:NextNumber(-0.06, 0.06), 0), Color = cols[rng:NextInteger(1, #cols)], Material = Enum.Material.Fabric, CanCollide = r == 0 })
+				-- saco: cuerpo acolchado (bloque con los bordes biselados por dos piezas más finas)
+				local sc = cf * CFrame.new(x, 0.5 + r * 0.95, (r % 2) * 0.12) * CFrame.Angles(rng:NextNumber(-0.04, 0.04), rng:NextNumber(-0.07, 0.07), rng:NextNumber(-0.03, 0.03))
+				local col2 = cols[rng:NextInteger(1, #cols)]
+				part(root, { Name = "Saco", Size = Vector3.new(bl * 0.9, 0.8, 1.8), CFrame = sc, Color = col2, Material = Enum.Material.Fabric, CanCollide = false })
+				part(root, { Name = "Saco", Size = Vector3.new(bl * 0.97, 0.55, 1.55), CFrame = sc, Color = col2, Material = Enum.Material.Fabric, CanCollide = false })
 			end
 		end
 	end
