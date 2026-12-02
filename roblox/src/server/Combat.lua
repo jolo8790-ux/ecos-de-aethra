@@ -808,7 +808,7 @@ local function spawnCrate(pos)
 	-- caja de madera con esquinas de metal (o dorada con gemas); el signo va pintado en sus caras
 	if Scenery.visual(golden and "caja_dorada" or "caja_arma", 3.8, true, CFrame.new(pos - Vector3.new(0, 1.9, 0)) * rot, nil, c) then
 		c.Transparency = 1
-		c.Size = Vector3.new(3.86, 3.86, 3.86)
+		c.Size = Vector3.new(4.04, 4.04, 4.04)
 		Scenery.paintSign(c, golden and "!" or "?", golden and Color3.fromRGB(255, 250, 235) or Color3.fromRGB(255, 208, 70))
 	else
 		Scenery.paintSign(c, golden and "!" or "?", Color3.new(1, 1, 1))

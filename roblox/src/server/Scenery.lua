@@ -344,7 +344,7 @@ function Scenery.paintSign(part, text, color, faces)
 		local t = Instance.new("TextLabel")
 		t.AnchorPoint = Vector2.new(0.5, 0.5)
 		t.Position = UDim2.fromScale(0.5, 0.52)
-		t.Size = UDim2.fromScale(0.62, 0.62)
+		t.Size = UDim2.fromScale(0.7, 0.7)
 		t.BackgroundTransparency = 1
 		t.Text = text
 		t.TextScaled = true
