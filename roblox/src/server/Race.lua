@@ -238,6 +238,7 @@ local function buildTrack(T)
 				lv.CastShadow = false
 			end
 			Scenery.decorate(T, area, W, folder)
+			if T.decor == "faroles" or T.decor == "sombras" or T.decor == "ovni" then Scenery.nightLights(T, pts, W, folder) end
 		end)
 		if not ok then warn("Paisaje:", err) end
 	end

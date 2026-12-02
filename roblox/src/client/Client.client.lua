@@ -515,6 +515,7 @@ local function applySky(s)
 	Lighting.Brightness = s.bright or 2.4
 	Lighting.Ambient = s.amb
 	Lighting.OutdoorAmbient = s.out
+	Lighting.ExposureCompensation = s.exposure or 0
 	local atm = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere", Lighting)
 	atm.Density = s.density
 	atm.Color = s.atm
@@ -536,7 +537,7 @@ local function trackSky(T)
 	local night = NIGHT[T.decor] or NIGHT[T.id]
 	local fog = hexColor(T.sky.fog)
 	if night then
-		return { clock = 21.2, bright = 1.2, density = 0.3, haze = 0.4, atm = fog:Lerp(Color3.fromRGB(30, 40, 80), 0.4), decay = hexColor(T.sky.bottom), amb = Color3.fromRGB(70, 70, 100), out = Color3.fromRGB(90, 100, 140), tint = Color3.fromRGB(235, 235, 255) }
+		return { exposure = 0.5, clock = 0.5, bright = 3.2, density = 0.24, haze = 0.3, atm = fog:Lerp(Color3.fromRGB(40, 50, 100), 0.4), decay = hexColor(T.sky.bottom), amb = Color3.fromRGB(96, 100, 140), out = Color3.fromRGB(120, 130, 180), tint = Color3.fromRGB(240, 238, 255) }
 	end
 	return { clock = 14.2, bright = 3, density = 0.2, haze = 0.6, atm = fog:Lerp(Color3.fromRGB(200, 215, 235), 0.4), decay = hexColor(T.sky.bottom):Lerp(Color3.fromRGB(150, 170, 200), 0.5), amb = hexColor(T.light.hemiGround):Lerp(Color3.new(1, 1, 1), 0.25), out = hexColor(T.light.hemiSky):Lerp(Color3.new(0.5, 0.5, 0.5), 0.3), tint = Color3.new(1, 1, 1) }
 end

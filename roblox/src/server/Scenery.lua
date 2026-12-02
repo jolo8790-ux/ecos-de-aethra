@@ -299,6 +299,70 @@ function Scenery.build(T, pts, W, info)
 	return { x0 = x0, z0 = z0, x1 = x1, z1 = z1, height = height, field = field, theme = th }
 end
 
+-- luz cálida en lo alto de una farola
+function Scenery.lampLight(m)
+	local top, best = nil, -math.huge
+	for _, p in ipairs(m:GetDescendants()) do
+		if p:IsA("BasePart") and p.Position.Y > best then top, best = p, p.Position.Y end
+	end
+	if top then
+		local cf, size = m:GetBoundingBox()
+		local a = Instance.new("Attachment")
+		a.WorldPosition = cf.Position + Vector3.new(0, size.Y * 0.4, 0)
+		a.Parent = top
+		local l = Instance.new("PointLight")
+		l.Range = 42
+		l.Brightness = 2.2
+		l.Color = Color3.fromRGB(255, 200, 130)
+		l.Shadows = false
+		l.Parent = a
+	end
+end
+
+-- farolas a los lados del camino (pistas de noche) y faroles de papel flotando
+function Scenery.nightLights(T, pts, W, parent)
+	local lib = ServerStorage:FindFirstChild("AethraDecor")
+	local src = lib and lib:FindFirstChild("farola")
+	local N = #pts
+	if src then
+		for i = 1, N, 30 do
+			local a, b = pts[i], pts[i % N + 1]
+			local cf = CFrame.lookAt(a, b)
+			local side = (math.floor(i / 30) % 2 == 0) and 1 or -1
+			local m = src:Clone()
+			local _, ext = m:GetBoundingBox()
+			m:ScaleTo(m:GetScale() * (17 / math.max(ext.Y, 0.01)))
+			m:PivotTo(cf * CFrame.new(side * (W / 2 + 3.5), -0.5, 0) * CFrame.Angles(0, side > 0 and math.pi or 0, 0))
+			Scenery.lampLight(m)
+			m.Parent = parent
+		end
+	end
+	if T.decor == "faroles" then
+		local rng = Random.new(31)
+		for k = 1, 60 do
+			local p = pts[rng:NextInteger(1, N)]
+			local pos = p + Vector3.new(rng:NextNumber(-140, 140), rng:NextNumber(18, 90), rng:NextNumber(-140, 140))
+			local f = Instance.new("Part")
+			f.Name = "FarolPapel"
+			f.Anchored, f.CanCollide, f.CanTouch, f.CanQuery = true, false, false, false
+			f.Size = Vector3.new(2.6, 3.4, 2.6)
+			f.Shape = Enum.PartType.Block
+			f.Material = Enum.Material.Neon
+			f.Color = (k % 3 == 0) and Color3.fromRGB(255, 150, 70) or Color3.fromRGB(255, 196, 110)
+			f.CFrame = CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, 6), 0)
+			f.CastShadow = false
+			if k % 4 == 0 then
+				local l = Instance.new("PointLight")
+				l.Range = 24
+				l.Brightness = 1.4
+				l.Color = Color3.fromRGB(255, 180, 110)
+				l.Parent = f
+			end
+			f.Parent = parent
+		end
+	end
+end
+
 -- decoración: modelos 3D (ServerStorage.AethraDecor) sobre el terreno, lejos del camino
 function Scenery.decorate(T, area, W, parent, key)
 	key = key or "race"
@@ -354,6 +418,7 @@ function Scenery.decorate(T, area, W, parent, key)
 							local pivot = m:GetPivot()
 							local bottomOff = (cf.Position.Y - size.Y / 2) - pivot.Position.Y
 							m:PivotTo(CFrame.new(hit.Position - Vector3.new(0, bottomOff + 0.8, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0))
+							if name == "farola" then Scenery.lampLight(m) end
 							m.Parent = decorFolder
 							table.insert(placedPts, hit.Position)
 							placed += 1
