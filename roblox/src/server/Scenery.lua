@@ -38,6 +38,8 @@ pcall(function()
 	Terrain:SetMaterialColor(M.Sandstone, Color3.fromRGB(196, 132, 86))
 	Terrain:SetMaterialColor(M.Limestone, Color3.fromRGB(206, 186, 196))
 	Terrain:SetMaterialColor(M.Salt, Color3.fromRGB(200, 196, 204))
+	Terrain:SetMaterialColor(M.CrackedLava, Color3.fromRGB(232, 96, 28))
+	Terrain:SetMaterialColor(M.Basalt, Color3.fromRGB(64, 58, 56))
 end)
 local regions = {} -- clave ("race"/"arena") → { x0, z0, x1, z1, y0, y1 }
 local decorFolders = {}
