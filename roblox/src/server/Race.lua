@@ -803,6 +803,13 @@ function Race.step(dt)
 	end
 	local list = order()
 	local n = #list
+	local bestHuman
+	for _, h in ipairs(racers) do
+		if h.plr and h.model and not h.finished then
+			local pr = h.lap * track.N + h.idx
+			if not bestHuman or pr > bestHuman then bestHuman = pr end
+		end
+	end
 	for place, r in ipairs(list) do
 		local m = r.model
 		if m and m.PrimaryPart and not r.finished and phase == "race" then
@@ -874,6 +881,13 @@ function Race.step(dt)
 			end
 			if not r.plr then
 				local th, st = botThink(r, dt)
+				-- equilibrio: si un bot le saca mucha ventaja al mejor jugador, afloja; si queda muy atrás, aprieta
+				if bestHuman and th > 0 then
+					local gap = (r.lap * track.N + r.idx) - bestHuman
+					if gap > track.N * 0.12 then
+						th *= math.clamp(1 - (gap / track.N - 0.12) * 1.2, 0.72, 1)
+					end
+				end
 				Drive.apply(m, th, st, dt)
 			elseif RunService:IsStudio() and r.plr:GetAttribute("PruebaAuto") then
 				-- prueba en Studio: el piloto automático de los bots maneja el kart del jugador
