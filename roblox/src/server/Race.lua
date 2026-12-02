@@ -11,6 +11,7 @@ local Config = require(Shared.Config)
 local Tracks = require(Shared.Tracks)
 local Drive = require(Shared.Drive)
 local Scenery = require(script.Parent.Scenery)
+local Sfx = require(Shared.Sfx)
 
 local Race = {}
 local S = Config.S
@@ -385,8 +386,10 @@ local function hit(r, by)
 	if (m:GetAttribute("StarUntil") or 0) > t then return end
 	if (m:GetAttribute("ShieldUntil") or 0) > t then
 		m:SetAttribute("ShieldUntil", 0)
+		Sfx.play("race/burbuja_pop", m.PrimaryPart, { volume = 0.8 })
 		return
 	end
+	Sfx.play("race/trompo", m.PrimaryPart, { volume = 0.8 })
 	m:SetAttribute("SlowUntil", t + 1.4 * (m:GetAttribute("HitMul") or 1))
 	knock(r, Vector3.new(0, 26, 0))
 	local ch = m.PrimaryPart
@@ -478,6 +481,7 @@ local function stepProjectiles(dt)
 			end
 		end
 		if done then
+			Sfx.play("arena/explosion", pr.pos, { volume = 0.9, jitter = 0.1, max = 400 })
 			local e = Instance.new("Explosion")
 			e.Position = pr.pos
 			e.BlastRadius = 8
@@ -501,6 +505,8 @@ function Race.use(r)
 	local m = r.model
 	local t = now()
 	local it = r.item
+	local ISND = { nitro = "race/impulso", nitro3 = "race/impulso", bomba = "race/bomba_suelta", cohete = "arena/cohete", guiado = "arena/lanzar", escudo = "race/burbuja_on", rayo = "race/rayo", estrella = "race/estrella_on" }
+	if ISND[it] then Sfx.play(ISND[it], m.PrimaryPart, { volume = 0.8 }) end
 	if it == "nitro" or it == "nitro3" then
 		m:SetAttribute("BoostUntil", t + 1.3 * (m:GetAttribute("TurboMul") or 1))
 	elseif it == "bomba" or it == "cohete" or it == "guiado" then
@@ -793,6 +799,7 @@ function Race.step(dt)
 			if not r.item then
 				for _, b in ipairs(boxes) do
 					if b.part and (b.pos - pos).Magnitude < 7 then
+						Sfx.play("arena/caja*", b.pos, { volume = 0.6 })
 						b.part:Destroy()
 						b.part = nil
 						b.back = t + 2

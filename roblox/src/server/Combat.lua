@@ -7,6 +7,8 @@ local Debris = game:GetService("Debris")
 local CollectionService = game:GetService("CollectionService")
 local Config = require(ReplicatedStorage.Aethra.Config)
 local Scenery = require(script.Parent.Scenery)
+local Sfx = require(ReplicatedStorage.Aethra.Sfx)
+local hitSnd = setmetatable({}, { __mode = "k" })
 local S = Config.S
 
 local Combat = {}
@@ -85,6 +87,11 @@ function Combat.damage(m, amount, attacker, cause)
 		ctx.addDamage(attacker, amount)
 	end
 	ctx.updateTag(m)
+	-- golpe que se escucha (sin saturar: uno cada tanto por vehículo)
+	if cause ~= "lava" and cause ~= "llamas" and cause ~= "fuego" and os.clock() - (hitSnd[m] or 0) > 0.12 then
+		hitSnd[m] = os.clock()
+		Sfx.play((amount >= 12) and "arena/pesado*" or "arena/ligero*", m.PrimaryPart, { volume = 0.55, jitter = 0.15 })
+	end
 	local plr = ownerPlayer(m)
 	if plr then ctx.remotes.Hit:FireClient(plr, amount, cause) end
 	if hp <= 0 then
@@ -93,12 +100,14 @@ function Combat.damage(m, amount, attacker, cause)
 			local la = ctx.lastAttacker[m]
 			if la and t - (m:GetAttribute("LastHitAt") or 0) < 8 then killer = la end
 		end
+		Sfx.play("arena/ko", m.PrimaryPart.Position, { volume = 0.9, max = 420 })
 		ctx.kill(m, killer ~= m and killer or nil, cause)
 	end
 end
 
 -- efecto de explosión (solo visual) y daño con caída por distancia
 function Combat.explode(pos, radius, dmg, attacker, exempt, cause)
+	Sfx.play(radius >= 14 and "arena/explosion2" or "arena/explosion", pos, { volume = 1, jitter = 0.12, max = 520, min = 20 })
 	local e = Instance.new("Explosion")
 	e.Position = pos
 	e.BlastRadius = radius
@@ -525,15 +534,20 @@ function Combat.fire(m)
 	if (w == "" or n <= 0) then
 		-- el tanque tiene cañón propio
 		if V.cannon then
+			Sfx.play("arena/canon", m.PrimaryPart, { volume = 1, max = 480 })
 			cannonShot(m, 0)
 			m:SetAttribute("NextFire", t + 3)
 		end
 		return
 	end
 	local cd = 0.45
+	local WSND = { metralla = "arena/mg*", cohete = "arena/cohete", misil = "arena/lanzar", minas = "race/bomba_suelta", bomba = "arena/lanzar", fuego = "arena/fuego", reparar = "arena/caja2",
+		escudo = "race/burbuja_on", nitro = "arena/nitro", sierra = "arena/especial", iman = "arena/onda", rayos = "race/rayo", pulso = "arena/plasma*", especial = "arena/especial" }
+	if WSND[w] then Sfx.play(WSND[w], m.PrimaryPart, { volume = 0.8, jitter = 0.08 }) end
 	if w == "metralla" then
 		task.spawn(function()
 			for i = 1, 5 do
+				if i % 2 == 1 and i > 1 and m.PrimaryPart then Sfx.play("arena/mg*", m.PrimaryPart, { volume = 0.6, jitter = 0.1 }) end
 				bullet(m, (i % 2 == 0) and 1 or -1, 4, 0.05)
 				task.wait(0.07)
 			end
@@ -745,6 +759,7 @@ local function onTouch(m, other)
 	if VA.freezeRam then o:SetAttribute("SlowUntil", now() + 2.5) end
 	local massA, massB = m:GetAttribute("Mass") or 1, o:GetAttribute("Mass") or 1
 	local dmg = math.clamp((sA / S - 3) * 1.6 * ram * math.sqrt(massA / math.max(massB, 0.6)), 2, 55)
+	Sfx.play(dmg > 20 and "arena/choque2" or "arena/choque", (a.Position + b.Position) / 2, { volume = math.clamp(dmg / 30, 0.45, 1), jitter = 0.1 })
 	Combat.damage(o, dmg, m, "embestida")
 	Combat.knock(o, dir * math.min(sA * 0.5, 60) * math.sqrt(massA / massB) + Vector3.new(0, 10, 0))
 end
@@ -837,6 +852,7 @@ local function spawnCrate(pos)
 			label = V.special.name
 		end
 		Combat.notice(m, "Arma: " .. label)
+		Sfx.play(golden and "arena/dorada" or "arena/caja*", c.Position, { volume = 0.75 })
 		c:Destroy()
 		task.delay(9, function()
 			if workspace:FindFirstChild("Arena") then spawnCrate(pos) end

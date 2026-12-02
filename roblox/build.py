@@ -4,6 +4,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 def src(p): return open(os.path.join(here, 'src', p), encoding='utf-8').read()
 items = [
     {'svc': 'ReplicatedStorage', 'path': ['Aethra'], 'name': 'Config', 'class': 'ModuleScript', 'src': src('shared/Config.lua')},
+    {'svc': 'ReplicatedStorage', 'path': ['Aethra'], 'name': 'Sfx', 'class': 'ModuleScript', 'src': src('shared/Sfx.lua')},
     {'svc': 'ReplicatedStorage', 'path': ['Aethra'], 'name': 'Drive', 'class': 'ModuleScript', 'src': src('shared/Drive.lua')},
     {'svc': 'ServerScriptService', 'path': ['Aethra'], 'name': 'Arena', 'class': 'ModuleScript', 'src': src('server/Arena.lua')},
     {'svc': 'ServerScriptService', 'path': ['Aethra'], 'name': 'Vehicles', 'class': 'ModuleScript', 'src': src('server/Vehicles.lua')},

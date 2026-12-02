@@ -905,6 +905,159 @@ end
 
 local SPARK = { [1] = Color3.fromRGB(110, 200, 255), [2] = Color3.fromRGB(255, 160, 50), [3] = Color3.fromRGB(210, 110, 255) }
 
+-- =====================================================================
+-- Sonido: motores de todos los vehículos cercanos, derrape, mini turbo, turbo, cuenta regresiva y música
+-- =====================================================================
+local Sfx = require(Shared:WaitForChild("Sfx"))
+local engines = {} -- modelo → { s = Sound, gear = n }
+local GEARS = { "kart/motor_0", "kart/motor_1", "kart/motor_2", "kart/motor_3", "kart/motor_4" }
+local function setGear(e, g)
+	local r = Sfx.R[GEARS[g + 1]]
+	if not r then return end
+	e.gear = g
+	e.s.PlaybackRegion = NumberRange.new(r[1], r[2])
+	e.s.LoopRegion = NumberRange.new(r[1], r[2])
+	e.s.TimePosition = r[1]
+end
+local engAcc = 0
+RunService.Heartbeat:Connect(function(dt)
+	engAcc += dt
+	local cam = workspace.CurrentCamera
+	local mine = myVehicle()
+	local seen = {}
+	for _, tag in ipairs({ "AethraVehicle", "AethraKart" }) do
+		for _, m in ipairs(CollectionService:GetTagged(tag)) do
+			local ch = m.PrimaryPart
+			if ch and not m:GetAttribute("Dead") and (ch.Position - cam.CFrame.Position).Magnitude < 240 then
+				seen[m] = true
+				local e = engines[m]
+				if not e then
+					local kart = m:GetAttribute("Kart")
+					local s = Sfx.make("kart/motor_0", ch, { loop = true, volume = 0.4, min = 8, max = 170 })
+					if s then
+						e = { s = s, gear = -1, base = kart and 1 or 0.72, vol = kart and 0.42 or 0.62 }
+						engines[m] = e
+						setGear(e, 0)
+						s:Play()
+					end
+				end
+				if e then
+					local spd = ch.AssemblyLinearVelocity.Magnitude
+					local top = math.max(m:GetAttribute("Speed") or 80, 20)
+					local ratio = math.clamp(spd / top, 0, 1.2)
+					local g = math.clamp(math.floor(ratio * 4.2), 0, 4)
+					if g ~= e.gear and engAcc > 0.05 then setGear(e, g) end
+					local within = ratio * 4.2 - g
+					e.s.PlaybackSpeed = e.base * (0.86 + math.clamp(within, 0, 1) * 0.32 + ((m:GetAttribute("BoostUntil") or 0) > workspace:GetServerTimeNow() and 0.12 or 0))
+					e.s.Volume = e.vol * (m == mine and 1.25 or 1) * (0.7 + math.clamp(ratio, 0, 1) * 0.4)
+				end
+			end
+		end
+	end
+	if engAcc > 0.05 then engAcc = 0 end
+	for m, e in pairs(engines) do
+		if not seen[m] or not m.Parent then
+			e.s:Destroy()
+			engines[m] = nil
+		end
+	end
+end)
+
+-- derrape, mini turbo y turbo del propio vehículo
+local lastSkid, lastMini, lastBoost, watched = 0, 0, 0, nil
+RunService.Heartbeat:Connect(function()
+	local m = myVehicle()
+	if m ~= watched then
+		watched = m
+		lastMini = m and (m:GetAttribute("MiniAt") or 0) or 0
+		lastBoost = m and (m:GetAttribute("BoostUntil") or 0) or 0
+	end
+	if not m or not m.PrimaryPart then return end
+	local t = os.clock()
+	local spd = m.PrimaryPart.AssemblyLinearVelocity.Magnitude
+	if drifting and spd > 25 and m:GetAttribute("Kart") and t - lastSkid > 0.42 then
+		lastSkid = t
+		Sfx.play("race/derrape", m.PrimaryPart, { volume = 0.45, jitter = 0.1 })
+	end
+	local mini = m:GetAttribute("MiniAt") or 0
+	if mini ~= lastMini then
+		lastMini = mini
+		Sfx.play("race/miniturbo", m.PrimaryPart, { volume = 0.7, pitch = 0.9 + (m:GetAttribute("MiniLevel") or 1) * 0.08 })
+	end
+	local b = m:GetAttribute("BoostUntil") or 0
+	if b > lastBoost + 0.3 then
+		if m:GetAttribute("Kart") then Sfx.play("race/impulso", m.PrimaryPart, { volume = 0.6 }) end
+	end
+	lastBoost = b
+end)
+
+-- cuenta regresiva (luces) y final de carrera
+local function inRace() return plr:GetAttribute("Mode") == "race" end
+local countThread
+Shared:GetAttributeChangedSignal("RacePhase"):Connect(function()
+	local ph = Shared:GetAttribute("RacePhase")
+	if not inRace() then return end
+	if ph == "countdown" then
+		if countThread then task.cancel(countThread) end
+		countThread = task.spawn(function()
+			local ends = Shared:GetAttribute("RaceEnd") or 0
+			for k = 3, 1, -1 do
+				local at = ends - k
+				local w = at - workspace:GetServerTimeNow()
+				if w > 0 then task.wait(w) end
+				Sfx.play("kart/luz_" .. (4 - k), nil, { volume = 0.7 })
+			end
+		end)
+	elseif ph == "race" then
+		Sfx.play("kart/apagon", nil, { volume = 0.8 })
+	elseif ph == "results" then
+		Sfx.play("race/fw_boom1", nil, { volume = 0.6 })
+		task.delay(0.6, function() Sfx.play("race/fw_chispas", nil, { volume = 0.5 }) end)
+		task.delay(1.2, function() Sfx.play("race/fw_boom2", nil, { volume = 0.6 }) end)
+	end
+end)
+
+-- música según el modo y el lugar
+local music, musicKey
+local function musicFor()
+	if inRace() then
+		local id = Shared:GetAttribute("RaceTrack") or ""
+		if id == "glaciar" or id == "cumbre" then return "hielo" end
+		if id == "forja" or id == "canon" or id == "ovni" then return "fuego" end
+		return "brisa"
+	end
+	local a = Shared:GetAttribute("Arena") or ""
+	return (a == "chatarreria" or a == "ciudad" or a == "base") and "chatarra" or "arena"
+end
+local function refreshMusic()
+	if not plr:GetAttribute("Mode") then return end
+	local key = musicFor()
+	if key == musicKey then return end
+	musicKey = key
+	local id = Sfx.MUSIC[key]
+	if not id or id == "rbxassetid://0" then return end
+	local old = music
+	if old then
+		TweenService:Create(old, TweenInfo.new(1.2), { Volume = 0 }):Play()
+		task.delay(1.3, function() old:Destroy() end)
+	end
+	music = Instance.new("Sound")
+	music.Name = "Musica"
+	music.SoundId = id
+	music.Looped = true
+	music.Volume = 0
+	music.Parent = game:GetService("SoundService")
+	music:Play()
+	TweenService:Create(music, TweenInfo.new(1.5), { Volume = 0.32 }):Play()
+end
+plr:GetAttributeChangedSignal("Mode"):Connect(function()
+	Sfx.play("ui/aceptar", nil, { volume = 0.5 })
+	refreshMusic()
+end)
+Shared:GetAttributeChangedSignal("RaceTrack"):Connect(refreshMusic)
+Shared:GetAttributeChangedSignal("Arena"):Connect(refreshMusic)
+task.defer(refreshMusic)
+
 RunService:BindToRenderStep("AethraCamara", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	local t = workspace:GetServerTimeNow()
 	-- efectos de todos los vehículos
