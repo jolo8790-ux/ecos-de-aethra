@@ -24,7 +24,7 @@ let rimPatched = false;
 export function patchRim() {
   if (rimPatched) return; rimPatched = true;
   THREE.ShaderChunk.emissivemap_fragment += /* glsl */`
-  #if defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG ) || defined( TOON )
+  #if ( defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG ) || defined( TOON ) ) && !defined( HD_NORIM )
   {
     vec3 hdV = normalize( vViewPosition );
     float hdRim = pow( 1.0 - clamp( dot( normal, hdV ), 0.0, 1.0 ), 3.0 );

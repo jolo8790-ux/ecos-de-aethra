@@ -1,0 +1,240 @@
+// Efectos del Junkyard en la web: texturas de humo/fuego/chispas para las partículas
+// y el arma montada a la vista sobre el vehículo (cambia según el arma que tengas).
+import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+function tex(size, draw) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = size; draw(cv.getContext('2d'), size);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+// bocanada suave hecha de varias manchas difusas (no un círculo perfecto)
+const puff = (c, s, blobs, core, edge) => {
+  for (let i = 0; i < blobs; i++) {
+    const a = Math.random() * 6.28, d = Math.random() * s * 0.16, x = s / 2 + Math.cos(a) * d, y = s / 2 + Math.sin(a) * d, r = s * rnd(0.22, 0.36);
+    const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, core); g.addColorStop(0.55, edge); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  }
+};
+let _T = null;
+export function fxTex() {
+  if (_T) return _T;
+  _T = {
+    smoke: tex(128, (c, s) => { puff(c, s, 14, 'rgba(235,232,228,.32)', 'rgba(200,196,190,.14)');
+      c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(0,0,0,${rnd(0.05, 0.18)})`; c.beginPath(); c.arc(rnd(0, s), rnd(0, s), rnd(3, 10), 0, 7); c.fill(); } }),
+    fire: tex(128, (c, s) => { puff(c, s, 10, 'rgba(255,236,170,.55)', 'rgba(255,120,30,.25)');
+      const g = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s * 0.2); g.addColorStop(0, 'rgba(255,250,220,.9)'); g.addColorStop(1, 'rgba(255,200,90,0)'); c.fillStyle = g; c.fillRect(0, 0, s, s); }),
+    flash: tex(128, (c, s) => { const g = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g.addColorStop(0, 'rgba(255,255,240,1)'); g.addColorStop(0.25, 'rgba(255,220,140,.8)'); g.addColorStop(0.6, 'rgba(255,120,40,.25)'); g.addColorStop(1, 'rgba(255,80,20,0)'); c.fillStyle = g; c.fillRect(0, 0, s, s); }),
+    spark: tex(32, (c, s) => { const g = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); g.addColorStop(0, 'rgba(255,255,230,1)'); g.addColorStop(0.3, 'rgba(255,210,110,.9)'); g.addColorStop(1, 'rgba(255,140,40,0)'); c.fillStyle = g; c.fillRect(0, 0, s, s); }),
+    // marca quemada en el suelo: centro negro, borde irregular y hollín
+    scorch: tex(128, (c, s) => { for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, d = rnd(0, s * 0.18), x = s / 2 + Math.cos(a) * d, y = s / 2 + Math.sin(a) * d, r = s * rnd(0.18, 0.34);
+      const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(12,10,8,.55)'); g.addColorStop(0.7, 'rgba(20,16,12,.25)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+      c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 2; for (let k = 0; k < 9; k++) { const a = Math.random() * 6.28; c.beginPath(); c.moveTo(s / 2, s / 2); c.lineTo(s / 2 + Math.cos(a) * s * rnd(0.3, 0.48), s / 2 + Math.sin(a) * s * rnd(0.3, 0.48)); c.stroke(); } }),
+    // onda expansiva: anillo de polvo
+    ring: tex(128, (c, s) => { const g = c.createRadialGradient(s / 2, s / 2, s * 0.3, s / 2, s / 2, s / 2); g.addColorStop(0, 'rgba(255,240,220,0)'); g.addColorStop(0.7, 'rgba(255,235,210,.6)'); g.addColorStop(0.85, 'rgba(255,220,180,.35)'); g.addColorStop(1, 'rgba(255,220,180,0)'); c.fillStyle = g; c.fillRect(0, 0, s, s); }),
+  };
+  return _T;
+}
+
+// ---------- armas montadas ----------
+let _MM = null;
+const mats = () => _MM || (_MM = {
+  gun: new THREE.MeshStandardMaterial({ color: 0x34373c, roughness: 0.42, metalness: 0.85 }),
+  steel: new THREE.MeshStandardMaterial({ color: 0x9aa2aa, roughness: 0.32, metalness: 0.9 }),
+  olive: new THREE.MeshStandardMaterial({ color: 0x4a5236, roughness: 0.7, metalness: 0.35 }),
+  red: new THREE.MeshStandardMaterial({ color: 0xc02a20, roughness: 0.45, metalness: 0.3 }),
+  white: new THREE.MeshStandardMaterial({ color: 0xe6e6e0, roughness: 0.4, metalness: 0.2 }),
+  hazard: new THREE.MeshStandardMaterial({ color: 0xf0c020, roughness: 0.55, metalness: 0.2 }),
+  copper: new THREE.MeshStandardMaterial({ color: 0xc8783a, roughness: 0.3, metalness: 0.95 }),
+  blue: new THREE.MeshStandardMaterial({ color: 0x2a6ad8, roughness: 0.3, metalness: 0.6 }),
+  green: new THREE.MeshStandardMaterial({ color: 0x2f8a3a, roughness: 0.6, metalness: 0.2 }),
+  black: new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.5, metalness: 0.5 }),
+  hole: new THREE.MeshBasicMaterial({ color: 0x050505 }),
+});
+const glow = (col, op = 1) => new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 2.2, roughness: 0.3, metalness: 0, transparent: op < 1, opacity: op });
+const B = (w, h, l, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), m); o.position.set(x, y, z); return o; };
+const C = (r1, r2, h, m, seg = 12) => new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), m);
+const put = (par, m) => { par.add(m); return m; };
+const along = (o, x, y, z) => { o.rotation.x = Math.PI / 2; o.position.set(x, y, z); return o; }; // cilindro acostado hacia adelante (+z)
+
+// cada arma devuelve un grupo con el frente hacia +z y la base en y = 0
+export function makeMount(id, n = 1) {
+  const K = mats(), g = new THREE.Group(), U = g.userData; g.name = 'montaje';
+  const base = () => { g.add(C(0.3, 0.34, 0.12, K.gun, 14)); };
+  if (id === 'metralla') { // ametralladora rotativa con caja de balas
+    base(); g.add(B(0.38, 0.3, 0.5, K.gun, 0, 0.25, 0)); g.add(B(0.2, 0.24, 0.32, K.olive, 0.3, 0.24, -0.05));
+    const rot = new THREE.Group(); rot.position.set(0, 0.27, 0.25); g.add(rot);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; rot.add(along(C(0.035, 0.035, 0.95, K.steel, 6), Math.cos(a) * 0.08, Math.sin(a) * 0.08, 0.45)); }
+    for (const z of [0.25, 0.8]) rot.add(along(C(0.13, 0.13, 0.05, K.gun, 12), 0, 0, z));
+    U.spin = rot;
+  } else if (id === 'cohete') { // lanzacohetes de 3 tubos: se ven los cohetes que quedan
+    base(); g.add(B(0.78, 0.36, 0.8, K.olive, 0, 0.3, 0.05));
+    for (let i = 0; i < 3; i++) { const x = (i - 1) * 0.24; g.add(along(C(0.1, 0.1, 0.04, K.hole, 10), x, 0.3, 0.46));
+      if (i < n) { g.add(along(new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.2, 10), K.red), x, 0.3, 0.55)); } }
+    g.add(B(0.8, 0.05, 0.82, K.hazard, 0, 0.5, 0.05));
+  } else if (id === 'misil') { // misil grande sobre un riel
+    base(); g.add(B(0.12, 0.2, 0.3, K.gun, 0, 0.16, 0)); g.add(B(0.14, 0.06, 1.1, K.gun, 0, 0.29, 0.15));
+    const m = new THREE.Group(); m.position.set(0, 0.43, 0.15); m.rotation.x = -0.06; g.add(m);
+    m.add(along(C(0.11, 0.11, 1.0, K.white, 14), 0, 0, 0)); m.add(along(new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.3, 14), K.red), 0, 0, 0.65));
+    m.add(along(C(0.112, 0.112, 0.06, K.black, 14), 0, 0, 0.3));
+    for (let i = 0; i < 4; i++) { const f = B(0.02, 0.2, 0.18, K.red, 0, 0, -0.42); f.rotation.z = i * Math.PI / 2; const p = new THREE.Group(); p.add(f); f.position.y = 0.14; p.rotation.z = i * Math.PI / 2 + Math.PI / 4; p.position.z = 0; m.add(p); }
+  } else if (id === 'minas') { // pila de minas con luz roja, en la parte de atrás
+    g.position.z = -0.5; g.add(B(0.7, 0.06, 0.7, K.hazard, 0, 0.03, 0));
+    for (let i = 0; i < n; i++) { const d = C(0.28, 0.3, 0.1, K.olive, 16); d.position.y = 0.11 + i * 0.12; g.add(d); const l = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 6, 0, 6.28, 0, 1.6), glow(0xff2a1a)); l.position.y = 0.17 + i * 0.12; g.add(l); U.blink = (U.blink || []).concat(l); }
+  } else if (id === 'bomba') { // mortero inclinado con las bombas al lado
+    base(); const t = C(0.18, 0.2, 0.7, K.gun, 14); t.position.set(0, 0.42, 0.12); t.rotation.x = 0.75; g.add(t);
+    put(g, along(C(0.15, 0.15, 0.02, K.hole, 12), 0, 0.67, 0.38)).rotation.x = 0.75 + Math.PI / 2;
+    for (let i = 0; i < n; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10), K.black); b.position.set(i ? -0.32 : 0.32, 0.18, -0.15); g.add(b); const f = C(0.015, 0.015, 0.12, K.hazard, 5); f.position.set(i ? -0.32 : 0.32, 0.36, -0.15); g.add(f); }
+  } else if (id === 'fuego') { // lanzallamas: dos tanques rojos y la boquilla con llama piloto
+    base(); for (const x of [-0.18, 0.18]) g.add(along(C(0.13, 0.13, 0.65, K.red, 14), x, 0.24, -0.15));
+    g.add(along(C(0.06, 0.07, 0.9, K.steel, 10), 0, 0.32, 0.4)); g.add(along(C(0.1, 0.07, 0.14, K.gun, 10), 0, 0.32, 0.88));
+    const pf = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 8), glow(0x4aa0ff, 0.8)); pf.rotation.x = Math.PI / 2; pf.position.set(0, 0.32, 1.02); g.add(pf); U.flick = pf;
+  } else if (id === 'reparar') { // caja de herramientas verde con cruz y una llave
+    g.add(B(0.6, 0.36, 0.45, K.green, 0, 0.18, 0)); g.add(B(0.4, 0.08, 0.06, K.white, 0, 0.27, 0.23)); g.add(B(0.08, 0.26, 0.06, K.white, 0, 0.22, 0.23)); g.add(B(0.5, 0.05, 0.05, K.steel, 0, 0.42, 0));
+  } else if (id === 'escudo') { // emisor con cúpula que late
+    base(); put(g, C(0.12, 0.16, 0.3, K.steel, 10)).position.y = 0.2;
+    const d = new THREE.Mesh(new THREE.SphereGeometry(0.26, 18, 10, 0, 6.28, 0, 1.5), glow(0x6ad8ff, 0.75)); d.position.y = 0.36; g.add(d); U.pulse = d;
+  } else if (id === 'nitro') { // dos botellas azules inclinadas con mangueras
+    for (const x of [-0.18, 0.18]) { const b = C(0.12, 0.12, 0.75, K.blue, 14); b.position.set(x, 0.34, -0.1); b.rotation.x = -0.45; g.add(b); const t = C(0.06, 0.08, 0.1, K.steel, 8); t.position.set(x, 0.7, -0.26); t.rotation.x = -0.45; g.add(t); }
+    g.add(B(0.6, 0.06, 0.3, K.gun, 0, 0.04, -0.1));
+  } else if (id === 'sierra') { // disco de sierra vertical al frente
+    g.add(B(0.3, 0.28, 0.5, K.gun, 0, 0.14, 0)); const s = new THREE.Group(); s.position.set(0, 0.35, 0.42); g.add(s);
+    const disc = C(0.42, 0.42, 0.03, K.steel, 24); disc.rotation.z = Math.PI / 2; s.add(disc);
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28, t = B(0.035, 0.1, 0.06, K.steel); t.position.set(0, Math.cos(a) * 0.45, Math.sin(a) * 0.45); t.rotation.x = -a; s.add(t); }
+    put(s, C(0.08, 0.08, 0.06, K.red, 10)).rotation.z = Math.PI / 2; U.spinX = s;
+  } else if (id === 'iman') { // imán de herradura rojo con puntas de acero
+    base(); const t = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.1, 10, 20, Math.PI), K.red); t.position.set(0, 0.48, 0.05); t.rotation.z = Math.PI; g.add(t);
+    for (const x of [-0.3, 0.3]) g.add(B(0.2, 0.18, 0.2, K.steel, x, 0.42, 0.05));
+    put(g, C(0.06, 0.06, 0.3, K.gun, 8)).position.set(0, 0.22, 0.05);
+  } else if (id === 'rayos') { // bobina de Tesla: anillos de cobre y esfera que brilla
+    base(); put(g, C(0.08, 0.1, 0.6, K.gun, 10)).position.y = 0.35;
+    for (let i = 0; i < 5; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.035, 6, 16), K.copper); r.rotation.x = Math.PI / 2; r.position.y = 0.16 + i * 0.1; g.add(r); }
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 10), glow(0x7ab8ff)); s.position.y = 0.76; g.add(s); U.pulse = s;
+  } else if (id === 'pulso') { // lanzagranadas de tambor con anillo violeta
+    base(); g.add(along(C(0.2, 0.2, 0.3, K.gun, 12), 0, 0.3, 0)); g.add(along(C(0.08, 0.08, 0.6, K.steel, 10), 0, 0.3, 0.42));
+    const r = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.03, 6, 18), glow(0xb07aff)); r.position.set(0, 0.3, 0.16); g.add(r); U.pulse = r;
+  } else return null;
+  g.traverse(m => { if (m.isMesh) { m.castShadow = true; } });
+  U.k = 1.55; return g;
+}
+
+// animación por cuadro: girar, latir, parpadear y aparecer con rebote
+export function tickMount(g, dt, t, firing) {
+  const U = g.userData;
+  U.age = (U.age || 0) + dt; const a = Math.min(1, U.age / 0.35), s = a < 1 ? 1 + 1.6 * Math.pow(a - 1, 3) + 0.6 * Math.pow(a - 1, 2) : 1;
+  g.scale.setScalar(Math.max(0.01, s) * (U.k || 1));
+  if (U.spin) U.spin.rotation.z += dt * (firing ? 40 : 2);
+  if (U.spinX) U.spinX.rotation.x += dt * (firing ? 30 : 6);
+  if (U.pulse) U.pulse.material.emissiveIntensity = 1.6 + Math.sin(t * 6) * 0.9;
+  if (U.flick) U.flick.scale.set(1, 0.8 + Math.random() * 0.5, 1);
+  if (U.blink) for (const l of U.blink) l.visible = Math.sin(t * 7) > -0.2;
+}
+
+// neumático de verdad: perfil redondeado con dibujo de tacos en V, llanta con rayos y tuercas
+let _tread = null; const _wg = {};
+function treadTex() {
+  if (_tread) return _tread;
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 64; const c = cv.getContext('2d');
+  c.fillStyle = '#262422'; c.fillRect(0, 0, 128, 64);
+  c.fillStyle = '#4a4744'; for (let k = 0; k < 2; k++) { const x = k * 64; c.beginPath(); c.moveTo(x + 6, 10); c.lineTo(x + 30, 30); c.lineTo(x + 6, 54); c.lineTo(x + 20, 54); c.lineTo(x + 44, 30); c.lineTo(x + 20, 10); c.fill(); }
+  c.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < 300; i++) c.fillRect(Math.random() * 128, Math.random() * 64, 1.5, 1.5);
+  _tread = new THREE.CanvasTexture(cv); _tread.wrapS = _tread.wrapT = THREE.RepeatWrapping; _tread.colorSpace = THREE.SRGBColorSpace; return _tread;
+}
+export function realWheel(r, w, spikes) {
+  const key = r.toFixed(2) + ':' + w.toFixed(2); let G = _wg[key];
+  if (!G) {
+    const pts = [], n = 10; // perfil del neumático (radio, ancho)
+    pts.push(new THREE.Vector2(r * 0.6, -w * 0.5));
+    for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + i / n * Math.PI; pts.push(new THREE.Vector2(r * 0.82 + Math.cos(a) * r * 0.18, Math.sin(a) * w * 0.5)); }
+    pts.push(new THREE.Vector2(r * 0.6, w * 0.5));
+    const tire = new THREE.LatheGeometry(pts, 36).rotateZ(Math.PI / 2);
+    const tt = treadTex().clone(); tt.needsUpdate = true; tt.repeat.set(Math.round(r * 9), 1);
+    G = _wg[key] = { tire, tireM: new THREE.MeshStandardMaterial({ color: 0xffffff, map: tt, bumpMap: tt, bumpScale: 2.5, roughness: 0.92, metalness: 0 }),
+      rim: new THREE.CylinderGeometry(r * 0.6, r * 0.6, w * 0.82, 20).rotateZ(Math.PI / 2), dish: new THREE.CylinderGeometry(r * 0.48, r * 0.52, w * 0.9, 20).rotateZ(Math.PI / 2),
+      spoke: new THREE.BoxGeometry(w * 0.92, r * 0.1, r * 0.44), nut: new THREE.CylinderGeometry(r * 0.04, r * 0.04, w * 0.98, 6).rotateZ(Math.PI / 2), cap: new THREE.CylinderGeometry(r * 0.13, r * 0.16, w * 1.02, 12).rotateZ(Math.PI / 2) };
+  }
+  const K = mats(), g = new THREE.Group();
+  const rimM = G.rimM || (G.rimM = new THREE.MeshStandardMaterial({ color: 0x8a9096, roughness: 0.3, metalness: 0.9 })), holeM = G.holeM || (G.holeM = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.6, metalness: 0.5 }));
+  g.add(new THREE.Mesh(G.tire, G.tireM)); g.add(new THREE.Mesh(G.dish, holeM)); g.add(new THREE.Mesh(G.rim, rimM));
+  for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(G.spoke, rimM); s.rotation.x = i / 6 * Math.PI * 2; s.position.set(0, Math.cos(i / 6 * Math.PI * 2) * r * 0.27, Math.sin(i / 6 * Math.PI * 2) * r * 0.27); g.add(s); }
+  for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * Math.PI * 2, t = new THREE.Mesh(G.nut, K.steel); t.position.set(0, Math.cos(a) * r * 0.22, Math.sin(a) * r * 0.22); g.add(t); }
+  g.add(new THREE.Mesh(G.cap, K.steel));
+  if (spikes) for (const sd of [-1, 1]) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.7, 8), K.steel); c.rotation.z = -sd * Math.PI / 2; c.position.x = sd * (w / 2 + 0.3); g.add(c); }
+  g.traverse(m => { if (m.isMesh) m.castShadow = true; });
+  return g;
+}
+
+// ---------- entorno: rocas, chapas corrugadas, contenedores ----------
+const hash3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+function vnoise(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), xf = x - xi, yf = y - yi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+  const L = (a, b, t) => a + (b - a) * t, h = (i, j, k) => hash3(xi + i, yi + j, zi + k);
+  return L(L(L(h(0, 0, 0), h(1, 0, 0), u), L(h(0, 1, 0), h(1, 1, 0), u), v), L(L(h(0, 0, 1), h(1, 0, 1), u), L(h(0, 1, 1), h(1, 1, 1), u), v), w);
+}
+const fbm3 = (x, y, z) => { let s = 0, a = 0.5, f = 1; for (let i = 0; i < 4; i++) { s += a * vnoise(x * f, y * f, z * f); f *= 2.03; a *= 0.5; } return s; };
+const _rockG = [];
+// roca con forma irregular (facetas grandes + grietas), radio ~1, base plana enterrada
+export function rockGeo(k = 0) {
+  if (_rockG[k]) return _rockG[k];
+  let g = new THREE.IcosahedronGeometry(1, 3); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g);
+  const P = g.attributes.position, uv = new Float32Array(P.count * 2), o = k * 17.3, v = new THREE.Vector3();
+  const cut = [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const n = new THREE.Vector3(hash3(o, i, 1) - 0.5, hash3(o, i, 2) * 0.9 - 0.1, hash3(o, i, 3) - 0.5).normalize(); n.d = 0.68 + hash3(o, i, 4) * 0.2; return n; }); // planos de corte: caras talladas
+  for (let i = 0; i < P.count; i++) {
+    v.fromBufferAttribute(P, i); const n = v.clone().normalize();
+    let r = 0.85 + fbm3(n.x * 1.6 + o, n.y * 1.6, n.z * 1.6) * 0.45;
+    for (const c of cut) { const d = n.dot(c); if (d > 0.05) r = Math.min(r, c.d / d); }
+    r += (fbm3(n.x * 7 + o, n.y * 7, n.z * 7) - 0.5) * 0.07;
+    v.copy(n).multiplyScalar(r); if (v.y < -0.35) v.y = -0.35 - (v.y + 0.35) * 0.15;
+    P.setXYZ(i, v.x, v.y, v.z); uv[i * 2] = Math.atan2(n.z, n.x) / 6.283 + 0.5; uv[i * 2 + 1] = v.y * 0.5 + 0.5;
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.computeVertexNormals();
+  return (_rockG[k] = g);
+}
+const _rt = {};
+// textura de roca: manchas, vetas horizontales y puntos; sirve también de relieve
+export function rockTex(id = 'x') {
+  if (_rt[id]) return _rt[id];
+  const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d'), im = c.createImageData(S, S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const nx = x / S * 6, ny = y / S * 6, wrap = (fx, fy) => fbm3(Math.cos(fx / 6 * 6.283) * 1.5, Math.sin(fx / 6 * 6.283) * 1.5, fy); // continua en horizontal
+    const f = wrap(nx, ny * 1.3); let h = 0.62 + (f - 0.5) * 0.5 + (vnoise(x / S * 48, y / S * 48, 3) - 0.5) * 0.14;
+    h += Math.sin(ny * 7 + f * 5) * 0.04; // estratos suaves
+    const cr = Math.abs(wrap(nx * 1.7 + 3, ny * 1.7) - 0.5); if (cr < 0.018) h -= 0.22 * (1 - cr / 0.018); // grietas finas
+    const g = Math.max(0, Math.min(255, h * 255)), i = (y * S + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = g; im.data[i + 3] = 255;
+  }
+  c.putImageData(im, 0, 0);
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return (_rt[id] = t);
+}
+const _ct = {};
+// chapa corrugada (contenedores, cercas): ondas verticales, óxido que chorrea, bordes con marco
+export function corrugTex(hex, frame = true) {
+  const key = hex + ':' + frame; if (_ct[key]) return _ct[key];
+  const W = 256, H = 128, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  const col = new THREE.Color(hex), rgb = (k, a = 1) => `rgba(${Math.round(col.r * 255 * k)},${Math.round(col.g * 255 * k)},${Math.round(col.b * 255 * k)},${a})`;
+  c.fillStyle = rgb(1); c.fillRect(0, 0, W, H);
+  for (let x = 0; x < W; x += 8) { const g = c.createLinearGradient(x, 0, x + 8, 0); g.addColorStop(0, rgb(0.72)); g.addColorStop(0.35, rgb(1.12)); g.addColorStop(0.7, rgb(0.95)); g.addColorStop(1, rgb(0.7)); c.fillStyle = g; c.fillRect(x, 0, 8, H); }
+  for (let i = 0; i < 26; i++) { const x = Math.random() * W, y = Math.random() * H * 0.7, l = 10 + Math.random() * 60; const g = c.createLinearGradient(0, y, 0, y + l); g.addColorStop(0, 'rgba(110,52,22,.55)'); g.addColorStop(1, 'rgba(110,52,22,0)'); c.fillStyle = g; c.fillRect(x, y, 2 + Math.random() * 5, l); } // chorreado de óxido
+  for (let i = 0; i < 500; i++) { c.fillStyle = Math.random() < 0.6 ? `rgba(90,45,20,${Math.random() * 0.35})` : `rgba(255,255,255,${Math.random() * 0.12})`; c.fillRect(Math.random() * W, Math.random() * H, 1 + Math.random() * 3, 1 + Math.random() * 3); }
+  const g2 = c.createLinearGradient(0, H * 0.75, 0, H); g2.addColorStop(0, 'rgba(60,40,25,0)'); g2.addColorStop(1, 'rgba(60,40,25,.55)'); c.fillStyle = g2; c.fillRect(0, 0, W, H); // suciedad abajo
+  if (frame) { c.fillStyle = rgb(0.55); c.fillRect(0, 0, W, 6); c.fillRect(0, H - 7, W, 7); }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return (_ct[key] = t);
+}
+// contenedor marítimo: caja corrugada con marco, puertas con barras y cerrojos en un extremo
+export function container(L, H, W, hex) {
+  const g = new THREE.Group(), tx = corrugTex(hex).clone(); tx.needsUpdate = true; tx.repeat.set(L / 3, 1);
+  const side = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tx, bumpMap: tx, bumpScale: 3, roughness: 0.62, metalness: 0.45 });
+  const endT = corrugTex(hex).clone(); endT.needsUpdate = true; endT.repeat.set(W / 3, 1);
+  const end = new THREE.MeshStandardMaterial({ color: 0xffffff, map: endT, bumpMap: endT, bumpScale: 2, roughness: 0.62, metalness: 0.45 });
+  const roof = new THREE.MeshStandardMaterial({ color: new THREE.Color(hex).multiplyScalar(0.8), roughness: 0.7, metalness: 0.4 });
+  const box = new THREE.Mesh(new THREE.BoxGeometry(W, H, L), [end.clone ? side : side, side, roof, roof, end, end]);
+  // orden de caras de BoxGeometry: +x, -x, +y, -y, +z, -z
+  box.material = [side, side, roof, roof, end, end]; box.position.y = H / 2; g.add(box);
+  const fr = new THREE.MeshStandardMaterial({ color: new THREE.Color(hex).multiplyScalar(0.6), roughness: 0.6, metalness: 0.6 });
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.22, H + 0.02, 0.22), fr); p.position.set(sx * (W / 2 - 0.08), H / 2, sz * (L / 2 - 0.08)); g.add(p); }
+  const bar = new THREE.MeshStandardMaterial({ color: 0x8a8e92, roughness: 0.4, metalness: 0.9 });
+  for (const x of [-0.6, -0.2, 0.2, 0.6]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, H * 0.92, 6), bar); b.position.set(x * W / 2, H / 2, L / 2 + 0.04); g.add(b); }
+  const seam = new THREE.Mesh(new THREE.BoxGeometry(0.06, H * 0.95, 0.04), fr); seam.position.set(0, H / 2, L / 2 + 0.02); g.add(seam);
+  g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+  return g;
+}
