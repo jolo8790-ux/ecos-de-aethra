@@ -364,9 +364,9 @@ local function buildStates(m)
 	for sx = -1, 1, 2 do
 		local a = att(ch, c0 + Vector3.new(sx * sz.X * 0.28, 0.2, sz.Z / 2 + 0.3))
 		local core = emitter(a, {
-			Texture = TEX.fire, LightEmission = 1, Color = cs(Color3.fromRGB(190, 230, 255), Color3.fromRGB(255, 200, 90), Color3.fromRGB(255, 90, 30)),
-			EmissionDirection = Enum.NormalId.Back, Size = ns(1.6 * scale, 0.3), Transparency = ns(0, 1), Lifetime = NumberRange.new(0.12, 0.2),
-			Speed = NumberRange.new(28, 40), SpreadAngle = Vector2.new(6, 6), Rate = 140,
+			Texture = TEX.fire, LightEmission = 0.35, Color = cs(Color3.fromRGB(120, 190, 255), Color3.fromRGB(255, 170, 40), Color3.fromRGB(230, 60, 20)),
+			EmissionDirection = Enum.NormalId.Back, Size = ns(2.6 * scale, 0.6), Transparency = ns(0, 0.2, 1), Lifetime = NumberRange.new(0.16, 0.26),
+			Speed = NumberRange.new(30, 44), SpreadAngle = Vector2.new(5, 5), Rate = 200,
 		})
 		local smoke = emitter(a, {
 			Texture = TEX.smoke, Color = cs(Color3.fromRGB(120, 116, 112)), EmissionDirection = Enum.NormalId.Back, Size = ns(1 * scale, 4 * scale),
@@ -397,7 +397,7 @@ local function buildStates(m)
 	-- lento / electrocutado: chispas azules y una luz que parpadea
 	local ca = att(ch, c0 + Vector3.new(0, sz.Y * 0.6, 0))
 	S.shock = emitter(ca, {
-		Texture = TEX.spark, LightEmission = 1, Color = cs(Color3.new(1, 1, 1), Color3.fromRGB(120, 200, 255)), Size = ns(0.6 * scale, 0.05),
+		Texture = TEX.spark, LightEmission = 0.5, Color = cs(Color3.new(1, 1, 1), Color3.fromRGB(60, 150, 255)), Size = ns(1.1 * scale, 0.1),
 		Lifetime = NumberRange.new(0.1, 0.3), Speed = NumberRange.new(8, 22), SpreadAngle = Vector2.new(180, 180), Rate = 50,
 	})
 	S.shockLight = Instance.new("PointLight")
@@ -408,7 +408,7 @@ local function buildStates(m)
 	-- embestida / invulnerable: chispas doradas al frente y brillo
 	local fa = att(ch, c0 + Vector3.new(0, 0, -sz.Z / 2 - 0.5))
 	S.ram = emitter(fa, {
-		Texture = TEX.spark, LightEmission = 1, Color = cs(Color3.new(1, 1, 0.8), Color3.fromRGB(255, 150, 40)), Size = ns(0.7 * scale, 0.05),
+		Texture = TEX.spark, LightEmission = 0.5, Color = cs(Color3.new(1, 1, 0.8), Color3.fromRGB(255, 130, 20)), Size = ns(1.1 * scale, 0.1),
 		Lifetime = NumberRange.new(0.2, 0.4), Speed = NumberRange.new(10, 25), SpreadAngle = Vector2.new(70, 70), EmissionDirection = Enum.NormalId.Front,
 		Acceleration = Vector3.new(0, -40, 0), Rate = 60,
 	})
@@ -425,8 +425,8 @@ local function buildStates(m)
 	})
 	S.smoke.Enabled = true
 	S.fire = emitter(da, {
-		Texture = TEX.fire, LightEmission = 1, Color = cs(YELLOW, Color3.fromRGB(255, 100, 30)), Size = ns(1.4 * scale, 0.3), Transparency = ns(0.1, 1),
-		Lifetime = NumberRange.new(0.3, 0.5), Speed = NumberRange.new(3, 6), Acceleration = Vector3.new(0, 8, 0), Rate = 40,
+		Texture = TEX.fire, LightEmission = 0.4, Color = cs(Color3.fromRGB(255, 210, 80), Color3.fromRGB(240, 80, 20)), Size = ns(2.4 * scale, 0.5), Transparency = ns(0, 1),
+		Lifetime = NumberRange.new(0.35, 0.6), Speed = NumberRange.new(3, 7), Acceleration = Vector3.new(0, 10, 0), Rate = 60,
 	})
 	S.scale = scale
 	return S
@@ -471,7 +471,7 @@ function Fx.repair(m, amount)
 	local sz = dims(m)
 	local a = att(ch, Vector3.new(0, 0, 0), "FxReparar")
 	emitter(a, {
-		Texture = TEX.spark, LightEmission = 1, Color = cs(Color3.new(1, 1, 1), Color3.fromRGB(90, 255, 130)), Size = ns(0.8, 0.1),
+		Texture = TEX.spark, LightEmission = 0.5, Color = cs(Color3.new(1, 1, 1), Color3.fromRGB(40, 230, 90)), Size = ns(1.2, 0.15),
 		Lifetime = NumberRange.new(0.8, 1.3), Speed = NumberRange.new(4, 9), SpreadAngle = Vector2.new(60, 60), EmissionDirection = Enum.NormalId.Top,
 		Acceleration = Vector3.new(0, 10, 0), count = 60,
 	})
@@ -527,7 +527,7 @@ function Fx.burn(m)
 	local sz = dims(m)
 	local a = att(ch, Vector3.new(0, sz.Y * 0.4, 0), "FxQuema")
 	local e = emitter(a, {
-		Texture = TEX.fire, LightEmission = 1, Color = cs(YELLOW, Color3.fromRGB(255, 90, 20)), Size = ns(2.2, 0.4), Transparency = ns(0.1, 1),
+		Texture = TEX.fire, LightEmission = 0.4, Color = cs(Color3.fromRGB(255, 210, 80), Color3.fromRGB(240, 70, 20)), Size = ns(3.2, 0.6), Transparency = ns(0, 1),
 		Lifetime = NumberRange.new(0.35, 0.6), Speed = NumberRange.new(3, 7), SpreadAngle = Vector2.new(50, 50), EmissionDirection = Enum.NormalId.Top,
 		Acceleration = Vector3.new(0, 10, 0), Rate = 70,
 	})
@@ -567,11 +567,11 @@ function Fx.saws(m, dur)
 		edge.CanQuery = false
 		edge.CanTouch = false
 		edge.Parent = root()
-		table.insert(blades, { disc = disc, edge = edge, x = sx * sz.X * 0.32 })
+		table.insert(blades, { disc = disc, edge = edge, x = sx * (sz.X / 2 - r * 0.2) })
 	end
 	local fa = att(ch, c0 + Vector3.new(0, -sz.Y * 0.3, -sz.Z / 2 - r * 0.8), "FxSierra")
 	local sp = emitter(fa, {
-		Texture = TEX.spark, LightEmission = 1, Color = cs(Color3.new(1, 1, 0.8), ORANGE), Size = ns(0.5, 0.05), Lifetime = NumberRange.new(0.2, 0.45),
+		Texture = TEX.spark, LightEmission = 0.5, Color = cs(Color3.new(1, 1, 0.8), Color3.fromRGB(255, 130, 20)), Size = ns(0.9, 0.1), Lifetime = NumberRange.new(0.2, 0.45),
 		Speed = NumberRange.new(20, 40), SpreadAngle = Vector2.new(40, 40), EmissionDirection = Enum.NormalId.Top, Acceleration = Vector3.new(0, -60, 0), Rate = 90,
 	})
 	sp.Enabled = true
