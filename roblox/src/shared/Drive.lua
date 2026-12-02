@@ -41,11 +41,11 @@ function Drive.apply(model, throttle, steer, dt, drift)
 	local ang = -target / r
 	-- fuerza justa para su peso (con demasiada, los karts livianos se paran en dos ruedas y vuelcan)
 	local massA = chassis.AssemblyMass
-	local torque = massA * acc * mult * r * 0.6
+	local torque = massA * acc * mult * r * 5
 	-- sin acelerador: rueda libre con algo de freno de motor
 	if math.abs(throttle) < 0.05 then
 		ang = -vf * 0.92 / r
-		torque = massA * acc * r * 0.15
+		torque = massA * acc * r * 0.8
 	end
 	for _, n in ipairs({ "MotorFL", "MotorFR", "MotorRL", "MotorRR" }) do
 		local h = hinge(model, n)
