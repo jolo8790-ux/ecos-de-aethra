@@ -1,4 +1,4 @@
--- Ecos de Aethra · Destrucción: servidor principal.
+-- Junkyard: servidor principal.
 -- Arenas que rotan cada ronda, vehículos de jugadores y bots, rondas, puntos, Ecos, desbloqueos
 -- y progreso guardado (DataStore).
 local Players = game:GetService("Players")
@@ -24,7 +24,7 @@ local remotes = {}
 local rf = Shared:FindFirstChild("Remotes") or Instance.new("Folder")
 rf.Name = "Remotes"
 rf.Parent = Shared
-for _, n in ipairs({ "Fire", "Choose", "Buy", "Knock", "Notice", "Hit", "Boom", "Round", "Feed", "Mode", "KartChoose", "KartBuy", "Upgrade", "PartBuy", "PartEquip" }) do
+for _, n in ipairs({ "Fire", "Choose", "Buy", "Knock", "Notice", "Hit", "Boom", "Fx", "Round", "Feed", "Mode", "KartChoose", "KartBuy", "Upgrade", "PartBuy", "PartEquip" }) do
 	local r = rf:FindFirstChild(n) or Instance.new("RemoteEvent")
 	r.Name = n
 	r.Parent = rf
@@ -386,7 +386,7 @@ remotes.Buy.OnServerEvent:Connect(function(plr, id)
 	local V = Config.vehicleById(id)
 	if not V.price or d.owned[V.id] then return end
 	if d.ecos < V.price then
-		remotes.Notice:FireClient(plr, "Te faltan " .. (V.price - d.ecos) .. " Ecos")
+		remotes.Notice:FireClient(plr, "Te faltan " .. (V.price - d.ecos) .. " monedas")
 		return
 	end
 	d.ecos -= V.price
@@ -444,7 +444,7 @@ remotes.KartBuy.OnServerEvent:Connect(function(plr, id)
 		return
 	end
 	if d.ecos < K.price then
-		remotes.Notice:FireClient(plr, "Te faltan " .. (K.price - d.ecos) .. " Ecos")
+		remotes.Notice:FireClient(plr, "Te faltan " .. (K.price - d.ecos) .. " monedas")
 		return
 	end
 	d.ecos -= K.price
@@ -470,7 +470,7 @@ remotes.Upgrade.OnServerEvent:Connect(function(plr, vid, uid)
 	if lvl >= 3 then return end
 	local cost = U.cost[lvl + 1]
 	if d.ecos < cost then
-		remotes.Notice:FireClient(plr, "Te faltan " .. (cost - d.ecos) .. " Ecos")
+		remotes.Notice:FireClient(plr, "Te faltan " .. (cost - d.ecos) .. " monedas")
 		return
 	end
 	d.ecos -= cost
@@ -494,7 +494,7 @@ remotes.PartBuy.OnServerEvent:Connect(function(plr, cat, id)
 			return
 		end
 		if d.ecos < p.cost then
-			remotes.Notice:FireClient(plr, "Te faltan " .. (p.cost - d.ecos) .. " Ecos")
+			remotes.Notice:FireClient(plr, "Te faltan " .. (p.cost - d.ecos) .. " monedas")
 			return
 		end
 		d.ecos -= p.cost
@@ -551,7 +551,7 @@ local function endRound()
 			end
 			d.ecos += gain
 			publish(plr)
-			remotes.Notice:FireClient(plr, "+" .. gain .. " Ecos")
+			remotes.Notice:FireClient(plr, "+" .. gain .. " monedas")
 			task.spawn(save, plr)
 		end
 	end

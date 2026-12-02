@@ -17,6 +17,10 @@ local projectiles = {}
 local mines = {}
 local fxFolder
 
+local function fxAll(...)
+	if ctx and ctx.remotes.Fx then ctx.remotes.Fx:FireAllClients(...) end
+end
+
 local function now()
 	return workspace:GetServerTimeNow()
 end
@@ -94,6 +98,8 @@ function Combat.damage(m, amount, attacker, cause)
 	end
 	local plr = ownerPlayer(m)
 	if plr then ctx.remotes.Hit:FireClient(plr, amount, cause) end
+	local aplr = attacker and attacker ~= m and ownerPlayer(attacker)
+	if aplr and ctx.remotes.Fx then ctx.remotes.Fx:FireClient(aplr, "dealt", m.PrimaryPart.Position, amount, hp <= 0) end
 	if hp <= 0 then
 		local killer = attacker
 		if not killer or killer == m then
@@ -108,34 +114,7 @@ end
 -- efecto de explosión (solo visual) y daño con caída por distancia
 function Combat.explode(pos, radius, dmg, attacker, exempt, cause)
 	Sfx.play(radius >= 14 and "arena/explosion2" or "arena/explosion", pos, { volume = 1, jitter = 0.12, max = 520, min = 20 })
-	local e = Instance.new("Explosion")
-	e.Position = pos
-	e.BlastRadius = radius
-	e.BlastPressure = 0
-	e.DestroyJointRadiusPercent = 0
-	e.ExplosionType = Enum.ExplosionType.NoCraters
-	e.Parent = workspace
-	local flash = Instance.new("Part")
-	flash.Shape = Enum.PartType.Ball
-	flash.Anchored = true
-	flash.CanCollide = false
-	flash.CanQuery = false
-	flash.CanTouch = false
-	flash.Material = Enum.Material.Neon
-	flash.Color = Color3.fromRGB(255, 170, 60)
-	flash.Size = Vector3.one * radius * 0.9
-	flash.Position = pos
-	flash.Transparency = 0.15
-	flash.Parent = fxFolder
-	task.spawn(function()
-		for i = 1, 8 do
-			flash.Size = Vector3.one * radius * (0.9 + i * 0.12)
-			flash.Transparency = 0.15 + i * 0.1
-			task.wait(0.03)
-		end
-		flash:Destroy()
-	end)
-	ctx.remotes.Boom:FireAllClients(pos, radius)
+	ctx.remotes.Boom:FireAllClients(pos, radius, cause)
 	for _, m in ipairs(allVehicles()) do
 		if m ~= exempt then
 			local d = (m.PrimaryPart.Position - pos).Magnitude
@@ -190,18 +169,51 @@ local function rayParams(m)
 	return rp
 end
 
+-- objetivo para la ayuda de puntería: el más cercano dentro de un cono al frente
+local function aimTarget(m, from, fwd, maxD, coneDot)
+	local best, bs = nil, math.huge
+	for _, o in ipairs(allVehicles()) do
+		if o ~= m then
+			local d = o.PrimaryPart.Position - from
+			local dist = d.Magnitude
+			if dist < maxD and dist > 1 then
+				local dot = fwd:Dot(d.Unit)
+				if dot > coneDot then
+					local sc = dist * (1 + (1 - dot) * 8)
+					if sc < bs then best, bs = o, sc end
+				end
+			end
+		end
+	end
+	return best
+end
+
+-- punto a donde apuntar para darle a algo que se mueve
+local function lead(from, target, speed)
+	local tp = target.PrimaryPart.Position
+	local tv = target.PrimaryPart.AssemblyLinearVelocity
+	local tt = (tp - from).Magnitude / speed
+	return tp + tv * tt
+end
+
 local function bullet(m, side, dmg, spread)
 	if not alive(m) then return end
 	local cf = muzzle(m, side)
-	local dir = (cf.LookVector + Vector3.new((math.random() - 0.5) * spread, (math.random() - 0.5) * spread * 0.4, (math.random() - 0.5) * spread)).Unit
-	local range = 240
-	local res = workspace:Raycast(cf.Position, dir * range, rayParams(m))
+	local fwd = cf.LookVector
+	local aimDir = fwd
+	local tgt = aimTarget(m, cf.Position, Vector3.new(fwd.X, 0, fwd.Z).Unit, 260, 0.86)
+	if tgt then aimDir = (lead(cf.Position, tgt, 1100) - cf.Position).Unit end
+	local dir = (aimDir + Vector3.new((math.random() - 0.5) * spread, (math.random() - 0.5) * spread * 0.4, (math.random() - 0.5) * spread)).Unit
+	local range = 260
+	local rp = rayParams(m)
+	local res = workspace:Spherecast(cf.Position, 1.4, dir * range, rp) or workspace:Raycast(cf.Position, dir * range, rp)
 	local hitPos = res and res.Position or (cf.Position + dir * range)
-	tracer(cf.Position, hitPos)
+	local v = res and vehicleOf(res.Instance)
+	fxAll("mg", cf, hitPos, res and res.Normal or nil, v ~= nil, res ~= nil)
 	if res then
-		local v = vehicleOf(res.Instance)
 		if v then
 			Combat.damage(v, dmg, m, "metralla")
+			Combat.knock(v, dir * 2.5)
 		elseif CollectionService:HasTag(res.Instance, "AethraBarrel") then
 			Combat.barrelBoom(res.Instance, m)
 		end
@@ -233,30 +245,29 @@ local function spawnProjectile(m, kind, dirOverride)
 	p.Size = kind == "bomba" and Vector3.new(2.2, 2.2, 2.2) or Vector3.new(0.9, 0.9, 3.2)
 	p.Shape = kind == "bomba" and Enum.PartType.Ball or Enum.PartType.Block
 	p.Material = Enum.Material.Metal
-	p.Color = kind == "misil" and Color3.fromRGB(200, 60, 50) or (kind == "bomba" and Color3.fromRGB(30, 30, 34) or Color3.fromRGB(220, 220, 225))
+	p.Color = (kind == "misil" or kind == "aguijon") and Color3.fromRGB(150, 110, 210) or (kind == "bomba" and Color3.fromRGB(30, 30, 34) or Color3.fromRGB(225, 225, 230))
 	p.CFrame = cf
-	p.Parent = fxFolder
-	local glow = Instance.new("PointLight")
-	glow.Color = Color3.fromRGB(255, 160, 60)
-	glow.Brightness = 3
-	glow.Range = 10
-	glow.Parent = p
-	local att = Instance.new("Attachment")
-	att.Parent = p
-	local fire = Instance.new("Fire")
-	fire.Size = 3
-	fire.Heat = 0
-	fire.Parent = p
+	p:SetAttribute("Proj", kind == "aguijon" and "misil" or kind)
 	local vel = m.PrimaryPart.AssemblyLinearVelocity
+	-- ayuda de puntería de los cohetes: si hay alguien casi al frente, sale hacia él
+	if (kind == "cohete" or kind == "canon") and not dirOverride then
+		local f = cf.LookVector
+		local tg = aimTarget(m, cf.Position, Vector3.new(f.X, 0, f.Z).Unit, 280, 0.93)
+		if tg then
+			local aim = (lead(cf.Position, tg, 170) - cf.Position)
+			dirOverride = Vector3.new(aim.X, aim.Y * 0.5, aim.Z).Unit
+		end
+	end
 	local pr = {
 		part = p, owner = m, kind = kind, born = os.clock(),
 		pos = cf.Position, vel = cf.LookVector * 170 + vel,
-		life = 3, radius = 16, dmg = 28, rp = rayParams(m),
+		life = 3, radius = 16, dmg = 32, rp = rayParams(m),
 	}
 	if kind == "misil" then
-		pr.vel = cf.LookVector * 125 + vel * 0.5
-		pr.life, pr.dmg = 6, 42
-		pr.target = nearestTarget(m, cf.Position, 420, 0.1) or nearestTarget(m, cf.Position, 420)
+		pr.vel = (cf.LookVector + Vector3.new(0, 0.35, 0)).Unit * 95 + vel * 0.5
+		pr.life, pr.dmg, pr.radius = 7, 48, 18
+		local f = cf.LookVector
+		pr.target = aimTarget(m, cf.Position, Vector3.new(f.X, 0, f.Z).Unit, 480, -0.2) or nearestTarget(m, cf.Position, 480)
 	elseif kind == "aguijon" then
 		pr.vel = (cf.LookVector + Vector3.new((math.random() - 0.5) * 0.6, 0.25, 0)).Unit * 120 + vel * 0.5
 		pr.life, pr.dmg, pr.radius = 6, 30, 13
@@ -264,7 +275,7 @@ local function spawnProjectile(m, kind, dirOverride)
 		pr.kind = "misil"
 	elseif kind == "bomba" then
 		pr.vel = cf.LookVector * 95 + Vector3.new(0, 55, 0) + vel
-		pr.life, pr.dmg, pr.radius, pr.gravity = 5, 36, 21, true
+		pr.life, pr.dmg, pr.radius, pr.gravity = 5, 42, 22, true
 	elseif kind == "canon" then
 		pr.vel = cf.LookVector * 190 + vel
 		pr.life, pr.dmg, pr.radius = 3, 26, 14
@@ -278,6 +289,13 @@ local function spawnProjectile(m, kind, dirOverride)
 		pr.vel = dirOverride * pr.vel.Magnitude
 		p.CFrame = CFrame.lookAt(pr.pos, pr.pos + dirOverride)
 	end
+	if pr.target then
+		local o = Instance.new("ObjectValue")
+		o.Name = "Objetivo"
+		o.Value = pr.target.PrimaryPart
+		o.Parent = p
+	end
+	p.Parent = fxFolder
 	table.insert(projectiles, pr)
 end
 
@@ -291,8 +309,10 @@ local function stepProjectiles(dt)
 				local want = (pr.target.PrimaryPart.Position - pr.pos).Unit
 				local speed = pr.vel.Magnitude
 				local cur = pr.vel.Unit
-				local turned = cur:Lerp(want, math.clamp(dt * 3.2, 0, 1)).Unit
-				pr.vel = turned * math.min(speed + dt * 60, 190)
+				local age = os.clock() - pr.born
+				local k = age < 0.25 and 1.2 or 4.2
+				local turned = cur:Lerp(want, math.clamp(dt * k, 0, 1)).Unit
+				pr.vel = turned * math.min(speed + dt * 90, 200)
 			end
 			if pr.gravity then pr.vel += Vector3.new(0, -workspace.Gravity * 0.55 * dt, 0) end
 			local step = pr.vel * dt
@@ -388,7 +408,41 @@ local function flame(m, dur)
 	a.CFrame = CFrame.new(0, ch.Size.Y / 2 + 0.8, -ch.Size.Z / 2 - 1.5)
 	a.Parent = ch
 	emitter.EmissionDirection = Enum.NormalId.Front
+	emitter.Rotation = NumberRange.new(0, 360)
+	emitter.RotSpeed = NumberRange.new(-120, 120)
+	emitter.Drag = 1.5
 	emitter.Parent = a
+	-- núcleo azulado en la boquilla, humo negro al final y luz que parpadea
+	local core = Instance.new("ParticleEmitter")
+	core.Texture = "rbxasset://textures/particles/fire_main.dds"
+	core.Color = ColorSequence.new(Color3.fromRGB(150, 200, 255), Color3.fromRGB(255, 230, 150))
+	core.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 2) })
+	core.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) })
+	core.Lifetime = NumberRange.new(0.08, 0.12)
+	core.Speed = NumberRange.new(50, 60)
+	core.SpreadAngle = Vector2.new(4, 4)
+	core.Rate = 120
+	core.LightEmission = 1
+	core.EmissionDirection = Enum.NormalId.Front
+	core.Parent = a
+	local smoke = Instance.new("ParticleEmitter")
+	smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	smoke.Color = ColorSequence.new(Color3.fromRGB(60, 52, 46))
+	smoke.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 10) })
+	smoke.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(0.4, 0.5), NumberSequenceKeypoint.new(1, 1) })
+	smoke.Lifetime = NumberRange.new(0.8, 1.3)
+	smoke.Speed = NumberRange.new(45, 60)
+	smoke.SpreadAngle = Vector2.new(14, 14)
+	smoke.Acceleration = Vector3.new(0, 8, 0)
+	smoke.Drag = 2.5
+	smoke.Rate = 40
+	smoke.EmissionDirection = Enum.NormalId.Front
+	smoke.Parent = a
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 150, 60)
+	light.Brightness = 5
+	light.Range = 26
+	light.Parent = a
 	task.spawn(function()
 		local t0 = os.clock()
 		while os.clock() - t0 < dur and alive(m) do
@@ -396,11 +450,12 @@ local function flame(m, dur)
 			for _, o in ipairs(allVehicles()) do
 				if o ~= m then
 					local d = o.PrimaryPart.Position - cf.Position
-					if d.Magnitude < 42 and cf.LookVector:Dot(d.Unit) > 0.8 then
-						Combat.damage(o, 2.4, m, "fuego")
+					if d.Magnitude < 46 and cf.LookVector:Dot(d.Unit) > 0.78 then
+						Combat.damage(o, 3.2, m, "fuego")
 					end
 				end
 			end
+			light.Brightness = 4 + math.random() * 3
 			task.wait(0.1)
 		end
 		a:Destroy()
@@ -468,17 +523,9 @@ local function aura(m, dur, radius, dmg, cause, frontOnly, color)
 	end)
 end
 
--- rayo visual entre dos puntos
+-- rayo eléctrico (lo dibuja cada cliente)
 local function bolt(a, b, color)
-	local segs = 6
-	local prev = a
-	for i = 1, segs do
-		local t = i / segs
-		local p = a:Lerp(b, t)
-		if i < segs then p += Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 4 end
-		tracer(prev, p, color or Color3.fromRGB(150, 210, 255))
-		prev = p
-	end
+	fxAll("bolt", a, b, color)
 end
 Combat.bolt = bolt
 
@@ -547,9 +594,9 @@ function Combat.fire(m)
 	if WSND[w] then Sfx.play(WSND[w], m.PrimaryPart, { volume = 0.8, jitter = 0.08 }) end
 	if w == "metralla" then
 		task.spawn(function()
-			for i = 1, 5 do
+			for i = 1, 7 do
 				if i % 2 == 1 and i > 1 and m.PrimaryPart then Sfx.play("arena/mg*", m.PrimaryPart, { volume = 0.6, jitter = 0.1 }) end
-				bullet(m, (i % 2 == 0) and 1 or -1, 4, 0.05)
+				bullet(m, nil, 6, 0.035)
 				task.wait(0.07)
 			end
 		end)
@@ -632,7 +679,7 @@ function Combat.special(m)
 			local i = 0
 			while os.clock() - t0 < 4 and alive(m) do
 				i += 1
-				bullet(m, (i % 2 == 0) and 1 or -1, 3, 0.06)
+				bullet(m, (i % 2 == 0) and 1 or -1, 4, 0.05)
 				task.wait(0.08)
 			end
 		end)

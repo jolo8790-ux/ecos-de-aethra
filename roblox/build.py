@@ -6,6 +6,7 @@ items = [
     {'svc': 'ReplicatedStorage', 'path': ['Aethra'], 'name': 'Config', 'class': 'ModuleScript', 'src': src('shared/Config.lua')},
     {'svc': 'ReplicatedStorage', 'path': ['Aethra'], 'name': 'Sfx', 'class': 'ModuleScript', 'src': src('shared/Sfx.lua')},
     {'svc': 'ReplicatedStorage', 'path': ['Aethra'], 'name': 'Drive', 'class': 'ModuleScript', 'src': src('shared/Drive.lua')},
+    {'svc': 'ReplicatedStorage', 'path': ['Aethra'], 'name': 'Fx', 'class': 'ModuleScript', 'src': src('shared/Fx.lua')},
     {'svc': 'ServerScriptService', 'path': ['Aethra'], 'name': 'Arena', 'class': 'ModuleScript', 'src': src('server/Arena.lua')},
     {'svc': 'ServerScriptService', 'path': ['Aethra'], 'name': 'Vehicles', 'class': 'ModuleScript', 'src': src('server/Vehicles.lua')},
     {'svc': 'ServerScriptService', 'path': ['Aethra'], 'name': 'Combat', 'class': 'ModuleScript', 'src': src('server/Combat.lua')},

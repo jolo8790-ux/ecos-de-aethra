@@ -28,7 +28,8 @@ function Drive.apply(model, throttle, steer, dt, drift)
 	do
 		local st0 = smooth[model]
 		if not st0 then st0 = { th = 0, st = 0 } smooth[model] = st0 end
-		local rs = (math.abs(steer) < math.abs(st0.st) or steer * st0.st < 0) and 9 or 5.5
+		local kart = model:GetAttribute("Kart")
+		local rs = (math.abs(steer) < math.abs(st0.st) or steer * st0.st < 0) and (kart and 9 or 16) or (kart and 5.5 or 11)
 		st0.st += (steer - st0.st) * math.clamp(dt * rs, 0, 1)
 		local rt = (throttle * st0.th < 0 or math.abs(throttle) < math.abs(st0.th)) and 10 or 4
 		st0.th += (throttle - st0.th) * math.clamp(dt * rt, 0, 1)
@@ -91,7 +92,8 @@ function Drive.apply(model, throttle, steer, dt, drift)
 		end
 	end
 	-- dirección: gira menos a alta velocidad para que no vuelque
-	local turnScale = math.clamp(1.15 - math.abs(vf) / (spd * 1.6), 0.45, 1)
+	local isKart = model:GetAttribute("Kart")
+	local turnScale = math.clamp(1.15 - math.abs(vf) / (spd * 1.6), isKart and 0.45 or 0.6, 1)
 	local angle = -steer * MAX_STEER * turnScale * math.deg(1)
 	for _, n in ipairs({ "SteerL", "SteerR" }) do
 		local h = hinge(model, n)
@@ -99,12 +101,29 @@ function Drive.apply(model, throttle, steer, dt, drift)
 	end
 
 	-- ayuda de giro (los vehículos de juego giran más que los de verdad)
-	if math.abs(steer) > 0.05 and math.abs(vf) > 4 then
-		local yaw = -steer * turn * 0.55 * math.sign(vf) * math.clamp(math.abs(vf) / 30, 0.3, 1)
+	-- (los de combate giran más vivo, incluso casi parados, y sueltan el giro al soltar la tecla)
+	local grounded = chassis.CFrame.UpVector.Y > 0.75 and math.abs(vel.Y) < 10
+	if isKart then
+		if math.abs(steer) > 0.05 and math.abs(vf) > 4 then
+			local yaw = -steer * turn * 0.55 * math.sign(vf) * math.clamp(math.abs(vf) / 30, 0.3, 1)
+			local av = chassis.AssemblyAngularVelocity
+			local up = chassis.CFrame.UpVector
+			local cur = av:Dot(up)
+			chassis.AssemblyAngularVelocity = av + up * ((yaw - cur) * math.clamp(dt * 6, 0, 1))
+		end
+	elseif grounded and math.abs(vf) > 1.5 then
+		local yaw = -steer * turn * 0.9 * math.sign(vf) * math.clamp(math.abs(vf) / 16, 0.4, 1)
 		local av = chassis.AssemblyAngularVelocity
 		local up = chassis.CFrame.UpVector
 		local cur = av:Dot(up)
-		chassis.AssemblyAngularVelocity = av + up * ((yaw - cur) * math.clamp(dt * 6, 0, 1))
+		chassis.AssemblyAngularVelocity = av + up * ((yaw - cur) * math.clamp(dt * (math.abs(steer) > 0.05 and 10 or 7), 0, 1))
+	end
+	-- agarre lateral: el vehículo va hacia donde apunta en vez de patinar de costado
+	if not isKart and grounded then
+		local right = chassis.CFrame.RightVector
+		local vr = vel:Dot(right)
+		local grip = (model:GetAttribute("Grip") or 1) * 6
+		chassis.AssemblyLinearVelocity = vel - right * vr * math.clamp(dt * grip, 0, 0.5)
 	end
 
 	-- estabilidad: lleva suave el cabeceo y el vuelco hacia "derecho" (más en los karts) para que no den vueltas

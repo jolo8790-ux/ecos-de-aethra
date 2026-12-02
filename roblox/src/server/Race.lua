@@ -659,7 +659,7 @@ local function finishRace()
 				if place == 1 then d.raceWins = (d.raceWins or 0) + 1 end
 				if place <= 3 then d.podiums = (d.podiums or 0) + 1 end
 				ctx.publish(r.plr)
-				ctx.remotes.Notice:FireClient(r.plr, place .. "º de " .. n .. "  ·  +" .. reward .. " Ecos")
+				ctx.remotes.Notice:FireClient(r.plr, place .. "º de " .. n .. "  ·  +" .. reward .. " monedas")
 				task.spawn(ctx.save, r.plr)
 			end
 		end

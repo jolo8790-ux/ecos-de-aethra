@@ -1,4 +1,4 @@
--- Ecos de Aethra · Destrucción: cliente. Maneja el vehículo propio, disparos, pantalla (vida,
+-- Junkyard: cliente. Maneja el vehículo propio, disparos, pantalla (vida,
 -- arma, tiempo, avisos), el garaje para elegir vehículo y los efectos de golpes y explosiones.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,6 +11,7 @@ local plr = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Aethra")
 local Config = require(Shared:WaitForChild("Config"))
 local Drive = require(Shared:WaitForChild("Drive"))
+local Fx = require(Shared:WaitForChild("Fx"))
 local R = Shared:WaitForChild("Remotes")
 local camera = workspace.CurrentCamera
 
@@ -256,8 +257,8 @@ local cardRefs = {}
 local function refreshGarage()
 	local d = myData()
 	local choice = plr:GetAttribute("Choice") or "monstruo"
-	ecosL.Text = "Ecos: " .. d.ecos
-	gEcos.Text = "Tus Ecos: " .. d.ecos
+	ecosL.Text = "Monedas: " .. d.ecos
+	gEcos.Text = "Tus monedas: " .. d.ecos
 	for _, V in ipairs(Config.VEHICLES) do
 		local c = cardRefs[V.id]
 		if c then
@@ -267,7 +268,7 @@ local function refreshGarage()
 			c.next.Visible = ok
 			c.buy.Visible = not ok and V.price ~= nil
 			c.lock.Visible = not ok and V.price == nil
-			if V.price then c.buy.Text = "Comprar · " .. V.price .. " Ecos" end
+			if V.price then c.buy.Text = "Comprar · " .. V.price .. " monedas" end
 			if V.lock then
 				c.lock.Text = V.lock.text .. "  (" .. math.min(d[V.lock.stat] or 0, V.lock.n) .. "/" .. V.lock.n .. ")"
 			elseif V.event then
@@ -279,7 +280,7 @@ local function refreshGarage()
 				local b = c.ups[U.id]
 				local lvl = up[U.id] or 0
 				b.Visible = ok
-				b.Text = U.name .. "  " .. string.rep("■", lvl) .. string.rep("□", 3 - lvl) .. (lvl < 3 and ("  ·  " .. U.cost[lvl + 1] .. " Ecos") or "  ·  al máximo")
+				b.Text = U.name .. "  " .. string.rep("■", lvl) .. string.rep("□", 3 - lvl) .. (lvl < 3 and ("  ·  " .. U.cost[lvl + 1] .. " monedas") or "  ·  al máximo")
 				b.BackgroundColor3 = lvl >= 3 and Color3.fromRGB(60, 60, 70) or Color3.fromRGB(70, 110, 70)
 			end
 		end
@@ -407,9 +408,111 @@ R.Hit.OnClientEvent:Connect(function(amount)
 	TweenService:Create(hitStroke, TweenInfo.new(0.5), { Transparency = 1 }):Play()
 	shake = math.max(shake, math.clamp(amount / 30, 0.1, 1))
 end)
-R.Boom.OnClientEvent:Connect(function(pos, radius)
+R.Boom.OnClientEvent:Connect(function(pos, radius, kind)
 	local d = (camera.CFrame.Position - pos).Magnitude
 	if d < radius * 5 then shake = math.max(shake, math.clamp(1 - d / (radius * 5), 0, 0.8)) end
+	if d < 900 then Fx.explosion(pos, radius, kind) end
+end)
+
+-- marcador de impacto: una X en el centro y el daño que hiciste flotando sobre el rival
+local hitMark = Instance.new("Frame")
+hitMark.AnchorPoint = Vector2.new(0.5, 0.5)
+hitMark.Position = UDim2.fromScale(0.5, 0.45)
+hitMark.Size = UDim2.fromOffset(34, 34)
+hitMark.BackgroundTransparency = 1
+hitMark.Visible = false
+hitMark.ZIndex = 8
+hitMark.Parent = gui
+for i = 0, 1 do
+	local bar = Instance.new("Frame")
+	bar.AnchorPoint = Vector2.new(0.5, 0.5)
+	bar.Position = UDim2.fromScale(0.5, 0.5)
+	bar.Size = UDim2.fromOffset(4, 34)
+	bar.Rotation = i == 0 and 45 or -45
+	bar.BorderSizePixel = 0
+	bar.BackgroundColor3 = Color3.new(1, 1, 1)
+	bar.ZIndex = 8
+	bar.Parent = hitMark
+end
+local hitMarkT = 0
+local function showDealt(pos, amount, killed)
+	hitMarkT = os.clock()
+	hitMark.Visible = true
+	for _, b in ipairs(hitMark:GetChildren()) do b.BackgroundColor3 = killed and Color3.fromRGB(255, 60, 40) or Color3.new(1, 1, 1) end
+	hitMark.Size = UDim2.fromOffset(killed and 54 or 40, killed and 54 or 40)
+	TweenService:Create(hitMark, TweenInfo.new(0.15), { Size = UDim2.fromOffset(28, 28) }):Play()
+	task.delay(0.25, function()
+		if os.clock() - hitMarkT >= 0.24 then hitMark.Visible = false end
+	end)
+	local a = Instance.new("Part")
+	a.Anchored = true
+	a.CanCollide = false
+	a.CanQuery = false
+	a.CanTouch = false
+	a.Transparency = 1
+	a.Size = Vector3.one * 0.2
+	a.Position = pos + Vector3.new((math.random() - 0.5) * 3, 6, (math.random() - 0.5) * 3)
+	a.Parent = workspace
+	local g = Instance.new("BillboardGui")
+	g.Size = UDim2.fromOffset(90, 34)
+	g.AlwaysOnTop = true
+	g.Parent = a
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.GothamBlack
+	t.TextScaled = true
+	t.Text = killed and "DESTRUIDO" or ("-" .. math.floor(amount + 0.5))
+	t.TextColor3 = killed and Color3.fromRGB(255, 70, 50) or (amount >= 20 and Color3.fromRGB(255, 190, 60) or Color3.new(1, 1, 1))
+	t.TextStrokeTransparency = 0.2
+	t.Parent = g
+	TweenService:Create(a, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = a.Position + Vector3.new(0, 7, 0) }):Play()
+	TweenService:Create(t, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	game:GetService("Debris"):AddItem(a, 0.85)
+end
+
+R.Fx.OnClientEvent:Connect(function(kind, a, b, c, d, e)
+	if kind == "mg" then
+		-- a = boca del cañón (CFrame), b = impacto, c = normal, d = le dio a un vehículo, e = chocó con algo
+		local from = a.Position
+		if (camera.CFrame.Position - from).Magnitude > 700 then return end
+		Fx.muzzle(a)
+		if math.random() < 0.6 then Fx.casing(a * CFrame.new(0, 0.4, 1.6)) end
+		Fx.tracer(from, b)
+		if e then
+			local dt = (b - from).Magnitude / 1100
+			task.delay(dt, function() Fx.impact(b, c, d) end)
+		end
+	elseif kind == "bolt" then
+		Fx.bolt(a, b, c)
+	elseif kind == "dealt" then
+		showDealt(a, b, c)
+	end
+end)
+
+-- cohetes, misiles y bombas: el servidor los mueve, aquí se les pone fuego, humo y estela
+local function watchFx(f)
+	local function dress(p)
+		if p:IsA("BasePart") and p:GetAttribute("Proj") then
+			Fx.dressProjectile(p)
+			local o = p:GetAttribute("Proj") == "misil" and p:WaitForChild("Objetivo", 0.5)
+			if o and o.Value then
+				local m = myVehicle()
+				if m and o.Value:IsDescendantOf(m) then
+					showNotice("¡Misil fijado en ti!")
+				end
+				local g = Fx.lockOn(o.Value, 7)
+				p.AncestryChanged:Connect(function()
+					if not p.Parent and g then g:Destroy() end
+				end)
+			end
+		end
+	end
+	for _, p in ipairs(f:GetChildren()) do task.spawn(dress, p) end
+	f.ChildAdded:Connect(function(p) task.spawn(dress, p) end)
+end
+task.spawn(function()
+	watchFx(workspace:WaitForChild("AethraFX"))
 end)
 R.Notice.OnClientEvent:Connect(function(text)
 	showNotice(text)
@@ -559,7 +662,7 @@ local menu = panel(gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.
 stroke(menu, GOLD, 3)
 local mScale = Instance.new("UIScale")
 mScale.Parent = menu
-label(menu, { Size = UDim2.new(1, 0, 0, 50), Position = UDim2.fromOffset(0, 16), Text = "ECOS DE AETHRA", TextSize = 38, Font = Enum.Font.GothamBlack, TextColor3 = GOLD, ZIndex = 21 })
+label(menu, { Size = UDim2.new(1, 0, 0, 50), Position = UDim2.fromOffset(0, 16), Text = "JUNKYARD  ·  KARTS RACE", TextSize = 38, Font = Enum.Font.GothamBlack, TextColor3 = GOLD, ZIndex = 21 })
 label(menu, { Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 66), Text = "¿Qué quieres jugar?", TextSize = 18, ZIndex = 21 })
 local function bigButton(text, sub, x, col)
 	-- todo el texto en el propio botón (las etiquetas encima le robarían el toque)
@@ -580,8 +683,8 @@ local function bigButton(text, sub, x, col)
 	stroke(b, Color3.new(1, 1, 1), 2)
 	return b
 end
-local bDerby = bigButton("DESTRUCCIÓN", "Monstruos y vehículos de combate en arenas con armas", 26, Color3.fromRGB(170, 70, 40))
-local bRace = bigButton("CARRERAS", "Karts en las pistas de Aethra: 3 vueltas, turbos y objetos", 324, Color3.fromRGB(40, 110, 190))
+local bDerby = bigButton("JUNKYARD", "Vehículos de combate, armas y explosiones en arenas de chatarra", 26, Color3.fromRGB(170, 70, 40))
+local bRace = bigButton("KARTS RACE", "Karts en 13 pistas: 3 vueltas, turbos y objetos", 324, Color3.fromRGB(40, 110, 190))
 local modeBtn = garageBtn:Clone()
 modeBtn.Text = "Modo"
 modeBtn.Position = UDim2.new(1, -146, 0, 68)
@@ -635,7 +738,7 @@ end
 local function refreshKarts()
 	local d = kData()
 	local cur = plr:GetAttribute("Kart") or "velero"
-	kEcos.Text = "Tus Ecos: " .. d.ecos
+	kEcos.Text = "Tus monedas: " .. d.ecos
 	for _, K in ipairs(Config.KARTS) do
 		local c = kRefs[K.id]
 		if c then
@@ -644,7 +747,7 @@ local function refreshKarts()
 			c.use.Visible = ok
 			c.buy.Visible = not ok and K.price ~= nil and Config.kartUnlocked(d, K)
 			c.lock.Visible = not ok and not c.buy.Visible
-			if K.price then c.buy.Text = "Comprar · " .. K.price .. " Ecos" end
+			if K.price then c.buy.Text = "Comprar · " .. K.price .. " monedas" end
 			if K.lock then
 				c.lock.Text = K.lock.text .. "  (" .. math.min(d[K.lock.stat] or 0, K.lock.n) .. "/" .. K.lock.n .. ")"
 			elseif K.event then
@@ -772,7 +875,7 @@ ContextActionService:BindAction("AethraMenu", function(_, st, input)
 	end
 	return Enum.ContextActionResult.Pass
 end, false, Enum.KeyCode.M, Enum.KeyCode.G, Enum.KeyCode.One, Enum.KeyCode.Two)
-label(menu, { Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 1, -30), Text = "Teclas: 1 Destrucción · 2 Carreras · M este menú · G garaje", TextSize = 13, TextColor3 = Color3.fromRGB(200, 190, 170), ZIndex = 21 })
+label(menu, { Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 1, -30), Text = "Teclas: 1 Junkyard · 2 Karts Race · M este menú · G garaje", TextSize = 13, TextColor3 = Color3.fromRGB(200, 190, 170), ZIndex = 21 })
 
 local function refreshMode()
 	local race = plr:GetAttribute("Mode") == "race"
@@ -1116,29 +1219,50 @@ local function musicFor()
 		if id == "forja" or id == "canon" or id == "ovni" then return "fuego" end
 		return "brisa"
 	end
-	local a = Shared:GetAttribute("Arena") or ""
-	return (a == "chatarreria" or a == "ciudad" or a == "base") and "chatarra" or "arena"
+	return "metal" -- Junkyard: solo metal pesado, en todas las arenas
 end
-local function refreshMusic()
-	if not plr:GetAttribute("Mode") then return end
-	local key = musicFor()
-	if key == musicKey then return end
-	musicKey = key
-	local id = Sfx.MUSIC[key]
+local metalIdx = 0
+local function nextId(key)
+	local v = Sfx.MUSIC[key]
+	if type(v) ~= "table" then return v end
+	-- lista: cada pista suena entera y luego otra distinta al azar
+	local n = #v
+	if n == 0 then return nil end
+	local k = math.random(1, n)
+	if n > 1 and k == metalIdx then k = k % n + 1 end
+	metalIdx = k
+	return v[k]
+end
+local function startMusic(key)
+	local id = nextId(key)
 	if not id or id == "rbxassetid://0" then return end
 	local old = music
 	if old then
 		TweenService:Create(old, TweenInfo.new(1.2), { Volume = 0 }):Play()
 		task.delay(1.3, function() old:Destroy() end)
 	end
-	music = Instance.new("Sound")
-	music.Name = "Musica"
-	music.SoundId = id
-	music.Looped = true
-	music.Volume = 0
-	music.Parent = game:GetService("SoundService")
-	music:Play()
-	TweenService:Create(music, TweenInfo.new(1.5), { Volume = 0.32 }):Play()
+	local list = type(Sfx.MUSIC[key]) == "table"
+	local snd = Instance.new("Sound")
+	snd.Name = "Musica"
+	snd.SoundId = id
+	snd.Looped = not list
+	snd.Volume = 0
+	snd.Parent = game:GetService("SoundService")
+	snd:Play()
+	music = snd
+	TweenService:Create(snd, TweenInfo.new(1.5), { Volume = list and 0.38 or 0.32 }):Play()
+	if list then
+		snd.Ended:Connect(function()
+			if music == snd and musicKey == key then startMusic(key) end
+		end)
+	end
+end
+local function refreshMusic()
+	if not plr:GetAttribute("Mode") then return end
+	local key = musicFor()
+	if key == musicKey then return end
+	musicKey = key
+	startMusic(key)
 end
 plr:GetAttributeChangedSignal("Mode"):Connect(function()
 	Sfx.play("ui/aceptar", nil, { volume = 0.5 })
@@ -1272,7 +1396,7 @@ local function refreshParts()
 	pcall(function() owned = HttpService:JSONDecode(plr:GetAttribute("KPOwned") or "{}") end)
 	pcall(function() cur = HttpService:JSONDecode(plr:GetAttribute("KParts") or "{}") end)
 	local d = { races = plr:GetAttribute("Races") or 0, raceWins = plr:GetAttribute("RaceWins") or 0, podiums = plr:GetAttribute("Podiums") or 0 }
-	pEcos.Text = "Tus Ecos: " .. (plr:GetAttribute("Ecos") or 0)
+	pEcos.Text = "Tus monedas: " .. (plr:GetAttribute("Ecos") or 0)
 	for _, p in ipairs(Config.KART_PARTS) do
 		local r = pRefs[p.cat .. ":" .. p.id]
 		if r then
@@ -1290,7 +1414,7 @@ local function refreshParts()
 				r.btn.Text = L.text .. " (" .. math.min(d[L.stat] or 0, L.n) .. "/" .. L.n .. ")"
 				r.btn.BackgroundColor3 = Color3.fromRGB(90, 60, 60)
 			else
-				r.btn.Text = "Comprar · " .. p.cost .. " Ecos"
+				r.btn.Text = "Comprar · " .. p.cost .. " monedas"
 				r.btn.BackgroundColor3 = Color3.fromRGB(90, 200, 120)
 			end
 		end
