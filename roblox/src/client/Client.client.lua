@@ -543,6 +543,10 @@ R.Fx.OnClientEvent:Connect(function(kind, a, b, c, d, e)
 		Fx.saws(a, b)
 	elseif kind == "jump" then
 		Fx.jump(a)
+	elseif kind == "chunks" then
+		if a and a.PrimaryPart and (a.PrimaryPart.Position - camera.CFrame.Position).Magnitude < 500 then Fx.chunks(a, b) end
+	elseif kind == "wreck" then
+		Fx.wreck(a)
 	elseif kind == "boxbreak" then
 		if (camera.CFrame.Position - a).Magnitude < 500 then Fx.boxBreak(a) end
 	end

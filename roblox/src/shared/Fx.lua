@@ -443,6 +443,24 @@ local function buildStates(m)
 		Texture = TEX.spark, LightEmission = 0.6, Color = cs(Color3.new(1, 1, 1), Color3.fromRGB(110, 200, 255)), Size = ns(0.9 * scale, 0.1),
 		Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(180, 180), Rate = 40,
 	})
+	-- humo de escape suave y faros delanteros
+	local ea = att(ch, c0 + Vector3.new(sz.X * 0.3, -sz.Y * 0.2, sz.Z / 2))
+	S.exhaust = emitter(ea, {
+		Texture = TEX.smoke, Rotation = NumberRange.new(0, 360), Color = cs(Color3.fromRGB(120, 118, 114)), Size = ns(0.6 * scale, 3 * scale),
+		Transparency = ns(0.6, 1), Lifetime = NumberRange.new(0.8, 1.4), Speed = NumberRange.new(2, 4), EmissionDirection = Enum.NormalId.Back,
+		SpreadAngle = Vector2.new(15, 15), Acceleration = Vector3.new(0, 3, 0), Rate = 6,
+	})
+	S.exhaust.Enabled = true
+	local ha = att(ch, c0 + Vector3.new(0, 0, -sz.Z / 2 - 0.3))
+	local hl = Instance.new("SpotLight")
+	hl.Face = Enum.NormalId.Front
+	hl.Angle = 60
+	hl.Range = 40
+	hl.Brightness = 1.6
+	hl.Color = Color3.fromRGB(255, 240, 210)
+	hl.Shadows = false
+	hl.Parent = ha
+	S.headlight = hl
 	S.size, S.c0, S.lastArc = sz, c0, 0
 	S.scale = scale
 	return S
@@ -499,6 +517,8 @@ function Fx.vehicleState(m, t)
 	local ram = not dead and ((m:GetAttribute("RamUntil") or 0) > t or (m:GetAttribute("ImmuneUntil") or 0) > t)
 	S.ram.Enabled = ram
 	S.ramLight.Brightness = ram and 3 or 0
+	S.exhaust.Enabled = not dead
+	S.headlight.Enabled = not dead
 	local mx = m:GetAttribute("MaxHP") or 100
 	local f = (m:GetAttribute("HP") or mx) / mx
 	S.smoke.Rate = (f < 0.55 and not dead) and (f < 0.3 and 30 or 12) or 0
@@ -856,6 +876,74 @@ function Fx.rangeGuide(m, w, W, others)
 			g.Enabled = true
 		elseif guide.marks[i] then
 			guide.marks[i].Enabled = false
+		end
+	end
+end
+
+-- pedazos de chapa que salen volando con un golpe fuerte
+local CHUNK_COLS = { Color3.fromRGB(70, 72, 74), Color3.fromRGB(110, 100, 90), Color3.fromRGB(150, 70, 40), Color3.fromRGB(40, 40, 42) }
+function Fx.chunks(m, amount)
+	local ch = m and m.PrimaryPart
+	if not ch then return end
+	local sz, c0 = dims(m)
+	local pos = ch.CFrame:PointToWorldSpace(c0 + Vector3.new((math.random() - 0.5) * sz.X * 0.6, sz.Y * 0.2, (math.random() - 0.5) * sz.Z * 0.6))
+	local n = math.clamp(math.floor(amount / 6), 2, 9)
+	local _, a = anchorAt(pos, 2)
+	emitter(a, {
+		Texture = TEX.spark, LightEmission = 0.6, Color = cs(Color3.new(1, 1, 0.85), ORANGE), Size = ns(0.7, 0.05),
+		Lifetime = NumberRange.new(0.2, 0.5), Speed = NumberRange.new(20, 45), SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, -60, 0), count = n * 4,
+	})
+	for i = 1, n do
+		local d = Instance.new("Part")
+		local w = 0.4 + math.random() * 1.2
+		d.Size = Vector3.new(w, 0.12, w * (0.6 + math.random() * 0.8))
+		d.Material = (i % 3 == 0) and Enum.Material.CorrodedMetal or Enum.Material.Metal
+		d.Color = CHUNK_COLS[math.random(1, #CHUNK_COLS)]
+		d.CanQuery = false
+		d.CanTouch = false
+		d.CFrame = CFrame.new(pos) * CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6)
+		d.Parent = root()
+		d.AssemblyLinearVelocity = Vector3.new(math.random() - 0.5, 0.6 + math.random(), math.random() - 0.5).Unit * (25 + math.random() * 25)
+		d.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 35
+		Debris:AddItem(d, 2.5)
+	end
+end
+
+-- restos de un vehículo destruido: llamas, brasas y columna de humo negro mientras quedan en el suelo
+function Fx.wreck(m)
+	if not m then return end
+	local parts = {}
+	for _, p in ipairs(m:GetDescendants()) do
+		if p:IsA("BasePart") and p.Transparency < 1 and p.Size.Magnitude > 2 then table.insert(parts, p) end
+	end
+	table.sort(parts, function(a, b) return a.Size.Magnitude > b.Size.Magnitude end)
+	for i = 1, math.min(3, #parts) do
+		local p = parts[i]
+		local a = Instance.new("Attachment")
+		a.Name = "FxRestos"
+		a.Parent = p
+		local scale = math.clamp(p.Size.Magnitude / 8, 0.6, 2)
+		emitter(a, {
+			Texture = TEX.fire, LightEmission = 0.4, Color = cs(Color3.fromRGB(255, 210, 90), Color3.fromRGB(240, 80, 20), Color3.fromRGB(120, 40, 20)),
+			Size = ns(3 * scale, 5 * scale, 1), Transparency = ns(0, 0.2, 1), Lifetime = NumberRange.new(0.5, 0.9), Speed = NumberRange.new(4, 9),
+			SpreadAngle = Vector2.new(25, 25), EmissionDirection = Enum.NormalId.Top, Acceleration = Vector3.new(0, 12, 0), Rate = 50,
+		}).Enabled = true
+		emitter(a, {
+			Texture = TEX.smoke, Rotation = NumberRange.new(0, 360), Color = cs(Color3.fromRGB(40, 36, 34), Color3.fromRGB(70, 66, 62)),
+			Size = ns(3 * scale, 12 * scale), Transparency = ns(0.15, 1), Lifetime = NumberRange.new(2.5, 4), Speed = NumberRange.new(6, 12),
+			SpreadAngle = Vector2.new(15, 15), EmissionDirection = Enum.NormalId.Top, Acceleration = Vector3.new(2, 4, 0), Rate = i == 1 and 14 or 6,
+		}).Enabled = true
+		emitter(a, {
+			Texture = TEX.spark, LightEmission = 0.7, Color = cs(Color3.fromRGB(255, 200, 90), Color3.fromRGB(255, 90, 20)), Size = ns(0.35, 0.05),
+			Lifetime = NumberRange.new(0.8, 1.6), Speed = NumberRange.new(5, 14), SpreadAngle = Vector2.new(60, 60), EmissionDirection = Enum.NormalId.Top,
+			Acceleration = Vector3.new(0, 4, 0), Rate = 20,
+		}).Enabled = true
+		if i == 1 then
+			local l = Instance.new("PointLight")
+			l.Color = Color3.fromRGB(255, 130, 50)
+			l.Range = 22
+			l.Brightness = 3
+			l.Parent = a
 		end
 	end
 end

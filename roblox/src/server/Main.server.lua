@@ -188,13 +188,15 @@ local function kill(model, killer, cause)
 			end
 		end
 	end
-	local fire = Instance.new("Fire")
-	fire.Size = 10
-	fire.Parent = ch
-	local smoke = Instance.new("Smoke")
-	smoke.RiseVelocity = 10
-	smoke.Color = Color3.fromRGB(40, 40, 40)
-	smoke.Parent = ch
+	-- carrocería carbonizada (también las de textura realista) y restos ardiendo (los dibuja cada cliente)
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("SurfaceAppearance") then
+			pcall(function() d.Color = Color3.fromRGB(70, 60, 54) end)
+		elseif d:IsA("MeshPart") then
+			d.Color = d.Color:Lerp(Color3.fromRGB(30, 26, 24), 0.6)
+		end
+	end
+	remotes.Fx:FireAllClients("wreck", model)
 	model:RemoveTag("AethraVehicle")
 	Debris:AddItem(model, 7)
 

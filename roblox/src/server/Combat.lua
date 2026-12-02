@@ -10,6 +10,7 @@ local Scenery = require(script.Parent.Scenery)
 local Sfx = require(ReplicatedStorage.Aethra.Sfx)
 local hitSnd = setmetatable({}, { __mode = "k" })
 local burnFx = setmetatable({}, { __mode = "k" })
+local chunkFx = setmetatable({}, { __mode = "k" })
 local S = Config.S
 
 local Combat = {}
@@ -92,6 +93,11 @@ function Combat.damage(m, amount, attacker, cause)
 		ctx.addDamage(attacker, amount)
 	end
 	ctx.updateTag(m)
+	-- golpes fuertes arrancan pedazos de chapa
+	if amount >= 10 and os.clock() - (chunkFx[m] or 0) > 0.3 then
+		chunkFx[m] = os.clock()
+		fxAll("chunks", m, amount)
+	end
 	if (cause == "fuego" or cause == "llamas" or cause == "lava") and os.clock() - (burnFx[m] or 0) > 0.9 then
 		burnFx[m] = os.clock()
 		fxAll("burn", m)
