@@ -239,7 +239,7 @@ function Vehicles.build(V, cf, label, grip)
 		CanCollide = false,
 		CanTouch = false,
 		CanQuery = false,
-		CustomPhysicalProperties = PhysicalProperties.new(6 * V.mass, 0.3, 0, 1, 1),
+		CustomPhysicalProperties = PhysicalProperties.new((F.W and 14 or 6) * V.mass, 0.3, 0, 1, 1),
 	})
 	ballast.Parent = model
 	weld(chassis, ballast)

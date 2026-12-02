@@ -39,11 +39,13 @@ function Drive.apply(model, throttle, steer, dt, drift)
 	local target = throttle * spd * mult
 	if throttle < 0 then target = throttle * spd * 0.45 end -- marcha atrás más lenta
 	local ang = -target / r
-	local torque = 4e5 * (model:GetAttribute("Mass") or 1)
+	-- fuerza justa para su peso (con demasiada, los karts livianos se paran en dos ruedas y vuelcan)
+	local massA = chassis.AssemblyMass
+	local torque = massA * acc * mult * r * 0.6
 	-- sin acelerador: rueda libre con algo de freno de motor
 	if math.abs(throttle) < 0.05 then
 		ang = -vf * 0.92 / r
-		torque = 6e4 * (model:GetAttribute("Mass") or 1)
+		torque = massA * acc * r * 0.15
 	end
 	for _, n in ipairs({ "MotorFL", "MotorFR", "MotorRL", "MotorRR" }) do
 		local h = hinge(model, n)
@@ -108,7 +110,7 @@ function Drive.apply(model, throttle, steer, dt, drift)
 	-- enderezarse solo si quedó volcado
 	local tilt = chassis.CFrame.UpVector.Y
 	local flipT = flipTimers[model] or 0
-	if tilt < 0.35 and vel.Magnitude < 12 then
+	if tilt < 0.35 then
 		flipT += dt
 		if flipT > 1.6 then
 			flipT = 0
