@@ -314,6 +314,48 @@ local function placeOnGrid(r, slot)
 	return cf * CFrame.new(x, 5, 0)
 end
 
+-- piloto con casco para los karts de los bots (los jugadores van con su propio avatar)
+local SUITS = { Color3.fromRGB(200, 40, 40), Color3.fromRGB(30, 90, 200), Color3.fromRGB(240, 180, 30), Color3.fromRGB(30, 150, 70), Color3.fromRGB(150, 60, 190), Color3.fromRGB(240, 110, 30), Color3.fromRGB(235, 235, 235), Color3.fromRGB(30, 30, 34) }
+local function addDriver(m, slot)
+	local seat = m:FindFirstChild("Seat")
+	if not seat then return end
+	local suit = SUITS[(slot or 0) % #SUITS + 1]
+	local g = Instance.new("Model")
+	g.Name = "Piloto"
+	local function pc(size, off, color, mat, shape)
+		local q = Instance.new("Part")
+		q.Size = size
+		q.Shape = shape or Enum.PartType.Block
+		q.Color = color
+		q.Material = mat or Enum.Material.SmoothPlastic
+		q.CanCollide = false
+		q.CanTouch = false
+		q.CanQuery = false
+		q.Massless = true
+		q.CFrame = seat.CFrame * off
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1 = seat, q
+		w.Parent = q
+		q.Parent = g
+		return q
+	end
+	local skin = Color3.fromRGB(230, 190, 150)
+	pc(Vector3.new(1.9, 2.1, 1.1), CFrame.new(0, 1.3, 0.35) * CFrame.Angles(math.rad(-12), 0, 0), suit, Enum.Material.Fabric) -- torso
+	pc(Vector3.new(1.95, 0.35, 1.15), CFrame.new(0, 1.0, 0.4) * CFrame.Angles(math.rad(-12), 0, 0), Color3.fromRGB(25, 25, 28), Enum.Material.Fabric) -- cinturón
+	pc(Vector3.new(0.7, 0.5, 0.7), CFrame.new(0, 2.55, 0.15), skin, Enum.Material.SmoothPlastic, Enum.PartType.Cylinder).CFrame = seat.CFrame * CFrame.new(0, 2.55, 0.15) * CFrame.Angles(0, 0, math.rad(90))
+	local helmet = pc(Vector3.new(1.75, 1.75, 1.75), CFrame.new(0, 3.35, 0.15), suit, Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+	helmet.Reflectance = 0.12
+	pc(Vector3.new(1.35, 0.55, 0.5), CFrame.new(0, 3.4, -0.55), Color3.fromRGB(20, 22, 30), Enum.Material.Glass).Reflectance = 0.35 -- visera
+	pc(Vector3.new(0.25, 0.25, 1.6), CFrame.new(0, 4.05, 0.3), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic) -- raya del casco
+	for side = -1, 1, 2 do
+		pc(Vector3.new(0.5, 0.5, 1.7), CFrame.new(side * 1.05, 1.75, -0.35) * CFrame.Angles(math.rad(-25), side * math.rad(-12), 0), suit, Enum.Material.Fabric) -- brazos
+		pc(Vector3.new(0.55, 0.55, 0.55), CFrame.new(side * 0.75, 1.45, -1.15), Color3.fromRGB(25, 25, 28), Enum.Material.Fabric, Enum.PartType.Ball) -- guantes
+	end
+	local wheel = pc(Vector3.new(0.2, 1.5, 1.5), CFrame.new(0, 1.55, -1.3) * CFrame.Angles(math.rad(-60), 0, math.rad(90)), Color3.fromRGB(30, 30, 32), Enum.Material.Rubber, Enum.PartType.Cylinder) -- volante
+	wheel.Name = "Volante"
+	g.Parent = m
+end
+
 local function spawnRacer(r, slot)
 	if r.model then r.model:Destroy() end
 	local K = Config.kartById(r.kart)
@@ -349,6 +391,7 @@ local function spawnRacer(r, slot)
 			if p:IsA("BasePart") and not p.Anchored then pcall(function() p:SetNetworkOwner(r.plr) end) end
 		end
 	else
+		addDriver(m, slot)
 		for _, p in ipairs(m:GetDescendants()) do
 			if p:IsA("BasePart") and not p.Anchored then pcall(function() p:SetNetworkOwner(nil) end) end
 		end

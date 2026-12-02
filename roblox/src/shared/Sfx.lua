@@ -5,7 +5,7 @@ local Debris = game:GetService("Debris")
 local RunService = game:GetService("RunService")
 local Sfx = {}
 Sfx.SPRITE = "rbxassetid://103030670406697"
-Sfx.MUSIC = { arena = "rbxassetid://85311682094026", chatarra = "rbxassetid://129255875431368", brisa = "rbxassetid://93160888297019", fuego = "rbxassetid://137923455305695", hielo = "rbxassetid://111288830917222" }
+Sfx.MUSIC = { metal = { "rbxassetid://138132605031352", "rbxassetid://79808766171301", "rbxassetid://133277700316183" }, arena = "rbxassetid://85311682094026", chatarra = "rbxassetid://129255875431368", brisa = "rbxassetid://93160888297019", fuego = "rbxassetid://137923455305695", hielo = "rbxassetid://111288830917222" }
 Sfx.R = {
 	["arena/autocanon1"] = { 0.0, 0.9 },
 	["arena/autocanon2"] = { 1.2, 2.1 },
