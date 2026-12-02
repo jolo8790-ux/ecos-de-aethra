@@ -356,7 +356,7 @@ end
 local function rock(root, A, cf, s, h, rng)
 	if A.id ~= "glaciar" and A.id ~= "navidad" then
 		-- roca modelada de la biblioteca (en la caldera, oscurecida como roca volcánica) con choque invisible
-		local m = Scenery.visual(rng:NextNumber() < 0.5 and "roca" or "pena", s * 1.15, true, cf * CFrame.new(0, -s * h * 0.35, 0) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), nil, root)
+		local m = Scenery.visual("roca", s * 1.15, true, cf * CFrame.new(0, -s * h * 0.35, 0) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), nil, root)
 		if m then
 			local _, ext = m:GetBoundingBox()
 			if h > 1.2 then
@@ -365,9 +365,13 @@ local function rock(root, A, cf, s, h, rng)
 			for _, d in ipairs(m:GetDescendants()) do
 				if d:IsA("BasePart") then
 					d.Anchored = true
-					d.Color = d.Color:Lerp(A.rock, 0.55)
+					-- forma de la malla, pero con el material de roca de Roblox y el color de la arena (combina con el terreno)
+					if d:IsA("MeshPart") then pcall(function() d.TextureID = "" end) end
+					d.Material = A.id == "caldera" and Enum.Material.Basalt or Enum.Material.Rock
+					d.Color = A.id == "caldera" and Color3.fromRGB(70, 56, 50) or A.rock
 				elseif d:IsA("SurfaceAppearance") then
-					pcall(function() d.Color = A.rock:Lerp(Color3.new(1, 1, 1), 0.35) end)
+					-- el color de la textura se multiplica: oscuro para que la roca no quede clara
+					pcall(function() d.Color = A.id == "caldera" and Color3.fromRGB(74, 58, 52) or A.rock:Lerp(Color3.fromRGB(120, 110, 100), 0.4) end)
 				end
 			end
 			local c, size = m:GetBoundingBox()
