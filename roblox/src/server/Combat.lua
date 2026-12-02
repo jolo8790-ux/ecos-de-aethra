@@ -104,7 +104,7 @@ function Combat.damage(m, amount, attacker, cause)
 	local plr = ownerPlayer(m)
 	if plr then ctx.remotes.Hit:FireClient(plr, amount, cause) end
 	local aplr = attacker and attacker ~= m and ownerPlayer(attacker)
-	if aplr and ctx.remotes.Fx then ctx.remotes.Fx:FireClient(aplr, "dealt", m.PrimaryPart.Position, amount, hp <= 0) end
+	if aplr and ctx.remotes.Fx then ctx.remotes.Fx:FireClient(aplr, "dealt", m.PrimaryPart.Position, amount, hp <= 0, m) end
 	if hp <= 0 then
 		local killer = attacker
 		if not killer or killer == m then

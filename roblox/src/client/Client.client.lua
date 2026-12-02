@@ -446,7 +446,9 @@ for i = 0, 1 do
 	bar.Parent = hitMark
 end
 local hitMarkT = 0
-local function showDealt(pos, amount, killed)
+-- número de daño sobre el rival; los golpes seguidos al mismo rival se suman en un solo número
+local dealtLabels = setmetatable({}, { __mode = "k" })
+local function showDealt(pos, amount, killed, target)
 	hitMarkT = os.clock()
 	hitMark.Visible = true
 	for _, b in ipairs(hitMark:GetChildren()) do b.BackgroundColor3 = killed and Color3.fromRGB(255, 60, 40) or Color3.new(1, 1, 1) end
@@ -455,19 +457,38 @@ local function showDealt(pos, amount, killed)
 	task.delay(0.25, function()
 		if os.clock() - hitMarkT >= 0.24 then hitMark.Visible = false end
 	end)
-	local a = Instance.new("Part")
-	a.Anchored = true
-	a.CanCollide = false
-	a.CanQuery = false
-	a.CanTouch = false
-	a.Transparency = 1
-	a.Size = Vector3.one * 0.2
-	a.Position = pos + Vector3.new((math.random() - 0.5) * 3, 6, (math.random() - 0.5) * 3)
-	a.Parent = workspace
+	local e = target and dealtLabels[target]
+	if e and e.g.Parent and not killed and os.clock() - e.t < 0.7 then
+		e.sum += amount
+		e.t = os.clock()
+		e.label.Text = "-" .. math.floor(e.sum + 0.5)
+		e.label.TextColor3 = e.sum >= 20 and Color3.fromRGB(255, 190, 60) or Color3.new(1, 1, 1)
+		e.label.TextTransparency = 0
+		e.label.TextStrokeTransparency = 0.2
+		e.g.StudsOffsetWorldSpace = Vector3.new(0, 7, 0)
+		e.g.Size = UDim2.fromOffset(110, 42)
+		TweenService:Create(e.g, TweenInfo.new(0.15), { Size = UDim2.fromOffset(90, 34) }):Play()
+		return
+	end
 	local g = Instance.new("BillboardGui")
 	g.Size = UDim2.fromOffset(90, 34)
 	g.AlwaysOnTop = true
-	g.Parent = a
+	g.StudsOffsetWorldSpace = Vector3.new(0, 7, 0)
+	if target and target.PrimaryPart then
+		g.Adornee = target.PrimaryPart
+	else
+		local a = Instance.new("Part")
+		a.Anchored = true
+		a.CanCollide = false
+		a.CanQuery = false
+		a.CanTouch = false
+		a.Transparency = 1
+		a.Size = Vector3.one * 0.2
+		a.Position = pos
+		a.Parent = workspace
+		g.Adornee = a
+		game:GetService("Debris"):AddItem(a, 3)
+	end
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.fromScale(1, 1)
 	t.BackgroundTransparency = 1
@@ -477,9 +498,25 @@ local function showDealt(pos, amount, killed)
 	t.TextColor3 = killed and Color3.fromRGB(255, 70, 50) or (amount >= 20 and Color3.fromRGB(255, 190, 60) or Color3.new(1, 1, 1))
 	t.TextStrokeTransparency = 0.2
 	t.Parent = g
-	TweenService:Create(a, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = a.Position + Vector3.new(0, 7, 0) }):Play()
-	TweenService:Create(t, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-	game:GetService("Debris"):AddItem(a, 0.85)
+	g.Parent = workspace:FindFirstChild("FxLocal") or workspace
+	local entry = { g = g, label = t, sum = amount, t = os.clock() }
+	if target and not killed then dealtLabels[target] = entry end
+	-- se desvanece cuando dejan de llegar golpes
+	task.spawn(function()
+		while g.Parent do
+			task.wait(0.1)
+			local idle = os.clock() - entry.t
+			if idle > 0.7 then
+				TweenService:Create(g, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { StudsOffsetWorldSpace = Vector3.new(0, 13, 0) }):Play()
+				TweenService:Create(t, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+				task.wait(0.65)
+				if os.clock() - entry.t > 0.7 then
+					g:Destroy()
+					if target and dealtLabels[target] == entry then dealtLabels[target] = nil end
+				end
+			end
+		end
+	end)
 end
 
 R.Fx.OnClientEvent:Connect(function(kind, a, b, c, d, e)
@@ -497,7 +534,7 @@ R.Fx.OnClientEvent:Connect(function(kind, a, b, c, d, e)
 	elseif kind == "bolt" then
 		Fx.bolt(a, b, c)
 	elseif kind == "dealt" then
-		showDealt(a, b, c)
+		showDealt(a, b, c, d)
 	elseif kind == "repair" then
 		Fx.repair(a, b)
 	elseif kind == "burn" then
