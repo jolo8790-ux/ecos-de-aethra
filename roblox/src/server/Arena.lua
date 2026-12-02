@@ -25,6 +25,89 @@ local function mat(name)
 	return ok and m or Enum.Material.Ground
 end
 
+-- contenedor marítimo oxidado: cuerpo, nervaduras en la cara que se ve, marcos, puertas y manchas de óxido
+local CONT_COLS = { Color3.fromRGB(150, 58, 36), Color3.fromRGB(46, 84, 120), Color3.fromRGB(60, 100, 66), Color3.fromRGB(190, 120, 40), Color3.fromRGB(120, 118, 112), Color3.fromRGB(110, 40, 40) }
+local function container(root, cf, len, rng)
+	local h, d = 9, 8
+	local col = CONT_COLS[rng:NextInteger(1, #CONT_COLS)]
+	col = col:Lerp(Color3.fromRGB(90, 60, 40), rng:NextNumber(0, 0.25))
+	local body = part(root, { Name = "Contenedor", Size = Vector3.new(len, h, d), CFrame = cf * CFrame.new(0, h / 2, 0), Color = col, Material = Enum.Material.CorrodedMetal })
+	-- nervaduras verticales (cara interior, la que mira a la arena = -Z local)
+	local ribs = math.floor(len / 2.2)
+	for k = 1, ribs - 1 do
+		local x = -len / 2 + k * len / ribs
+		part(root, { Name = "Nervio", Size = Vector3.new(0.35, h - 0.9, 0.3), CFrame = cf * CFrame.new(x, h / 2, -d / 2 - 0.12), Color = col:Lerp(Color3.new(0, 0, 0), 0.12), Material = Enum.Material.CorrodedMetal, CanCollide = false, CastShadow = false })
+	end
+	-- marcos superior e inferior y esquineros
+	for _, y in ipairs({ 0.25, h - 0.25 }) do
+		part(root, { Name = "Marco", Size = Vector3.new(len + 0.2, 0.5, d + 0.2), CFrame = cf * CFrame.new(0, y, 0), Color = col:Lerp(Color3.fromRGB(40, 36, 34), 0.35), Material = Enum.Material.Metal, CanCollide = false })
+	end
+	for _, x in ipairs({ -len / 2, len / 2 }) do
+		part(root, { Name = "Esquina", Size = Vector3.new(0.6, h, d + 0.25), CFrame = cf * CFrame.new(x, h / 2, 0), Color = col:Lerp(Color3.fromRGB(40, 36, 34), 0.35), Material = Enum.Material.Metal, CanCollide = false })
+	end
+	-- manchas de óxido
+	for _ = 1, rng:NextInteger(1, 3) do
+		local w = rng:NextNumber(1.5, 4)
+		part(root, { Name = "Oxido", Size = Vector3.new(w, rng:NextNumber(1.5, 5), 0.1), CFrame = cf * CFrame.new(rng:NextNumber(-len / 2 + w, len / 2 - w), rng:NextNumber(2, h - 2), -d / 2 - 0.3), Color = Color3.fromRGB(rng:NextInteger(110, 140), rng:NextInteger(58, 72), rng:NextInteger(30, 40)), Material = Enum.Material.CorrodedMetal, CanCollide = false, CastShadow = false })
+	end
+	return body
+end
+
+-- cubo de auto compactado: bloque de chatarra con capas de colores y pedazos que sobresalen
+local function crushedCar(root, cf, rng)
+	local s = rng:NextNumber(5.5, 7)
+	local col = CONT_COLS[rng:NextInteger(1, #CONT_COLS)]
+	local c = cf * CFrame.new(0, s / 2, 0) * CFrame.Angles(0, rng:NextNumber(-0.3, 0.3), rng:NextNumber(-0.05, 0.05))
+	part(root, { Name = "Compactado", Size = Vector3.new(s * 1.3, s, s), CFrame = c, Color = col:Lerp(Color3.fromRGB(80, 70, 60), 0.4), Material = Enum.Material.CorrodedMetal })
+	for k = 1, 4 do
+		local y = -s / 2 + k * s / 5
+		part(root, { Name = "Capa", Size = Vector3.new(s * 1.32, rng:NextNumber(0.35, 0.8), s * 1.02), CFrame = c * CFrame.new(0, y, 0) * CFrame.Angles(0, 0, rng:NextNumber(-0.04, 0.04)), Color = CONT_COLS[rng:NextInteger(1, #CONT_COLS)]:Lerp(Color3.fromRGB(70, 66, 60), 0.3), Material = (k % 2 == 0) and Enum.Material.Metal or Enum.Material.CorrodedMetal, CanCollide = false })
+	end
+	for _ = 1, 3 do
+		part(root, { Name = "Pedazo", Size = Vector3.new(rng:NextNumber(0.2, 0.5), rng:NextNumber(1, 2.5), rng:NextNumber(1, 2.5)), CFrame = c * CFrame.new(rng:NextNumber(-s * 0.6, s * 0.6), rng:NextNumber(-s * 0.4, s * 0.4), -s / 2) * CFrame.Angles(rng:NextNumber(-1, 1), rng:NextNumber(-1, 1), 0), Color = Color3.fromRGB(150, 150, 155), Material = Enum.Material.Metal, CanCollide = false })
+	end
+end
+
+-- grúa de celosía: torre de 4 patas con diagonales, cabina, pluma, cable y electroimán con un auto colgando
+local function beam(root, a, b, th, color, coll)
+	return part(root, { Name = "Viga", Size = Vector3.new(th, th, (b - a).Magnitude), CFrame = CFrame.lookAt((a + b) / 2, b), Color = color, Material = Enum.Material.Metal, CanCollide = coll or false })
+end
+local function latticeCrane(root, base, rng)
+	local Y = Color3.fromRGB(214, 164, 38)
+	local H, W = 44, 4.5
+	local o = base.Position
+	local c = { Vector3.new(-W / 2, 0, -W / 2), Vector3.new(W / 2, 0, -W / 2), Vector3.new(W / 2, 0, W / 2), Vector3.new(-W / 2, 0, W / 2) }
+	for i = 1, 4 do beam(root, o + c[i], o + c[i] + Vector3.new(0, H, 0), 0.7, Y, true) end
+	for y = 0, H - 5, 5 do
+		for i = 1, 4 do
+			local a, b = c[i], c[i % 4 + 1]
+			beam(root, o + a + Vector3.new(0, y, 0), o + b + Vector3.new(0, y + 5, 0), 0.3, Y)
+			beam(root, o + a + Vector3.new(0, y + 5, 0), o + b + Vector3.new(0, y + 5, 0), 0.35, Y)
+		end
+	end
+	-- cabina y contrapeso
+	part(root, { Name = "Cabina", Size = Vector3.new(5.5, 4, 5), CFrame = CFrame.new(o + Vector3.new(0, H + 2, 0)), Color = Y, Material = Enum.Material.Metal })
+	part(root, { Name = "Vidrio", Size = Vector3.new(5.6, 1.8, 3.8), CFrame = CFrame.new(o + Vector3.new(0, H + 2.6, 0)), Color = Color3.fromRGB(40, 60, 70), Material = Enum.Material.Glass, Transparency = 0.2, CanCollide = false })
+	-- pluma de celosía (dos cordones y diagonales)
+	local L = 46
+	local j0 = o + Vector3.new(-12, H + 4.5, 0)
+	local j1 = o + Vector3.new(L - 12, H + 4.5, 0)
+	for _, z in ipairs({ -1.2, 1.2 }) do
+		beam(root, j0 + Vector3.new(0, 0, z), j1 + Vector3.new(0, 0, z), 0.5, Y)
+		beam(root, j0 + Vector3.new(0, 2.2, 0), j1 + Vector3.new(0, 1, 0), 0.4, Y)
+		for x = 0, L - 4, 4 do
+			beam(root, j0 + Vector3.new(x, 0, z), j0 + Vector3.new(x + 4, 2.2 - (x + 4) / L * 1.2, 0), 0.25, Y)
+		end
+	end
+	part(root, { Name = "Contrapeso", Size = Vector3.new(5, 3.5, 4), CFrame = CFrame.new(j0 + Vector3.new(1, -0.5, 0)), Color = Color3.fromRGB(90, 90, 86), Material = Enum.Material.Concrete })
+	-- cable, electroimán y auto colgando
+	local tip = j1 + Vector3.new(-3, 0, 0)
+	local hookY = 22
+	beam(root, tip, Vector3.new(tip.X, hookY + 1.5, tip.Z), 0.15, Color3.fromRGB(30, 30, 30))
+	part(root, { Name = "Electroiman", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.2, 7, 7), CFrame = CFrame.new(tip.X, hookY + 0.6, tip.Z) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(46, 46, 50), Material = Enum.Material.DiamondPlate, CanCollide = false })
+	return Vector3.new(tip.X, hookY, tip.Z)
+end
+
 local function setupLighting(A)
 	local s = A.sky
 	Lighting.ClockTime = s.clock
@@ -253,9 +336,18 @@ function Arena.build(A)
 			part(root, { Name = "Poste", Size = Vector3.new(0.5, 12, 0.5), CFrame = cf * CFrame.new(0, 6, 1.5), Color = Color3.fromRGB(74, 74, 64), Material = Enum.Material.Metal })
 			for _, y in ipairs({ 7, 9, 11 }) do part(root, { Size = Vector3.new(seg, 0.15, 0.15), CFrame = cf * CFrame.new(0, y, 1.5), Color = Color3.fromRGB(58, 58, 52), Material = Enum.Material.Metal, CanCollide = false }) end
 		else
-			part(root, { Name = "Muro", Size = Vector3.new(seg, 16, 5), CFrame = cf * CFrame.new(0, 8, 0), Color = (i % 3 == 0) and A.wall or Color3.fromRGB(110, 104, 98), Material = (i % 2 == 0) and Enum.Material.CorrodedMetal or Enum.Material.DiamondPlate })
-			part(root, { Name = "Borde", Size = Vector3.new(seg, 1.2, 5.4), CFrame = cf * CFrame.new(0, 16.6, 0), Color = (i % 2 == 0) and Color3.fromRGB(200, 50, 40) or Color3.fromRGB(235, 230, 220), Material = Enum.Material.SmoothPlastic })
-			if i % 4 == 0 then tireStack(root, CFrame.new(math.cos(a) * (R - 1), 0, math.sin(a) * (R - 1)), 3) end
+			-- muro de chatarra: contenedores apilados (cara con nervaduras hacia la arena) y cubos de autos compactados
+			local face = cf * CFrame.new(0, 0, 1.5)
+			container(root, face * CFrame.new(rng:NextNumber(-0.6, 0.6), 0, 0) * CFrame.Angles(0, rng:NextNumber(-0.03, 0.03), 0), seg + 0.4, rng)
+			if i % 3 ~= 1 then
+				container(root, face * CFrame.new(rng:NextNumber(-2, 2), 9, rng:NextNumber(0, 1.2)) * CFrame.Angles(0, rng:NextNumber(-0.06, 0.06), 0), seg * rng:NextNumber(0.75, 1), rng)
+			end
+			if i % 5 == 0 then
+				crushedCar(root, face * CFrame.new(rng:NextNumber(-4, 4), 0, -8), rng)
+				if rng:NextNumber() < 0.5 then crushedCar(root, face * CFrame.new(rng:NextNumber(-3, 3), 6, -8.5), rng) end
+			elseif i % 4 == 0 then
+				tireStack(root, CFrame.new(math.cos(a) * (R - 1), 0, math.sin(a) * (R - 1)), 3)
+			end
 		end
 		-- pared invisible para que nadie se escape
 		part(root, { Name = "Limite", Size = Vector3.new(seg, 60, 4), CFrame = cf * CFrame.new(0, 30, 4), Transparency = 1 })
@@ -296,8 +388,15 @@ function Arena.build(A)
 	end
 	if A.id == "chatarreria" then
 		part(root, { Name = "Centro", Shape = Enum.PartType.Cylinder, Size = Vector3.new(3, 46, 46), CFrame = CFrame.new(0, 1.5, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(110, 104, 98), Material = Enum.Material.DiamondPlate })
-		part(root, { Name = "Grua", Size = Vector3.new(3, 40, 3), CFrame = CFrame.new(0, 23, 0), Color = Color3.fromRGB(220, 170, 40), Material = Enum.Material.Metal })
-		part(root, { Name = "Brazo", Size = Vector3.new(44, 2.4, 2.4), CFrame = CFrame.new(12, 42, 0), Color = Color3.fromRGB(220, 170, 40), Material = Enum.Material.Metal })
+		local hook = latticeCrane(root, CFrame.new(0, 3, 0), rng)
+		-- auto colgando del electroimán (solo visual, sin choque)
+		local carM = Instance.new("Folder")
+		carM.Name = "AutoColgado"
+		carM.Parent = root
+		wreck(carM, CFrame.new(hook.X, hook.Y - 5, hook.Z) * CFrame.Angles(0, 0.6, math.rad(8)), rng, colors)
+		for _, d in ipairs(carM:GetDescendants()) do
+			if d:IsA("BasePart") then d.CanCollide = false d.Anchored = true end
+		end
 		for _ = 1, 16 do
 			local base = spot(0.28, 0.86)
 			wreck(root, base, rng, colors)

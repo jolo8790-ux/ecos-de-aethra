@@ -1001,7 +1001,7 @@ local function spawnCrate(pos)
 			label = V.special.name
 			tip = V.special.desc
 		end
-		Combat.notice(m, label .. (tip and ("\n" .. tip) or ""))
+		Combat.notice(m, label)
 		Sfx.play(golden and "arena/dorada" or "arena/caja*", c.Position, { volume = 0.75 })
 		c:Destroy()
 		task.delay(9, function()
