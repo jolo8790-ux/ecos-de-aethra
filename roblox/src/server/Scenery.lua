@@ -13,17 +13,17 @@ local RES = 4
 local THEMES = {
 	puerto = { top = M.Grass, alt = M.LeafyGrass, beach = M.Sand, rock = M.Rock, deep = M.Ground, shoulder = M.Ground, land = 0.5, amp = 60, hills = 150, emb = 0.45, water = Color3.fromRGB(40, 110, 130), props = { palmera = 10, arbol_redondo = 10, arbusto = 10, flores = 8, casa = 4, puesto = 3, barril = 4, caja = 4, torre_alta = 2, roca = 6, valla = 4 } },
 	bosque = { top = M.LeafyGrass, alt = M.Grass, beach = M.Mud, rock = M.Rock, deep = M.Ground, shoulder = M.Ground, land = 0.85, amp = 80, hills = 230, emb = 0.85, water = Color3.fromRGB(50, 90, 70), props = { arbol_redondo = 30, arbol_alto = 14, pino = 10, arbusto = 16, hongo = 10, seta = 4, flores = 8, roca = 8 } },
-	glaciar = { top = M.Snow, alt = M.Glacier, beach = M.Glacier, rock = M.Slate, deep = M.Slate, shoulder = M.Snow, land = 0.5, amp = 70, hills = 280, emb = 0.5, water = Color3.fromRGB(90, 150, 190), snowAll = true, props = { pino_nieve = 26, pino_nevado = 8, roca = 10, cristales = 4, casa = 2 } },
-	ruinas = { top = M.Sand, alt = M.Sandstone, beach = M.Sand, rock = M.Sandstone, deep = M.Sandstone, shoulder = M.Sand, land = 0.7, amp = 90, hills = 240, emb = 0.65, terrace = 18, water = Color3.fromRGB(70, 120, 110), props = { columna_alta = 10, arco_ancho = 5, obelisco = 3, pena = 12, cactus = 10, roca = 8, arbol_seco = 4 } },
-	cloaca = { top = M.Mud, alt = M.Ground, beach = M.Mud, rock = M.Slate, deep = M.Slate, shoulder = M.Mud, land = 0.3, amp = 40, hills = 160, emb = 0.2, water = Color3.fromRGB(40, 60, 45), props = { barril = 8, caja = 8, engranaje_plano = 3, roca = 6 } },
-	volcan = { top = M.Basalt, alt = M.Rock, beach = M.CrackedLava, rock = M.Basalt, deep = M.Basalt, shoulder = M.Basalt, land = 0.55, amp = 70, hills = 260, emb = 0.55, lava = true, volcanoes = 5, props = { arbol_seco = 12, roca = 16, pena = 8, obelisco = 3 } },
-	cristales = { top = M.Salt, alt = M.Limestone, beach = M.Sand, rock = M.Limestone, deep = M.Limestone, shoulder = M.Salt, land = 0.5, amp = 60, hills = 200, emb = 0.5, water = Color3.fromRGB(170, 120, 190), props = { cristales = 24, obelisco = 6, pena = 6, roca = 6 } },
-	engranajes = { top = M.Ground, alt = M.Pavement, beach = M.Mud, rock = M.Slate, deep = M.Slate, shoulder = M.Pavement, land = 0.7, amp = 50, hills = 200, emb = 0.7, water = Color3.fromRGB(70, 80, 70), props = { engranaje_plano = 14, torre_alta = 6, barril = 6, caja = 6, columna_alta = 3, farola = 10, roca = 4 } },
+	glaciar = { top = M.Snow, alt = M.Glacier, beach = M.Glacier, rock = M.Slate, deep = M.Slate, shoulder = M.Snow, land = 0.5, amp = 70, hills = 200, emb = 0.5, water = Color3.fromRGB(90, 150, 190), snowAll = true, props = { pino_nieve = 26, pino_nevado = 8, roca = 10, cristales = 4, casa = 2 } },
+	ruinas = { noSnow = true, top = M.Sand, alt = M.Sandstone, beach = M.Sand, rock = M.Sandstone, deep = M.Sandstone, shoulder = M.Sand, land = 0.7, amp = 90, hills = 240, emb = 0.65, terrace = 18, water = Color3.fromRGB(70, 120, 110), props = { columna_alta = 10, arco_ancho = 5, obelisco = 3, pena = 12, cactus = 10, roca = 8, arbol_seco = 4 } },
+	cloaca = { noSnow = true, top = M.Mud, alt = M.Ground, beach = M.Mud, rock = M.Slate, deep = M.Slate, shoulder = M.Mud, land = 0.3, amp = 40, hills = 160, emb = 0.2, water = Color3.fromRGB(40, 60, 45), props = { barril = 8, caja = 8, engranaje_plano = 3, roca = 6 } },
+	volcan = { noSnow = true, top = M.Basalt, alt = M.Rock, beach = M.CrackedLava, rock = M.Basalt, deep = M.Basalt, shoulder = M.Basalt, land = 0.55, amp = 70, hills = 260, emb = 0.55, lava = true, volcanoes = 5, props = { arbol_seco = 12, roca = 16, pena = 8, obelisco = 3 } },
+	cristales = { noSnow = true, top = M.Limestone, alt = M.Sand, beach = M.Sand, rock = M.Limestone, deep = M.Limestone, shoulder = M.Salt, land = 0.5, amp = 60, hills = 200, emb = 0.5, water = Color3.fromRGB(170, 120, 190), props = { cristales = 24, obelisco = 6, pena = 6, roca = 6 } },
+	engranajes = { noSnow = true, top = M.Ground, alt = M.Pavement, beach = M.Mud, rock = M.Slate, deep = M.Slate, shoulder = M.Pavement, land = 0.7, amp = 50, hills = 200, emb = 0.7, water = Color3.fromRGB(70, 80, 70), props = { engranaje_plano = 14, torre_alta = 6, barril = 6, caja = 6, columna_alta = 3, farola = 10, roca = 4 } },
 	faroles = { top = M.Grass, alt = M.LeafyGrass, beach = M.Sand, rock = M.Rock, deep = M.Ground, shoulder = M.Ground, land = 0.55, amp = 50, hills = 180, emb = 0.55, water = Color3.fromRGB(20, 40, 70), props = { arbol_redondo = 14, arbol_otono = 8, farola = 16, casa = 6, puesto = 4, carpa = 3, arbusto = 8, flores = 6, valla = 6 } },
 	nubes = { top = M.Snow, alt = M.Rock, beach = M.Rock, rock = M.Rock, deep = M.Rock, shoulder = M.Rock, land = 0.32, amp = 150, hills = 120, emb = 0, peaks = true, water = Color3.fromRGB(150, 190, 220), props = { columna_alta = 8, arco_ancho = 4, pino_nieve = 12, pena = 6 } },
-	circo = { top = M.Grass, alt = M.LeafyGrass, beach = M.Sand, rock = M.Rock, deep = M.Ground, shoulder = M.Sand, land = 0.75, amp = 40, hills = 170, emb = 0.85, water = Color3.fromRGB(60, 140, 160), props = { carpa = 8, puesto = 8, arbol_redondo = 12, arbol_otono = 6, barril = 6, caja = 4, flores = 10, arbusto = 8, valla = 6 } },
-	sombras = { top = M.Ground, alt = M.Mud, beach = M.Mud, rock = M.Slate, deep = M.Slate, shoulder = M.Mud, land = 0.55, amp = 60, hills = 220, emb = 0.5, water = Color3.fromRGB(20, 25, 40), props = { arbol_seco = 18, roca = 10, obelisco = 5, hongo = 6, farola = 6 } },
-	ovni = { top = M.Salt, alt = M.Basalt, beach = M.Basalt, rock = M.Basalt, deep = M.Basalt, shoulder = M.Basalt, land = 0.5, amp = 60, hills = 220, emb = 0.5, water = Color3.fromRGB(20, 40, 80), props = { cristales = 14, obelisco = 8, roca = 8, espora = 6, hongo = 4 } },
+	circo = { noSnow = true, top = M.Grass, alt = M.LeafyGrass, beach = M.Sand, rock = M.Rock, deep = M.Ground, shoulder = M.Sand, land = 0.75, amp = 40, hills = 170, emb = 0.85, water = Color3.fromRGB(60, 140, 160), props = { carpa = 8, puesto = 8, arbol_redondo = 12, arbol_otono = 6, barril = 6, caja = 4, flores = 10, arbusto = 8, valla = 6 } },
+	sombras = { noSnow = true, top = M.Ground, alt = M.Mud, beach = M.Mud, rock = M.Slate, deep = M.Slate, shoulder = M.Mud, land = 0.55, amp = 60, hills = 220, emb = 0.5, water = Color3.fromRGB(20, 25, 40), props = { arbol_seco = 18, roca = 10, obelisco = 5, hongo = 6, farola = 6 } },
+	ovni = { noSnow = true, top = M.Salt, alt = M.Basalt, beach = M.Basalt, rock = M.Basalt, deep = M.Basalt, shoulder = M.Basalt, land = 0.5, amp = 60, hills = 220, emb = 0.5, water = Color3.fromRGB(20, 40, 80), props = { cristales = 14, obelisco = 8, roca = 8, espora = 6, hongo = 4 } },
 }
 Scenery.THEMES = THEMES
 
@@ -36,6 +36,8 @@ pcall(function()
 	Terrain:SetMaterialColor(M.Sand, Color3.fromRGB(226, 206, 156))
 	Terrain:SetMaterialColor(M.Mud, Color3.fromRGB(92, 74, 56))
 	Terrain:SetMaterialColor(M.Sandstone, Color3.fromRGB(196, 132, 86))
+	Terrain:SetMaterialColor(M.Limestone, Color3.fromRGB(206, 186, 196))
+	Terrain:SetMaterialColor(M.Salt, Color3.fromRGB(200, 196, 204))
 end)
 local regions = {} -- clave ("race"/"arena") → { x0, z0, x1, z1, y0, y1 }
 local decorFolders = {}
@@ -173,7 +175,7 @@ function Scenery.build(T, pts, W, info)
 		for k = r[1] - 10, r[2] + 10 do emb[(k - 1) % N + 1] = 0 end
 	end
 	local tun = table.create(N, false)
-	for _, r in ipairs(info.tunnels or {}) do
+	for _, r in ipairs(T.glassTunnel and {} or info.tunnels or {}) do
 		for k = r[1], r[2] do tun[(k - 1) % N + 1] = true end
 	end
 
@@ -283,7 +285,7 @@ function Scenery.build(T, pts, W, info)
 		if slope > 1.5 then return th.rock end
 		if slope > 0.95 then return th.alt end
 		if th.snowAll then return (slope > 0.6) and th.alt or th.top end
-		if h > waterY + 170 then return M.Snow end
+		if not th.noSnow and h > waterY + 170 then return M.Snow end
 		if math.noise(x / 60, z / 60, seed + 70) > 0.22 then return th.alt end
 		return th.top
 	end
@@ -441,10 +443,10 @@ end
 
 -- paisaje alrededor de las arenas de Destrucción (el campo de juego sigue siendo el suelo de la arena)
 local ARENA_THEMES = {
-	chatarreria = { top = M.Sand, alt = M.Sandstone, beach = M.Sand, rock = M.Sandstone, deep = M.Sandstone, shoulder = M.Sand, amp = 30, hills = 170, terrace = 16, props = { pena = 10, cactus = 14, roca = 10, arbol_seco = 6, barril = 4 } },
+	chatarreria = { noSnow = true, top = M.Sand, alt = M.Sandstone, beach = M.Sand, rock = M.Sandstone, deep = M.Sandstone, shoulder = M.Sand, amp = 30, hills = 170, terrace = 16, props = { pena = 10, cactus = 14, roca = 10, arbol_seco = 6, barril = 4 } },
 	glaciar = { top = M.Snow, alt = M.Glacier, beach = M.Glacier, rock = M.Slate, deep = M.Slate, shoulder = M.Snow, amp = 40, hills = 260, snowAll = true, props = { pino_nieve = 30, roca = 10, cristales = 6 } },
-	caldera = { top = M.Basalt, alt = M.Rock, beach = M.CrackedLava, rock = M.Basalt, deep = M.Basalt, shoulder = M.CrackedLava, amp = 40, hills = 240, volcanoes = 4, props = { arbol_seco = 12, roca = 14, pena = 6 } },
-	ciudad = { top = M.Grass, alt = M.Pavement, beach = M.Concrete, rock = M.Concrete, deep = M.Concrete, shoulder = M.Pavement, amp = 20, hills = 120, start = 250, props = { farola = 10, arbusto = 10, arbol_redondo = 8 } },
+	caldera = { noSnow = true, top = M.Basalt, alt = M.Rock, beach = M.CrackedLava, rock = M.Basalt, deep = M.Basalt, shoulder = M.CrackedLava, amp = 40, hills = 240, volcanoes = 4, props = { arbol_seco = 12, roca = 14, pena = 6 } },
+	ciudad = { noSnow = true, top = M.Grass, alt = M.Pavement, beach = M.Concrete, rock = M.Concrete, deep = M.Concrete, shoulder = M.Pavement, amp = 20, hills = 120, start = 250, props = { farola = 10, arbusto = 10, arbol_redondo = 8 } },
 	puerto = { top = M.Grass, alt = M.Rock, beach = M.Sand, rock = M.Rock, deep = M.Rock, shoulder = M.Concrete, amp = 50, hills = 200, water = Color3.fromRGB(40, 70, 90), waterY = -6, props = { palmera = 6, casa = 4, torre_alta = 3, roca = 8, barril = 4, caja = 4 } },
 	base = { top = M.Grass, alt = M.Ground, beach = M.Mud, rock = M.Rock, deep = M.Ground, shoulder = M.Ground, amp = 35, hills = 190, props = { pino = 16, arbusto = 14, roca = 10, arbol_redondo = 8, valla = 8 } },
 	navidad = { top = M.Snow, alt = M.Snow, beach = M.Snow, rock = M.Slate, deep = M.Slate, shoulder = M.Snow, amp = 35, hills = 220, snowAll = true, props = { pino_nieve = 30, casa = 6, farola = 8 } },
@@ -495,7 +497,7 @@ function Scenery.buildArena(A, R, parent)
 		if slope > 1.5 then return th.rock end
 		if slope > 0.95 then return th.alt end
 		if th.snowAll then return slope > 0.6 and th.alt or th.top end
-		if h > 190 then return M.Snow end
+		if not th.noSnow and h > 190 then return M.Snow end
 		if math.noise(x / 60, z / 60, seed + 70) > 0.22 then return th.alt end
 		return th.top
 	end
