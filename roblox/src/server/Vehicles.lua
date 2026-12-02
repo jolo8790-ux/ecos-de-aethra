@@ -406,7 +406,7 @@ function Vehicles.build(V, cf, label, grip)
 		mount.Name = "ArmaPunto"
 		mount.CFrame = CFrame.new(0, gy, -F.gun[2] * S)
 		mount.Parent = chassis
-		local width = math.clamp(Ws * 0.34, 2.6, 4.6)
+		local width = math.clamp(Ws * 0.45, 3.4, 6.2)
 		local function refresh()
 			local old = model:FindFirstChild("Arma")
 			if old then old:Destroy() end
