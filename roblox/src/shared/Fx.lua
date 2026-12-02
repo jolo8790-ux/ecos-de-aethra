@@ -795,14 +795,24 @@ function Fx.rangeGuide(m, w, W, others)
 		-- aro (armas de área) o cono (armas al frente); las de largo alcance solo marcan al objetivo
 		local gy = pos.Y - ch.Size.Y / 2 + 0.3
 		local col = GCOL[w] or Color3.fromRGB(255, 220, 90)
+		guide.ringSegs = guide.ringSegs or {}
 		if W.shape == "ring" and W.range <= 100 then
-			guide.ring = guide.ring or gp(col, 0.86, Enum.PartType.Cylinder)
-			guide.ring.Color = col
-			guide.ring.Size = Vector3.new(0.12, W.range * 2, W.range * 2)
-			guide.ring.CFrame = CFrame.new(pos.X, gy, pos.Z) * CFrame.Angles(0, 0, math.rad(90))
-		elseif guide.ring then
-			guide.ring:Destroy()
-			guide.ring = nil
+			-- contorno fino (un disco relleno teñiría todo el suelo)
+			local N = 40
+			local R = W.range
+			for i = 1, N do
+				local a0, a1 = (i - 1) / N * math.pi * 2, i / N * math.pi * 2
+				local p0 = Vector3.new(pos.X + math.cos(a0) * R, gy, pos.Z + math.sin(a0) * R)
+				local p1 = Vector3.new(pos.X + math.cos(a1) * R, gy, pos.Z + math.sin(a1) * R)
+				local l = guide.ringSegs[i] or gp(col, 0.35)
+				guide.ringSegs[i] = l
+				l.Color = col
+				l.Size = Vector3.new(0.5, 0.15, (p1 - p0).Magnitude + 0.2)
+				l.CFrame = CFrame.lookAt((p0 + p1) / 2, p1)
+			end
+		else
+			for _, l in ipairs(guide.ringSegs) do l:Destroy() end
+			table.clear(guide.ringSegs)
 		end
 		if W.shape == "cone" and W.range <= 60 then
 			local half = math.acos(W.dot or 0.8)
@@ -827,7 +837,8 @@ function Fx.rangeGuide(m, w, W, others)
 			table.clear(guide.lines)
 		end
 	else
-		if guide.ring then guide.ring:Destroy() guide.ring = nil end
+		for _, l in ipairs(guide.ringSegs or {}) do l:Destroy() end
+		if guide.ringSegs then table.clear(guide.ringSegs) end
 		for _, l in ipairs(guide.lines) do l:Destroy() end
 		table.clear(guide.lines)
 	end
@@ -861,7 +872,10 @@ function Fx.bolt(a, b, color)
 			local segs = math.clamp(math.floor((b - a).Magnitude / 6), 4, 14)
 			for i = 1, segs do
 				local p2 = a:Lerp(b, i / segs)
-				if i < segs then p2 += Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 3.5 end
+				if i < segs then
+					local arc = math.sin(math.pi * i / segs) * math.min((b - a).Magnitude * 0.15, 14)
+					p2 += Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 3.5 + Vector3.new(0, arc, 0)
+				end
 				for w = 1, 2 do
 					local s = Instance.new("Part")
 					s.Anchored = true
@@ -871,8 +885,8 @@ function Fx.bolt(a, b, color)
 					s.CastShadow = false
 					s.Material = Enum.Material.Neon
 					s.Color = w == 1 and Color3.new(1, 1, 1) or color
-					s.Transparency = w == 1 and 0 or 0.55
-					local th = w == 1 and 0.18 or 0.55
+					s.Transparency = w == 1 and 0 or 0.5
+					local th = w == 1 and 0.25 or 0.8
 					s.Size = Vector3.new(th, th, (p2 - prev).Magnitude)
 					s.CFrame = CFrame.lookAt((prev + p2) / 2, p2)
 					s.Parent = root()
