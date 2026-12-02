@@ -434,7 +434,18 @@ local lastWeapon = ""
 RunService.RenderStepped:Connect(function(dt)
 	local m, seat = myVehicle()
 	if m and seat then
-		Drive.apply(m, seat.ThrottleFloat, seat.SteerFloat, dt, drifting)
+		-- teclado directo (más fiable que el asiento) y, si no, lo que dé el asiento (mando / táctil)
+		local th, st = seat.ThrottleFloat, seat.SteerFloat
+		if not UserInputService:GetFocusedTextBox() then
+			local K = Enum.KeyCode
+			local kth = (UserInputService:IsKeyDown(K.W) or UserInputService:IsKeyDown(K.Up)) and 1 or 0
+			kth -= (UserInputService:IsKeyDown(K.S) or UserInputService:IsKeyDown(K.Down)) and 1 or 0
+			local kst = (UserInputService:IsKeyDown(K.D) or UserInputService:IsKeyDown(K.Right)) and 1 or 0
+			kst -= (UserInputService:IsKeyDown(K.A) or UserInputService:IsKeyDown(K.Left)) and 1 or 0
+			if kth ~= 0 then th = kth end
+			if kst ~= 0 then st = kst end
+		end
+		Drive.apply(m, th, st, dt, drifting)
 		local hp, mx = m:GetAttribute("HP") or 0, m:GetAttribute("MaxHP") or 1
 		local f = math.clamp(hp / mx, 0, 1)
 		hpFill.Size = UDim2.fromScale(f, 1)
@@ -948,7 +959,11 @@ RunService:BindToRenderStep("AethraCamara", Enum.RenderPriority.Camera.Value + 1
 	local height = kart and 7 or math.clamp(top + 5, 8, 16)
 	local rot = CFrame.Angles(0, camYaw, 0)
 	local want = ch.Position + rot:VectorToWorldSpace(Vector3.new(0, height, dist))
-	camPos = camPos and camPos:Lerp(want, math.clamp(dt * 9, 0, 1)) or want
+	-- sigue al vehículo sin quedarse atrás a alta velocidad; solo la altura se suaviza (baches, rampas)
+	if camPos then
+		want = Vector3.new(want.X, camPos.Y + (want.Y - camPos.Y) * math.clamp(dt * 8, 0, 1), want.Z)
+	end
+	camPos = want
 	local target = ch.Position + rot:VectorToWorldSpace(Vector3.new(0, kart and 3 or 4, -10))
 	local shakeOff = Vector3.zero
 	if shake > 0.01 then

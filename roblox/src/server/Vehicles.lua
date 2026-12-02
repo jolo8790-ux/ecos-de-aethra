@@ -288,7 +288,7 @@ function Vehicles.build(V, cf, label, grip)
 		xW = Ws / 2 - 0.12 * S + (F.out or 0) * S
 	elseif shell then
 		zF, zR = -Ls * 0.32, Ls * 0.3
-		xW = math.max(w / 2 + ww / 2, Ws * 0.36)
+		xW = math.max(w / 2 + ww / 2 + 0.2, Ws * 0.36)
 	end
 	local fr = math.clamp(1.8 * (grip or 1), 0.5, 2)
 	local wheelPhys = PhysicalProperties.new(0.7, fr, 0, 4, 1)
@@ -306,6 +306,10 @@ function Vehicles.build(V, cf, label, grip)
 			CustomPhysicalProperties = wheelPhys,
 		})
 		wheel.Parent = model
+		-- la rueda no debe rozar el chasis (si se tocan, frena como un freno de mano)
+		local nc = Instance.new("NoCollisionConstraint")
+		nc.Part0, nc.Part1 = wheel, chassis
+		nc.Parent = wheel
 		if wheelVisible then
 			local hub = part({ Name = "Hub", Shape = Enum.PartType.Cylinder, Size = Vector3.new(ww + 0.1, r * 1.1, r * 1.1), CFrame = wheel.CFrame, Color = Color3.fromRGB(170, 160, 150), Material = Enum.Material.Metal })
 			visualOnly(hub)
