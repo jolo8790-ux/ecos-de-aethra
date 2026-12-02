@@ -563,13 +563,13 @@ end
 
 -- paisaje alrededor de las arenas de Destrucción (el campo de juego sigue siendo el suelo de la arena)
 local ARENA_THEMES = {
-	chatarreria = { noSnow = true, top = M.Sand, alt = M.Sandstone, beach = M.Sand, rock = M.Sandstone, deep = M.Sandstone, shoulder = M.Sand, amp = 30, hills = 170, terrace = 16, props = { pena = 10, cactus = 14, roca = 10, arbol_seco = 6, barril = 4 } },
-	glaciar = { top = M.Snow, alt = M.Glacier, beach = M.Glacier, rock = M.Slate, deep = M.Slate, shoulder = M.Snow, amp = 40, hills = 260, snowAll = true, props = { pino_2 = 30, roca = 10, cristales = 6 } },
-	caldera = { noSnow = true, top = M.Basalt, alt = M.Rock, beach = M.CrackedLava, rock = M.Basalt, deep = M.Basalt, shoulder = M.CrackedLava, amp = 40, hills = 240, volcanoes = 4, props = { arbol_seco = 12, roca = 14, pena = 6 } },
-	ciudad = { noSnow = true, top = M.Grass, alt = M.Pavement, beach = M.Concrete, rock = M.Concrete, deep = M.Concrete, shoulder = M.Pavement, amp = 20, hills = 120, start = 250, props = { farola = 10, arbusto = 10, arbol_redondo = 8 } },
-	puerto = { top = M.Grass, alt = M.Rock, beach = M.Sand, rock = M.Rock, deep = M.Rock, shoulder = M.Concrete, amp = 50, hills = 200, water = Color3.fromRGB(40, 70, 90), waterY = -6, props = { palmera = 6, casa = 4, torre_alta = 3, roca = 8, barril = 4, caja = 4 } },
-	base = { top = M.Grass, alt = M.Ground, beach = M.Mud, rock = M.Rock, deep = M.Ground, shoulder = M.Ground, amp = 35, hills = 190, props = { pino_1 = 16, arbusto = 14, roca = 10, arbol_redondo = 8, valla = 8 } },
-	navidad = { top = M.Snow, alt = M.Snow, beach = M.Snow, rock = M.Slate, deep = M.Slate, shoulder = M.Snow, amp = 35, hills = 220, snowAll = true, props = { pino_2 = 30, casa = 6, farola = 8 } },
+	chatarreria = { floor = { M.Sand, M.Ground, M.Mud }, noSnow = true, top = M.Sand, alt = M.Sandstone, beach = M.Sand, rock = M.Sandstone, deep = M.Sandstone, shoulder = M.Sand, amp = 30, hills = 170, terrace = 16, props = { pena = 10, cactus = 14, roca = 10, arbol_seco = 6, barril = 4 } },
+	glaciar = { floor = { M.Snow, M.Glacier, M.Ice }, top = M.Snow, alt = M.Glacier, beach = M.Glacier, rock = M.Slate, deep = M.Slate, shoulder = M.Snow, amp = 40, hills = 260, snowAll = true, props = { pino_2 = 30, roca = 10, cristales = 6 } },
+	caldera = { floor = { M.Basalt, M.CrackedLava, M.Rock }, noSnow = true, top = M.Basalt, alt = M.Rock, beach = M.CrackedLava, rock = M.Basalt, deep = M.Basalt, shoulder = M.CrackedLava, amp = 40, hills = 240, volcanoes = 4, props = { arbol_seco = 12, roca = 14, pena = 6 } },
+	ciudad = { floor = { M.Asphalt, M.Pavement, M.Concrete }, noSnow = true, top = M.Grass, alt = M.Pavement, beach = M.Concrete, rock = M.Concrete, deep = M.Concrete, shoulder = M.Pavement, amp = 20, hills = 120, start = 250, props = { farola = 10, arbusto = 10, arbol_redondo = 8 } },
+	puerto = { floor = { M.Concrete, M.Pavement, M.Asphalt }, top = M.Grass, alt = M.Rock, beach = M.Sand, rock = M.Rock, deep = M.Rock, shoulder = M.Concrete, amp = 50, hills = 200, water = Color3.fromRGB(40, 70, 90), waterY = -6, props = { palmera = 6, casa = 4, torre_alta = 3, roca = 8, barril = 4, caja = 4 } },
+	base = { floor = { M.Ground, M.Sand, M.Grass }, top = M.Grass, alt = M.Ground, beach = M.Mud, rock = M.Rock, deep = M.Ground, shoulder = M.Ground, amp = 35, hills = 190, props = { pino_1 = 16, arbusto = 14, roca = 10, arbol_redondo = 8, valla = 8 } },
+	navidad = { floor = { M.Snow, M.Glacier, M.Snow }, top = M.Snow, alt = M.Snow, beach = M.Snow, rock = M.Slate, deep = M.Slate, shoulder = M.Snow, amp = 35, hills = 220, snowAll = true, props = { pino_2 = 30, casa = 6, farola = 8 } },
 }
 
 function Scenery.buildArena(A, R, parent)
@@ -590,7 +590,8 @@ function Scenery.buildArena(A, R, parent)
 	local function height(x, z)
 		local r = math.sqrt(x * x + z * z)
 		local t = r - R - start
-		if t < 0 then return -1e4, r - R, -1e5, 1e5 end
+		-- dentro de la arena: piso de terreno plano a la altura del suelo (y = 0)
+		if t < 0 then return 0, r - R end
 		local n = fbm(x / 400, z / 400, seed)
 		local rise = smooth(t / 300)
 		local h = -1.5 + rise * th.hills * (0.75 + 0.5 * n) + math.noise(x / 80, z / 80, seed + 3) * th.amp * smooth(t / 50)
@@ -612,6 +613,14 @@ function Scenery.buildArena(A, R, parent)
 		return h, r - R
 	end
 	local function surfaceMat(x, z, h, d, slope)
+		if d < start and th.floor then
+			-- piso de la arena: material principal con manchas de los otros dos, mezclados por ruido
+			local n1 = math.noise(x / 46, z / 46, seed + 11)
+			local n2 = math.noise(x / 23, z / 23, seed + 29)
+			if n1 > 0.28 then return th.floor[2] end
+			if n2 < -0.38 then return th.floor[3] end
+			return th.floor[1]
+		end
 		if th.waterY and h < waterY + 3 then return th.beach end
 		if d < start + 25 then return th.shoulder end
 		if slope > 1.5 then return th.rock end

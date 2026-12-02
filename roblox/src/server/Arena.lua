@@ -565,7 +565,20 @@ function Arena.build(A)
 	end
 	task.spawn(function()
 		local ok, err = pcall(Scenery.buildArena, A, R, root)
-		if not ok then warn("Paisaje arena:", err) end
+		if not ok then
+			warn("Paisaje arena:", err)
+			return
+		end
+		-- el terreno ya cubre el piso: la placa queda invisible (sigue dando el choque) y sobran los parches
+		if root.Parent then
+			for _, c in ipairs(root:GetChildren()) do
+				if c.Name == "Suelo" then
+					c.Transparency = 1
+				elseif c.Name == "Parche" then
+					c:Destroy()
+				end
+			end
+		end
 	end)
 
 	-- rampas en anillo
