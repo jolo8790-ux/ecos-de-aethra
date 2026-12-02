@@ -1,0 +1,345 @@
+-- Paisaje de verdad alrededor de las pistas: terreno de Roblox (pasto, playas, rocas, nieve, agua),
+-- montañas que cierran el horizonte, túneles que atraviesan cerros y decoración con modelos 3D.
+-- Se genera por trozos (sin congelar el servidor) cada vez que cambia la pista.
+local ServerStorage = game:GetService("ServerStorage")
+
+local Scenery = {}
+local Terrain = workspace.Terrain
+local M = Enum.Material
+local AIR, WATER = M.Air, M.Water
+local RES = 4
+
+-- temas: materiales, cuánta tierra hay, alto de cerros, si el camino va sobre tierra (embank) o en pilares
+local THEMES = {
+	puerto = { top = M.Grass, alt = M.LeafyGrass, beach = M.Sand, rock = M.Rock, deep = M.Ground, shoulder = M.Ground, land = 0.42, amp = 60, hills = 150, emb = 0.45, water = Color3.fromRGB(40, 110, 130), props = { arbol = 14, casa = 5, puesto = 3, barril = 4, caja = 4, torre_alta = 2, roca = 5 } },
+	bosque = { top = M.LeafyGrass, alt = M.Grass, beach = M.Mud, rock = M.Rock, deep = M.Ground, shoulder = M.Ground, land = 0.85, amp = 80, hills = 230, emb = 0.85, water = Color3.fromRGB(50, 90, 70), props = { arbol = 40, seta = 10, roca = 6, espora = 4 } },
+	glaciar = { top = M.Snow, alt = M.Glacier, beach = M.Glacier, rock = M.Slate, deep = M.Slate, shoulder = M.Snow, land = 0.5, amp = 70, hills = 280, emb = 0.5, water = Color3.fromRGB(90, 150, 190), snowAll = true, props = { pino_nevado = 34, roca = 5, cristales = 4, casa = 2 } },
+	ruinas = { top = M.Sand, alt = M.Sandstone, beach = M.Sand, rock = M.Sandstone, deep = M.Sandstone, shoulder = M.Sand, land = 0.7, amp = 90, hills = 240, emb = 0.65, terrace = 18, water = Color3.fromRGB(70, 120, 110), props = { columna_alta = 10, arco_ancho = 5, obelisco = 4, roca = 6, barril = 2 } },
+	cloaca = { top = M.Mud, alt = M.Ground, beach = M.Mud, rock = M.Slate, deep = M.Slate, shoulder = M.Mud, land = 0.3, amp = 40, hills = 160, emb = 0.2, water = Color3.fromRGB(40, 60, 45), props = { barril = 8, caja = 8, engranaje_plano = 3 } },
+	volcan = { top = M.Basalt, alt = M.Rock, beach = M.CrackedLava, rock = M.Basalt, deep = M.Basalt, shoulder = M.Basalt, land = 0.55, amp = 70, hills = 260, emb = 0.55, lava = true, volcanoes = 5, props = { roca = 14, obelisco = 3 } },
+	cristales = { top = M.Salt, alt = M.Limestone, beach = M.Sand, rock = M.Limestone, deep = M.Limestone, shoulder = M.Salt, land = 0.5, amp = 60, hills = 200, emb = 0.5, water = Color3.fromRGB(170, 120, 190), props = { cristales = 24, obelisco = 6, roca = 4 } },
+	engranajes = { top = M.Ground, alt = M.Pavement, beach = M.Mud, rock = M.Slate, deep = M.Slate, shoulder = M.Pavement, land = 0.7, amp = 50, hills = 200, emb = 0.7, water = Color3.fromRGB(70, 80, 70), props = { engranaje_plano = 14, torre_alta = 6, barril = 6, caja = 6, columna_alta = 3 } },
+	faroles = { top = M.Grass, alt = M.LeafyGrass, beach = M.Sand, rock = M.Rock, deep = M.Ground, shoulder = M.Ground, land = 0.55, amp = 50, hills = 180, emb = 0.55, water = Color3.fromRGB(20, 40, 70), props = { arbol = 22, casa = 6, puesto = 4, carpa = 3, roca = 4 } },
+	nubes = { top = M.Snow, alt = M.Rock, beach = M.Rock, rock = M.Rock, deep = M.Rock, shoulder = M.Rock, land = 0.32, amp = 150, hills = 120, emb = 0, peaks = true, water = Color3.fromRGB(150, 190, 220), props = { columna_alta = 8, arco_ancho = 4, pino_nevado = 10 } },
+	circo = { top = M.Grass, alt = M.LeafyGrass, beach = M.Sand, rock = M.Rock, deep = M.Ground, shoulder = M.Sand, land = 0.75, amp = 40, hills = 170, emb = 0.85, water = Color3.fromRGB(60, 140, 160), props = { carpa = 8, puesto = 8, arbol = 14, barril = 6, caja = 4 } },
+	sombras = { top = M.Ground, alt = M.Mud, beach = M.Mud, rock = M.Slate, deep = M.Slate, shoulder = M.Mud, land = 0.55, amp = 60, hills = 220, emb = 0.5, water = Color3.fromRGB(20, 25, 40), props = { raiz = 0, arbol = 10, roca = 10, obelisco = 5, seta = 4 } },
+	ovni = { top = M.Salt, alt = M.Basalt, beach = M.Basalt, rock = M.Basalt, deep = M.Basalt, shoulder = M.Basalt, land = 0.5, amp = 60, hills = 220, emb = 0.5, water = Color3.fromRGB(20, 40, 80), props = { cristales = 14, obelisco = 8, roca = 8, espora = 6 } },
+}
+Scenery.THEMES = THEMES
+
+local lastRegion -- { x0, z0, x1, z1, y0, y1 }
+local decorFolder
+
+local function smooth(t)
+	t = math.clamp(t, 0, 1)
+	return t * t * (3 - 2 * t)
+end
+
+local function fbm(x, z, seed)
+	-- suma de octavas con pesos 1, .5, .25, .125
+	local v, amp, fr = 0, 1, 1
+	for o = 1, 4 do
+		v += math.noise(x * fr, z * fr, seed + o * 3.7) * amp
+		amp *= 0.5
+		fr *= 2.03
+	end
+	return v -- aprox. -1..1
+end
+
+-- borra el terreno de la pista anterior (por trozos)
+function Scenery.clear()
+	if decorFolder then decorFolder:Destroy() decorFolder = nil end
+	local R = lastRegion
+	if not R then return end
+	lastRegion = nil
+	local step = 512
+	for x = R.x0, R.x1, step do
+		for z = R.z0, R.z1, step do
+			local reg = Region3.new(Vector3.new(x, R.y0, z), Vector3.new(math.min(x + step, R.x1 + RES), R.y1, math.min(z + step, R.z1 + RES))):ExpandToGrid(RES)
+			Terrain:FillRegion(reg, RES, AIR)
+			task.wait()
+		end
+	end
+end
+
+-- genera el terreno: pts = puntos del camino (studs), W ancho, info = { waterY, bridges = {{a,b}}, tunnels = {{a,b}} } en índices
+function Scenery.build(T, pts, W, info)
+	Scenery.clear()
+	local th = THEMES[T.decor] or THEMES.puerto
+	local N = #pts
+	local seed = (#T.id * 7.31) % 50
+	local waterY = info.waterY
+	-- caja de la pista
+	local bx0, bx1, bz0, bz1 = math.huge, -math.huge, math.huge, -math.huge
+	for _, p in ipairs(pts) do
+		bx0, bx1 = math.min(bx0, p.X), math.max(bx1, p.X)
+		bz0, bz1 = math.min(bz0, p.Z), math.max(bz1, p.Z)
+	end
+	local MARGIN = 440
+	local x0 = math.floor((bx0 - MARGIN) / RES) * RES
+	local x1 = math.ceil((bx1 + MARGIN) / RES) * RES
+	local z0 = math.floor((bz0 - MARGIN) / RES) * RES
+	local z1 = math.ceil((bz1 + MARGIN) / RES) * RES
+	local nx, nz = (x1 - x0) / RES, (z1 - z0) / RES
+
+	-- qué tramos van sobre tierra (1), sobre pilares (0) o dentro de un cerro (2 = túnel)
+	local emb = table.create(N, 0)
+	for k = 1, N do
+		local v = math.noise(k * 0.012, seed, 4.2) * 1.6 + (th.emb - 0.5) * 2.2
+		emb[k] = smooth((v + 0.25) / 0.5)
+	end
+	for _, r in ipairs(info.bridges or {}) do
+		for k = r[1] - 10, r[2] + 10 do emb[(k - 1) % N + 1] = 0 end
+	end
+	local tun = table.create(N, false)
+	for _, r in ipairs(info.tunnels or {}) do
+		for k = r[1], r[2] do tun[(k - 1) % N + 1] = true end
+	end
+
+	-- campo de distancia al camino (celdas de 8 studs): distancia, altura del camino, tramo
+	local C = 8
+	local cx, cz = math.ceil((x1 - x0) / C) + 1, math.ceil((z1 - z0) / C) + 1
+	local BIG = 1e6
+	local dist = table.create(cx * cz, BIG)
+	local ry = table.create(cx * cz, 0)
+	local ek = table.create(cx * cz, 1)
+	local reach = W / 2 + 120
+	local rc = math.ceil(reach / C)
+	for k = 1, N, 2 do
+		local p = pts[k]
+		local ci, cj = math.floor((p.X - x0) / C), math.floor((p.Z - z0) / C)
+		for i = math.max(0, ci - rc), math.min(cx - 1, ci + rc) do
+			local wx = x0 + i * C
+			for j = math.max(0, cj - rc), math.min(cz - 1, cj + rc) do
+				local wz = z0 + j * C
+				local d = math.sqrt((wx - p.X) ^ 2 + (wz - p.Z) ^ 2)
+				local id = i + j * cx + 1
+				if d < dist[id] then
+					dist[id] = d
+					ry[id] = p.Y
+					ek[id] = k
+				end
+			end
+		end
+		if k % 120 == 1 then task.wait() end
+	end
+	local function field(x, z)
+		local i = math.clamp(math.floor((x - x0) / C + 0.5), 0, cx - 1)
+		local j = math.clamp(math.floor((z - z0) / C + 0.5), 0, cz - 1)
+		local id = i + j * cx + 1
+		return dist[id], ry[id], ek[id]
+	end
+
+	-- volcanes (tema lava): conos con cráter, lejos del camino
+	local volcs = {}
+	if th.volcanoes then
+		local rng = Random.new(77)
+		for _ = 1, 200 do
+			if #volcs >= th.volcanoes then break end
+			local x, z = rng:NextNumber(x0 + 120, x1 - 120), rng:NextNumber(z0 + 120, z1 - 120)
+			if field(x, z) > W / 2 + 150 then table.insert(volcs, { x = x, z = z, r = rng:NextNumber(90, 150), h = rng:NextNumber(140, 230) }) end
+		end
+	end
+
+	-- altura del suelo (y si hay túnel, el hueco por donde pasa el camino)
+	local half = W / 2
+	local function height(x, z)
+		local n = fbm(x / 520, z / 520, seed) -- -1..1
+		local detail = math.noise(x / 90, z / 90, seed + 9) * 0.25
+		local landN = n + (th.land - 0.5) * 1.4 + detail
+		local h = waterY + landN * th.amp
+		if th.peaks then
+			local pk = math.max(0, math.noise(x / 260, z / 260, seed + 30)) ^ 1.5
+			h = waterY - 20 + pk * th.amp * 3.2
+		end
+		if th.terrace then
+			local t = th.terrace
+			local q = math.floor(h / t) * t
+			h = q + smooth((h - q) / t * 3 - 2) * t -- mesetas con escalones
+		end
+		-- montañas que cierran el horizonte
+		local e = math.min(x - x0, x1 - x, z - z0, z1 - z)
+		local rim = smooth(1 - e / 320)
+		h += rim * rim * th.hills * (0.7 + 0.6 * math.noise(x / 200, z / 200, seed + 50) + 0.3)
+		for _, v in ipairs(volcs) do
+			local d = math.sqrt((x - v.x) ^ 2 + (z - v.z) ^ 2)
+			if d < v.r then
+				local t = 1 - d / v.r
+				local cone = waterY + v.h * t
+				if d < v.r * 0.16 then cone = waterY + v.h * (1 - 0.16) - (v.r * 0.16 - d) * 1.2 end
+				h = math.max(h, cone)
+			end
+		end
+		-- cerca del camino
+		local d, roadY, k = field(x, z)
+		local gap0, gap1
+		if d < half + 120 then
+			local e1 = emb[k] or 0
+			local up = roadY - 2.6 -- terraplén justo bajo el camino
+			local t1 = smooth((d - half - 4) / 70)
+			local hUp = up + (h - up) * t1
+			local t2 = smooth((d - half - 10) / 40)
+			local lim = roadY - 14 + t2 * 1e4
+			local hDown = math.min(h, lim)
+			h = hDown + (hUp - hDown) * e1
+			if tun[k] then
+				-- el cerro cubre el túnel y deja el hueco del camino
+				local t3 = smooth((d - half - 30) / 60)
+				h = math.max(h, roadY + 30 - t3 * 40 + (h - roadY) * 0)
+				if d < half + 4 then gap0, gap1 = roadY - 2.6, roadY + 19 end
+			end
+			if d < half + 1 and not tun[k] then
+				h = math.min(h, roadY - 2.6)
+			end
+		end
+		return h, d, gap0, gap1
+	end
+
+	local function surfaceMat(x, z, h, d, slope)
+		if th.lava and h < waterY + 2 then return th.beach end
+		if h < waterY + 4 then return th.beach end
+		if d < half + 10 then return th.shoulder end
+		if slope > 1.1 then return th.rock end
+		if th.snowAll then return (slope > 0.6) and th.alt or th.top end
+		if h > waterY + 170 then return M.Snow end
+		if math.noise(x / 60, z / 60, seed + 70) > 0.22 then return th.alt end
+		return th.top
+	end
+
+	-- escribir por trozos de 32×32 columnas
+	local CH = 32
+	local yLow = math.floor((waterY - 60) / RES) * RES
+	local maxY = yLow
+	for ci = 0, nx - 1, CH do
+		for cj = 0, nz - 1, CH do
+			local w, dpt = math.min(CH, nx - ci), math.min(CH, nz - cj)
+			local hs, ds, g0s, g1s = {}, {}, {}, {}
+			local top = waterY
+			for i = 1, w + 2 do
+				hs[i], ds[i], g0s[i], g1s[i] = {}, {}, {}, {}
+				for j = 1, dpt + 2 do
+					local x = x0 + (ci + i - 2) * RES + RES / 2
+					local z = z0 + (cj + j - 2) * RES + RES / 2
+					local h, d, a, b = height(x, z)
+					hs[i][j], ds[i][j], g0s[i][j], g1s[i][j] = h, d, a, b
+					if h > top then top = h end
+				end
+			end
+			local yHigh = math.ceil((top + 8) / RES) * RES
+			if yHigh > maxY then maxY = yHigh end
+			local ny = (yHigh - yLow) / RES
+			local mats, occs = table.create(w), table.create(w)
+			for i = 1, w do
+				local mi, oi = table.create(ny), table.create(ny)
+				for y = 1, ny do
+					mi[y] = table.create(dpt, AIR)
+					oi[y] = table.create(dpt, 0)
+				end
+				mats[i], occs[i] = mi, oi
+				for j = 1, dpt do
+					local h = hs[i + 1][j + 1]
+					local d = ds[i + 1][j + 1]
+					local sx = (hs[i + 2][j + 1] - hs[i][j + 1]) / (2 * RES)
+					local sz = (hs[i + 1][j + 2] - hs[i + 1][j]) / (2 * RES)
+					local slope = math.sqrt(sx * sx + sz * sz)
+					local x = x0 + (ci + i - 1) * RES + RES / 2
+					local z = z0 + (cj + j - 1) * RES + RES / 2
+					local sm = surfaceMat(x, z, h, d, slope)
+					local g0, g1 = g0s[i + 1][j + 1], g1s[i + 1][j + 1]
+					for y = 1, ny do
+						local vb = yLow + (y - 1) * RES -- base del vóxel
+						local occ = math.clamp((h - vb) / RES, 0, 1)
+						if g0 and vb + RES > g0 and vb < g1 then occ = 0 end
+						if occ > 0 then
+							local depth = h - (vb + RES)
+							mi[y][j] = depth > 7 and th.deep or (depth > 2.5 and (slope > 0.7 and th.rock or th.deep) or sm)
+							oi[y][j] = occ
+						elseif not th.lava and info.hasWater and vb + RES / 2 < waterY and not g0 then
+							mi[y][j] = WATER
+							oi[y][j] = 1
+						end
+					end
+				end
+			end
+			local reg = Region3.new(Vector3.new(x0 + ci * RES, yLow, z0 + cj * RES), Vector3.new(x0 + (ci + w) * RES, yHigh, z0 + (cj + dpt) * RES))
+			Terrain:WriteVoxels(reg, RES, mats, occs)
+			task.wait()
+		end
+	end
+	lastRegion = { x0 = x0, z0 = z0, x1 = x1, z1 = z1, y0 = yLow, y1 = maxY + RES }
+	local clouds = Terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
+	clouds.Cover = th.peaks and 0.75 or 0.55
+	clouds.Density = 0.6
+	clouds.Color = Color3.fromRGB(255, 255, 255)
+	clouds.Parent = Terrain
+	if th.water then
+		Terrain.WaterColor = th.water
+		Terrain.WaterTransparency = 0.35
+		Terrain.WaterReflectance = 0.6
+		Terrain.WaterWaveSize = 0.12
+		Terrain.WaterWaveSpeed = 8
+	end
+	return { x0 = x0, z0 = z0, x1 = x1, z1 = z1, height = height, field = field, theme = th }
+end
+
+-- decoración: modelos 3D (ServerStorage.AethraDecor) sobre el terreno, lejos del camino
+function Scenery.decorate(T, area, W, parent)
+	local lib = ServerStorage:FindFirstChild("AethraDecor")
+	if not lib then return 0 end
+	decorFolder = Instance.new("Folder")
+	decorFolder.Name = "Decorado"
+	decorFolder.Parent = parent
+	local th = area.theme
+	local rng = Random.new(#T.id * 977)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { Terrain }
+	local count = 0
+	local SIZES = { arbol = { 26, 46 }, pino_nevado = { 30, 54 }, casa = { 26, 34 }, puesto = { 14, 18 }, carpa = { 22, 34 }, barril = { 5, 7 }, caja = { 5, 7 }, torre_alta = { 46, 62 }, roca = { 10, 30 }, seta = { 10, 24 }, espora = { 10, 18 }, cristales = { 14, 34 }, obelisco = { 22, 40 }, columna_alta = { 24, 40 }, arco_ancho = { 26, 36 }, engranaje_plano = { 20, 40 } }
+	local placedPts = {}
+	for name, n in pairs(th.props) do
+		local src = lib:FindFirstChild(name)
+		if src and n > 0 then
+			local placed, tries = 0, 0
+			while placed < n * 3 and tries < n * 30 do -- ×3: el mapa es grande
+				tries += 1
+				local x = rng:NextNumber(area.x0 + 60, area.x1 - 60)
+				local z = rng:NextNumber(area.z0 + 60, area.z1 - 60)
+				local d = area.field(x, z)
+				local near = (name == "barril" or name == "caja" or name == "puesto" or name == "carpa") and 90 or 260
+				if d > W / 2 + 16 and d < W / 2 + near then
+					local hit = workspace:Raycast(Vector3.new(x, 2000, z), Vector3.new(0, -4000, 0), params)
+					if hit and hit.Material ~= WATER and hit.Material ~= M.CrackedLava and hit.Normal.Y > 0.8 then
+						local ok = true
+						for _, q in ipairs(placedPts) do
+							if (q - hit.Position).Magnitude < 14 then ok = false break end
+						end
+						if ok then
+							local m = src:Clone()
+							local sz = SIZES[name] or { 10, 20 }
+							local target = rng:NextNumber(sz[1], sz[2])
+							local _, ext = m:GetBoundingBox()
+							local k = target / math.max(ext.Y, 0.01)
+							if name == "roca" or name == "cristales" or name == "carpa" or name == "casa" or name == "puesto" then
+								k = target / math.max(ext.X, ext.Z, 0.01)
+							end
+							m:ScaleTo(m:GetScale() * k)
+							local cf, size = m:GetBoundingBox()
+							local pivot = m:GetPivot()
+							local bottomOff = (cf.Position.Y - size.Y / 2) - pivot.Position.Y
+							m:PivotTo(CFrame.new(hit.Position - Vector3.new(0, bottomOff + 0.8, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0))
+							m.Parent = decorFolder
+							table.insert(placedPts, hit.Position)
+							placed += 1
+							count += 1
+						end
+					end
+				end
+				if tries % 40 == 0 then task.wait() end
+			end
+		end
+	end
+	return count
+end
+
+return Scenery

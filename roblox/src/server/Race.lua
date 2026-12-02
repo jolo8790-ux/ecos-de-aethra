@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Aethra")
 local Config = require(Shared.Config)
 local Tracks = require(Shared.Tracks)
 local Drive = require(Shared.Drive)
+local Scenery = require(script.Parent.Scenery)
 
 local Race = {}
 local S = Config.S
@@ -212,49 +213,29 @@ local function buildTrack(T)
 		local L, ang = 16, math.rad(11)
 		part(folder, { Name = "Rampa", Size = Vector3.new(W * 0.9, 0.8, L), CFrame = cf * CFrame.new(0, (L / 2) * math.sin(ang) - 0.3, 0) * CFrame.Angles(ang, 0, 0), Color = Color3.fromRGB(230, 180, 40), Material = Enum.Material.DiamondPlate })
 	end
-	-- agua o lava debajo
-	if T.water then
+	-- lava: plano incandescente (el terreno pone la costa de lava agrietada); el agua es del terreno
+	if T.water and T.lava then
 		local y = RC.ORIGIN.Y + T.water.y * S
-		local wc = T.lava and Color3.fromRGB(255, 100, 20) or hexColor(T.water.color or 0x6aa0d0)
-		part(folder, { Name = T.lava and "Lava" or "Agua", Size = Vector3.new(2048, 2, 2048), CFrame = CFrame.new(RC.ORIGIN.X, y, RC.ORIGIN.Z - 200), Color = wc, Material = T.lava and Enum.Material.Neon or Enum.Material.Glass, Transparency = T.lava and 0 or 0.1, CanCollide = false })
-	end
-	-- decoración alrededor (lejos del camino)
-	local rng = Random.new(#T.id * 131)
-	local topC, sideC = hexColor(T.top), hexColor(T.side)
-	local placed = 0
-	for _ = 1, 400 do
-		if placed >= 70 then break end
-		local i = rng:NextInteger(1, N)
-		local side = rng:NextNumber() < 0.5 and -1 or 1
-		local off = W / 2 + rng:NextNumber(12, 70)
-		local cf = CFrame.lookAt(pts[i], pts[i % N + 1])
-		local p = (cf * CFrame.new(side * off, 0, 0)).Position
-		local ok = true
-		for j = 1, N, 6 do
-			if (Vector3.new(pts[j].X - p.X, 0, pts[j].Z - p.Z)).Magnitude < W / 2 + 8 then ok = false break end
-		end
-		if ok then
-			placed += 1
-			local base = RC.ORIGIN.Y + (T.water and T.water.y or -10) * S
-			local top = pts[i].Y - rng:NextNumber(4, 14)
-			-- isla con algo encima
-			local r = rng:NextNumber(8, 18)
-			part(folder, { Name = "Isla", Shape = Enum.PartType.Cylinder, Size = Vector3.new(top - base + 2, r * 2, r * 2), CFrame = CFrame.new(p.X, (top + base) / 2, p.Z) * CFrame.Angles(0, 0, math.rad(90)), Color = sideC, Material = Enum.Material.Rock })
-			part(folder, { Name = "Cesped", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, r * 2 + 0.4, r * 2 + 0.4), CFrame = CFrame.new(p.X, top + 1, p.Z) * CFrame.Angles(0, 0, math.rad(90)), Color = topC, Material = T.id == "glaciar" and Enum.Material.Snow or Enum.Material.Grass })
-			local kind = T.decor
-			if kind == "cristales" or kind == "glaciar" then
-				local h = rng:NextNumber(10, 26)
-				part(folder, { Name = "Cristal", Size = Vector3.new(h * 0.3, h, h * 0.3), CFrame = CFrame.new(p.X, top + h / 2, p.Z) * CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, 3), 0), Color = kind == "glaciar" and Color3.fromRGB(190, 230, 255) or Color3.fromRGB(200, 150, 255), Material = Enum.Material.Glass, Transparency = 0.2 })
-			elseif kind == "volcan" or kind == "ruinas" then
-				part(folder, { Name = "Roca", Shape = Enum.PartType.Ball, Size = Vector3.new(r, r * 0.8, r), CFrame = CFrame.new(p.X, top + r * 0.3, p.Z), Color = sideC:Lerp(Color3.new(0, 0, 0), 0.2), Material = Enum.Material.Rock })
-			else
-				local h = rng:NextNumber(14, 30)
-				part(folder, { Name = "Tronco", Size = Vector3.new(1.8, h, 1.8), CFrame = CFrame.new(p.X, top + h / 2, p.Z), Color = Color3.fromRGB(100, 70, 44), Material = Enum.Material.Wood })
-				part(folder, { Name = "Copa", Shape = Enum.PartType.Ball, Size = Vector3.one * rng:NextNumber(9, 15), CFrame = CFrame.new(p.X, top + h, p.Z), Color = topC:Lerp(Color3.fromRGB(40, 120, 50), 0.4), Material = Enum.Material.Grass })
-			end
-		end
+		part(folder, { Name = "Lava", Size = Vector3.new(2048, 2, 2048), CFrame = CFrame.new(RC.ORIGIN.X, y, RC.ORIGIN.Z - 200), Color = Color3.fromRGB(255, 100, 20), Material = Enum.Material.Neon, CanCollide = false })
 	end
 	track = { T = T, pts = pts, tan = tan, N = N, W = W, boosts = boostIdx }
+	-- paisaje: terreno, agua, montañas y decoración
+	do
+		local function rng2(list)
+			local out = {}
+			for _, f in ipairs(list or {}) do
+				local a, b = math.floor(f[1] * N) + 1, math.floor(f[2] * N) + 1
+				table.insert(out, { a, b })
+			end
+			return out
+		end
+		local waterY = RC.ORIGIN.Y + (T.water and T.water.y or -10) * S
+		local ok, err = pcall(function()
+			local area = Scenery.build(T, pts, W, { waterY = waterY, hasWater = T.water ~= nil and not T.lava, bridges = rng2(T.bridges), tunnels = rng2(T.tunnels) })
+			Scenery.decorate(T, area, W, folder)
+		end)
+		if not ok then warn("Paisaje:", err) end
+	end
 	-- cajas de objetos
 	table.clear(boxes)
 	for _, f in ipairs(T.items) do
@@ -586,6 +567,7 @@ local function startLobby()
 	-- la próxima pista
 	trackIndex = trackIndex % #Tracks + 1
 	local T = Tracks[trackIndex]
+	phase = "building"
 	buildTrack(T)
 	for _, b in ipairs(boxes) do makeBox(b) end
 	setPhase("lobby", RC.LOBBY)
@@ -702,7 +684,7 @@ end
 
 function Race.step(dt)
 	local t = now()
-	if phase == "idle" then return end
+	if phase == "idle" or phase == "building" then return end
 	if humans() == 0 and phase ~= "idle" then
 		for _, r in ipairs(racers) do
 			if r.model then r.model:Destroy() end
