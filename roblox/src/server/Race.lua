@@ -93,9 +93,9 @@ local function buildTrack(T)
 		part(folder, { Name = "Camino", Size = Vector3.new(W, 1.2, len + 0.8), CFrame = cf * CFrame.new(0, -0.6, 0), Material = roadKind[1], Color = roadKind[2] })
 		local col = (math.floor(i / 2) % 2 == 0) and c1 or c2
 		for _, sx in ipairs({ -1, 1 }) do
-			part(folder, { Name = "Borde", Size = Vector3.new(1.6, 0.4, len + 0.8), CFrame = cf * CFrame.new(sx * (W / 2 - 0.8), 0.1, 0), Material = Enum.Material.SmoothPlastic, Color = col, CanCollide = false })
+			part(folder, { Name = "Borde", Size = Vector3.new(1.6, 0.4, len + 0.8), CFrame = cf * CFrame.new(sx * (W / 2 - 0.8), 0.1, 0), Material = Enum.Material.Concrete, Color = col, CanCollide = false })
 			if i % 2 == 0 then
-				part(folder, { Name = "Baranda", Size = Vector3.new(1, 3.4, len * 2 + 1), CFrame = cf * CFrame.new(sx * (W / 2 + 0.6), 1.6, -len / 2), Material = Enum.Material.Wood, Color = rail })
+				part(folder, { Name = "Baranda", Size = Vector3.new(1, 3.4, len * 2 + 1), CFrame = cf * CFrame.new(sx * (W / 2 + 0.6), 1.6, -len / 2), Material = Enum.Material.WoodPlanks, Color = rail })
 			end
 			-- pared invisible: nadie se cae de la pista por los lados
 			part(folder, { Name = "Limite", Size = Vector3.new(1, 16, len + 1), CFrame = cf * CFrame.new(sx * (W / 2 + 1.4), 7, 0), Transparency = 1 })
@@ -181,10 +181,18 @@ local function buildTrack(T)
 			part(folder, { Name = "Meta", Size = Vector3.new(W / 10, 0.3, 1.6), CFrame = s0 * CFrame.new(-W / 2 + W / 20 + k * W / 10, 0.05, r * 1.6), Color = ((k + r) % 2 == 0) and Color3.new(1, 1, 1) or Color3.fromRGB(20, 20, 24), Material = Enum.Material.SmoothPlastic, CanCollide = false })
 		end
 	end
-	for _, sx in ipairs({ -1, 1 }) do
-		part(folder, { Name = "Arco", Size = Vector3.new(1.6, 18, 1.6), CFrame = s0 * CFrame.new(sx * (W / 2 + 1.5), 9, 0), Color = Color3.fromRGB(240, 200, 70), Material = Enum.Material.Metal })
+	-- arco de meta: torres de celosía y viga a cuadros (modelo); el cartel con el nombre va encima
+	local archTop = 17
+	local arch = Scenery.visual("arco_meta", W + 8, true, s0 * CFrame.new(0, -0.6, 0), nil, folder)
+	if arch then
+		local _, asz = arch:GetBoundingBox()
+		archTop = asz.Y + 1.6
+	else
+		for _, sx in ipairs({ -1, 1 }) do
+			part(folder, { Name = "Arco", Size = Vector3.new(1.6, 18, 1.6), CFrame = s0 * CFrame.new(sx * (W / 2 + 1.5), 9, 0), Color = Color3.fromRGB(240, 200, 70), Material = Enum.Material.Metal })
+		end
 	end
-	local banner = part(folder, { Name = "Cartel", Size = Vector3.new(W + 4, 3.6, 0.6), CFrame = s0 * CFrame.new(0, 17, 0), Color = Color3.fromRGB(40, 30, 60), Material = Enum.Material.SmoothPlastic })
+	local banner = part(folder, { Name = "Cartel", Size = Vector3.new(W * 0.8, 3.6, 0.6), CFrame = s0 * CFrame.new(0, archTop, 0), Color = Color3.fromRGB(30, 26, 46), Material = Enum.Material.Metal })
 	for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
 		local sg = Instance.new("SurfaceGui")
 		sg.Face = face

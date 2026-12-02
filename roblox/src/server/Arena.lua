@@ -102,28 +102,54 @@ local function rock(root, A, cf, s, h, rng)
 	})
 end
 
+-- chatarra: un vehículo de verdad (los modelos 3D del juego) oxidado y ladeado, con su caja de choque invisible
+local WRECKS = { "chatarra", "monstruo", "ariete", "pincho", "cisterna", "buggy", "bolido", "quitanieves", "autobus", "excavadora" }
 local function wreck(root, cf, rng, colors)
-	local col = colors[rng:NextInteger(1, #colors)]
-	local m = Instance.new("Model")
-	m.Name = "Chatarra"
-	part(m, { Size = Vector3.new(7, 2.6, 13), CFrame = cf * CFrame.new(0, 1.3, 0), Color = col, Material = Enum.Material.CorrodedMetal })
-	part(m, { Size = Vector3.new(6.2, 2.2, 6), CFrame = cf * CFrame.new(0, 3.7, 0.8) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(-8, 8))), Color = col:Lerp(Color3.new(0, 0, 0), 0.25), Material = Enum.Material.CorrodedMetal })
-	part(m, { Size = Vector3.new(5.8, 1.6, 0.2), CFrame = cf * CFrame.new(0, 3.9, -2.2), Color = Color3.fromRGB(60, 70, 80), Material = Enum.Material.Glass, Transparency = 0.3 })
-	for _, sx in ipairs({ -1, 1 }) do
-		for _, sz in ipairs({ -1, 1 }) do
-			if rng:NextNumber() < 0.6 then
-				part(m, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.4, 3.4, 3.4), CFrame = cf * CFrame.new(sx * 3.6, 1.2, sz * 4.2), Color = Color3.fromRGB(30, 30, 30), Material = Enum.Material.Rubber })
-			end
+	local lib = game:GetService("ServerStorage"):FindFirstChild("AethraModelos")
+	local src = lib and lib:FindFirstChild(WRECKS[rng:NextInteger(1, #WRECKS)])
+	local hull = part(root, { Name = "Chatarra", Size = Vector3.new(7, 4.4, 13), CFrame = cf * CFrame.new(0, 2.2, 0), Transparency = 1 })
+	if not src then
+		hull.Transparency = 0
+		hull.Color = colors[rng:NextInteger(1, #colors)]
+		hull.Material = Enum.Material.CorrodedMetal
+		return hull
+	end
+	local m = src:Clone()
+	local _, ext = m:GetBoundingBox()
+	m:ScaleTo(m:GetScale() * (13 / math.max(ext.Z, ext.X, 0.01)))
+	local c2, size = m:GetBoundingBox()
+	local tilt = CFrame.Angles(math.rad(rng:NextNumber(-6, 6)), rng:NextNumber(0, 6.28), math.rad(rng:NextNumber(-14, 14)))
+	m:PivotTo(cf * CFrame.new(0, size.Y / 2 - 0.6, 0) * tilt * c2:ToObjectSpace(m:GetPivot()))
+	for _, p in ipairs(m:GetDescendants()) do
+		if p:IsA("BasePart") then
+			p.Anchored = true
+			p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
+			p.Color = p.Color:Lerp(Color3.fromRGB(110, 70, 45), 0.55)
+		elseif p:IsA("SurfaceAppearance") then
+			pcall(function() p.Color = Color3.fromRGB(150, 110, 90) end)
 		end
 	end
+	m.Name = "ChatarraModelo"
 	m.Parent = root
-	return m
+	if rng:NextNumber() < 0.3 then
+		local smoke = Instance.new("ParticleEmitter")
+		smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		smoke.Color = ColorSequence.new(Color3.fromRGB(60, 56, 52))
+		smoke.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2), NumberSequenceKeypoint.new(1, 8) })
+		smoke.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
+		smoke.Lifetime = NumberRange.new(3, 5)
+		smoke.Rate = 4
+		smoke.Speed = NumberRange.new(2, 4)
+		smoke.SpreadAngle = Vector2.new(12, 12)
+		smoke.Parent = hull
+	end
+	return hull
 end
 
 local function tireStack(root, cf, n)
-	for i = 0, n - 1 do
-		part(root, { Name = "Neumatico", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.6, 4.6, 4.6), CFrame = cf * CFrame.new(0, 0.8 + i * 1.6, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(32, 30, 30), Material = Enum.Material.Rubber })
-	end
+	local ok = Scenery.visual("neumaticos_" .. ((n % 2) + 1), 1.2 + n * 1.6, false, cf * CFrame.Angles(0, n, 0), nil, root)
+	-- choque invisible
+	part(root, { Name = "Neumatico", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.6 * n, 4.6, 4.6), CFrame = cf * CFrame.new(0, 0.8 * n, 0) * CFrame.Angles(0, 0, math.rad(90)), Transparency = ok and 1 or 0, Color = Color3.fromRGB(32, 30, 30), Material = Enum.Material.Rubber })
 end
 
 local function building(root, cf, w, h, d, col, rng, broken)
