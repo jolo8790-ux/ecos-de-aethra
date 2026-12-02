@@ -254,9 +254,14 @@ local function ship(root, cf, rng, contFn)
 	local m = Instance.new("Model")
 	m.Name = "Barco"
 	local L, W, H = 80, 26, 14
-	local hull = Color3.fromRGB(58, 34, 30)
-	part(m, { Name = "Casco", Size = Vector3.new(W, H, L * 0.8), CFrame = cf * CFrame.new(0, H / 2, L * 0.1), Color = hull, Material = Enum.Material.CorrodedMetal })
-	wedge(m, { Name = "Proa", Size = Vector3.new(W, H, L * 0.2), CFrame = cf * CFrame.new(0, H / 2, -L * 0.4) * CFrame.Angles(0, math.pi, 0), Color = hull, Material = Enum.Material.CorrodedMetal })
+	local hull = Color3.fromRGB(34, 38, 46)
+	part(m, { Name = "Casco", Size = Vector3.new(W, H, L * 0.8), CFrame = cf * CFrame.new(0, H / 2, L * 0.1), Color = hull, Material = Enum.Material.Metal })
+	wedge(m, { Name = "Proa", Size = Vector3.new(W, H, L * 0.2), CFrame = cf * CFrame.new(0, H / 2, -L * 0.4) * CFrame.Angles(0, math.pi, 0), Color = hull, Material = Enum.Material.Metal })
+	-- chorreaduras de óxido en los costados
+	for _ = 1, 14 do
+		local sx = rng:NextNumber() < 0.5 and -1 or 1
+		part(m, { Name = "Oxido", Size = Vector3.new(0.1, rng:NextNumber(3, 9), rng:NextNumber(0.8, 2.5)), CFrame = cf * CFrame.new(sx * (W / 2 + 0.06), H - rng:NextNumber(3, 6), rng:NextNumber(-L * 0.25, L * 0.45)), Color = Color3.fromRGB(rng:NextInteger(110, 140), rng:NextInteger(54, 68), rng:NextInteger(28, 36)), Material = Enum.Material.CorrodedMetal, CanCollide = false, CastShadow = false })
+	end
 	part(m, { Name = "Linea", Size = Vector3.new(W + 0.2, 1.4, L * 0.8 + 0.2), CFrame = cf * CFrame.new(0, 3, L * 0.1), Color = Color3.fromRGB(150, 30, 28), Material = Enum.Material.Metal })
 	part(m, { Name = "Cubierta", Size = Vector3.new(W - 1, 0.6, L * 0.8 - 1), CFrame = cf * CFrame.new(0, H + 0.3, L * 0.1), Color = Color3.fromRGB(80, 90, 84), Material = Enum.Material.DiamondPlate })
 	-- puente de mando
