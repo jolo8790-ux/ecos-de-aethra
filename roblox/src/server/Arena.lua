@@ -26,17 +26,17 @@ local function mat(name)
 end
 
 -- contenedor marítimo oxidado: cuerpo, nervaduras en la cara que se ve, marcos, puertas y manchas de óxido
-local CONT_COLS = { Color3.fromRGB(150, 58, 36), Color3.fromRGB(46, 84, 120), Color3.fromRGB(60, 100, 66), Color3.fromRGB(190, 120, 40), Color3.fromRGB(120, 118, 112), Color3.fromRGB(110, 40, 40) }
+local CONT_COLS = { Color3.fromRGB(122, 40, 24), Color3.fromRGB(26, 58, 98), Color3.fromRGB(34, 78, 46), Color3.fromRGB(196, 96, 20), Color3.fromRGB(80, 82, 80), Color3.fromRGB(92, 26, 28), Color3.fromRGB(20, 90, 100) }
 local function container(root, cf, len, rng)
 	local h, d = 9, 8
 	local col = CONT_COLS[rng:NextInteger(1, #CONT_COLS)]
-	col = col:Lerp(Color3.fromRGB(90, 60, 40), rng:NextNumber(0, 0.25))
-	local body = part(root, { Name = "Contenedor", Size = Vector3.new(len, h, d), CFrame = cf * CFrame.new(0, h / 2, 0), Color = col, Material = Enum.Material.CorrodedMetal })
+	col = col:Lerp(Color3.fromRGB(70, 46, 32), rng:NextNumber(0, 0.2))
+	local body = part(root, { Name = "Contenedor", Size = Vector3.new(len, h, d), CFrame = cf * CFrame.new(0, h / 2, 0), Color = col, Material = Enum.Material.Metal })
 	-- nervaduras verticales (cara interior, la que mira a la arena = -Z local)
 	local ribs = math.floor(len / 2.2)
 	for k = 1, ribs - 1 do
 		local x = -len / 2 + k * len / ribs
-		part(root, { Name = "Nervio", Size = Vector3.new(0.35, h - 0.9, 0.3), CFrame = cf * CFrame.new(x, h / 2, -d / 2 - 0.12), Color = col:Lerp(Color3.new(0, 0, 0), 0.12), Material = Enum.Material.CorrodedMetal, CanCollide = false, CastShadow = false })
+		part(root, { Name = "Nervio", Size = Vector3.new(0.35, h - 0.9, 0.3), CFrame = cf * CFrame.new(x, h / 2, -d / 2 - 0.12), Color = col:Lerp(Color3.new(0, 0, 0), 0.2), Material = Enum.Material.Metal, CanCollide = false, CastShadow = false })
 	end
 	-- marcos superior e inferior y esquineros
 	for _, y in ipairs({ 0.25, h - 0.25 }) do
