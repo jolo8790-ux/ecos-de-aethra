@@ -522,6 +522,10 @@ R.Feed.OnClientEvent:Connect(addFeed)
 local phase, roundEnd = Shared:GetAttribute("Phase") or "play", Shared:GetAttribute("RoundEnd") or 0
 R.Round.OnClientEvent:Connect(function(ph, t, winner, kills)
 	phase, roundEnd = ph, t
+	if plr:GetAttribute("Mode") == "race" then
+		endBox.Visible = false
+		return
+	end
 	if ph == "pause" then
 		endBox.Visible = true
 		endWin.Text = "Ganó " .. tostring(winner) .. " con " .. tostring(kills or 0) .. " destrozos"
@@ -1331,8 +1335,8 @@ RunService:BindToRenderStep("AethraCamara", Enum.RenderPriority.Camera.Value + 1
 	camYaw += dy * math.clamp(dt * 5, 0, 1)
 	local top = m:GetAttribute("TopY") or 6
 	local kart = m:GetAttribute("Kart")
-	local dist = kart and 17 or math.clamp(top * 2.6 + 12, 22, 34)
-	local height = kart and 7 or math.clamp(top + 5, 8, 16)
+	local dist = kart and 25 or math.clamp(top * 2.6 + 12, 22, 34)
+	local height = kart and 10.5 or math.clamp(top + 5, 8, 16)
 	local rot = CFrame.Angles(0, camYaw, 0)
 	local want = ch.Position + rot:VectorToWorldSpace(Vector3.new(0, height, dist))
 	-- sigue al vehículo sin quedarse atrás a alta velocidad; solo la altura se suaviza (baches, rampas)
@@ -1340,7 +1344,7 @@ RunService:BindToRenderStep("AethraCamara", Enum.RenderPriority.Camera.Value + 1
 		want = Vector3.new(want.X, camPos.Y + (want.Y - camPos.Y) * math.clamp(dt * 8, 0, 1), want.Z)
 	end
 	camPos = want
-	local target = ch.Position + rot:VectorToWorldSpace(Vector3.new(0, kart and 3 or 4, -10))
+	local target = ch.Position + rot:VectorToWorldSpace(Vector3.new(0, kart and 4 or 4, kart and -16 or -10))
 	local shakeOff = Vector3.zero
 	if shake > 0.01 then
 		shakeOff = Vector3.new(math.random() - 0.5, math.random() - 0.5, 0) * shake * 0.8

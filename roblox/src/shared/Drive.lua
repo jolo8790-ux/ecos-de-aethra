@@ -59,12 +59,20 @@ function Drive.apply(model, throttle, steer, dt, drift)
 		ang = -vf * 0.92 / r
 		torque = massA * acc * r * 0.8
 	end
+	local isKartA = model:GetAttribute("Kart")
 	for _, n in ipairs({ "MotorFL", "MotorFR", "MotorRL", "MotorRR" }) do
 		local h = hinge(model, n)
 		if h then
-			h.AngularVelocity = ang
-			h.MotorMaxTorque = torque
-			h.MotorMaxAcceleration = (acc * mult * 2.2) / r
+			if isKartA then
+				-- en los karts las ruedas solo giran a la par (el empuje es directo, más abajo)
+				h.AngularVelocity = -vf / r
+				h.MotorMaxTorque = massA * r * 3
+				h.MotorMaxAcceleration = 200
+			else
+				h.AngularVelocity = ang
+				h.MotorMaxTorque = torque
+				h.MotorMaxAcceleration = (acc * mult * 2.2) / r
+			end
 		end
 	end
 	-- derrape (karts): giro cerrado mientras se carga el mini turbo; al soltar, sale disparado
@@ -104,13 +112,40 @@ function Drive.apply(model, throttle, steer, dt, drift)
 	-- (los de combate giran más vivo, incluso casi parados, y sueltan el giro al soltar la tecla)
 	local grounded = chassis.CFrame.UpVector.Y > 0.75 and math.abs(vel.Y) < 10
 	if isKart then
-		if math.abs(steer) > 0.05 and math.abs(vf) > 4 then
-			local yaw = -steer * turn * 0.55 * math.sign(vf) * math.clamp(math.abs(vf) / 30, 0.3, 1)
-			local av = chassis.AssemblyAngularVelocity
-			local up = chassis.CFrame.UpVector
-			local cur = av:Dot(up)
-			chassis.AssemblyAngularVelocity = av + up * ((yaw - cur) * math.clamp(dt * 6, 0, 1))
+		-- manejo arcade como en la web: el kart va hacia donde apunta; acelera, frena y gira de forma directa
+		local rp = RaycastParams.new()
+		rp.FilterType = Enum.RaycastFilterType.Exclude
+		rp.FilterDescendantsInstances = { model }
+		local onGround = workspace:Raycast(chassis.Position, -chassis.CFrame.UpVector * (chassis.Size.Y / 2 + (model:GetAttribute("WheelR") or 2) * 2 + 2.5), rp)
+		local up = onGround and onGround.Normal or Vector3.yAxis
+		local fwdF = (fwd - up * fwd:Dot(up))
+		fwdF = fwdF.Magnitude > 0.05 and fwdF.Unit or fwd
+		local rightF = fwdF:Cross(up).Unit
+		local v0 = vel:Dot(fwdF)
+		local want = (throttle >= 0) and (throttle * spd * mult) or (throttle * spd * 0.45)
+		local rate
+		if math.abs(throttle) < 0.05 then
+			rate = acc * 0.45 -- rueda libre
+		elseif want * v0 < 0 or math.abs(want) < math.abs(v0) then
+			rate = acc * 2.6 -- freno
+		else
+			rate = acc * mult * (v0 < spd * 0.5 and 1.25 or 0.8)
 		end
+		local v1 = v0 + math.clamp(want - v0, -rate * dt, rate * dt)
+		if onGround then
+			local grip = (model:GetAttribute("Grip") or 1)
+			local vr = vel:Dot(rightF)
+			local keep = drift and 0.985 or (1 - math.clamp(dt * 10 * grip, 0, 0.6))
+			chassis.AssemblyLinearVelocity = fwdF * v1 + rightF * (vr * keep) + up * math.min(vel:Dot(up), 30)
+		end
+		-- giro: directo y proporcional a la velocidad (parado no gira)
+		local av = chassis.AssemblyAngularVelocity
+		local upC = chassis.CFrame.UpVector
+		local cur = av:Dot(upC)
+		local spdK = math.clamp(math.abs(v1) / 14, 0, 1)
+		local yawWant = -steer * turn * 1.05 * spdK * (v1 >= 0 and 1 or -1)
+		if not onGround then yawWant = cur end
+		chassis.AssemblyAngularVelocity = av + upC * ((yawWant - cur) * math.clamp(dt * 14, 0, 1))
 	elseif grounded and math.abs(vf) > 1.5 then
 		local yaw = -steer * turn * 0.9 * math.sign(vf) * math.clamp(math.abs(vf) / 16, 0.4, 1)
 		local av = chassis.AssemblyAngularVelocity
@@ -157,7 +192,7 @@ function Drive.apply(model, throttle, steer, dt, drift)
 	flipTimers[model] = flipT
 
 	-- nitro: empujón extra hacia adelante
-	if boost then
+	if boost and not isKart then
 		local m = chassis.AssemblyMass
 		chassis:ApplyImpulse(fwd * m * 55 * dt)
 	end
