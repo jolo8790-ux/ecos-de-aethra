@@ -135,7 +135,7 @@ Config.WEAPONS = {
 	reparar = { name = "Reparación", n = 1, w = 1.4, icon = "+", tip = "Recupera casi la mitad de la vida al instante" },
 	escudo = { name = "Escudo", n = 1, w = 1, icon = "( )", tip = "Burbuja de 6 s que bloquea todo el daño" },
 	nitro = { name = "Nitro", n = 2, w = 1.5, icon = "»»", tip = "Turbo de velocidad: ideal para escapar o embestir" },
-	sierra = { name = "Sierras giratorias", n = 1, w = 1.6, icon = "<O>", tip = "5 s de sierras al frente: tritura a quien toques", range = 12, shape = "ring" },
+	sierra = { name = "Sierras giratorias", n = 1, w = 1.6, icon = "<O>", tip = "5 s de sierras al frente: tritura a quien toques", range = 13, shape = "ring", front = true },
 	iman = { name = "Imán gigante", n = 1, w = 1.2, icon = "U", tip = "Atrae al rival más cercano y le quita vida durante 3 s", range = 140, shape = "ring" },
 	rayos = { name = "Bobina de rayos", n = 1, w = 1.3, icon = "/\\/", tip = "Rayos sobre los 3 rivales más cercanos: daño y los deja lentos", range = 90, shape = "ring" },
 	pulso = { name = "Granada de pulso", n = 2, w = 1.5, icon = "(o)", tip = "Granada eléctrica: daña y frena a todos en el área" },

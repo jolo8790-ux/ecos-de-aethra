@@ -435,16 +435,20 @@ local function flame(m, dur)
 	local ch = m.PrimaryPart
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Texture = "rbxasset://textures/particles/fire_main.dds"
-	emitter.Color = ColorSequence.new(Color3.fromRGB(255, 200, 80), Color3.fromRGB(255, 60, 20))
-	emitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 7) })
-	emitter.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
-	emitter.Lifetime = NumberRange.new(0.35, 0.5)
+	emitter.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 230, 120)), ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255, 120, 20)), ColorSequenceKeypoint.new(1, Color3.fromRGB(200, 40, 10)) })
+	emitter.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2), NumberSequenceKeypoint.new(1, 9) })
+	emitter.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.6, 0.2), NumberSequenceKeypoint.new(1, 1) })
+	emitter.Lifetime = NumberRange.new(0.4, 0.55)
 	emitter.Speed = NumberRange.new(80, 95)
 	emitter.SpreadAngle = Vector2.new(12, 12)
-	emitter.Rate = 220
-	emitter.LightEmission = 1
+	emitter.Rate = 260
+	emitter.LightEmission = 0.35
+	emitter.LightInfluence = 0
+	-- sale del frente del modelo visible (la caja de física es más chica)
+	local ok, ext = pcall(function() return m:GetExtentsSize() end)
+	local fz = (ok and ext) and math.max(ext.Z, ch.Size.Z) or ch.Size.Z
 	local a = Instance.new("Attachment")
-	a.CFrame = CFrame.new(0, ch.Size.Y / 2 + 0.8, -ch.Size.Z / 2 - 1.5)
+	a.CFrame = CFrame.new(0, ch.Size.Y / 2 + 0.8, -fz / 2 - 0.5)
 	a.Parent = ch
 	emitter.EmissionDirection = Enum.NormalId.Front
 	emitter.Rotation = NumberRange.new(0, 360)
@@ -501,11 +505,19 @@ local function flame(m, dur)
 	end)
 end
 
+-- largo del modelo visible (la caja de física es más chica que la carrocería)
+local function visLen(m)
+	local ok, ext = pcall(function() return m:GetExtentsSize() end)
+	local z = m.PrimaryPart.Size.Z
+	if ok and ext then z = math.clamp(math.max(ext.Z, ext.X), z, 26) end
+	return z
+end
+
 local function shieldFx(m, dur, color)
 	local ch = m.PrimaryPart
 	local b = Instance.new("Part")
 	b.Shape = Enum.PartType.Ball
-	b.Size = Vector3.one * (ch.Size.Z + 6)
+	b.Size = Vector3.one * (visLen(m) + 5)
 	b.Material = Enum.Material.ForceField
 	b.Color = color or Color3.fromRGB(120, 200, 255)
 	b.CanCollide = false
@@ -524,6 +536,7 @@ end
 -- aura dañina alrededor (o al frente) durante un rato
 local function aura(m, dur, radius, dmg, cause, frontOnly, color)
 	local ch = m.PrimaryPart
+	local half = visLen(m) / 2
 	local ring = Instance.new("Part")
 	ring.Shape = Enum.PartType.Cylinder
 	ring.Size = Vector3.new(0.4, radius * 2, radius * 2)
@@ -534,7 +547,7 @@ local function aura(m, dur, radius, dmg, cause, frontOnly, color)
 	ring.CanQuery = false
 	ring.CanTouch = false
 	ring.Massless = true
-	ring.CFrame = ch.CFrame * CFrame.new(0, -ch.Size.Y / 2, frontOnly and -ch.Size.Z / 2 - radius * 0.5 or 0) * CFrame.Angles(0, 0, math.rad(90))
+	ring.CFrame = ch.CFrame * CFrame.new(0, -ch.Size.Y / 2, frontOnly and -half - radius * 0.3 or 0) * CFrame.Angles(0, 0, math.rad(90))
 	local w = Instance.new("WeldConstraint")
 	w.Part0 = ch
 	w.Part1 = ring
@@ -551,7 +564,7 @@ local function aura(m, dur, radius, dmg, cause, frontOnly, color)
 	task.spawn(function()
 		local t0 = os.clock()
 		while os.clock() - t0 < dur and alive(m) do
-			local c = frontOnly and (ch.CFrame * CFrame.new(0, 0, -ch.Size.Z / 2 - radius * 0.5)).Position or ch.Position
+			local c = frontOnly and (ch.CFrame * CFrame.new(0, 0, -half - radius * 0.3)).Position or ch.Position
 			for _, o in ipairs(allVehicles()) do
 				if o ~= m and (o.PrimaryPart.Position - c).Magnitude < radius + 4 then
 					Combat.damage(o, dmg, m, cause)

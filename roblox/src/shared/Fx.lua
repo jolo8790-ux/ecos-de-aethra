@@ -800,6 +800,12 @@ function Fx.rangeGuide(m, w, W, others)
 			-- contorno fino (un disco relleno teñiría todo el suelo)
 			local N = 40
 			local R = W.range
+			if W.front then
+				-- zona de daño delante del vehículo
+				local sz = dims(m)
+				local c = Vector3.new(pos.X, 0, pos.Z) + fwd * (sz.Z / 2 + R * 0.25)
+				pos = Vector3.new(c.X, pos.Y, c.Z)
+			end
 			for i = 1, N do
 				local a0, a1 = (i - 1) / N * math.pi * 2, i / N * math.pi * 2
 				local p0 = Vector3.new(pos.X + math.cos(a0) * R, gy, pos.Z + math.sin(a0) * R)
