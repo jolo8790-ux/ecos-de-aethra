@@ -963,6 +963,96 @@ RunService.Heartbeat:Connect(function(dt)
 	end
 end)
 
+-- polvo de las ruedas y marcas de derrape en el suelo (todos los vehículos cercanos)
+local trails = {} -- modelo → { dust, marks = {trailL, trailR} }
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Exclude
+local DUST = {
+	[Enum.Material.Sand] = Color3.fromRGB(214, 186, 140), [Enum.Material.Sandstone] = Color3.fromRGB(200, 150, 110), [Enum.Material.Snow] = Color3.fromRGB(245, 248, 255),
+	[Enum.Material.Glacier] = Color3.fromRGB(220, 235, 250), [Enum.Material.Ice] = Color3.fromRGB(220, 235, 250), [Enum.Material.Grass] = Color3.fromRGB(150, 130, 96), [Enum.Material.LeafyGrass] = Color3.fromRGB(140, 122, 90),
+	[Enum.Material.Mud] = Color3.fromRGB(110, 88, 66), [Enum.Material.Ground] = Color3.fromRGB(150, 120, 90), [Enum.Material.Basalt] = Color3.fromRGB(90, 84, 80),
+}
+local function makeFx(m)
+	local ch = m.PrimaryPart
+	local sz = ch.Size
+	local back = sz.Z / 2
+	local y = -sz.Y / 2 - 0.4
+	local a = Instance.new("Attachment")
+	a.Name = "Polvo"
+	a.Position = Vector3.new(0, y + 0.6, back)
+	a.Parent = ch
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.5), NumberSequenceKeypoint.new(1, 6) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime = NumberRange.new(0.8, 1.6)
+	e.Speed = NumberRange.new(2, 5)
+	e.SpreadAngle = Vector2.new(30, 30)
+	e.Acceleration = Vector3.new(0, 3, 0)
+	e.Drag = 2
+	e.Rate = 0
+	e.LightInfluence = 1
+	e.Parent = a
+	local marks = {}
+	for _, sx in ipairs({ -1, 1 }) do
+		local a0 = Instance.new("Attachment")
+		a0.Position = Vector3.new(sx * (sz.X / 2 - 0.4), y + 0.15, back * 0.8)
+		a0.Parent = ch
+		local a1 = Instance.new("Attachment")
+		a1.Position = Vector3.new(sx * (sz.X / 2 - 1.4), y + 0.15, back * 0.8)
+		a1.Parent = ch
+		local t = Instance.new("Trail")
+		t.Attachment0, t.Attachment1 = a0, a1
+		t.Color = ColorSequence.new(Color3.fromRGB(28, 26, 26))
+		t.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
+		t.Lifetime = 3.5
+		t.MinLength = 0.2
+		t.FaceCamera = false
+		t.LightInfluence = 1
+		t.Enabled = false
+		t.Parent = ch
+		table.insert(marks, t)
+	end
+	return { dust = e, marks = marks }
+end
+local fxAcc = 0
+RunService.Heartbeat:Connect(function(dt)
+	fxAcc += dt
+	if fxAcc < 0.1 then return end
+	fxAcc = 0
+	local cam = workspace.CurrentCamera
+	for _, tag in ipairs({ "AethraVehicle", "AethraKart" }) do
+		for _, m in ipairs(CollectionService:GetTagged(tag)) do
+			local ch = m.PrimaryPart
+			if ch and (ch.Position - cam.CFrame.Position).Magnitude < 200 then
+				local f = trails[m]
+				if not f then
+					f = makeFx(m)
+					trails[m] = f
+				end
+				local v = ch.AssemblyLinearVelocity
+				local spd = v.Magnitude
+				groundParams.FilterDescendantsInstances = { m }
+				local hit = workspace:Raycast(ch.Position, Vector3.new(0, -ch.Size.Y - 6, 0), groundParams)
+				local onGround = hit ~= nil
+				local mat = hit and hit.Material
+				local col = mat and DUST[mat]
+				local loose = col ~= nil
+				f.dust.Color = ColorSequence.new(col or Color3.fromRGB(200, 196, 190))
+				f.dust.Rate = (onGround and spd > 12) and math.clamp((spd - 12) * (loose and 0.9 or 0.25), 0, loose and 60 or 14) or 0
+				local lat = math.abs(v:Dot(ch.CFrame.RightVector))
+				local skid = onGround and spd > 18 and (lat > 10 or (m:GetAttribute("Kart") and Drive.driftLevel(m) ~= nil and m == myVehicle() and drifting))
+				for _, t in ipairs(f.marks) do
+					t.Enabled = skid and not loose
+				end
+			end
+		end
+	end
+	for m, f in pairs(trails) do
+		if not m.Parent then trails[m] = nil end
+	end
+end)
+
 -- derrape, mini turbo y turbo del propio vehículo
 local lastSkid, lastMini, lastBoost, watched = 0, 0, 0, nil
 RunService.Heartbeat:Connect(function()
