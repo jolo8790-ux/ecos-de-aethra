@@ -27,6 +27,16 @@ local THEMES = {
 }
 Scenery.THEMES = THEMES
 
+-- colores de los materiales del terreno (más cálidos y naturales que los de fábrica)
+pcall(function()
+	Terrain:SetMaterialColor(M.Grass, Color3.fromRGB(106, 154, 62))
+	Terrain:SetMaterialColor(M.LeafyGrass, Color3.fromRGB(84, 132, 52))
+	Terrain:SetMaterialColor(M.Rock, Color3.fromRGB(128, 120, 108))
+	Terrain:SetMaterialColor(M.Ground, Color3.fromRGB(116, 92, 66))
+	Terrain:SetMaterialColor(M.Sand, Color3.fromRGB(226, 206, 156))
+	Terrain:SetMaterialColor(M.Mud, Color3.fromRGB(92, 74, 56))
+	Terrain:SetMaterialColor(M.Sandstone, Color3.fromRGB(196, 132, 86))
+end)
 local regions = {} -- clave ("race"/"arena") → { x0, z0, x1, z1, y0, y1 }
 local decorFolders = {}
 
@@ -53,7 +63,7 @@ function Scenery.clear(key)
 	local R = regions[key]
 	if not R then return end
 	regions[key] = nil
-	local step = 512
+	local step = 256
 	for x = R.x0, R.x1, step do
 		for z = R.z0, R.z1, step do
 			local reg = Region3.new(Vector3.new(x, R.y0, z), Vector3.new(math.min(x + step, R.x1 + RES), R.y1, math.min(z + step, R.z1 + RES))):ExpandToGrid(RES)
@@ -264,7 +274,8 @@ function Scenery.build(T, pts, W, info)
 		if th.lava and h < waterY + 2 then return th.beach end
 		if h < waterY + 4 then return th.beach end
 		if d < half + 10 then return th.shoulder end
-		if slope > 1.1 then return th.rock end
+		if slope > 1.5 then return th.rock end
+		if slope > 0.95 then return th.alt end
 		if th.snowAll then return (slope > 0.6) and th.alt or th.top end
 		if h > waterY + 170 then return M.Snow end
 		if math.noise(x / 60, z / 60, seed + 70) > 0.22 then return th.alt end
@@ -281,7 +292,7 @@ function Scenery.build(T, pts, W, info)
 	if th.water then
 		Terrain.WaterColor = th.water
 		Terrain.WaterTransparency = 0.35
-		Terrain.WaterReflectance = 0.6
+		Terrain.WaterReflectance = 0.35
 		Terrain.WaterWaveSize = 0.12
 		Terrain.WaterWaveSpeed = 8
 	end
@@ -410,7 +421,8 @@ function Scenery.buildArena(A, R, parent)
 	local function surfaceMat(x, z, h, d, slope)
 		if th.waterY and h < waterY + 3 then return th.beach end
 		if d < start + 25 then return th.shoulder end
-		if slope > 1.1 then return th.rock end
+		if slope > 1.5 then return th.rock end
+		if slope > 0.95 then return th.alt end
 		if th.snowAll then return slope > 0.6 and th.alt or th.top end
 		if h > 190 then return M.Snow end
 		if math.noise(x / 60, z / 60, seed + 70) > 0.22 then return th.alt end

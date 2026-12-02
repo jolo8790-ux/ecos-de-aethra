@@ -213,11 +213,6 @@ local function buildTrack(T)
 		local L, ang = 16, math.rad(11)
 		part(folder, { Name = "Rampa", Size = Vector3.new(W * 0.9, 0.8, L), CFrame = cf * CFrame.new(0, (L / 2) * math.sin(ang) - 0.3, 0) * CFrame.Angles(ang, 0, 0), Color = Color3.fromRGB(230, 180, 40), Material = Enum.Material.DiamondPlate })
 	end
-	-- lava: plano incandescente (el terreno pone la costa de lava agrietada); el agua es del terreno
-	if T.water and T.lava then
-		local y = RC.ORIGIN.Y + T.water.y * S
-		part(folder, { Name = "Lava", Size = Vector3.new(2048, 2, 2048), CFrame = CFrame.new(RC.ORIGIN.X, y, RC.ORIGIN.Z - 200), Color = Color3.fromRGB(255, 100, 20), Material = Enum.Material.Neon, CanCollide = false })
-	end
 	track = { T = T, pts = pts, tan = tan, N = N, W = W, boosts = boostIdx }
 	-- paisaje: terreno, agua, montañas y decoración
 	do
@@ -232,6 +227,11 @@ local function buildTrack(T)
 		local waterY = RC.ORIGIN.Y + (T.water and T.water.y or -10) * S
 		local ok, err = pcall(function()
 			local area = Scenery.build(T, pts, W, { waterY = waterY, hasWater = T.water ~= nil and not T.lava, bridges = rng2(T.bridges), tunnels = rng2(T.tunnels) })
+			-- lava: lago incandescente del tamaño del valle (las montañas del borde lo tapan)
+			if T.lava then
+				local lv = part(folder, { Name = "Lava", Size = Vector3.new(area.x1 - area.x0 - 80, 2, area.z1 - area.z0 - 80), CFrame = CFrame.new((area.x0 + area.x1) / 2, waterY, (area.z0 + area.z1) / 2), Color = Color3.fromRGB(255, 96, 20), Material = Enum.Material.Neon, CanCollide = false })
+				lv.CastShadow = false
+			end
 			Scenery.decorate(T, area, W, folder)
 		end)
 		if not ok then warn("Paisaje:", err) end
