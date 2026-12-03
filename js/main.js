@@ -3457,7 +3457,7 @@ async function arenaRankLoad() {
   if (ARK.loading || (ARK.t && Date.now() - ARK.at < 30000)) return; ARK.loading = true;
   try { ARK.t = await fetch(torURL(`/arena/tabla?disp=${encodeURIComponent(localStorage.getItem('aethra_disp') || '')}`)).then(r => r.json()); ARK.at = Date.now(); ARK.err = null; }
   catch (e) { ARK.err = 'No se pudo cargar el ranking (sin conexión).'; }
-  ARK.loading = false; if (!$('raceMenu').classList.contains('hidden') && raceUI.mode === 'derby' && raceUI.dWho === 'publica') refreshRaceMenu();
+  ARK.loading = false; if (!$('raceMenu').classList.contains('hidden') && raceUI.mode === 'derby' && (raceUI.dWho === 'publica' || raceUI.dWho === 'cpu')) refreshRaceMenu();
 }
 function arenaRankHTML() {
   const esc = x => String(x).replace(/[<>&"]/g, '');
@@ -3501,6 +3501,11 @@ function derbyMenu(sv) {
     raceUI._dA = raceUI.dArena;
     $('raceLapsLbl').textContent = raceUI.dWho === 'codigo' ? 'Arena (va incluida en el código: tus amigos solo escriben el código)' : 'Arena'; if (!arenaOn(arenaById(raceUI.dArena))) raceUI.dArena = ARENAS[0].id; opts($('raceLaps'), arenasOn().map(a => a.id), 'dArena', id => { const A = arenaById(id); return `${A.icon} ${A.name}`; }); }
   { const A = arenaById(raceUI.dArena); if (raceUI.dWho !== 'publica') tb.insertAdjacentHTML('beforeend', `<div class="raceCard"><span class="ic">${A.icon}</span><div><b>${A.name}</b><small>${A.desc}</small></div></div>`); }
+  if (raceUI.dWho === 'cpu') { // ranking mundial: resumen y acceso directo (se suma jugando en la Arena pública, contra jugadores reales)
+    const T = ARK.t; if (!T) arenaRankLoad(); const e2 = x => String(x).replace(/[<>&"]/g, ''), top = T && (T.general || []).slice(0, 3);
+    tb.insertAdjacentHTML('beforeend', `<div class="raceCard"><span class="ic">🏆</span><div><b>Ranking mundial de la semana</b><small>${top && top.length ? top.map((r, k) => `${['🥇', '🥈', '🥉'][k]} ${e2(r.nombre)} 💥${r.kills}`).join(' · ') : T ? 'Nadie jugó todavía esta semana: ¡puedes ser el primero!' : 'Cargando…'}</small><small>${T && T.yo ? `Tú: <b>${T.yo.rank}.º</b> con 💥 ${T.yo.kills}` : 'Se gana jugando contra personas reales en 🌐 Arena pública'}</small><button class="btn small" id="bRankGo" style="margin-top:6px">🌐 Ver ranking y jugar</button></div></div>`);
+    $('bRankGo').onclick = () => { raceUI.dWho = 'publica'; audio.play('uiMove'); refreshRaceMenu(); };
+  }
   if (raceUI.dWho === 'publica') { tb.insertAdjacentHTML('beforeend', arenaRankHTML()); tb.querySelectorAll('.torTabs button').forEach(b => b.onclick = () => { ARK.zone = b.dataset.z; audio.play('uiMove'); refreshRaceMenu(); }); }
   opts($('raceWho'), ['cpu', 'publica', 'codigo'], 'dWho', v => v === 'cpu' ? '🤖 Contra la CPU' : v === 'publica' ? '🌐 Arena pública' : '🔒 Con código');
   $('raceOnline').classList.toggle('hidden', raceUI.dWho !== 'codigo');
