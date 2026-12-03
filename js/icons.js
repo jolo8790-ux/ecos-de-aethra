@@ -139,6 +139,9 @@ export const EMOJI_ICON = {
 
 // las monedas del juego son dibujos propios (Ecos y Gemas)
 const IMG = { gema: 'assets/ui/gema_s.webp', eco: 'assets/ui/eco_s.webp' };
+// galería propia de emojis ilustrados (chatarra, metal y fuego): reemplazan a los iconos de trazo en estos casos
+for (const n of ['jefe', 'explosion', 'corona', 'engranaje', 'trofeo', 'fuego', 'misil', 'escudo', 'taller', 'mira', 'rayo', 'vida', 'iman', 'nitro']) IMG['e_' + n] = `assets/emoji/${n}.webp?v=1`;
+Object.assign(EMOJI_ICON, { '👹': 'img:e_jefe', '💥': 'img:e_explosion', '👑': 'img:e_corona', '⚙': 'img:e_engranaje', '🏆': 'img:e_trofeo', '🔥': 'img:e_fuego', '🚀': 'img:e_misil', '🛡': 'img:e_escudo', '🔧': 'img:e_taller', '🎯': 'img:e_mira', '⚡': 'img:e_rayo', '❤': 'img:e_vida', '♥': 'img:e_vida', '🧲': 'img:e_iman' });
 export const icon = (name, cls = '') => String(name).startsWith('img:') ? `<img class="gi gimg ${cls}" src="${IMG[name.slice(4)]}" alt="" aria-hidden="true">` : P[name] ? `<svg class="gi ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name]}</svg>` : '';
 
 const keys = Object.keys(EMOJI_ICON).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
