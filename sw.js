@@ -1,7 +1,7 @@
 // App instalable de Ecos de Aethra: guarda lo que se va usando para abrir rápido y jugar aunque la red falle.
 // La página y el código se piden primero a la red (así siempre llega la versión nueva); dibujos, modelos,
 // sonidos y three.js se sirven desde la copia guardada y se actualizan por detrás.
-const CACHE = 'aethra-v5';
+const CACHE = 'aethra-v6';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html', './manifest.webmanifest', './assets/app/icono_192.png?v=5']).catch(() => {}))); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
@@ -9,6 +9,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   const same = url.origin === location.origin, cdn = url.hostname === 'cdn.jsdelivr.net';
   if (!same && !cdn) return; // salas en línea, fuentes y demás: directo a la red
+  if (req.headers.has('range') || /\.(mp4|webm|m4v)$/.test(url.pathname)) return; // videos: directo a la red (Safari los pide por partes y no se reproducen desde la copia)
   const fresh = same && (req.mode === 'navigate' || /\.(html|js|webmanifest)$/.test(url.pathname));
   if (fresh) { // red primero, copia guardada si no hay conexión
     e.respondWith(fetch(req).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(k => k.put(req, c)); } return r; })
