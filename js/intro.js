@@ -28,6 +28,10 @@ export function runIntro({ onStart, onEnd, sfx, onLogo }) {
   };
   const start = () => {
     if (phase !== 'gate') return;
+    if (window.__tdPlay && !window.__tdPlayed) { // primero la apertura del estudio (con sonido gracias al toque)
+      phase = 'studio'; gate.classList.add('hidden');
+      window.__tdPlay().then(() => { phase = 'gate'; start(); }); return;
+    }
     phase = 'play'; gate.classList.add('hidden'); skipB.classList.remove('hidden');
     root.classList.add('playing');
     onStart && onStart();
@@ -47,6 +51,7 @@ export function runIntro({ onStart, onEnd, sfx, onLogo }) {
   };
   // saltar: durante el video, el primer toque lleva al logo; el segundo entra al menú
   const skip = () => {
+    if (phase === 'studio') return;
     if (phase === 'gate') return start();
     const t = (performance.now() - t0) / 1000;
     if (t < LOGO_AT - 0.2) { t0 = performance.now() - LOGO_AT * 1000; capIdx = -2; cap.classList.remove('show'); voiceOn = true; try { voice.pause(); } catch (e) {} try { vid.currentTime = Math.max(0, (vid.duration || 10) - 0.6); } catch (e) {} }
