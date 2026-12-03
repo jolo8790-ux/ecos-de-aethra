@@ -179,16 +179,16 @@ export function rockGeo(k = 0) {
   if (_rockG[k]) return _rockG[k];
   let g = new THREE.IcosahedronGeometry(1, 3); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g);
   const P = g.attributes.position, uv = new Float32Array(P.count * 2), o = k * 17.3, v = new THREE.Vector3();
-  const cut = [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const n = new THREE.Vector3(hash3(o, i, 1) - 0.5, hash3(o, i, 2) * 0.9 - 0.1, hash3(o, i, 3) - 0.5).normalize(); n.d = 0.68 + hash3(o, i, 4) * 0.2; return n; }); // planos de corte: caras talladas
+  const cut = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => { const n = new THREE.Vector3(hash3(o, i, 1) - 0.5, hash3(o, i, 2) * 1.1 - 0.15, hash3(o, i, 3) - 0.5).normalize(); n.d = 0.62 + hash3(o, i, 4) * 0.22; return n; }); // planos de corte: caras talladas
   for (let i = 0; i < P.count; i++) {
     v.fromBufferAttribute(P, i); const n = v.clone().normalize();
-    let r = 0.85 + fbm3(n.x * 1.6 + o, n.y * 1.6, n.z * 1.6) * 0.45;
+    let r = 0.95 + fbm3(n.x * 1.6 + o, n.y * 1.6, n.z * 1.6) * 0.3;
     for (const c of cut) { const d = n.dot(c); if (d > 0.05) r = Math.min(r, c.d / d); }
-    r += (fbm3(n.x * 7 + o, n.y * 7, n.z * 7) - 0.5) * 0.07;
+    r += (fbm3(n.x * 9 + o, n.y * 9, n.z * 9) - 0.5) * 0.05;
     v.copy(n).multiplyScalar(r); if (v.y < -0.35) v.y = -0.35 - (v.y + 0.35) * 0.15;
     P.setXYZ(i, v.x, v.y, v.z); uv[i * 2] = Math.atan2(n.z, n.x) / 6.283 + 0.5; uv[i * 2 + 1] = v.y * 0.5 + 0.5;
   }
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.computeVertexNormals();
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g = g.toNonIndexed(); g.computeVertexNormals(); // caras talladas, aristas marcadas
   return (_rockG[k] = g);
 }
 const _rt = {};
@@ -270,4 +270,15 @@ export function photoRock(T, mat) {
     mat.map = t; mat.bumpMap = t; mat.bumpScale = 2.2; mat.color.setHex(ROCK_TINT[T]); mat.roughness = 0.92; mat.needsUpdate = true;
   });
   return true;
+}
+
+// material con foto de Artlist (chapa estriada, barril, concreto, chatarra); se aplica al cargar
+const _ptex = {};
+export function photoMat(name, mat, rx = 1, ry = 1, tint = 0xffffff, bump = 1.5) {
+  const key = name + ':' + rx + ':' + ry;
+  const apply = t => { mat.map = t; mat.bumpMap = t; mat.bumpScale = bump; mat.color.setHex(tint); mat.needsUpdate = true; };
+  if (_ptex[key]) { if (_ptex[key].image) apply(_ptex[key]); else _ptex[key].userData.wait.push(apply); return mat; }
+  const t = _ptex[key] = new THREE.TextureLoader().load(`assets/hd/${name}.jpg`, tt => { for (const f of tt.userData.wait) f(tt); tt.userData.wait = []; });
+  t.userData.wait = [apply]; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4;
+  return mat;
 }

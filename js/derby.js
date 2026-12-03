@@ -9,7 +9,7 @@ import { garageOf, DRIVERS, retoOk, currentEvent } from './garage.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { glbBuffer, LOW_MEM, shrinkTextures } from './glbload.js';
 import { partClone } from './partmodels.js';
-import { fxTex, makeMount, tickMount, realWheel, rockGeo, rockTex, corrugTex, container, photoGround, photoRock } from './derbyfx.js';
+import { fxTex, makeMount, tickMount, realWheel, rockGeo, rockTex, corrugTex, container, photoGround, photoRock, photoMat } from './derbyfx.js';
 import { SERVER } from './net.js';
 export const ROUND_ON = 300; // en la arena pública: rondas de 5 minutos, iguales para todos (por la hora)
 const httpURL = p => SERVER.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:') + p;
@@ -470,9 +470,9 @@ function buildField(D, A = ARENAS[0]) {
   // muralla del borde
   for (let k = 0; k < 96; k++) { const a = k / 96 * Math.PI * 2, rr = RA + 4 + rnd(0, 7); rock(Math.sin(a) * rr, Math.cos(a) * rr, rnd(4, 7.5), rnd(1, T === 'glaciar' ? 2.4 : 1.9)); }
   if (T === 'ciudad') { // barreras de concreto en el borde
-    const con = M(0xb8b2a8, { r: 0.9 }); for (let k = 0; k < 74; k++) { const a = (k + 0.5) / 74 * Math.PI * 2; add(new THREE.Mesh(new THREE.BoxGeometry(10.2, 1.6, 0.9), con), Math.sin(a) * (RA + 1.5), 0.8, Math.cos(a) * (RA + 1.5), a); }
+    const con = photoMat('concreto', M(0xb8b2a8, { r: 0.9 }), 2.5, 0.6, 0xe8e2da); for (let k = 0; k < 74; k++) { const a = (k + 0.5) / 74 * Math.PI * 2; add(new THREE.Mesh(new THREE.BoxGeometry(10.2, 1.6, 0.9), con), Math.sin(a) * (RA + 1.5), 0.8, Math.cos(a) * (RA + 1.5), a); }
   } else if (T === 'puerto') { // amarraderos de concreto con bolardos
-    const con = M(0x6a6e72, { r: 0.9 }), bol = M(0x2a2c30, { r: 0.5, m: 0.6 }); for (let k = 0; k < 74; k++) { const a = (k + 0.5) / 74 * Math.PI * 2; add(new THREE.Mesh(new THREE.BoxGeometry(10.2, 1.2, 1.4), con), Math.sin(a) * (RA + 1.5), 0.6, Math.cos(a) * (RA + 1.5), a); if (k % 3 === 0) add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 1, 8), bol), Math.sin(a) * (RA + 0.4), 1.6, Math.cos(a) * (RA + 0.4)); }
+    const con = photoMat('concreto', M(0x6a6e72, { r: 0.9 }), 2.5, 0.6, 0xa8acb0), bol = M(0x2a2c30, { r: 0.5, m: 0.6 }); for (let k = 0; k < 74; k++) { const a = (k + 0.5) / 74 * Math.PI * 2; add(new THREE.Mesh(new THREE.BoxGeometry(10.2, 1.2, 1.4), con), Math.sin(a) * (RA + 1.5), 0.6, Math.cos(a) * (RA + 1.5), a); if (k % 3 === 0) add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 1, 8), bol), Math.sin(a) * (RA + 0.4), 1.6, Math.cos(a) * (RA + 0.4)); }
   } else if (T === 'base') { // alambrada con postes y sacos
     const post = M(0x4a4a40, { r: 0.6, m: 0.5 }), wire = new THREE.MeshBasicMaterial({ color: 0x3a3a34, transparent: true, opacity: 0.6 });
     for (let k = 0; k < 90; k++) { const a = k / 90 * Math.PI * 2; add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 3, 5), post), Math.sin(a) * (RA + 1.5), 1.5, Math.cos(a) * (RA + 1.5));
@@ -505,6 +505,7 @@ function buildField(D, A = ARENAS[0]) {
   const place = (r, tries = 40) => { for (let t = 0; t < tries; t++) { const a = rnd2() * 6.28, d = 10 + rnd2() * (RA - 20); const x = Math.sin(a) * d, z = Math.cos(a) * d; if (free(x, z, r)) return [x, z]; } return null; };
   // rampas (el mismo reparto, girado distinto en cada arena)
   const rampM = new THREE.MeshStandardMaterial({ color: T === 'glaciar' ? 0x9ab8d0 : T === 'ciudad' ? 0x6a6a6c : 0x7a6a5a, map: rustTex(), roughness: 0.7, metalness: 0.5 });
+  photoMat('placa', rampM, 1.5, 2.4, T === 'glaciar' ? 0xc8dcf0 : 0xd8d4d0, 2); rampM.roughness = 0.55; rampM.metalness = 0.7;
   const cr = Math.cos(A.rot), sr = Math.sin(A.rot);
   for (const [x0, z0, yaw0] of [[0, 26, 0], [-30, -18, 2.1], [32, -14, -2.0], [0, -44, Math.PI], [70, 40, -0.8], [-72, 38, 0.9], [62, -70, 2.6], [-66, -66, -2.4], [0, 88, Math.PI], [96, -10, -1.6], [-98, -4, 1.6]]) {
     const x = x0 * cr + z0 * sr, z = -x0 * sr + z0 * cr, yaw = yaw0 + A.rot;
@@ -517,6 +518,7 @@ function buildField(D, A = ARENAS[0]) {
     ramps.push({ x, z, yaw, L, W, H });
   }
   const scrap = new THREE.MeshStandardMaterial({ color: T === 'caldera' ? 0x2a2220 : T === 'glaciar' ? 0x6a7a88 : 0x5a4a40, map: rustTex(), roughness: 0.85, metalness: 0.5 });
+  photoMat('chapa', scrap, 1, 1, T === 'caldera' ? 0x6a5a56 : T === 'glaciar' ? 0xb8c8d8 : 0xe0d8d0, 2);
   const cont = (T === 'glaciar' ? [0x7aa0c0, 0x5a7a9a, 0x9ac0dc, 0x6a8ab0] : [0xb04a30, 0x3a6a9a, 0x5a8a4a, 0xc8a040]).map(c => new THREE.MeshStandardMaterial({ color: c, map: rustTex(), roughness: 0.7, metalness: 0.45 }));
   const tireM = M(0x3a3734, { r: 0.85, m: 0 });
   const rocks = n => { for (let k = 0; k < n; k++) { const p = place(3.2); if (!p) continue; const s = r2(2.4, 3.4); rock(p[0], p[1], s, r2(0.9, 1.6)); obs.push({ x: p[0], z: p[1], r: s * 0.95 }); } };
@@ -583,10 +585,10 @@ function buildField(D, A = ARENAS[0]) {
       const top = new THREE.Mesh(new THREE.BoxGeometry(w * 0.6, hh * 0.25, d * 0.5), roof); top.position.set(w * 0.15, hh / 2 + hh * 0.08, -d * 0.1); top.rotation.z = 0.35; b.add(top);
       for (let j = 0; j < 6; j++) rock(p[0] + r2(-w, w) * 0.7, p[1] + r2(-d, d) * 0.7, r2(0.8, 1.8), 0.6); // escombros
       const cs = Math.cos(yaw), sn = Math.sin(yaw); for (let ix = -1; ix <= 1; ix++) for (let iz = -1; iz <= 1; iz++) { const lx = ix * (w / 2 - 2), lz = iz * (d / 2 - 2); obs.push({ x: p[0] + lx * cs + lz * sn, z: p[1] - lx * sn + lz * cs, r: 2.9 }); } }
-    const bus = [0xd8a020, 0xc04030, 0x3a7aa8].map(c => new THREE.MeshStandardMaterial({ color: c, map: rustTex(), roughness: 0.7, metalness: 0.4 }));
+    const bus = [0xffd070, 0xff9080, 0x90c8ff].map(c => photoMat('chapa', new THREE.MeshStandardMaterial({ color: c, roughness: 0.7, metalness: 0.4 }), 2, 1, c, 2));
     long(6, bus, 10, 3.2, 2.8, 1.8); // autobuses
     wrecks(14, [0xa03028, 0x2a5a8a, 0xd8d0c0, 0x2a2a2a, 0x4a7a4a].map(c => new THREE.MeshStandardMaterial({ color: c, map: rustTex(), roughness: 0.6, metalness: 0.5 })));
-    const con = M(0xc0bab0, { r: 0.9 }); for (let k = 0; k < 14; k++) { const p = place(2.4); if (!p) continue; const yaw = rnd2() * 3.14; // barreras de concreto
+    const con = photoMat('concreto', M(0xc0bab0, { r: 0.9 }), 2.5, 0.6, 0xeee8e0); for (let k = 0; k < 14; k++) { const p = place(2.4); if (!p) continue; const yaw = rnd2() * 3.14; // barreras de concreto
       const m = add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 4.2), con), p[0], 0.55, p[1], yaw); for (const d of [-1.3, 1.3]) obs.push({ x: p[0] + Math.sin(yaw) * d, z: p[1] + Math.cos(yaw) * d, r: 1.0 }); }
     const pole = M(0x3a3a3a, { r: 0.6, m: 0.6 }), lampM = glow(0xffd890, 1.2); for (let k = 0; k < 12; k++) { const p = place(0.6); if (!p) continue; // farolas torcidas
       const pl = add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 6.5, 6), pole), p[0], 3.25, p[1]); pl.rotation.z = r2(-0.25, 0.25); const l = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.25, 1.2), lampM); l.position.set(0, 3.2, 0.5); pl.add(l); obs.push({ x: p[0], z: p[1], r: 0.5 }); }
@@ -645,6 +647,7 @@ function buildField(D, A = ARENAS[0]) {
     for (let t = 0; t < 8 && !ok; t++) { ok = obs.every(o => Math.hypot(o.x - x, o.z - z) > o.r + 4) && lava.every(L => Math.hypot(L.x - x, L.z - z) > L.r + 4); if (!ok) { a += 0.12; x = Math.sin(a) * d; z = Math.cos(a) * d; } } if (ok) gold.push([x, z]); }
   // barriles explosivos
   const bm = M(T === 'glaciar' ? 0x2a70c8 : 0xc8301a, { r: 0.5, m: 0.5 }), bs = M(0xffc81a, { r: 0.6 });
+  if (T !== 'glaciar') photoMat('barril', bm, 2, 1, 0xffffff, 1.5);
   for (let k = 0; k < 20; k++) { const p = place(0.9); if (!p) continue; const b = new THREE.Group(); b.position.set(p[0], 0, p[1]); g.add(b);
     const c = cyl(0.55, 0.55, 1.3, bm, 14); c.position.y = 0.65; b.add(c); const s = cyl(0.57, 0.57, 0.18, bs, 14); s.position.y = 0.9; b.add(s);
     const o = { x: p[0], z: p[1], r: 0.7, barrel: b, t: 0 }; obs.push(o); barrels.push(o); }
