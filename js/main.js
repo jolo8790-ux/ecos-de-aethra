@@ -3292,7 +3292,9 @@ const DUELS = [
 ];
 const duelOk = (sv, D) => !D.lock || !!(((sv.race || {}).duels || {})[D.lock]);
 function startDuel(D) { raceUI.duelId = D.id; race.start({ track: D.track, laps: 3, rivals: 1, from: raceUI.from, duel: D }); }
-const cupOk = (sv, C) => !C.lock || ((sv.race || {}).cups || {})[C.lock] <= 3;
+// mejor puesto en una copa: lo guardado en la carrera o, si faltara, el trofeo de la vitrina (así nadie pierde lo que ganó)
+const cupMedal = (sv, id) => { const a = ((sv.race || {}).cups || {})[id]; let m = a >= 1 && a <= 3 ? a : 0; try { for (const T of trophiesOf(sv)) if (T.k === id && T.m >= 1 && T.m <= 3 && (!m || T.m < m)) m = T.m; } catch (e) {} return m || a; };
+const cupOk = (sv, C) => !C.lock || cupMedal(sv, C.lock) <= 3;
 const medalOf = p => p === 1 ? 'oro' : p === 2 ? 'plata' : p === 3 ? 'bronce' : '';
 function newCup(C, event = null) {
   const pool = DRIVERS.filter(d => d.id !== 'hero' && !String(d.lock || '').startsWith('ev_') && d.id !== (garageOf(save).driver || 'hero')).map(d => d.id).sort(() => Math.random() - 0.5);
@@ -3398,12 +3400,12 @@ function refreshRaceMenu() {
       tb.insertAdjacentHTML('beforeend', `<div class="raceCard"><span class="ic">${D.icon}</span><div><b>${D.title}</b><small>${D.desc} Pista: ${TRACKS[D.track].name} · kart: ${K.name} · premio: ✧ ${D.reward}.</small><em>${done ? `Lo venciste ${done === 1 ? 'una vez' : done + ' veces'}` : 'Uno contra uno, a 3 vueltas'}</em></div></div>`);
     } else if (raceUI.mode === 'copa') {
       const row = document.createElement('div'); row.className = 'trackRow'; tb.appendChild(row);
-      for (const C of CUPS) { const ok = cupOk(sv, C), med = ((sv.race || {}).cups || {})[C.id], b = document.createElement('button');
+      for (const C of CUPS) { const ok = cupOk(sv, C), med = cupMedal(sv, C.id), b = document.createElement('button');
         b.className = 'trackCard' + (raceUI.cupId === C.id ? ' sel' : '') + (ok ? '' : ' locked');
         b.innerHTML = `<span class="ic">${ok ? (med === 1 ? '🥇' : med === 2 ? '🥈' : med === 3 ? '🥉' : C.icon) : '🔒'}</span><b>${C.name}</b><small>${ok ? `${C.tracks.length} carreras` : `Sube al podio en la ${CUPS.find(x => x.id === C.lock).name}`}</small>`;
         b.onclick = () => { if (!ok) { audio.play('powerFail'); toast(`🔒 Sube al podio en la ${CUPS.find(x => x.id === C.lock).name}`); return; } raceUI.cupId = C.id; audio.play('uiMove'); refreshRaceMenu(); };
         row.appendChild(b); }
-      const C = CUPS.find(c => c.id === raceUI.cupId) || CUPS[0], med = ((sv.race || {}).cups || {})[C.id];
+      const C = CUPS.find(c => c.id === raceUI.cupId) || CUPS[0], med = cupMedal(sv, C.id);
       tb.insertAdjacentHTML('beforeend', `<div class="raceCard"><span class="ic">🏆</span><div><b>${C.name}</b><small>${C.tracks.map(t => TRACKS[t].short).join(' → ')}. ${C.note ? C.note + ' ' : ''}Puntos por carrera: 10, 8, 6, 5, 4, 3, 2, 1. Los tres primeros de la general suben al podio. Premios: ${C.reward.map(r => '✧ ' + r).join(' · ')}.</small><em>${med ? `Tu mejor resultado: ${med}.º lugar` : 'Aún sin trofeo en esta copa'}</em></div></div>`);
     } else {
       tb.innerHTML = torneoHTML(sv);
@@ -4241,7 +4243,8 @@ $('bRaceAgain').onclick = () => {
 function cupFinish(cup) {
   const st = race.cupStandings(), place = st.findIndex(x => x.id === 'me') + 1, rew = cup.reward[place - 1] || 40;
   race.showPodium();
-  addEcos(rew); if (place <= 3) setTimeout(() => addGems(GEM_EARN.copa[place - 1], 'copa'), 1500); // las Gemas jugando tienen tope por día const r = (save.race = save.race || {}); r.cups = r.cups || {}; if (!r.cups[cup.id] || place < r.cups[cup.id]) r.cups[cup.id] = place;
+  addEcos(rew); if (place <= 3) setTimeout(() => addGems(GEM_EARN.copa[place - 1], 'copa'), 1500); // las Gemas jugando tienen tope por día
+  const r = (save.race = save.race || {}); r.cups = r.cups || {}; if (!r.cups[cup.id] || place < r.cups[cup.id]) r.cups[cup.id] = place;
   trophiesOf(save); writeSave(save); const newT = place <= 3;
   if (newT) awardCup(cup, cup.event ? 'torneo' : cup.id, place).then(T => { const el = document.getElementById('cupTro'); if (el) el.innerHTML = T ? `🏆 Nuevo trofeo en tu vitrina: ${trophyLabel(T)}${T.l ? ' (sin conexión: queda solo en este dispositivo)' : ''}` : '🏆 No se pudo entregar el trofeo'; });
   const champ = st[0], dl = cup.event ? 'del ' + cup.event.name.replace(/[<>&]/g, '') : 'de la ' + cup.name;
