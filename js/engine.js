@@ -47,7 +47,7 @@ export class EngineSynth {
     this.rpm += (tgt - this.rpm) * Math.min(1, dt * (tgt > this.rpm ? 6 : 3.5));
     this.src.playbackRate.setTargetAtTime(this.rpm / BASE, now, 0.03);
     this.lp.frequency.setTargetAtTime(P.lp * (0.45 + thr * 0.55) + k * 600, now, 0.06);
-    this.g.gain.setTargetAtTime(0.4 * (P.lvl || 1) * vol * (0.16 + thr * 0.1 + k * 0.06), now, 0.07);
+    this.g.gain.setTargetAtTime(0.13 * (P.lvl || 1) * vol * (0.16 + thr * 0.1 + k * 0.06), now, 0.07);
     if (this.wh) { this.wh.frequency.setTargetAtTime(this.rpm * 0.9, now, 0.05); this.whg.gain.setTargetAtTime(P.whine * 0.08 * (0.3 + k), now, 0.1); }
   }
   stop() { try { this.g.gain.setTargetAtTime(0, this.ac.currentTime, 0.05); const s = this.src, w = this.wh, g = this.g; setTimeout(() => { try { s.stop(); if (w) w.stop(); g.disconnect(); } catch (e) {} }, 300); } catch (e) {} }
