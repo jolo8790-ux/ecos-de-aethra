@@ -394,3 +394,44 @@ export function applyStyle(B, sty) { // se llama al armar el vehículo (antes de
     for (const [p, e, s] of shots) for (const m of meshes) { try { const g = new _Decal(m, p, e, s); if (!g.attributes.position.count) { g.dispose(); continue; } g.applyMatrix4(new THREE.Matrix4().copy(m.matrixWorld).invert()); const d = new THREE.Mesh(g, mat); d.renderOrder = 2; d.userData.decal = true; m.add(d); /* pegada a su pieza: si sale volando, la calcomanía se va con ella */ } catch (er) {} }
   }
 }
+
+// ---------- trampas de la arena: prensa hidráulica, grúa con electroimán y pozo de fuego ----------
+let _hz = null;
+function hazardTex() { if (_hz) return _hz; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#f2c018'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#161410';
+  for (let k = -128; k < 256; k += 32) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 16, 0); g.lineTo(k + 16 - 128, 128); g.lineTo(k - 128, 128); g.closePath(); g.fill(); }
+  g.globalAlpha = 0.25; for (let k = 0; k < 300; k++) { g.fillStyle = Math.random() < 0.5 ? '#5a3a1a' : '#000'; g.fillRect(Math.random() * 128, Math.random() * 128, 2 + Math.random() * 4, 1 + Math.random() * 3); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return (_hz = t); }
+const _steel = () => new THREE.MeshStandardMaterial({ color: 0x8a8e92, roughness: 0.55, metalness: 0.35, map: hazardTex() ? null : null });
+export function makePress() { // base con franjas, 4 columnas, viga y un bloque de acero que cae
+  const g = new THREE.Group(), st = _steel(), hz = new THREE.MeshStandardMaterial({ map: hazardTex(), roughness: 0.6, metalness: 0.3 });
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.4, 0.25, 32), hz); plate.position.y = 0.12; plate.receiveShadow = true; g.add(plate);
+  for (const [x, z] of [[-4.6, -4.6], [4.6, -4.6], [-4.6, 4.6], [4.6, 4.6]]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.9, 13, 0.9), st); p.position.set(x, 6.5, z); p.castShadow = true; g.add(p); }
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(10.6, 1.2, 10.6), st); beam.position.y = 13.4; beam.castShadow = true; g.add(beam);
+  const ram = new THREE.Group(); const piston = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 10, 16), new THREE.MeshStandardMaterial({ color: 0xd8dde2, roughness: 0.15, metalness: 1 })); piston.position.y = 6; ram.add(piston);
+  const block = new THREE.Mesh(new THREE.BoxGeometry(8.4, 2.2, 8.4), st); block.castShadow = true; ram.add(block);
+  const edge = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.5, 8.5), hz); edge.position.y = -0.9; ram.add(edge);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 8), new THREE.MeshStandardMaterial({ color: 0x400000, emissive: 0xff2010, emissiveIntensity: 0 })); lamp.position.set(0, 14.4, 0); g.add(lamp);
+  ram.position.y = 10; g.add(ram);
+  return { g, ram, lamp, r: 4.6 };
+}
+export function makeMagnet() { // torre de grúa con brazo, cable y electroimán
+  const g = new THREE.Group(), st = _steel(), yl = new THREE.MeshStandardMaterial({ map: hazardTex(), roughness: 0.55, metalness: 0.4 });
+  const tower = new THREE.Mesh(new THREE.BoxGeometry(1.6, 18, 1.6), yl); tower.position.y = 9; tower.castShadow = true; g.add(tower);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(4, 1, 4), st); base.position.y = 0.5; g.add(base);
+  const arm = new THREE.Group(); arm.position.y = 18; g.add(arm);
+  const boom = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 16), yl); boom.position.z = 6; boom.castShadow = true; arm.add(boom);
+  const cw = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2, 2.4), st); cw.position.set(0, -0.6, -2.6); arm.add(cw);
+  const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1, 6), new THREE.MeshStandardMaterial({ color: 0x1a1a1a })); arm.add(cable);
+  const mag = new THREE.Group(); const disk = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.8, 24), new THREE.MeshStandardMaterial({ color: 0x2a2a2e, roughness: 0.4, metalness: 0.9 })); mag.add(disk);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 2.2, 0.6, 24), new THREE.MeshStandardMaterial({ color: 0xc02818, roughness: 0.5, metalness: 0.4 })); top.position.y = 0.7; mag.add(top);
+  const glow = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.05, 0.05, 24), new THREE.MeshBasicMaterial({ color: 0x80c8ff, transparent: true, opacity: 0, depthWrite: false })); glow.position.y = -0.43; mag.add(glow);
+  arm.add(mag); mag.position.set(0, -6, 12);
+  return { g, arm, mag, cable, glow, reach: 12 };
+}
+export function makeFirePit() { // aro de chapa oxidada con el fondo al rojo
+  const g = new THREE.Group();
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(5.2, 0.55, 10, 40), new THREE.MeshStandardMaterial({ color: 0x5a3a28, roughness: 0.8, metalness: 0.6 })); rim.rotation.x = Math.PI / 2; rim.position.y = 0.35; g.add(rim);
+  const hot = new THREE.Mesh(new THREE.CircleGeometry(5, 40), new THREE.MeshStandardMaterial({ color: 0x2a0a04, emissive: 0xff4a10, emissiveIntensity: 0.4, roughness: 0.9 })); hot.rotation.x = -Math.PI / 2; hot.position.y = 0.06; g.add(hot);
+  for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28, n = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 0.8, 8), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 0.8, roughness: 0.4 })); n.position.set(Math.sin(a) * 3, 0.4, Math.cos(a) * 3); g.add(n); }
+  return { g, hot, r: 5 };
+}

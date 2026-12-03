@@ -72,7 +72,7 @@ export class Audio {
   loadArena() {
     if (!this.ctx) return; this.smp = this.smp || {};
     for (const n of ['mg1', 'mg2', 'mg3', 'canon', 'cohete', 'explosion', 'explosion2', 'ko', 'choque', 'choque2', 'golpe', 'fuego', 'onda', 'especial', 'ligero1', 'ligero2', 'ligero3', 'pesado1', 'pesado2', 'pesado3', 'autocanon1', 'autocanon2', 'fusil1', 'fusil2', 'fusil3', 'caja1', 'caja2', 'caja3', 'dorada', 'nitro', 'lanzar']) this._fetch(`assets/sfx/arena/${n}.mp3?v=7`, 'arena/' + n);
-    for (const n of ['pelea', 'golpe', 'doble', 'triple', 'total', 'imparable', 'leyenda', 'venganza', 'campeon', 'minuto', 'chatarra']) this._fetch(`assets/sfx/arena/voz/${n}.mp3?v=3`, 'voz/' + n); // anunciador
+    for (const n of ['pelea', 'golpe', 'doble', 'triple', 'total', 'imparable', 'leyenda', 'venganza', 'campeon', 'minuto', 'chatarra', 'jefe', 'jefe_ko', 'rey', 'ultimo', 'eliminado', 'colina']) this._fetch(`assets/sfx/arena/voz/${n}.mp3?v=3`, 'voz/' + n); // anunciador
   }
   // sonidos de las carreras: cada acción física con el suyo
   loadRace() {

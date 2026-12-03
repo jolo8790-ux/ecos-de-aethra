@@ -9,7 +9,7 @@ import { garageOf, DRIVERS, retoOk, currentEvent } from './garage.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { glbBuffer, LOW_MEM, shrinkTextures } from './glbload.js';
 import { partClone } from './partmodels.js';
-import { fxTex, makeMount, tickMount, realWheel, rockGeo, rockTex, corrugTex, container, photoGround, photoRock, photoMat, makeTrail, makeReticle, applyStyle, STYLE, styleBy } from './derbyfx.js';
+import { fxTex, makeMount, tickMount, realWheel, rockGeo, rockTex, corrugTex, container, photoGround, photoRock, photoMat, makeTrail, makeReticle, applyStyle, STYLE, styleBy, makePress, makeMagnet, makeFirePit } from './derbyfx.js';
 export { STYLE, styleBy };
 import { EngineSynth, engineOf, metalCrunch } from './engine.js';
 import { SERVER } from './net.js';
@@ -56,6 +56,13 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[<>&]/g, '');
 
+export const DMODES = [ // modos de Destrucción (contra la CPU)
+  { id: 'clasico', icon: '💥', name: 'Clásico', desc: 'Todos contra todos · 3 minutos · gana quien destroce más' },
+  { id: 'jefe', icon: '👹', name: 'El Triturador', desc: 'Una excavadora gigante entra a la arena: todos contra ella · gana quien más daño le haga y el golpe final da 300 Ecos' },
+  { id: 'trampas', icon: '⚙', name: 'Arena de trampas', desc: 'Prensas que aplastan, grúas con electroimán que levantan autos y pozos de fuego' },
+  { id: 'rey', icon: '👑', name: 'Rey de la colina', desc: 'Quédate solo dentro del círculo para sumar puntos · el círculo cambia de lugar' },
+  { id: 'ultimo', icon: '☠', name: 'Último en pie', desc: 'Cada uno tiene 3 vidas · sin ellas quedas fuera · gana el último que siga en pie' },
+];
 const RA = 118; // radio del campo de juego (grande: para que las batallas no se amontonen)
 export const ROUND = 180; // segundos por ronda
 
@@ -453,7 +460,7 @@ function crushed(k, tint, T) {
   const w = new THREE.Group(); w.add(g); return w;
 }
 // ---------- el campo ----------
-function buildField(D, A = ARENAS[0]) {
+function buildField(D, A = ARENAS[0], mode = 'clasico') {
   const T0 = A.id, T = T0 === 'navidad' ? 'glaciar' : T0, xmas = T0 === 'navidad', g = new THREE.Group(); const obs = []; const ramps = []; const barrels = []; const lava = [];
   const ground = new THREE.Mesh(new THREE.CircleGeometry(260, 72), new THREE.MeshStandardMaterial({ map: groundTex(T), roughness: T === 'glaciar' ? 0.35 : 0.95, metalness: T === 'glaciar' ? 0.15 : 0 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; g.add(ground);
@@ -643,6 +650,13 @@ function buildField(D, A = ARENAS[0]) {
   } else {
     rocks(16); long(9, cont, 7.5, 3, 3, 1.9); wrecks(12, [scrap]); tires(14);
   }
+  // trampas: prensa, grúa con electroimán y pozo de fuego (mismo lugar para todos)
+  const traps = [];
+  if (mode === 'trampas') for (let rep = 0; rep < 2; rep++) {
+  { const p = place(7); if (p) { const T = makePress(); T.g.position.set(p[0], 0, p[1]); g.add(T.g); traps.push({ kind: 'prensa', x: p[0], z: p[1], ...T }); for (const [x, z] of [[-4.6, -4.6], [4.6, -4.6], [-4.6, 4.6], [4.6, 4.6]]) obs.push({ x: p[0] + x, z: p[1] + z, r: 0.7 }); } }
+  { const p = place(14); if (p) { const T = makeMagnet(); T.g.position.set(p[0], 0, p[1]); T.g.rotation.y = rnd2() * 6.28; g.add(T.g); traps.push({ kind: 'iman', x: p[0], z: p[1], ...T }); obs.push({ x: p[0], z: p[1], r: 1.6 }); } }
+  { const p = place(7); if (p) { const T = makeFirePit(); T.g.position.set(p[0], 0, p[1]); g.add(T.g); traps.push({ kind: 'pozo', x: p[0], z: p[1], ...T }); } }
+  }
   // lugares de las cajas (fijos)
   const spots = []; for (let k = 0; k < 160 && spots.length < 24; k++) { const p = place(1.2); if (p && spots.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > 16)) spots.push(p); }
   // cajas doradas: el poder especial de cada vehículo (pocas y repartidas)
@@ -658,7 +672,7 @@ function buildField(D, A = ARENAS[0]) {
   const pc = { rain: [0xa8c0e0, 0.2, 0.7], dust: [0xe8c090, 0.25, 0.5], snow: [0xffffff, 0.32, 0.85], ember: [0xff8a30, 0.28, 0.9], ash: [0xb8b0a4, 0.22, 0.55] }[A.pfx] || [0xe8c090, 0.25, 0.5];
   const dust = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: 1500 }, (_, i) => i % 3 === 1 ? rnd(0.3, A.pfx === 'dust' || A.pfx === 'ash' ? 9 : 22) : rnd(-140, 140)), 3)), new THREE.PointsMaterial({ color: pc[0], size: pc[1], transparent: true, opacity: pc[2], depthWrite: false, blending: A.pfx === 'ember' ? THREE.AdditiveBlending : THREE.NormalBlending }));
   g.add(dust);
-  return { g, obs, ramps, barrels, dust, spots, gold, lava, grip: A.grip || 1, pfx: A.pfx };
+  return { g, obs, ramps, barrels, dust, spots, gold, lava, traps, grip: A.grip || 1, pfx: A.pfx };
 }
 function rampH(R, x, z) { // altura de la rampa en (x, z) y si estás encima
   const dx = x - R.x, dz = z - R.z, c = Math.cos(R.yaw), s = Math.sin(R.yaw);
@@ -696,7 +710,8 @@ export class Derby {
     this.A = opts.pub ? publicArena(Math.floor(Date.now() / (ROUND_ON * 1000))) : arenaById(opts.arena);
     this._zone();
     C.scene.add(this.root);
-    const F = this.F = buildField(this, this.A); this.root.add(F.g);
+    this.mode = opts.net ? 'clasico' : (opts.mode || 'clasico');
+    const F = this.F = buildField(this, this.A, this.mode); this.root.add(F.g);
     this.fx = new THREE.Group(); this.root.add(this.fx); this.parts = []; this.poolA = []; this.poolN = []; this.poolS = []; this.poolSA = []; this.scorch = []; this.boomL = null; this.aimRet = null; this.shots = []; this.debris = []; this.crates = []; this.strikes = []; this.planes = []; this.tw = null; this._evSlot = undefined; this._evToast = false;
     const sv = C.getSave() || {}, G = garageOf(sv);
     this.net = opts.net || null; this.ep = opts.ep || 0;
@@ -711,7 +726,7 @@ export class Derby {
     for (let k = 0; k < this.F.spots.length; k++) this._crate(k);
     this.golds = []; this.goldMat = new THREE.MeshStandardMaterial({ map: crateTex(), color: 0xffd860, roughness: 0.35, metalness: 0.7, emissive: 0xc08000, emissiveIntensity: 0.55 });
     for (let k = 0; k < this.F.gold.length; k++) this._goldCrate(k);
-    this._pairT = {}; this.firstKo = false; this.slowT = 0; this.killCam = null; this._sayT = 0; this.clock = 0; this.left = opts.endless ? 1e9 : opts.time || ROUND; this.camPos = null; this.phase = 'count'; this.st = 0;
+    this._pairT = {}; this.boss = null; this._bossRef = null; this.hill = null; this.firstKo = false; this.slowT = 0; this.killCam = null; this._sayT = 0; this.clock = 0; this.left = opts.endless ? 1e9 : opts.time || ROUND; this.camPos = null; this.phase = 'count'; this.st = 0;
     this.remotes = new Map();
     if (this.net) { this.net.onEvent((from, ev) => { try { this._onNet(from, ev); } catch (e) { console.warn('red', e); } }); }
     this._hud(true); C.music.play('chatarra', { fade: 1.2 }); C.audio.loadArena && C.audio.loadArena();
@@ -927,22 +942,27 @@ export class Derby {
     if (this.slowT > 0) { this.slowT -= dt; if (this.killCam) this.killCam.t += dt; if (this.slowT <= 0) this.killCam = null; if (!this.net) dt *= this.slowT > 0.25 ? 0.3 : 0.65; } // cámara lenta (en línea el tiempo sigue normal)
     const C = this.ctx, safe = (n, f) => { try { f(); } catch (e) { console.warn('derby:' + n, e); if (C.onError) C.onError('derby:' + n, e); } };
     this.clock += dt;
-    if (this.phase === 'count') { this.st += dt; const n = 3 - Math.floor(this.st); if (n !== this._cnt) { this._cnt = n; if (n > 0) { this._flash(String(n), '#ffd27a'); C.audio.play('beep'); } } if (this.st >= 3) { this.phase = 'fight'; this._flash('¡A DESTROZAR!', '#ff8a4a'); C.audio.play('go'); this._say('pelea', null, null, 1); } }
+    if (this.phase === 'count') { this.st += dt; const n = 3 - Math.floor(this.st); if (n !== this._cnt) { this._cnt = n; if (n > 0) { this._flash(String(n), '#ffd27a'); C.audio.play('beep'); } } if (this.st >= 3) { this.phase = 'fight'; this._flash('¡A DESTROZAR!', '#ff8a4a'); C.audio.play('go'); this._say({ rey: 'rey', ultimo: 'ultimo' }[this.mode] || 'pelea', null, null, 1); if (this.mode === 'jefe') setTimeout(() => this.active && !this.over && this._bossSpawn(), 4000); } }
     else if (this.opts.endless) this._roundTick(dt);
-    else if (!this.over) { const was = this.left; this.left -= dt; if (was > 60 && this.left <= 60 && this.phase === 'fight') this._say('minuto', 'FINAL MINUTE!', '#ffd27a', 2); if (this.left <= 0) { this.left = 0; this._end(); } }
+    else if (!this.over) { const was = this.left; this.left -= dt; if (was > 60 && this.left <= 60 && this.phase === 'fight') { this._say('minuto', 'FINAL MINUTE!', '#ffd27a', 2); } if (this.left <= 0) { this.left = 0; this._end(); } }
     const go = this.phase === 'fight' && !this.over;
     if (this.net) safe('red', () => this._netTick(dt));
     safe('autos', () => {
       for (const c of this.cars) {
         if (c.remote) { this._remoteTick(c, dt); continue; }
-        if (c.dead > 0) { if ((c.dead -= dt) <= 0) { this._spawn(c); if (c.you) this._flash('¡De vuelta!', '#7affa0'); } continue; }
-        const ctl = !go ? { steer: 0, throttle: 0, brake: 0, drift: false, use: false } : c.you ? this._myControls() : this._bot(c, dt);
+        if (c.outT) continue;
+        if (c.dead > 0) { if ((c.dead -= dt) <= 0) { if (c.boss) { c.gone = true; continue; } if (this.mode === 'ultimo' && (c.lives ?? 3) <= 0) { c.outT = this.clock; c.dead = 1; c.root.visible = false; c.shadow.visible = false; if (c.tag) c.tag.style.display = 'none'; this._lastCheck(); continue; } this._spawn(c); if (c.you) this._flash('¡De vuelta!', '#7affa0'); } continue; }
+        if (c.gone) continue;
+        const ctl = !go ? { steer: 0, throttle: 0, brake: 0, drift: false, use: false } : c.you ? this._myControls() : c.boss ? this._bossAI(c, dt) : this._bot(c, dt);
         if (ctl.use) this._use(c); c.thr = ctl.throttle || 0;
         this._drive(c, ctl, dt);
         if (this.F.lava.length && !c.dead) this._lava(c, dt);
       }
     });
+    if (this.boss && this.boss.gone) { this._bossRef = this.boss; this.boss.remove(); this.cars = this.cars.filter(c => c !== this.boss); this.boss = null; $('bossBar') && $('bossBar').classList.add('hidden'); }
     if (go) safe('eventos', () => this._events(dt));
+    safe('trampas', () => this._traps(dt, go));
+    if (this.mode === 'rey') safe('colina', () => this._hillTick(dt, go));
     safe('caída', () => this._strikesTick(dt));
     safe('choques', () => this._collide(dt));
     safe('motor', () => this._engTick(dt));
@@ -991,7 +1011,7 @@ export class Derby {
       c.jumpT = 2.2; c.vy = V.tracks ? 10 : V.id === 'monstruo' || V.id === 'buggy' ? 15.5 : 13; c.air = true; c.hop = true; this._dust(c.x, c.z, 8);
       this._sfx('nitro', c.x, c.z, c.you ? 0.45 : 0.3, c.you ? 'dash' : null, { rate: 1.5 }); if (c.you) this.ctx.input.rumble(60, 0.3);
       if (this.net && !c.remote) this.net.event({ t: 'act', ep: this.ep, o: c.id, k: 'salto' }); }
-    if (c.air) { c.vy -= 30 * dt; c.y += c.vy * dt; if (c.y <= gh) { const hard = -c.vy; c.y = gh; c.air = false; c.vy = 0; c.bump = clamp(hard / 14, 0, 1); if (c.slam) { c.slam = false; this._shock(c, 10, 42); } if (c.hop) { c.hop = false; if (hard > 8) for (const o of this.cars) if (o !== c && !o.dead && Math.hypot(o.x - c.x, o.z - c.z) < 3.2) { this._damage(o, 24, c, 'aplastar'); this._sparks(o.x, o.y + 1.2, o.z, 12); this._sfx('choque2', o.x, o.z, 0.8, 'slam'); } } if (hard > 6) { this._dust(c.x, c.z, 10); if (this._near(c)) this.ctx.audio.play('land'); } } }
+    if (c.air) { c.vy -= 30 * dt; c.y += c.vy * dt; if (c.y <= gh) { const hard = -c.vy; c.y = gh; c.air = false; c.vy = 0; c.bump = clamp(hard / 14, 0, 1); if (c.slam) { c.slam = false; if (c.boss) { this._shock(c, 19, 38, 0xff7a3a); this._explode(c.x, 0.5, c.z, 1.2); if (this._near(c)) this.ctx.input.rumble(400, 1); } else this._shock(c, 10, 42); } if (c.hop) { c.hop = false; if (hard > 8) for (const o of this.cars) if (o !== c && !o.dead && Math.hypot(o.x - c.x, o.z - c.z) < 3.2) { this._damage(o, 24, c, 'aplastar'); this._sparks(o.x, o.y + 1.2, o.z, 12); this._sfx('choque2', o.x, o.z, 0.8, 'slam'); } } if (hard > 6) { this._dust(c.x, c.z, 10); if (this._near(c)) this.ctx.audio.play('land'); } } }
     else { const climb = (gh - c.y) / Math.max(dt, 1e-3); if (gh < c.y - 0.05) { c.air = true; c.vy = Math.max(0, c.lastClimb || 0) * (V.id === 'monstruo' ? 1.25 : 1); } else c.y = gh; c.lastClimb = climb; }
     c.fwdV = fwd; c.ctl = ctl;
   }
@@ -1001,10 +1021,10 @@ export class Derby {
       if (c.dead || c.remote) continue;
       // borde del campo
       const d = Math.hypot(c.x, c.z);
-      if (d > RA - 1.6) { const nx = c.x / d, nz = c.z / d, vn = c.vx * nx + c.vz * nz; c.x = nx * (RA - 1.6); c.z = nz * (RA - 1.6); if (vn > 0) { c.vx -= nx * vn * 1.5; c.vz -= nz * vn * 1.5; this._wallHit(c, vn); } }
+      const rw = c.rad || 1.6; if (d > RA - rw) { const nx = c.x / d, nz = c.z / d, vn = c.vx * nx + c.vz * nz; c.x = nx * (RA - rw); c.z = nz * (RA - rw); if (vn > 0) { c.vx -= nx * vn * 1.5; c.vz -= nz * vn * 1.5; this._wallHit(c, vn); } }
       for (const o of F.obs) {
         if (o.t > 0 || c.y > 2.6) continue;
-        const dx = c.x - o.x, dz = c.z - o.z, dd = Math.hypot(dx, dz), R = o.r + 1.5;
+        const dx = c.x - o.x, dz = c.z - o.z, dd = Math.hypot(dx, dz), R = o.r + (c.rad || 1.5);
         if (dd >= R || dd < 1e-4) continue;
         const nx = dx / dd, nz = dz / dd, vn = c.vx * nx + c.vz * nz; c.x = o.x + nx * R; c.z = o.z + nz * R;
         if (o.barrel) { this._barrelBoom(o, c); continue; }
@@ -1014,7 +1034,7 @@ export class Derby {
     // entre vehículos: empujones y embestidas
     for (let i = 0; i < this.cars.length; i++) for (let j = i + 1; j < this.cars.length; j++) {
       const a = this.cars[i], b = this.cars[j]; if (a.dead || b.dead || (a.remote && b.remote) || Math.abs(a.y - b.y) > 2) continue;
-      const dx = b.x - a.x, dz = b.z - a.z, dd = Math.hypot(dx, dz), R = 3.3;
+      const dx = b.x - a.x, dz = b.z - a.z, dd = Math.hypot(dx, dz), R = (a.rad || 1.65) + (b.rad || 1.65);
       if (dd >= R || dd < 1e-4) continue;
       const nx = dx / dd, nz = dz / dd, ov = R - dd, ma = a.V.mass, mb = b.V.mass, ta = mb / (ma + mb), tb = ma / (ma + mb);
       if (!a.remote) { a.x -= nx * ov * (b.remote ? 1 : ta); a.z -= nz * ov * (b.remote ? 1 : ta); }
@@ -1058,7 +1078,7 @@ export class Derby {
     if (kind === 'fuego' && c.V.fireProof) return; // el Gigante de Lava no se quema
     if (c.rageT > 0 && kind !== 'choque') { this._sparks(c.x, c.y + 1, c.z, 4); return; }
     if (c.shieldT > 0) { this._pop(c.x, c.y + 1.2, c.z, 0x9fe3ff, 3); if (c.you) this.ctx.audio.play('reflect'); return; }
-    c.hp -= dmg; if (by && by !== c) { c.lastBy = by.id; c.lastByT = this.clock; }
+    c.hp -= dmg; if (by && by !== c) { c.lastBy = by.id; c.lastByT = this.clock; if (c.dmgBy) c.dmgBy[by.id] = (c.dmgBy[by.id] || 0) + dmg; }
     c.flashT = 0.12;
     if (c.you) { this.ctx.input.rumble(140, Math.min(1, dmg / 30)); this._hurtFx(dmg); }
     else if (by && by.you) this._flash(`-${Math.round(dmg)}`, '#ffd27a');
@@ -1068,7 +1088,7 @@ export class Derby {
     if (c.hp <= 0) this._ko(c, kind);
   }
   _ko(c, kind) {
-    c.hp = 0; c.dead = 3.2; c.deaths++; c.vx = c.vz = 0; c.fwdV = 0; c.boostT = 0;
+    c.hp = 0; c.dead = 3.2; c.deaths++; if (this.mode === 'ultimo' && !c.boss) { c.lives = (c.lives ?? 3) - 1; if (c.lives <= 0) { if (c.you) this._say('eliminado', 'ELIMINATED!', '#ff4a3a', 4); else this._flash(`☠ ${c.name} quedó fuera`, '#ffb09a'); } } c.vx = c.vz = 0; c.fwdV = 0; c.boostT = 0;
     const by = c.lastBy && this.clock - (c.lastByT || 0) < 8 ? this.cars.find(o => o.id === c.lastBy) : null;
     this._explode(c.x, c.y + 1, c.z, 1.6);
     if (c.V.boom && !c.remote) { this._explode(c.x, c.y + 1, c.z, 2.4); this._blast({ x: c.x, y: c.y + 1, z: c.z, r: 8, dmg: 40, owner: c, kind: 'cisterna', remote: false }, null); }
@@ -1079,6 +1099,15 @@ export class Derby {
     this._burst(c);
     this._wreck(c);
     if (by && by !== c) { if (!by.remote) by.kills++; if (by.you) { this._flash(`¡Destrozaste a ${c.name}!`, '#7affa0'); this.ctx.audio.play('unlock'); this._myKill(c); const T = this.ctx.track; if (T) { T('kill'); if (kind === 'embestida' || kind === 'choque' || kind === 'aplastar') T('ram'); if (kind === 'especial') T('special'); T('streak', this.me.streak); if (this.me.multi === 2) T('multi'); } } }
+    if (c.boss) { // ¡cayó el jefe!
+      for (let k = 0; k < 5; k++) setTimeout(() => this.active && this._explode(c.x + rnd(-5, 5), 1 + rnd(0, 3), c.z + rnd(-5, 5), 2.2), 120 + k * 160);
+      this._slowmo(c, 1.6); $('bossBar') && $('bossBar').classList.add('hidden');
+      const mine = Math.round(c.dmgBy[this.me.id] || 0), share = Math.min(150, Math.round(mine / c.V.hp * 300));
+      if (by && by.you) { this._say('jefe_ko', 'CRUSHER DESTROYED!', '#ffd700', 6); this._flash('¡Le diste el golpe final! +300 Ecos', '#ffd700'); try { this.ctx.addEcos(300); if (this.ctx.track) this.ctx.track('boss'); } catch (e) {} }
+      else { this._flash(by ? `¡${by.name} derribó a El Triturador!` : '¡El Triturador cayó!', '#ffd27a'); this._say('jefe_ko', null, null, 5); }
+      if (this.mode === 'jefe') setTimeout(() => this.active && !this.over && this._end(), 5000);
+      if (share > 0) setTimeout(() => { try { this.ctx.addEcos(share); this._flash(`+${share} Ecos por tu daño al jefe`, '#7affa0'); } catch (e) {} }, 2200);
+    }
     if (c.you) { this._flash(by ? `¡${by.name} te destrozó!` : '¡Quedaste hecho chatarra!', '#ff8a7a'); this.ctx.input.rumble(500, 1); c.streak = 0; c.nemesis = by && by !== c ? by.id : null; this._say('chatarra', null, null, 1); this._slowmo(c, 1.0); }
     else if (by && by.you) this._slowmo(c, 1.1);
     if (!this.firstKo && by && by !== c) { this.firstKo = true; if (by.you) this._say('golpe', 'FIRST BLOOD!', '#ffd27a', 1); }
@@ -1090,6 +1119,85 @@ export class Derby {
     if (!this.eng || this.engVid !== me.V.id) { if (this.eng) this.eng.stop(); this.eng = new EngineSynth(A.ctx, engineOf(me.V.id)); this.engVid = me.V.id; }
     const on = !this.paused && !this.over && !me.dead && this.active;
     this.eng.update(dt, Math.min(1.2, Math.abs(me.fwd || 0) / me.V.spd), on ? me.thr || 0 : 0, me.boostT > 0, on ? (A.volume ?? 0.7) * (this.clock < (this._duckT || 0) ? 0.35 : 1) : 0, me.air); // baja cuando habla el locutor
+  }
+  // ---------- el jefe: El Triturador aparece en el último minuto y todos contra él ----------
+  // ---------- trampas: van con el reloj (iguales para todos); cada uno solo daña a sus propios vehículos ----------
+  _traps(dt, go) {
+    const now = Date.now() / 1000;
+    for (const T of this.F.traps || []) {
+      if (T.kind === 'prensa') { // ciclo de 7 s: arriba, aviso (luz que parpadea), golpe seco y sube lento
+        const ph = (now + T.x * 0.01) % 7; let y = 10;
+        if (ph < 4.6) y = 10; else if (ph < 5.6) { y = 10 + Math.sin(ph * 40) * 0.08; } else if (ph < 5.75) y = 10 - (ph - 5.6) / 0.15 * 8.6; else if (ph < 6.1) y = 1.4; else y = 1.4 + (ph - 6.1) / 0.9 * 8.6;
+        T.ram.position.y = y; T.lamp.material.emissiveIntensity = ph > 4.6 && ph < 5.75 ? (Math.sin(ph * 25) > 0 ? 3 : 0.3) : 0;
+        const hit = ph >= 5.6 && ph < 5.8; if (hit && !T.boomed) { T.boomed = true; this._dust(T.x, T.z, 16); this._sparks(T.x, 1.2, T.z, 16); this._sfx('golpe', T.x, T.z, 1, 'slam'); if (Math.hypot(this.me.x - T.x, this.me.z - T.z) < 30) this.shake = Math.max(this.shake || 0, 0.5);
+          if (go) for (const c of this.cars) { if (c.dead || c.remote || c.boss) continue; if (Math.abs(c.x - T.x) < T.r && Math.abs(c.z - T.z) < T.r && c.y < 3) { this._damage(c, 70, null, 'prensa'); c.squashT = 1.2; if (c.you) { this._flash('¡APLASTADO!', '#ff6a4a'); this.ctx.input.rumble(500, 1); } } } }
+        if (!hit) T.boomed = false;
+      } else if (T.kind === 'iman') { // gira buscando, baja, levanta a quien atrapa y lo suelta desde lo alto
+        const ph = (now + T.z * 0.01) % 12; T.arm.rotation.y = now * 0.25;
+        const mw = new THREE.Vector3(); T.mag.getWorldPosition(mw);
+        let drop = ph < 3 ? 13 : ph < 4 ? 13 - (ph - 3) * 9 : ph < 6 ? 4 : ph < 7.5 ? 4 + (ph - 6) / 1.5 * 9 : 13; // altura del imán sobre el piso
+        T.mag.position.y = -(18 - drop); T.cable.scale.y = Math.max(0.1, 18 - drop - 0.8); T.cable.position.set(0, -(18 - drop) / 2, 12);
+        const on = ph > 3 && ph < 9.5; T.glow.material.opacity = on ? 0.5 + Math.sin(now * 20) * 0.3 : 0;
+        if (on && go && !T.held) for (const c of this.cars) { if (c.dead || c.remote || c.boss) continue; if (Math.hypot(c.x - mw.x, c.z - mw.z) < 4 && ph > 4) { T.held = c; c.heldBy = T; if (c.you) { this._flash('¡El imán te atrapó!', '#80c8ff'); this.ctx.input.rumble(300, 0.7); } break; } }
+        if (T.held) { const c = T.held; if (c.dead || !on) { c.heldBy = null; c.air = true; c.vy = 0; T.held = null; if (!c.dead) this._damage(c, 15, null, 'iman'); } else { c.x += (mw.x - c.x) * Math.min(1, dt * 8); c.z += (mw.z - c.z) * Math.min(1, dt * 8); c.y = Math.max(0, mw.y - 2.4); c.vx = c.vz = 0; c.vy = 0; c.air = true; } }
+      } else if (T.kind === 'pozo') { // cada 6 s erupción de 1.6 s: llamas hacia arriba que queman y lanzan
+        const ph = (now + T.x * 0.013) % 6, erupt = ph > 4.4; T.hot.material.emissiveIntensity = erupt ? 2.2 + Math.random() * 0.6 : ph > 3.6 ? 0.4 + (ph - 3.6) * 1.8 : 0.4;
+        if (erupt && (T.pT = (T.pT || 0) - dt) <= 0) { T.pT = 0.03; for (let k = 0; k < 3; k++) { const a = rnd(0, 6.28), d = rnd(0, 4.2); this._p(null, Math.random() < 0.5 ? 0xffb030 : 0xff5010, { k: 'fire', x: T.x + Math.sin(a) * d, y: 0.6, z: T.z + Math.cos(a) * d, vx: rnd(-1, 1), vy: rnd(14, 22), vz: rnd(-1, 1), life: rnd(0.5, 0.9), s0: 1.4, s1: 3.4, a: 0.95, add: true }); } }
+        if (erupt && !T.roar) { T.roar = true; this._sfx('fuego', T.x, T.z, 0.9); } if (!erupt) T.roar = false;
+        if (erupt && go) for (const c of this.cars) { if (c.dead || c.remote || c.boss) continue; if (Math.hypot(c.x - T.x, c.z - T.z) < T.r && c.y < 4) { if (!c.air) { c.air = true; c.vy = 13; } c.burnT = 0.8; this._damage(c, 55 * dt, null, 'fuego'); } }
+      }
+    }
+  }
+  _lastCheck() { const alive = this.cars.filter(c => !c.boss && !c.outT); if (this.over) return; if (alive.length <= 1 || this.me.outT) setTimeout(() => this.active && !this.over && this._end(), this.me.outT && alive.length > 1 ? 2500 : 1500); }
+  _rank() { // orden de la tabla según el modo
+    const L = this.cars.filter(c => !c.boss), b = this.boss || this._bossRef, dm = c => (b && b.dmgBy && b.dmgBy[c.id]) || 0;
+    if (this.mode === 'jefe') return L.sort((a, c) => dm(c) - dm(a) || c.kills - a.kills);
+    if (this.mode === 'rey') return L.sort((a, c) => (c.pts || 0) - (a.pts || 0) || c.kills - a.kills);
+    if (this.mode === 'ultimo') return L.sort((a, c) => (a.outT ? 1 : 0) - (c.outT ? 1 : 0) || (c.outT || 0) - (a.outT || 0) || (c.lives ?? 3) - (a.lives ?? 3) || c.kills - a.kills);
+    return L.sort((a, c) => c.kills - a.kills || a.deaths - c.deaths);
+  }
+  _score(c) { const b = this.boss || this._bossRef; return this.mode === 'jefe' ? `⚔${Math.round((b && b.dmgBy && b.dmgBy[c.id]) || 0)}` : this.mode === 'rey' ? `👑${Math.floor(c.pts || 0)}` : this.mode === 'ultimo' ? (c.outT ? '☠' : '♥'.repeat(c.lives ?? 3)) : `💥${c.kills}`; }
+  // ---------- Rey de la colina: un círculo que cambia de lugar; suma quien está solo adentro ----------
+  _hillTick(dt, go) {
+    if (!this.hill) { const m = new THREE.Mesh(new THREE.RingGeometry(9.2, 10, 64), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2; m.position.y = 0.15; const fill = new THREE.Mesh(new THREE.CircleGeometry(9.2, 48), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.14, depthWrite: false })); fill.position.z = -0.01; m.add(fill);
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(9.4, 9.4, 30, 40, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false })); beam.position.y = 15;
+      const g = new THREE.Group(); g.add(m); g.add(beam); this.root.add(g); this.hill = { g, m, fill, r: 10, x: 0, z: 0, t: 0, n: -1 }; }
+    const H = this.hill, slot = Math.floor(this.clock / 35);
+    if (slot !== H.n) { H.n = slot; let best = [0, 0]; for (let k = 0; k < 30; k++) { const a = Math.random() * 6.28, d = 15 + Math.random() * (RA - 40), x = Math.sin(a) * d, z = Math.cos(a) * d; if (this.F.obs.every(o => Math.hypot(o.x - x, o.z - z) > o.r + 11) && this.F.lava.every(L => Math.hypot(L.x - x, L.z - z) > L.r + 11)) { best = [x, z]; break; } }
+      H.x = best[0]; H.z = best[1]; H.g.position.set(H.x, 0, H.z); if (slot > 0) this._flash('👑 ¡La colina se movió!', '#ffd23a'); }
+    const inside = this.cars.filter(c => !c.dead && !c.boss && Math.hypot(c.x - H.x, c.z - H.z) < H.r);
+    const solo = inside.length === 1 ? inside[0] : null; if (go && solo) { solo.pts = (solo.pts || 0) + dt; if (solo.you && Math.floor(solo.pts) % 10 === 0 && Math.floor(solo.pts - dt) % 10 === 9) this._say('colina', null, null, 1); }
+    if (!H.arrow) { const ar = new THREE.Mesh(new THREE.ConeGeometry(0.7, 2, 4), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.9, depthTest: false })); ar.rotation.x = Math.PI / 2; const ag = new THREE.Group(); ag.add(ar); ar.renderOrder = 9; this.fx.add(ag); H.arrow = ag; } // flecha sobre tu auto que apunta a la colina
+    { const me = this.me, d = Math.hypot(H.x - me.x, H.z - me.z); H.arrow.visible = !me.dead && d > H.r; H.arrow.position.set(me.x, me.y + 5.2 + Math.sin(this.clock * 5) * 0.3, me.z); H.arrow.rotation.y = Math.atan2(H.x - me.x, H.z - me.z); }
+    const col = solo ? (solo.you ? 0x5aff7a : 0xff5a3a) : inside.length ? 0xffffff : 0xffd23a; H.m.material.color.setHex(col); H.fill.material.color.setHex(col); H.m.material.opacity = 0.6 + Math.sin(this.clock * 6) * 0.25;
+  }
+  _bossSpawn() {
+    if (this.boss) return; const n = this.cars.length;
+    const b = new Car(this, { id: 'boss', name: 'EL TRITURADOR', cpu: true, boss: true, vid: 'excavadora', up: [2, 2, 2], paint: 0x2a2624, sty: { decal: 'calavera', rim: 'rojo', trail: 'fuego' }, look: driverLook({}, 'hero') });
+    const V = b.V; b.V = { ...V, hp: 900 + 230 * n, spd: V.spd * 0.95, acc: V.acc * 0.9, mass: 7, ram: 3.2, turn: V.turn * 0.85 }; b.hp = b.V.hp; b.rad = 3.4;
+    b.root.scale.setScalar(2.1); if (b.ch && b.ch.root.parent) b.ch.root.parent.remove(b.ch.root); /* sin piloto a la vista */ b.shadow.scale.set(2, 2.6, 1); b.dmgBy = {}; b.atkT = 4; b.slamT = 6;
+    this.cars.push(b); this.boss = b; noRim(b.root);
+    // entra desde el borde, lejos de ti
+    const a = Math.atan2(this.me.x, this.me.z) + Math.PI; b.x = Math.sin(a) * (RA - 8); b.z = Math.cos(a) * (RA - 8); b.yaw = a + Math.PI; b.y = 0; b.inv = 1.5;
+    for (let k = 0; k < 3; k++) setTimeout(() => this.active && this._explode(b.x + rnd(-4, 4), 1, b.z + rnd(-4, 4), 1.4), k * 180);
+    this._say('jefe', 'THE CRUSHER!', '#ff5a3a', 6); this._flash('¡Todos contra El Triturador!', '#ff8a6a'); this.ctx.input.rumble(500, 1);
+    const bar = $('bossBar') || (() => { const d = document.createElement('div'); d.id = 'bossBar'; d.innerHTML = '<b>EL TRITURADOR</b><i><u></u></i>'; ($('raceHud') || document.body).appendChild(d); return d; })();
+    bar.classList.remove('hidden'); this._bossHp();
+  }
+  _bossHp() { const b = this.boss, u = $('bossBar') && $('bossBar').querySelector('u'); if (b && u) u.style.width = Math.max(0, b.hp / b.V.hp * 100) + '%'; }
+  _bossAI(c, dt) { // persigue al que más lo molesta, salta y aplasta, y dispara misiles y fuego
+    this._bossHp();
+    let tg = null, bs = 1e9; for (const o of this.cars) { if (o === c || o.dead || o.gone) continue; const d = Math.hypot(o.x - c.x, o.z - c.z) - ((c.dmgBy[o.id] || 0) * 0.15) - (o.you ? 6 : 0); if (d < bs) { bs = d; tg = o; } }
+    const ctl = { steer: 0, throttle: 1, brake: 0, drift: false, use: false };
+    if (!tg) return ctl;
+    const dist = Math.hypot(tg.x - c.x, tg.z - c.z), want = Math.atan2(tg.x + tg.vx * 0.5 - c.x, tg.z + tg.vz * 0.5 - c.z), a = angD(want, c.yaw);
+    ctl.steer = clamp(a * 1.6, -1, 1); if (Math.abs(a) > 1.8 && dist < 12) { ctl.throttle = 0; ctl.brake = 1; }
+    if ((c.slamT -= dt) <= 0 && dist < 15 && !c.air) { c.slamT = rnd(6, 9); c.air = true; c.vy = 15; c.slam = true; this._sfx('golpe', c.x, c.z, 0.9, 'slam'); }
+    if ((c.atkT -= dt) <= 0 && !c.item) { c.atkT = rnd(3.5, 5.5); const w = dist > 20 ? (Math.random() < 0.6 ? 'misil' : 'cohete') : (Math.random() < 0.5 ? 'fuego' : 'metralla'); c.item = w; c.n = WEAPONS[w].n; }
+    if (c.item && Math.abs(a) < 0.35) ctl.use = true;
+    if (c.hp < c.V.hp * 0.35 && !c.rage) { c.rage = true; c.boostT = 2; this._flash('¡El Triturador está furioso!', '#ff6a4a'); for (const m of c.mats) m.mt.emissive && m.mt.emissive.setHex(0x3a0800); }
+    return ctl;
   }
   _myKill(c) { // rachas y combos del jugador: el anunciador los canta
     const me = this.me, t = this.clock;
@@ -1297,7 +1405,7 @@ export class Derby {
       if (S.kind === 'mina' && S.t < 0.7) { /* se arma */ }
       else for (const o of this.cars) {
         if (o.dead || (o === S.owner && S.t < (S.kind === 'mina' ? 1.5 : 0.4))) continue;
-        if (Math.hypot(o.x - S.x, o.z - S.z) < (S.kind === 'mina' ? 2.4 : S.kind === 'bala' ? 1.8 : 2.0) && Math.abs(o.y + 1 - S.y) < 2.6) { hit = o; break; }
+        if (Math.hypot(o.x - S.x, o.z - S.z) < (S.kind === 'mina' ? 2.4 : S.kind === 'bala' ? 1.8 : 2.0) + (o.rad ? o.rad - 1.65 : 0) && Math.abs(o.y + (o.boss ? 2.5 : 1) - S.y) < (o.boss ? 5 : 2.6)) { hit = o; break; }
       }
       if (hit || boom || S.t > S.life || (S.kind === 'bomba' && S.bounces >= 2)) {
         if (S.kind === 'bala') { if (hit && !S.remote) this._damage(hit, S.dmg, S.owner, 'bala');
@@ -1313,7 +1421,7 @@ export class Derby {
   _blast(S, direct) {
     this._explode(S.x, S.y, S.z, S.r / 3.5);
     if (S.remote) return;
-    for (const o of this.cars) { if (o.dead) continue; const d = Math.hypot(o.x - S.x, o.z - S.z); if (o === direct || d < S.r) { const f = o === direct ? 1 : 1 - d / S.r * 0.6; this._damage(o, S.dmg * f, S.owner, S.kind); if (!o.remote && !o.V.tracks) { o.vy = Math.max(o.vy, 7 * f); o.air = true; const a = Math.atan2(o.x - S.x, o.z - S.z); o.vx += Math.sin(a) * 8 * f; o.vz += Math.cos(a) * 8 * f; } } }
+    for (const o of this.cars) { if (o.dead) continue; const d = Math.hypot(o.x - S.x, o.z - S.z) - (o.rad ? o.rad - 1.65 : 0); if (o === direct || d < S.r) { const f = o === direct ? 1 : 1 - d / S.r * 0.6; this._damage(o, S.dmg * f, S.owner, S.kind); if (!o.remote && !o.V.tracks) { o.vy = Math.max(o.vy, 7 * f); o.air = true; const a = Math.atan2(o.x - S.x, o.z - S.z); o.vx += Math.sin(a) * 8 * f; o.vz += Math.cos(a) * 8 * f; } } }
     for (const o of this.F.barrels) if (!(o.t > 0) && Math.hypot(o.x - S.x, o.z - S.z) < S.r) this._barrelBoom(o, S.owner);
   }
   _barrelBoom(o, by) {
@@ -1345,7 +1453,7 @@ export class Derby {
         if (c.dead || c.remote || c.y > 2.5) continue;
         if (Math.hypot(c.x - B.x, c.z - B.z) < 2.4) {
           this.root.remove(B.m); this.crates.splice(k, 1); this._pop(B.x, 1.1, B.z, 0xffc81a, 1.8); this._sfx('caja' + (1 + Math.floor(Math.random() * 3)), B.x, B.z, c.you ? 0.8 : 0.5, 'crack', { vary: 0.08 });
-          if (!c.item) { const id = rollWeapon(c.hp / c.V.hp); c.item = id; c.n = WEAPONS[id].n; if (c.you) { this._flash(WEAPONS[id].name, '#ffd27a'); if (this.ctx.track) this.ctx.track('box'); } c.botWait = rnd(0.3, 1.2); }
+          if (!c.item && !c.boss) { const id = rollWeapon(c.hp / c.V.hp); c.item = id; c.n = WEAPONS[id].n; if (c.you) { this._flash(WEAPONS[id].name, '#ffd27a'); if (this.ctx.track) this.ctx.track('box'); } c.botWait = rnd(0.3, 1.2); }
                     const gen = this.gen; setTimeout(() => { if (this.active && this.gen === gen) this._crate(B.i); }, 6000);
           if (this.net) this.net.event({ t: 'caja', ep: this.ep, i: B.i });
           break;
@@ -1357,12 +1465,12 @@ export class Derby {
   // ---------- la CPU ----------
   _bot(c, dt) {
     const tgtCar = () => { let best = null, bs = 1e9; for (const o of this.cars) { if (o === c || o.dead) continue; const d = Math.hypot(o.x - c.x, o.z - c.z) * (o.you ? 0.8 : 1) * (0.6 + o.hp / o.V.hp * 0.6); if (d < bs) { bs = d; best = o; } } return best; };
-    if ((c.thinkT = (c.thinkT || 0) - dt) <= 0) { c.thinkT = 0.5 + Math.random() * 0.4; c.foe = tgtCar();
+    if ((c.thinkT = (c.thinkT || 0) - dt) <= 0) { c.thinkT = 0.5 + Math.random() * 0.4; c.foe = this.mode === 'jefe' && this.boss && !this.boss.dead && Math.random() < 0.75 ? this.boss : tgtCar();
       if (!c.item || c.item !== 'especial' && Math.random() < 0.3) { let bc = null, bd = 1e9; for (const B of this.crates) { const d = Math.hypot(B.x - c.x, B.z - c.z); if (!c.item && d < bd) { bd = d; bc = B; } } for (const B of this.golds) { const d = Math.hypot(B.x - c.x, B.z - c.z) * 0.6; if (d < bd) { bd = d; bc = B; } } c.goal = bc && (!c.foe || bd < Math.hypot(c.foe.x - c.x, c.foe.z - c.z) * 1.4 || bd < 25) ? { x: bc.x, z: bc.z } : null; }
       else if (c.item) c.goal = null; }
     const F = c.foe, ctl = { steer: 0, throttle: 1, brake: 0, drift: false, use: false };
     let tx, tz;
-    if (c.goal) { tx = c.goal.x; tz = c.goal.z; } else if (F) { const lead = Math.hypot(F.x - c.x, F.z - c.z) / 60; tx = F.x + F.vx * lead; tz = F.z + F.vz * lead; } else { tx = 0; tz = 0; }
+    const H = this.mode === 'rey' && this.hill; if (H && !c.goal && Math.hypot(H.x - c.x, H.z - c.z) > H.r * 0.5 && !(F && Math.hypot(F.x - c.x, F.z - c.z) < 10)) { tx = H.x; tz = H.z; } else if (c.goal) { tx = c.goal.x; tz = c.goal.z; } else if (F) { const lead = Math.hypot(F.x - c.x, F.z - c.z) / 60; tx = F.x + F.vx * lead; tz = F.z + F.vz * lead; } else { tx = 0; tz = 0; }
     // si lleva minas, se adelanta y las deja delante del rival
     let want = Math.atan2(tx - c.x, tz - c.z);
     // esquiva obstáculos que tiene delante
@@ -1635,24 +1743,24 @@ export class Derby {
     const me = this.me, f = clamp(me.hp / me.V.hp, 0, 1);
     const hb = $('derbyHp'); hb.querySelector('b').style.width = (f * 100) + '%'; hb.querySelector('b').style.background = f > 0.5 ? '#6ad04a' : f > 0.25 ? '#ffc83a' : '#ff4a3a';
     hb.querySelector('span').textContent = me.dead > 0 ? `Vuelves en ${Math.ceil(me.dead)}…` : `${Math.ceil(me.hp)} / ${me.V.hp}`;
-    const sorted = [...this.cars].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths), place = sorted.indexOf(me) + 1;
-    $('racePlace').innerHTML = `${place}<small>.º/${this.cars.length}</small>`;
-    $('raceLap').innerHTML = `💥 ${me.kills}`;
+    const sorted = this._rank(), place = sorted.indexOf(me) + 1;
+    $('racePlace').innerHTML = `${place}<small>.º/${sorted.length}</small>`;
+    $('raceLap').innerHTML = this._score(me);
     const t = Math.ceil(this.left); $('raceTime').textContent = `${Math.floor(Math.max(0, t) / 60)}:${String(Math.max(0, t) % 60).padStart(2, '0')}`;
     $('raceSpeed').innerHTML = `${Math.round(me.speed * 4)}<small> km/h</small>`;
     const key = (me.item || '') + me.n + (me.V.cannon && !me.item ? (me.canT > 0 ? 'c' + Math.ceil(me.canT) : 'cok') : '');
     if (key !== this._itemKey) { this._itemKey = key; const W = me.item && (me.item === 'especial' ? { ...SPECIALS[me.V.id], icon: '★' } : WEAPONS[me.item]); $('raceItem').innerHTML = W ? `<span class="ic">${W.icon}</span><small>${W.name}${me.n > 1 ? ' ×' + me.n : ''}</small>` : me.V.cannon ? `<span class="ic">🎯</span><small>${me.canT > 0 ? Math.ceil(me.canT) + ' s' : 'Cañón'}</small>` : '<span class="q">?</span>'; $('raceItem').classList.toggle('has', !!W || (me.V.cannon && !(me.canT > 0))); }
     if ((this._boardT = (this._boardT || 0) - 1) <= 0) { this._boardT = 15;
-      $('raceBoard').innerHTML = sorted.slice(0, 8).map((c, k) => `<div class="${c.you ? 'me' : ''}"><b>${k + 1}</b> ${esc(c.name).slice(0, 14)} <em>💥${c.kills}</em></div>`).join(''); }
+      $('raceBoard').innerHTML = sorted.slice(0, 8).map((c, k) => `<div class="${c.you ? 'me' : ''}"><b>${k + 1}</b> ${esc(c.name).slice(0, 14)} <em>${this._score(c)}</em></div>`).join(''); }
   }
   _flash(text, color) { const el = $('raceMsg'); el.textContent = text; el.style.color = color; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
   _end() {
     this.over = true; const C = this.ctx;
-    const sorted = [...this.cars].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths), place = sorted.indexOf(this.me) + 1;
+    const sorted = this._rank(), place = sorted.indexOf(this.me) + 1;
     const rew = [180, 120, 80][place - 1] || 40 + this.me.kills * 10;
     $('raceEndTitle').innerHTML = place === 1 ? '🏆 ¡Rey de la Chatarrería!' : `${place}.º lugar`;
     const k = this.me.kills, dd = this.me.deaths; $('raceEndSub').textContent = `${k} ${k === 1 ? 'destrozado' : 'destrozados'} · ${dd === 0 ? 'nunca te hicieron chatarra' : dd === 1 ? 'te hicieron chatarra 1 vez' : `te hicieron chatarra ${dd} veces`} · +${rew} Ecos`;
-    $('raceEndList').innerHTML = sorted.map((c, k) => `<li class="${c.you ? 'me' : ''}"><b>${k < 3 ? ['🥇', '🥈', '🥉'][k] : (k + 1) + '.º'}</b> <span>${esc(c.name)}</span> <em>💥 ${c.kills} · ✖ ${c.deaths}</em></li>`).join('');
+    $('raceEndList').innerHTML = sorted.map((c, k) => `<li class="${c.you ? 'me' : ''}"><b>${k < 3 ? ['🥇', '🥈', '🥉'][k] : (k + 1) + '.º'}</b> <span>${esc(c.name)}</span> <em>${this.mode === 'clasico' ? `💥 ${c.kills} · ✖ ${c.deaths}` : `${this._score(c)} · 💥 ${c.kills}`}</em></li>`).join('');
     $('bRaceAgain').innerHTML = this.net ? '↻ Otra ronda' : '↻ Otra ronda';
     $('raceEnd').classList.remove('hidden'); document.body.classList.add('raceover'); C.audio.play(place <= 3 ? 'unlock' : 'checkpoint'); if (place === 1) setTimeout(() => this._say('campeon', null, null, 5), 600); if (C.track) { C.track('dgame'); if (place === 1) C.track('dwin'); }
     try { C.addEcos(rew); if (place <= 2 && C.addGems) setTimeout(() => C.addGems([2, 1][place - 1], 'podio en Destrucción'), 1800); const sv = C.getSave(); if (sv) { const d = sv.derby = sv.derby || {}; d.games = (d.games || 0) + 1; d.kills = (d.kills || 0) + this.me.kills; if (place === 1) d.wins = (d.wins || 0) + 1; C.save && C.save(); } } catch (e) {}
@@ -1690,7 +1798,7 @@ export class Derby {
   togglePause() { if (this.over) return; this.paused = !this.paused; $('racePause').classList.toggle('hidden', !this.paused); }
   again() { const o = this.opts; this.exit(true); this.start(o); }
   exit(keep) {
-    const C = this.ctx; this.active = false; if (this.eng) { this.eng.stop(); this.eng = null; }
+    const C = this.ctx; this.active = false; if (this.eng) { this.eng.stop(); this.eng = null; } this.boss = null; $('bossBar') && $('bossBar').classList.add('hidden');
     for (const c of this.cars) c.remove(); this.cars = [];
     C.scene.remove(this.root); this.root = null;
     if (this._li) { const L = this._li; if (L.hemi) L.hemi.intensity = L.hi; if (L.sun) L.sun.intensity = L.si; this._li = null; }

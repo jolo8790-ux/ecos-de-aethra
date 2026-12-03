@@ -20,7 +20,7 @@ import { loadProps } from './props.js';
 import { Race, TRACKS, RACE_LAPS, driverLook, recKey, trackSvg } from './race.js';
 import { decalTex } from './derbyfx.js';
 import { dailyOf, infoOf, track as trackDaily, seasonOf, seasonLevel, pendingTiers, SEASON_TIERS, SEASON_STEP } from './desafios.js';
-import { Derby, ARENAS, arenaOn, arenasOn, arenaById, arenaFromCode, publicArena, ROUND_ON, VEHICLES, UPGRADES, DPAINTS, STYLE, styleBy, derbyGarage, upOf, loadVehicleModels, loadVehicleModelsDone, vehicleOk, buildVehicle } from './derby.js';
+import { Derby, ARENAS, arenaOn, arenasOn, arenaById, arenaFromCode, publicArena, ROUND_ON, VEHICLES, UPGRADES, DPAINTS, STYLE, styleBy, DMODES, derbyGarage, upOf, loadVehicleModels, loadVehicleModelsDone, vehicleOk, buildVehicle } from './derby.js';
 import { generalTabla, comMia, comCrear, comUnirse, comSalir, comEditar, comExpulsar, comLista } from './cuenta.js';
 import { escudoSVG, randomEscudo, ESC_COLORS, ESC_EMBLEMS, ESC_SHAPES, ESC_PATTERNS, COM_COST } from './comunidad.js';
 import { Cuenta, codeOf, conectar, recuperar, guardarDatos, usar, bajarDatos, marcarSubido, entrarConPin, crearPin, subirTraspaso, bajarTraspaso, copaInicio, copaFin, apuestaEntrar, apuestaFin, apuestaEstado, fromServer, setNick, amigosLista, amigosPedir, amigosResponder, amigosQuitar, amigosVitrina, setSala, setAvatar } from './cuenta.js';
@@ -3229,7 +3229,7 @@ const derby = new Derby({
   addEcos: n => { addEcos(n); if (save) writeSave(save); }, addGems: (n, why) => addGems(n, why),
   loadRaceZone: Z => race.ctx.loadRaceZone(Z), track: (ev, n) => trackStat(ev, n),
 });
-const raceUI = { track: 'puerto', laps: 3, rivals: 5, from: 'title', who: 'cpu', code: '', mode: 'suelta', cupId: 'brisa', vehicle: 'monstruo', dWho: 'cpu', dBots: 5, dArena: 'chatarreria' };
+const raceUI = { track: 'puerto', laps: 3, rivals: 5, from: 'title', who: 'cpu', code: '', mode: 'suelta', cupId: 'brisa', vehicle: 'monstruo', dWho: 'cpu', dBots: 5, dArena: 'chatarreria', dMode: 'clasico' };
 // ---------- Copas: varias carreras seguidas que suman puntos hasta el podio final ----------
 // ---------- Eventos por tiempo limitado ----------
 const vLockText = V => V.reto ? (RETOS[V.reto] || {}).text || 'Premio de evento' : V.lock ? V.lock.text : '';
@@ -3376,7 +3376,7 @@ function endRacePreview() {
   if (F.zone === save.zone) { player.teleport(F.pos.x, F.pos.y, F.pos.z, F.facing); cam.snap && cam.snap(player); }
   state = st;
 }
-function refreshRaceMenu() { try { desDot(); } catch (e) {}
+function refreshRaceMenu() { try { desDot(); } catch (e) {} $('raceDModeLbl').classList.add('hidden'); $('raceDMode').innerHTML = ''; $('raceDModeSub').textContent = '';
   { const B = raceBackdrop(); if (B) { B.setTrack(raceUI.mode === 'derby' ? null : TRACKS[raceUI.track]); B.show(!$('raceMenu').classList.contains('hidden')); } }
   racePreview();
   const sv = save || {}, best = (sv.race || {})[recKey(raceUI.track, raceUI.laps)];
@@ -3507,8 +3507,10 @@ function derbyMenu(sv) {
   if (!raceUI.code) raceUI.code = randomCode(); if (document.activeElement !== $('raceCode')) $('raceCode').value = raceUI.code;
   $('raceRivLbl').textContent = raceUI.dWho === 'cpu' ? 'Rivales de la CPU' : '';
   if (raceUI.dWho === 'cpu') opts($('raceRivals'), [3, 5, 7], 'dBots', v => `${v} rivales`); else $('raceRivals').innerHTML = '';
+  { const cpu = raceUI.dWho === 'cpu', M = DMODES.find(m => m.id === raceUI.dMode) || DMODES[0]; $('raceDModeLbl').classList.toggle('hidden', !cpu);
+    if (cpu) { opts($('raceDMode'), DMODES.map(m => m.id), 'dMode', id => { const m = DMODES.find(x => x.id === id); return `${m.icon} ${m.name}`; }); $('raceDModeSub').textContent = M.desc; } else { $('raceDMode').innerHTML = ''; $('raceDModeSub').textContent = ''; } }
   $('bRaceGo').disabled = false; $('bRaceGo').textContent = raceUI.dWho === 'cpu' ? '💥 ¡A destrozar!' : '🌐 Entrar a la arena';
-  $('raceKart').innerHTML = raceUI.dWho === 'cpu' ? `Todos contra todos · 3 minutos` : raceUI.dWho === 'publica' ? 'Todos los jugadores en la misma arena · rondas de 5 minutos · ranking semanal' : 'Comparte el código con tus amigos';
+  $('raceKart').innerHTML = raceUI.dWho === 'cpu' ? `${(DMODES.find(m => m.id === raceUI.dMode) || DMODES[0]).name} · 3 minutos` : raceUI.dWho === 'publica' ? 'Todos los jugadores en la misma arena · rondas de 5 minutos · ranking semanal' : 'Comparte el código con tus amigos';
 }
 async function startDerby() {
   const V = raceUI.vehicle; let net = null;
@@ -3527,7 +3529,7 @@ async function startDerby() {
   if (endless.active) { if (endless.inZone) stopEndlessInZone(true); else stopEndless(); }
   state = 'derby';
   race.endPreview(); document.body.classList.remove('racePv'); pvFrom = null;
-  derby.start(net ? { vehicle: V, net, ep: 1, endless: true, pub: raceUI.dWho === 'publica', arena: raceUI.dWho === 'codigo' ? arenaFromCode(code).id : raceUI.dArena } : { vehicle: V, bots: raceUI.dBots, arena: raceUI.dArena });
+  derby.start(net ? { vehicle: V, net, ep: 1, endless: true, pub: raceUI.dWho === 'publica', arena: raceUI.dWho === 'codigo' ? arenaFromCode(code).id : raceUI.dArena } : { vehicle: V, bots: raceUI.dBots, arena: raceUI.dArena, mode: raceUI.dMode });
 }
 const KART_MODELS = KARTS.map(k => k.model);
 let kartsLoading = null;
