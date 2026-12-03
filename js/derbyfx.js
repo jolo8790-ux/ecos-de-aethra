@@ -326,12 +326,12 @@ export function makeReticle() {
 // ---------- estilo del vehículo: calcomanías, llantas y estelas de nitro (solo se ven: no cambian el juego) ----------
 export const STYLE = {
   decal: [{ id: 'nada', name: 'Sin calcomanía', price: 0 }, { id: 'llamas', name: 'Llamas', price: 250 }, { id: 'rayo', name: 'Relámpago', price: 250 }, { id: 'numero', name: 'Número 8', price: 200 },
-    { id: 'garras', name: 'Zarpazo', price: 300 }, { id: 'calavera', name: 'Calavera', price: 400 }, { id: 'tribal', name: 'Tribal', price: 350 }, { id: 'cuadros', name: 'Bandera a cuadros', price: 300 }],
+    { id: 'garras', name: 'Zarpazo', price: 300 }, { id: 'calavera', name: 'Calavera', price: 400 }, { id: 'tribal', name: 'Tribal', price: 350 }, { id: 'cuadros', name: 'Bandera a cuadros', price: 300 }, { id: 'corona', name: 'Corona', price: 0, season: true }],
   rim: [{ id: 'acero', name: 'Acero', price: 0, c: 0x8a9096 }, { id: 'negro', name: 'Negro mate', price: 150, c: 0x1e1e22, r: 0.6, m: 0.4 }, { id: 'oro', name: 'Oro', price: 400, c: 0xe0b040, r: 0.22, m: 1 },
-    { id: 'cromo', name: 'Cromo', price: 300, c: 0xf0f4f8, r: 0.08, m: 1 }, { id: 'rojo', name: 'Rojo', price: 200, c: 0xc02020, r: 0.35, m: 0.6 }, { id: 'neon', name: 'Neón', price: 500, c: 0x30ffd0, e: 0x20d0a0 }],
+    { id: 'cromo', name: 'Cromo', price: 300, c: 0xf0f4f8, r: 0.08, m: 1 }, { id: 'rojo', name: 'Rojo', price: 200, c: 0xc02020, r: 0.35, m: 0.6 }, { id: 'neon', name: 'Neón', price: 500, c: 0x30ffd0, e: 0x20d0a0 }, { id: 'amatista', name: 'Amatista', price: 0, season: true, c: 0xa060ff, r: 0.12, m: 1, e: 0x5a20c0 }],
   trail: [{ id: 'fuego', name: 'Fuego', price: 0 }, { id: 'plasma', name: 'Plasma azul', price: 350, c: 0x40a0ff, f: [0x80c8ff, 0x3070ff] }, { id: 'toxico', name: 'Tóxico', price: 350, c: 0x60ff40, f: [0xb0ff60, 0x40d020] },
-    { id: 'lila', name: 'Rayo lila', price: 450, c: 0xb070ff, f: [0xd8b0ff, 0x9a50ff] }, { id: 'oro', name: 'Dorado', price: 450, c: 0xffc830, f: [0xffe080, 0xffa020] }, { id: 'arcoiris', name: 'Arcoíris', price: 700, c: -1, f: null }],
-  paint: [{ id: 'metal_oro', name: 'Oro pulido', price: 800, c: 0xc89a3a }, { id: 'metal_cromo', name: 'Cromado', price: 900, c: 0xc8ccd2 }, { id: 'metal_perla', name: 'Perla', price: 600, c: 0xe8e4dc }, { id: 'metal_magma', name: 'Magma', price: 700, c: 0x8a1a08 }]
+    { id: 'lila', name: 'Rayo lila', price: 450, c: 0xb070ff, f: [0xd8b0ff, 0x9a50ff] }, { id: 'oro', name: 'Dorado', price: 450, c: 0xffc830, f: [0xffe080, 0xffa020] }, { id: 'arcoiris', name: 'Arcoíris', price: 700, c: -1, f: null }, { id: 'cometa', name: 'Cometa', price: 0, season: true, c: 0x9ef0ff, f: [0xffffff, 0x70e0ff] }],
+  paint: [{ id: 'metal_oro', name: 'Oro pulido', price: 800, c: 0xc89a3a }, { id: 'metal_cromo', name: 'Cromado', price: 900, c: 0xc8ccd2 }, { id: 'metal_perla', name: 'Perla', price: 600, c: 0xe8e4dc }, { id: 'metal_magma', name: 'Magma', price: 700, c: 0x8a1a08 }, { id: 'metal_aurora', name: 'Aurora', price: 0, season: true, c: 0x3a8a9a }]
 };
 export const styleBy = (k, id) => STYLE[k].find(s => s.id === id) || STYLE[k][0];
 const _dtex = {};
@@ -357,6 +357,9 @@ export function decalTex(id) { // dibujadas a mano en un lienzo: nada de imágen
     g.strokeStyle = '#f2efe6'; g.lineWidth = 12; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(W / 2 - 200 * s, 40); g.lineTo(W / 2 - 100 * s, 88); g.moveTo(W / 2 + 100 * s, 183); g.lineTo(W / 2 + 200 * s, 230); g.stroke(); } }
   else if (id === 'tribal') { g.fillStyle = '#141414'; for (const s of [-1, 1]) { g.save(); g.translate(W / 2, H / 2); g.scale(s, 1); g.beginPath(); g.moveTo(0, -20);
     g.bezierCurveTo(60, -110, 160, -60, 240, -100); g.bezierCurveTo(170, -30, 120, -30, 90, 0); g.bezierCurveTo(160, 10, 200, 60, 250, 100); g.bezierCurveTo(150, 80, 70, 40, 0, 20); g.closePath(); g.fill(); g.restore(); } }
+  else if (id === 'corona') { g.fillStyle = grad('#c88a10', '#ffe680'); g.strokeStyle = '#3a2400'; g.lineWidth = 9; g.beginPath(); g.moveTo(120, 220); g.lineTo(100, 70); g.lineTo(175, 140); g.lineTo(256, 30); g.lineTo(337, 140); g.lineTo(412, 70); g.lineTo(392, 220); g.closePath(); g.fill(); g.stroke();
+    for (const [x, y, c] of [[100, 70, '#e02040'], [256, 30, '#30a0ff'], [412, 70, '#e02040']]) { g.fillStyle = c; g.beginPath(); g.arc(x, y, 18, 0, 7); g.fill(); g.stroke(); }
+    g.fillStyle = '#3a2400'; g.fillRect(130, 186, 252, 10); for (const x of [180, 256, 332]) { g.fillStyle = '#40e0a0'; g.beginPath(); g.arc(x, 170, 12, 0, 7); g.fill(); } }
   else if (id === 'cuadros') { const s = 32; for (let y = 0; y < H; y += s) for (let x = 0; x < W; x += s) { if (((x + y) / s) % 2) continue; const fade = Math.min(1, (W - x) / 200); g.fillStyle = `rgba(16,16,16,${fade})`; g.fillRect(x, y, s, s); } for (let y = 0; y < H; y += s) for (let x = 0; x < W; x += s) { if (!(((x + y) / s) % 2)) continue; g.fillStyle = `rgba(245,245,240,${Math.min(1, (W - x) / 200)})`; g.fillRect(x, y, s, s); } }
   // desgaste: la calcomanía también recibe golpes
   g.globalCompositeOperation = 'destination-out'; for (let k = 0; k < 90; k++) { g.fillStyle = `rgba(0,0,0,${0.3 + Math.random() * 0.7})`; g.beginPath(); g.arc(Math.random() * W, Math.random() * H, Math.random() * 6 + 1, 0, 7); g.fill(); }
@@ -387,7 +390,7 @@ export function applyStyle(B, sty) { // se llama al armar el vehículo (antes de
     const mat = new THREE.MeshStandardMaterial({ map: decalTex(D.id), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, roughness: 0.55, metalness: 0.1 });
     const shots = [[new THREE.Vector3(bb.max.x, cy, sz.z * 0.02), new THREE.Euler(0, Math.PI / 2, 0), new THREE.Vector3(sz.z * 0.55, sz.y * 0.4, sz.x * 0.6)],
       [new THREE.Vector3(bb.min.x, cy, sz.z * 0.02), new THREE.Euler(0, -Math.PI / 2, 0), new THREE.Vector3(sz.z * 0.55, sz.y * 0.4, sz.x * 0.6)]];
-    if (D.id === 'numero' || D.id === 'calavera' || D.id === 'cuadros') shots.push([new THREE.Vector3(0, bb.max.y, bb.min.z + sz.z * 0.72), new THREE.Euler(-Math.PI / 2, 0, 0), new THREE.Vector3(sz.x * 0.62, sz.x * 0.31, sz.y * 1.2)]);
+    if (D.id === 'numero' || D.id === 'calavera' || D.id === 'cuadros' || D.id === 'corona') shots.push([new THREE.Vector3(0, bb.max.y, bb.min.z + sz.z * 0.72), new THREE.Euler(-Math.PI / 2, 0, 0), new THREE.Vector3(sz.x * 0.62, sz.x * 0.31, sz.y * 1.2)]);
     for (const [p, e, s] of shots) for (const m of meshes) { try { const g = new _Decal(m, p, e, s); if (!g.attributes.position.count) { g.dispose(); continue; } g.applyMatrix4(new THREE.Matrix4().copy(m.matrixWorld).invert()); const d = new THREE.Mesh(g, mat); d.renderOrder = 2; d.userData.decal = true; m.add(d); /* pegada a su pieza: si sale volando, la calcomanía se va con ella */ } catch (er) {} }
   }
 }

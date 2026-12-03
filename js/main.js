@@ -19,6 +19,7 @@ import { loadCharacterLibrary, createCharacter, customLook, CUSTOM, DEFAULT_CUST
 import { loadProps } from './props.js';
 import { Race, TRACKS, RACE_LAPS, driverLook, recKey, trackSvg } from './race.js';
 import { decalTex } from './derbyfx.js';
+import { dailyOf, infoOf, track as trackDaily, seasonOf, seasonLevel, pendingTiers, SEASON_TIERS, SEASON_STEP } from './desafios.js';
 import { Derby, ARENAS, arenaOn, arenasOn, arenaById, arenaFromCode, publicArena, ROUND_ON, VEHICLES, UPGRADES, DPAINTS, STYLE, styleBy, derbyGarage, upOf, loadVehicleModels, loadVehicleModelsDone, vehicleOk, buildVehicle } from './derby.js';
 import { generalTabla, comMia, comCrear, comUnirse, comSalir, comEditar, comExpulsar, comLista } from './cuenta.js';
 import { escudoSVG, randomEscudo, ESC_COLORS, ESC_EMBLEMS, ESC_SHAPES, ESC_PATTERNS, COM_COST } from './comunidad.js';
@@ -3217,6 +3218,7 @@ const race = new Race({
     player.mesh.visible = false; player.shadow.visible = false;
     if (!Z.noBanner) banner(Z.subtitle, Z.title);
   },
+  track: (ev, n) => trackStat(ev, n),
 });
 const _lv = new THREE.Vector3();
 // arena de destrucción: usa el mismo escenario y pantalla que las carreras
@@ -3225,7 +3227,7 @@ const derby = new Derby({
   charLib: () => charLib, getSave: () => save, save: () => { if (save) writeSave(save); },
   onFinish: () => maybeAskOpinion('arena'), onError: (where, e) => reportError(where, e),
   addEcos: n => { addEcos(n); if (save) writeSave(save); }, addGems: (n, why) => addGems(n, why),
-  loadRaceZone: Z => race.ctx.loadRaceZone(Z),
+  loadRaceZone: Z => race.ctx.loadRaceZone(Z), track: (ev, n) => trackStat(ev, n),
 });
 const raceUI = { track: 'puerto', laps: 3, rivals: 5, from: 'title', who: 'cpu', code: '', mode: 'suelta', cupId: 'brisa', vehicle: 'monstruo', dWho: 'cpu', dBots: 5, dArena: 'chatarreria' };
 // ---------- Copas: varias carreras seguidas que suman puntos hasta el podio final ----------
@@ -3374,7 +3376,7 @@ function endRacePreview() {
   if (F.zone === save.zone) { player.teleport(F.pos.x, F.pos.y, F.pos.z, F.facing); cam.snap && cam.snap(player); }
   state = st;
 }
-function refreshRaceMenu() {
+function refreshRaceMenu() { try { desDot(); } catch (e) {}
   { const B = raceBackdrop(); if (B) { B.setTrack(raceUI.mode === 'derby' ? null : TRACKS[raceUI.track]); B.show(!$('raceMenu').classList.contains('hidden')); } }
   racePreview();
   const sv = save || {}, best = (sv.race || {})[recKey(raceUI.track, raceUI.laps)];
@@ -3679,12 +3681,13 @@ function buildTallerDerby() {
   $('tallSum').innerHTML = `Llevas: <b>${V.name}</b> · ${Dn.id === 'hero' ? (sv.name || 'tu héroe') : Dn.name} · pintura ${pt.name.toLowerCase()} · blindaje ${up[0]} · motor ${up[1]} · embestida ${up[2]}`;
   const body = $('tallBody'); body.innerHTML = '';
   function styleCard(box, k, P, icon) { // calcomanías, llantas, estelas y pinturas metalizadas: se prueban gratis y se compran con Ecos
-    const cur = k === 'paint' ? DG.paint[V.id] : stOf()[k] || STYLE[k][0].id, on = cur === P.id, has = !P.price || own.includes(k + ':' + P.id), trying = tallUI.trySty && tallUI.trySty[k] === P.id;
+    const cur = k === 'paint' ? DG.paint[V.id] : stOf()[k] || STYLE[k][0].id, on = cur === P.id, has = (!P.price && !P.season) || own.includes(k + ':' + P.id), trying = tallUI.trySty && tallUI.trySty[k] === P.id;
     const b = document.createElement('button'); b.className = 'swatch' + (on ? ' on' : '') + (trying ? ' try' : '');
-    b.innerHTML = `${icon}<b>${P.name}</b><small>${on ? '✔ Puesta' : has ? 'Usar' : trying ? (ecos >= P.price ? `Comprar ✧ ${P.price}` : `Faltan ${P.price - ecos}`) : `✧ ${P.price}`}</small>`;
+    b.innerHTML = `${icon}<b>${P.name}</b><small>${on ? '✔ Puesta' : has ? 'Usar' : P.season ? '🎯 Temporada' : trying ? (ecos >= P.price ? `Comprar ✧ ${P.price}` : `Faltan ${P.price - ecos}`) : `✧ ${P.price}`}</small>`;
     b.onclick = () => {
       if (has) { if (k === 'paint') DG.paint[V.id] = P.id; else stOf()[k] = P.id; tallUI.trySty = null; audio.play('open'); save2(P.name); return; }
-      if (!trying) { tallUI.trySty = { [k]: P.id }; audio.play('uiMove'); buildTaller(); return; } // primer toque: se prueba
+      if (!trying) { tallUI.trySty = { [k]: P.id }; audio.play('uiMove'); buildTaller(); if (P.season) toast('Premio de la temporada: cúmplelo en 🎯 Desafíos'); return; } // primer toque: se prueba
+      if (P.season) { audio.play('powerFail'); toast('Se gana subiendo de nivel la temporada en 🎯 Desafíos'); return; }
       if (ecos < P.price) { audio.play('powerFail'); toast(`Te faltan ${P.price - ecos} Ecos`); return; }
       sv.ecos = ecos - P.price; own.push(k + ':' + P.id); if (k === 'paint') DG.paint[V.id] = P.id; else stOf()[k] = P.id; tallUI.trySty = null; audio.play('unlock'); save2(`${P.name} es tuyo`);
     };
@@ -3935,6 +3938,35 @@ $('bRaceTienda').onclick = () => openTienda('raceMenu');
 $('bHubTienda').onclick = () => { if (!save) { const sv = loadSave(); if (sv) { save = sv; storeOf(save); } } openTienda('title'); };
 $('bTiendaPause').onclick = () => openTienda('pause');
 // Gemas ganadas jugando
+// ---------- Desafíos del día y temporada ----------
+const tierInfo = T => T.type === 'ecos' ? { ic: '✧', t: `${T.n} Ecos` } : T.type === 'gems' ? { ic: '💎', t: `${T.n} Gemas` } : { ic: { decal: '🏷', rim: '⚙', trail: '☄', paint: '🎨' }[T.type], t: T.name, ex: true };
+function trackStat(ev, n = 1) {
+  if (!save || isAutoMode()) return;
+  try { const done = trackDaily(save, ev, n); if (!done.length) return;
+    let k = 0; for (const c of done) { const I = infoOf(c); setTimeout(() => { addEcos(I.reward); toast(`🎯 Desafío cumplido: ${I.text} · +${I.reward} Ecos`); audio.play('unlock'); }, 2200 + k++ * 2600); }
+    if (done.allDone) setTimeout(() => { addGems(1, '¡los tres desafíos de hoy!', true); }, 2200 + k * 2600);
+    for (const t of pendingTiers(save)) { const T = SEASON_TIERS[t]; save.season.got.push(t); const I = tierInfo(T);
+      if (T.type === 'ecos') addEcos(T.n); else if (T.type === 'gems') setTimeout(() => addGems(T.n, 'temporada', true), 400); else { const DG = derbyGarage(save); (DG.cos = DG.cos || []).push(T.type + ':' + T.id); }
+      setTimeout(() => toast(`⭐ Temporada nivel ${t + 1}: ${I.t}`), 2200 + (k + 1) * 2600); }
+    writeSave(save); desDot();
+  } catch (e) { console.warn('desafíos', e); }
+}
+function desDot() { const sv = save; if (!sv || !$('desDot')) return; const D = dailyOf(sv); $('desDot').classList.toggle('hidden', D.list.every(c => c.done)); }
+function openDesafios(from) {
+  const sv = save; if (!sv) return; const D = dailyOf(sv), S = seasonOf(), L = seasonLevel(sv), pts = sv.season.pts;
+  const left = Math.max(0, Math.ceil((S.ends - Date.now()) / 864e5)), hrs = Math.max(0, Math.ceil((new Date(new Date().setHours(24, 0, 0, 0)) - Date.now()) / 36e5));
+  $('desHead').textContent = `Desafíos de hoy · ${D.list.filter(c => c.done).length} de 3`;
+  $('desSub').textContent = `Cambian en ${hrs} ${hrs === 1 ? 'hora' : 'horas'}. Cumple los tres para ganar 1 Gema${D.streak ? ` · racha de ${D.streak} ${D.streak === 1 ? 'día' : 'días'} 🔥` : ''}.`;
+  $('desList').innerHTML = D.list.map(c => { const I = infoOf(c); return `<div class="mis${c.done ? ' done' : ''}"><span class="ic">${c.done ? '✓' : I.ic}</span><b>${I.text}</b><small>${c.v} / ${c.goal} · Premio: ${I.reward} Ecos y ${I.pts} puntos de temporada</small><span class="bar"><i style="width:${c.v / c.goal * 100}%"></i></span></div>`; }).join('');
+  $('desSeason').textContent = `${S.name} · termina en ${left} ${left === 1 ? 'día' : 'días'}`;
+  const max = SEASON_TIERS.length, into = L >= max ? SEASON_STEP : pts % SEASON_STEP;
+  $('desBarFill').style.width = (L >= max ? 100 : into / SEASON_STEP * 100) + '%'; $('desBarTxt').textContent = L >= max ? '¡Temporada completa!' : `Nivel ${L} · ${into} / ${SEASON_STEP} puntos para el nivel ${L + 1}`;
+  $('desTiers').innerHTML = SEASON_TIERS.map((T, k) => { const I = tierInfo(T); return `<div class="${k < L ? 'got' : ''}${I.ex ? ' excl' : ''}"><b>${k < L ? '✓' : I.ic}</b>Nivel ${k + 1}<br>${I.t}</div>`; }).join('');
+  desUI.from = from; $(from).classList.add('hidden'); $('desafios').classList.remove('hidden');
+}
+const desUI = { from: 'raceMenu' };
+$('bDesBack').onclick = () => { $('desafios').classList.add('hidden'); $(desUI.from).classList.remove('hidden'); desDot(); };
+$('bRaceDes').onclick = () => { audio.play('open'); openDesafios('raceMenu'); };
 function addGems(n, why, free = false) { if (!save || isAutoMode() || !n) return; if (!free) n = gemsFromPlay(save, n); if (!n) return; addGemsSv(save, n); writeSave(save); toast(`💎 +${n} ${n === 1 ? 'Gema' : 'Gemas'}${why ? ' · ' + why : ''}`); }
 $('bRaceAmigos').onclick = () => { vitUI.tab = 'amigos'; openVitrina('raceMenu'); };
 // ---------- Amigos: nick, código de amigo, solicitudes, salas y vitrinas ----------

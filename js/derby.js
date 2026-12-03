@@ -1076,7 +1076,7 @@ export class Derby {
     for (const { mt } of c.mats) mt.color.setHex(0x1a1614);
     this._burst(c);
     this._wreck(c);
-    if (by && by !== c) { if (!by.remote) by.kills++; if (by.you) { this._flash(`¡Destrozaste a ${c.name}!`, '#7affa0'); this.ctx.audio.play('unlock'); this._myKill(c); } }
+    if (by && by !== c) { if (!by.remote) by.kills++; if (by.you) { this._flash(`¡Destrozaste a ${c.name}!`, '#7affa0'); this.ctx.audio.play('unlock'); this._myKill(c); const T = this.ctx.track; if (T) { T('kill'); if (kind === 'embestida' || kind === 'choque' || kind === 'aplastar') T('ram'); if (kind === 'especial') T('special'); T('streak', this.me.streak); if (this.me.multi === 2) T('multi'); } } }
     if (c.you) { this._flash(by ? `¡${by.name} te destrozó!` : '¡Quedaste hecho chatarra!', '#ff8a7a'); this.ctx.input.rumble(500, 1); c.streak = 0; c.nemesis = by && by !== c ? by.id : null; this._say('chatarra', null, null, 1); this._slowmo(c, 1.0); }
     else if (by && by.you) this._slowmo(c, 1.1);
     if (!this.firstKo && by && by !== c) { this.firstKo = true; if (by.you) this._say('golpe', '¡PRIMER GOLPE!', '#ffd27a', 1); }
@@ -1337,7 +1337,7 @@ export class Derby {
         if (c.dead || c.remote || c.y > 2.5) continue;
         if (Math.hypot(c.x - B.x, c.z - B.z) < 2.4) {
           this.root.remove(B.m); this.crates.splice(k, 1); this._pop(B.x, 1.1, B.z, 0xffc81a, 1.8); this._sfx('caja' + (1 + Math.floor(Math.random() * 3)), B.x, B.z, c.you ? 0.8 : 0.5, 'crack', { vary: 0.08 });
-          if (!c.item) { const id = rollWeapon(c.hp / c.V.hp); c.item = id; c.n = WEAPONS[id].n; if (c.you) { this._flash(WEAPONS[id].name, '#ffd27a'); } c.botWait = rnd(0.3, 1.2); }
+          if (!c.item) { const id = rollWeapon(c.hp / c.V.hp); c.item = id; c.n = WEAPONS[id].n; if (c.you) { this._flash(WEAPONS[id].name, '#ffd27a'); if (this.ctx.track) this.ctx.track('box'); } c.botWait = rnd(0.3, 1.2); }
                     const gen = this.gen; setTimeout(() => { if (this.active && this.gen === gen) this._crate(B.i); }, 6000);
           if (this.net) this.net.event({ t: 'caja', ep: this.ep, i: B.i });
           break;
@@ -1646,7 +1646,7 @@ export class Derby {
     const k = this.me.kills, dd = this.me.deaths; $('raceEndSub').textContent = `${k} ${k === 1 ? 'destrozado' : 'destrozados'} · ${dd === 0 ? 'nunca te hicieron chatarra' : dd === 1 ? 'te hicieron chatarra 1 vez' : `te hicieron chatarra ${dd} veces`} · +${rew} Ecos`;
     $('raceEndList').innerHTML = sorted.map((c, k) => `<li class="${c.you ? 'me' : ''}"><b>${k < 3 ? ['🥇', '🥈', '🥉'][k] : (k + 1) + '.º'}</b> <span>${esc(c.name)}</span> <em>💥 ${c.kills} · ✖ ${c.deaths}</em></li>`).join('');
     $('bRaceAgain').innerHTML = this.net ? '↻ Otra ronda' : '↻ Otra ronda';
-    $('raceEnd').classList.remove('hidden'); document.body.classList.add('raceover'); C.audio.play(place <= 3 ? 'unlock' : 'checkpoint'); if (place === 1) setTimeout(() => this._say('campeon', null, null, 5), 600);
+    $('raceEnd').classList.remove('hidden'); document.body.classList.add('raceover'); C.audio.play(place <= 3 ? 'unlock' : 'checkpoint'); if (place === 1) setTimeout(() => this._say('campeon', null, null, 5), 600); if (C.track) { C.track('dgame'); if (place === 1) C.track('dwin'); }
     try { C.addEcos(rew); if (place <= 2 && C.addGems) setTimeout(() => C.addGems([2, 1][place - 1], 'podio en Destrucción'), 1800); const sv = C.getSave(); if (sv) { const d = sv.derby = sv.derby || {}; d.games = (d.games || 0) + 1; d.kills = (d.kills || 0) + this.me.kills; if (place === 1) d.wins = (d.wins || 0) + 1; C.save && C.save(); } } catch (e) {}
     if (C.onFinish) setTimeout(() => { try { C.onFinish(); } catch (e) {} }, 5000);
   }
