@@ -341,7 +341,7 @@ function showIntro() {
   });
   Object.assign(introRun, { skip: r.skip, finish: r.finish });
 }
-if (!navigator.webdriver && !/[?&]nointro/.test(location.search)) showIntro();
+if (!navigator.webdriver && !/[?&]nointro/.test(location.search)) (window.__tdDone || Promise.resolve()).then(() => showIntro()); // primero la apertura del estudio
 
 // ---------- carga de personajes animados ----------
 let charsReady = false;
