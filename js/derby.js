@@ -11,6 +11,7 @@ import { glbBuffer, LOW_MEM, shrinkTextures } from './glbload.js';
 import { partClone } from './partmodels.js';
 import { fxTex, makeMount, tickMount, realWheel, rockGeo, rockTex, corrugTex, container, photoGround, photoRock, photoMat, makeTrail, makeReticle, applyStyle, STYLE, styleBy } from './derbyfx.js';
 export { STYLE, styleBy };
+import { EngineSynth, engineOf, metalCrunch } from './engine.js';
 import { SERVER } from './net.js';
 export const ROUND_ON = 300; // en la arena pública: rondas de 5 minutos, iguales para todos (por la hora)
 const httpURL = p => SERVER.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:') + p;
@@ -936,7 +937,7 @@ export class Derby {
         if (c.remote) { this._remoteTick(c, dt); continue; }
         if (c.dead > 0) { if ((c.dead -= dt) <= 0) { this._spawn(c); if (c.you) this._flash('¡De vuelta!', '#7affa0'); } continue; }
         const ctl = !go ? { steer: 0, throttle: 0, brake: 0, drift: false, use: false } : c.you ? this._myControls() : this._bot(c, dt);
-        if (ctl.use) this._use(c);
+        if (ctl.use) this._use(c); c.thr = ctl.throttle || 0;
         this._drive(c, ctl, dt);
         if (this.F.lava.length && !c.dead) this._lava(c, dt);
       }
@@ -944,6 +945,7 @@ export class Derby {
     if (go) safe('eventos', () => this._events(dt));
     safe('caída', () => this._strikesTick(dt));
     safe('choques', () => this._collide(dt));
+    safe('motor', () => this._engTick(dt));
     safe('armas', () => { this._weapons(dt); this._shotsTick(dt); this._crates(dt); this._barrels(dt); });
     safe('dibujo', () => { for (const c of this.cars) this._sync(c, dt); this._fxTick(dt); });
     safe('montajes', () => this._mounts(dt));
@@ -1030,7 +1032,7 @@ export class Derby {
         const dB = kick(a, b, dmgB), dA = kick(b, a, dmgA);
         if (dB > 2 && !b.remote) this._damage(b, dB, a, 'embestida'); if (dA > 2 && !a.remote) this._damage(a, dA, b, 'embestida'); // cada uno se cuenta sus propios golpes
         this._sparks((a.x + b.x) / 2, (a.y + b.y) / 2 + 1, (a.z + b.z) / 2, 14);
-        this._sfx(Math.random() < 0.5 ? 'choque' : 'choque2', (a.x + b.x) / 2, (a.z + b.z) / 2, clamp(0.5 + (rel - 7) / 20, 0.5, 1), 'hitHeavy', { gap: 0.08 }); if (a.you || b.you) this.ctx.input.rumble(220, 0.8);
+        this._sfx(Math.random() < 0.5 ? 'choque' : 'choque2', (a.x + b.x) / 2, (a.z + b.z) / 2, clamp(0.5 + (rel - 7) / 20, 0.5, 1), 'hitHeavy', { gap: 0.08 }); if (a.you || b.you) { this.ctx.input.rumble(220, 0.8); if (rel > 9 && (this._crT || 0) < this.clock) { this._crT = this.clock + 0.15; metalCrunch(this.ctx.audio.ctx, clamp((rel - 6) / 18, 0.4, 1) * (this.ctx.audio.volume ?? 0.7)); } }
       }
     }
   }
@@ -1082,6 +1084,12 @@ export class Derby {
     if (!this.firstKo && by && by !== c) { this.firstKo = true; if (by.you) this._say('golpe', '¡PRIMER GOLPE!', '#ffd27a', 1); }
     this._feed(by, c);
     if (this.net && !c.remote) this.net.event({ t: 'ko', ep: this.ep, v: c.id, by: by ? by.id : null });
+  }
+  _engTick(dt) { // el motor del jugador: suena distinto en cada vehículo
+    const A = this.ctx.audio, me = this.me; if (!A.ctx || !me) return;
+    if (!this.eng || this.engVid !== me.V.id) { if (this.eng) this.eng.stop(); this.eng = new EngineSynth(A.ctx, engineOf(me.V.id)); this.engVid = me.V.id; }
+    const on = !this.paused && !this.over && !me.dead && this.active;
+    this.eng.update(dt, Math.min(1.2, Math.abs(me.fwd || 0) / me.V.spd), on ? me.thr || 0 : 0, me.boostT > 0, on ? (A.volume ?? 0.7) : 0, me.air);
   }
   _myKill(c) { // rachas y combos del jugador: el anunciador los canta
     const me = this.me, t = this.clock;
@@ -1682,7 +1690,7 @@ export class Derby {
   togglePause() { if (this.over) return; this.paused = !this.paused; $('racePause').classList.toggle('hidden', !this.paused); }
   again() { const o = this.opts; this.exit(true); this.start(o); }
   exit(keep) {
-    const C = this.ctx; this.active = false;
+    const C = this.ctx; this.active = false; if (this.eng) { this.eng.stop(); this.eng = null; }
     for (const c of this.cars) c.remove(); this.cars = [];
     C.scene.remove(this.root); this.root = null;
     if (this._li) { const L = this._li; if (L.hemi) L.hemi.intensity = L.hi; if (L.sun) L.sun.intensity = L.si; this._li = null; }
