@@ -1089,7 +1089,7 @@ export class Derby {
     const A = this.ctx.audio, me = this.me; if (!A.ctx || !me) return;
     if (!this.eng || this.engVid !== me.V.id) { if (this.eng) this.eng.stop(); this.eng = new EngineSynth(A.ctx, engineOf(me.V.id)); this.engVid = me.V.id; }
     const on = !this.paused && !this.over && !me.dead && this.active;
-    this.eng.update(dt, Math.min(1.2, Math.abs(me.fwd || 0) / me.V.spd), on ? me.thr || 0 : 0, me.boostT > 0, on ? (A.volume ?? 0.7) : 0, me.air);
+    this.eng.update(dt, Math.min(1.2, Math.abs(me.fwd || 0) / me.V.spd), on ? me.thr || 0 : 0, me.boostT > 0, on ? (A.volume ?? 0.7) * (this.clock < (this._duckT || 0) ? 0.35 : 1) : 0, me.air); // baja cuando habla el locutor
   }
   _myKill(c) { // rachas y combos del jugador: el anunciador los canta
     const me = this.me, t = this.clock;
@@ -1104,7 +1104,7 @@ export class Derby {
   _say(n, text, col, prio = 1) { // voz del anunciador con cartel grande; no se pisan: gana la más importante
     const now = this.clock; if (this._sayT && now - this._sayT < 1.4 && prio <= (this._sayP || 0)) return;
     this._sayT = now; this._sayP = prio;
-    try { this.ctx.audio.playBuf('voz/' + n, 1.1); } catch (e) {}
+    try { this.ctx.audio.playBuf('voz/' + n, 1.25); this._duckT = this.clock + 1.8; } catch (e) {}
     if (text) { const el = $('derbyCall') || (() => { const d = document.createElement('div'); d.id = 'derbyCall'; ($('raceHud') || document.body).appendChild(d); return d; })();
       el.textContent = text; el.style.color = col || '#fff'; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
   }
