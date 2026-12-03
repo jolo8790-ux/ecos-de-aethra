@@ -712,6 +712,11 @@ export class Derby {
     this.remotes = new Map();
     if (this.net) { this.net.onEvent((from, ev) => { try { this._onNet(from, ev); } catch (e) { console.warn('red', e); } }); }
     this._hud(true); C.music.play('chatarra', { fade: 1.2 }); C.audio.loadArena && C.audio.loadArena();
+    this._boomLight(0, -50, 0, 0); // la luz de las explosiones existe desde el inicio: la primera explosión no traba
+    const warm = new THREE.Group(); warm.position.set(0, -40, 0); // armas montadas y partículas: se compilan ya, no al agarrar la primera
+    for (const id of ['metralla', 'cohete', 'misil', 'minas', 'bomba', 'fuego', 'reparar', 'escudo', 'nitro', 'sierra', 'iman', 'rayos', 'pulso']) { const m = makeMount(id, 3); if (m) { noRim(m); warm.add(m); } }
+    for (const k of ['smoke', 'fire', 'spark', 'flash']) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fxTex()[k], transparent: true, depthWrite: false })); warm.add(sp); }
+    this.root.add(warm); setTimeout(() => { if (this.root) this.root.remove(warm); }, 1500);
     noRim(this.root);
     try { if (C.renderer) C.renderer.compile(C.scene, C.camera); } catch (e) {}
   }

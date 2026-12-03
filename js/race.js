@@ -1156,6 +1156,7 @@ export class Race {
     if (T.tube) for (const o of this.root.children) if (o.userData.grid) T.bend(o);
     this.hz = []; if (!duel) buildHazards(this, level); // en las misiones, el peligro es el villano
     // prepara de antemano los materiales de la escena: si no, se compilan en plena presentación y la cámara da tirones
+    try { if (!this.fw) this.fw = new Fireworks(this.root, this.ctx.camera, this.ctx.audio); } catch (e) { console.warn('fuegos', e); } // se arman antes de largar: su luz y su sombreador ya quedan listos y la meta no se traba
     try { if (this.ctx.renderer) this.ctx.renderer.compile(this.ctx.scene, this.ctx.camera); } catch (e) {}
     // salida: presentación de la parrilla, semáforo de cinco luces y ¡fuera! (en línea, la misma espera para todos)
     this.phase = 'count'; this.st = 0; this.t = 1; this.track.setLights(0);

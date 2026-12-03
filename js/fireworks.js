@@ -25,14 +25,14 @@ export class Fireworks {
       vertexShader: 'attribute float size; attribute float alpha; attribute vec3 color; varying vec3 vC; varying float vA; uniform float scale; void main(){ vC = color; vA = alpha; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = size * scale / max(1.0, -mv.z); gl_Position = projectionMatrix * mv; }',
       fragmentShader: 'uniform sampler2D map; varying vec3 vC; varying float vA; void main(){ vec4 t = texture2D(map, gl_PointCoord); float a = t.a * vA; if (a < 0.01) discard; vec3 c = mix(vC, vec3(1.0), smoothstep(0.55, 1.0, t.a) * 0.6); gl_FragColor = vec4(c * a * 1.25, a * 0.92); }',
     });
-    this.points = new THREE.Points(geo, mat); this.points.frustumCulled = false; this.points.renderOrder = 5; this.points.visible = false; root.add(this.points);
+    this.points = new THREE.Points(geo, mat); this.points.frustumCulled = false; this.points.renderOrder = 5; geo.setDrawRange(0, 0); root.add(this.points); // siempre presente (sin dibujar nada) para que se compile al empezar
     this.P = []; // chispas vivas: { x,y,z, vx,vy,vz, life, max, r,g,b, s, drag, grav, kind }
     // destello que ilumina el cielo en cada estallido
     this.flash = new THREE.PointLight(0xffffff, 0, 400, 1.2); root.add(this.flash); this.flashT = 0;
   }
   get active() { return this.dur > 0 && (this.t < this.dur || this.P.length > 0 || this.rockets.length > 0); }
-  start(dur = 12) { this.t = 0; this.dur = dur; this.next = 0.25; this.points.visible = true; }
-  stop() { this.dur = 0; this.P.length = 0; this.rockets.length = 0; this.pending.length = 0; this.points.visible = false; this.flash.intensity = 0; }
+  start(dur = 12) { this.t = 0; this.dur = dur; this.next = 0.25; }
+  stop() { this.dur = 0; this.P.length = 0; this.rockets.length = 0; this.pending.length = 0; this.points.geometry.setDrawRange(0, 0); this.flash.intensity = 0; }
   dispose() { this.stop(); this.root.remove(this.points); this.root.remove(this.flash); this.points.geometry.dispose(); this.points.material.dispose(); }
 
   // dónde: a lo lejos, delante de la cámara (70–150 m) y repartidos a los lados
