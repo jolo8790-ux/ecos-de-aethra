@@ -1197,7 +1197,10 @@ export class Derby {
     S.id = c.id + ':' + (this.sid = (this.sid || 0) + 1); S.remote = !!c.remote; // lo que dispara otro jugador solo se ve: el daño lo cuenta quien disparó
     if (spec) { S.remote = true; S.id = spec.id; S.x = +spec.x; S.z = +spec.z; S.yaw = +spec.yw; if (spec.tg) S.target = this.cars.find(o => o.id === spec.tg) || null; }
     else if (this.net && kind !== 'bala' && !c.remote) this.net.event({ t: 'dshot', ep: this.ep, id: S.id, k: kind, o: c.id, x: Math.round(S.x * 100) / 100, z: Math.round(S.z * 100) / 100, yw: Math.round(S.yaw * 1000) / 1000, tg: S.target ? S.target.id : null });
-    if (kind === 'bala') this._gunSfx(c, S.x, S.z);
+    if (kind === 'bala') { this._gunSfx(c, S.x, S.z); S.g.scale.z = 0.15; // fogonazo en la boca del arma y vaina que salta al costado
+      this._p(null, 0xffd890, { k: 'flash', x: S.x, y: S.y, z: S.z, life: 0.07, s0: 0.7, s1: 1.6, a: 1 });
+      if (Math.random() < 0.5) this._p(null, 0xffc060, { k: 'spark', x: S.x, y: S.y, z: S.z, vx: Math.sin(dir) * 14 + rnd(-3, 3), vy: rnd(0, 3), vz: Math.cos(dir) * 14 + rnd(-3, 3), life: 0.12, s0: 1, s1: 0.4, a: 1 });
+      if (!LOW_MEM || Math.random() < 0.4) this._casing(c, gp, dir); }
     else if (kind === 'bomba') this._sfx('lanzar', S.x, S.z, 0.7, 'fire', { vary: 0.08 });
     else if (kind === 'cohete' && c.V.cannon && !c.item) this._sfx('canon', S.x, S.z, 0.9, 'fire');
     else if (kind === 'cohete' || kind === 'misil') this._sfx('cohete', S.x, S.z, 0.75, 'fire', { rate: kind === 'misil' ? 0.85 : 1 });
@@ -1208,7 +1211,10 @@ export class Derby {
   _shotModel(kind) {
     const T = this._tpl || (this._tpl = {});
     if (!T[kind]) { const g = new THREE.Group();
-      if (kind === 'bala') g.add(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 1.4), new THREE.MeshBasicMaterial({ color: 0xffe080 })));
+      if (kind === 'bala') { // bala trazadora: núcleo blanco caliente, halo naranja y cabeza brillante; la cola queda detrás
+        const add = (w, l, col, op) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, w, l).translate(0, 0, -l / 2 + 0.2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false })); m.frustumCulled = false; g.add(m); return m; };
+        add(0.08, 4.6, 0xfff6d8, 1); add(0.28, 5.2, 0xff9a30, 0.55); add(0.7, 2.2, 0xff6a10, 0.25);
+        const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: fxTex().spark, color: 0xffe0a0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); h.scale.setScalar(1.3); g.add(h); g.name = 'tracer'; }
       else if (kind === 'cohete' || kind === 'misil') { const col = kind === 'misil' ? 0xb070ff : 0xe8483c; const b = cyl(0.2, 0.22, 1.3, M(col, { e: col, ei: 0.3 }), 10); b.rotation.x = Math.PI / 2; g.add(b);
         const fl = new THREE.Mesh(new THREE.ConeGeometry(0.2, 1, 8), new THREE.MeshBasicMaterial({ color: kind === 'misil' ? 0xd0a0ff : 0xffa040, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending })); fl.rotation.x = -Math.PI / 2; fl.position.z = -1.1; fl.name = 'flame'; g.add(fl); }
       else if (kind === 'mina') { const m = cyl(0.55, 0.65, 0.25, M(0x2a2a2a, { m: 0.6 }), 14); m.position.y = 0.12; g.add(m); const l = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3020 })); l.position.y = 0.3; l.name = 'led'; g.add(l); }
@@ -1217,6 +1223,12 @@ export class Derby {
     const g = T[kind].clone(), led = g.getObjectByName('led'), fl = g.getObjectByName('flame');
     if (led) { led.material = led.material.clone(); g.userData.led = led; } if (fl) g.userData.flame = fl;
     return g;
+  }
+  _casing(c, gp, dir) { // vaina de bronce que sale despedida y rebota en el suelo
+    const G = this._casG || (this._casG = new THREE.CylinderGeometry(0.035, 0.035, 0.16, 6).rotateZ(Math.PI / 2)), Mt = this._casM || (this._casM = M(0xd8a848, { r: 0.3, m: 0.95 }));
+    if (this.debris.length > (LOW_MEM ? 60 : 120)) return;
+    const m = new THREE.Mesh(G, Mt); m.position.copy(gp); m.rotation.y = dir; this.fx.add(m);
+    const sd = Math.random() < 0.5 ? 1 : -1, sp = rnd(3, 5); this.debris.push({ m, vx: Math.cos(dir) * sp * sd + c.vx, vz: -Math.sin(dir) * sp * sd + c.vz, vy: rnd(3, 6), rx: rnd(-20, 20), rz: rnd(-20, 20), t: 0, life: 1.1, r: 0.04, c: null, chunk: true });
   }
   _fadeTrail(m) { // la estela se apaga sola tras el impacto
     let t = 0; const tick = () => { t += 1; m.material.opacity = 1 - t / 18; if (t < 18 && this.active && this.fx) requestAnimationFrame(tick); else { if (this.fx) this.fx.remove(m); m.geometry.dispose(); m.material.dispose(); } }; requestAnimationFrame(tick);
@@ -1229,6 +1241,7 @@ export class Derby {
       if (S.kind === 'bomba') { S.vy -= 24 * dt; S.y += S.vy * dt; if (S.y <= 0.5) { S.y = 0.5; S.vy = Math.abs(S.vy) * 0.4; S.speed *= 0.6; S.bounces++; } S.g.userData.led.material.color.setHex(Math.sin(S.t * 30) > 0 ? 0xffffff : 0xff6020); }
       if (S.kind === 'mina') S.g.userData.led.material.color.setHex(S.t > 0.7 && Math.sin(S.t * 8) > 0 ? 0xff2010 : 0x401010);
       S.g.position.set(S.x, S.y, S.z); S.g.rotation.y = S.yaw;
+      if (S.kind === 'bala' && S.g.scale.z < 1) S.g.scale.z = Math.min(1, S.g.scale.z + dt * 30);
       if (S.kind === 'misil') { // estela de rayo lila, destellos y la mira roja sobre el objetivo
         if (!S.trail) { S.trail = makeTrail(0xb070ff, 0.55, LOW_MEM ? 18 : 30); this.fx.add(S.trail); }
         S.trail.userData.push(S.x - Math.sin(S.yaw) * 0.9, S.y, S.z - Math.cos(S.yaw) * 0.9, S.t);
@@ -1247,7 +1260,10 @@ export class Derby {
         if (Math.hypot(o.x - S.x, o.z - S.z) < (S.kind === 'mina' ? 2.4 : S.kind === 'bala' ? 1.8 : 2.0) && Math.abs(o.y + 1 - S.y) < 2.6) { hit = o; break; }
       }
       if (hit || boom || S.t > S.life || (S.kind === 'bomba' && S.bounces >= 2)) {
-        if (S.kind === 'bala') { if (hit && !S.remote) this._damage(hit, S.dmg, S.owner, 'bala'); this._sparks(S.x, S.y, S.z, 4); }
+        if (S.kind === 'bala') { if (hit && !S.remote) this._damage(hit, S.dmg, S.owner, 'bala');
+          if (hit) { this._sparks(S.x, S.y, S.z, 6); this._p(null, 0xffe0a0, { k: 'flash', x: S.x, y: S.y, z: S.z, life: 0.1, s0: 0.6, s1: 1.4, a: 1 }); } // chispazo en la chapa
+          else if (boom) { this._sparks(S.x, S.y, S.z, 4); } // rebote en un obstáculo
+          else { this._p(null, this.F && this.F.dustCol || 0xc8a882, { k: 'smoke', x: S.x, y: 0.4, z: S.z, vx: rnd(-1, 1), vy: rnd(1, 2.5), vz: rnd(-1, 1), life: 0.6, s0: 0.3, s1: 1.2, a: 0.5 }); } } // polvo donde pega en el suelo
         else this._blast(S, hit);
         if (S.ret) { this.fx.remove(S.ret); S.ret.material.dispose(); } if (S.trail) this._fadeTrail(S.trail);
         if (S.g.userData.led) S.g.userData.led.material.dispose(); this.fx.remove(S.g); this.shots.splice(k, 1);
