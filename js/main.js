@@ -4401,3 +4401,19 @@ document.addEventListener('click', e => {
   audio.press(kind);
 }, true);
 
+
+// ---------- versión nueva: al volver al juego (o cada 5 minutos en los menús) se revisa si hay una publicación
+// más reciente y, si no se está jugando una partida, se recarga sola para no quedarse con la anterior ----------
+(() => {
+  const mine = (import.meta.url.match(/[?&]v=(\d+)/) || [])[1]; if (!mine) return;
+  let busy = false;
+  const check = async () => {
+    if (busy || document.hidden) return; busy = true;
+    try { const h = await (await fetch('./index.html?cb=' + Date.now(), { cache: 'no-store' })).text(); const v = (h.match(/js\/main\.js\?v=(\d+)/) || [])[1];
+      const playing = (derby && derby.active) || (race && race.active);
+      if (v && v !== mine && !playing) { try { if (save) writeSave(save); } catch (e) {} location.reload(); } } catch (e) {}
+    busy = false;
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  setInterval(check, 5 * 60e3);
+})();
