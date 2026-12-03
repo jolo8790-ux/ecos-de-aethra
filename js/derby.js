@@ -694,7 +694,7 @@ export class Derby {
     this._zone();
     C.scene.add(this.root);
     const F = this.F = buildField(this, this.A); this.root.add(F.g);
-    this.fx = new THREE.Group(); this.root.add(this.fx); this.parts = []; this.poolA = []; this.poolN = []; this.poolS = []; this.poolSA = []; this.scorch = []; this.boomL = null; this.shots = []; this.debris = []; this.crates = []; this.strikes = []; this.planes = []; this.tw = null; this._evSlot = undefined; this._evToast = false;
+    this.fx = new THREE.Group(); this.root.add(this.fx); this.parts = []; this.poolA = []; this.poolN = []; this.poolS = []; this.poolSA = []; this.scorch = []; this.boomL = null; this.aimRet = null; this.shots = []; this.debris = []; this.crates = []; this.strikes = []; this.planes = []; this.tw = null; this._evSlot = undefined; this._evToast = false;
     const sv = C.getSave() || {}, G = garageOf(sv);
     this.net = opts.net || null; this.ep = opts.ep || 0;
     const DG = derbyGarage(sv), pt = DPAINTS.find(p => p.id === DG.paint[opts.vehicle]);
@@ -884,11 +884,22 @@ export class Derby {
       for (let t = 0; t < 8; t++) { const th = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.3, 4), m); const b = t / 8 * Math.PI * 2; th.position.set(Math.sin(b) * 0.82, 0, Math.cos(b) * 0.82); th.rotation.set(Math.PI / 2, 0, -b); d.add(th); } }
     c.root.add(g); return g;
   }
-  _bolt(a, b) { // rayo de un vehículo a otro: zigzag que brilla un instante
-    const pts = [], n = 8; for (let k = 0; k <= n; k++) { const f = k / n; pts.push(new THREE.Vector3(a.x + (b.x - a.x) * f + (k && k < n ? rnd(-0.8, 0.8) : 0), (a.y + 2.4) + (b.y + 1 - a.y - 2.4) * f + (k && k < n ? rnd(-0.6, 0.6) : 0), a.z + (b.z - a.z) * f + (k && k < n ? rnd(-0.8, 0.8) : 0))); }
-    const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0), 24, 0.14, 4), new THREE.MeshBasicMaterial({ color: 0xd8f0ff, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
-    this.fx.add(m); let t = 0; const tick = () => { t += 1; m.material.opacity = 1 - t / 10; if (t < 10 && this.active) requestAnimationFrame(tick); else { this.fx && this.fx.remove(m); m.geometry.dispose(); } }; requestAnimationFrame(tick);
-    this._sparks(b.x, b.y + 1, b.z, 10); this._pop(b.x, b.y + 1, b.z, 0xbfe0ff, 2.4); this._sfx('canon', b.x, b.z, 0.8, 'boom', { rate: 1.4 });
+  _bolt(a, b, col = 0x6aa8ff, small = false) { // rayo de un vehículo a otro: zigzag en arco que parpadea (núcleo blanco y halo de color)
+    const A = new THREE.Vector3(a.x, a.y + 2.4, a.z), Bv = new THREE.Vector3(b.x, b.y + 1.2, b.z), d = A.distanceTo(Bv);
+    const core = new THREE.MeshBasicMaterial({ color: 0xf4f0ff, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false });
+    const halo = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+    const g = new THREE.Group(); this.fx.add(g);
+    const build = () => { for (const m of g.children) m.geometry.dispose(); g.clear();
+      const n = Math.max(5, Math.min(18, Math.round(d / 2.5))), pts = [];
+      for (let k = 0; k <= n; k++) { const f = k / n, p = A.clone().lerp(Bv, f); if (k && k < n) { p.x += rnd(-1, 1) * 1.2; p.z += rnd(-1, 1) * 1.2; p.y += rnd(-0.6, 0.6) + Math.sin(Math.PI * f) * Math.min(d * 0.15, 5); } pts.push(p); }
+      const path = new THREE.CurvePath(); for (let k = 0; k < n; k++) path.add(new THREE.LineCurve3(pts[k], pts[k + 1]));
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(path, n * 2, small ? 0.06 : 0.08, 4), core), new THREE.Mesh(new THREE.TubeGeometry(path, n * 2, small ? 0.26 : 0.36, 6), halo)); };
+    build(); let t = 0;
+    const tick = () => { t += 1; if (t % 4 === 0 && t < 14) build(); core.opacity = halo.opacity = Math.max(0, 1 - t / 16) * (t % 2 ? 0.7 : 1); halo.opacity *= 0.55;
+      if (t < 16 && this.active && this.fx) requestAnimationFrame(tick); else { if (this.fx) this.fx.remove(g); for (const m of g.children) m.geometry.dispose(); core.dispose(); halo.dispose(); } };
+    requestAnimationFrame(tick);
+    this._sparks(b.x, b.y + 1, b.z, small ? 4 : 10); this._pop(b.x, b.y + 1, b.z, col, small ? 1.2 : 2.4); this._boomLight(b.x, b.y + 1.5, b.z, small ? 0.25 : 0.5, col);
+    if (!small) this._sfx('canon', b.x, b.z, 0.8, 'boom', { rate: 1.4 });
   }
   _shock(c, r, dmg, col) { // onda expansiva: anillo de polvo que crece y empuja
     const ring = this._ringG || (this._ringG = new THREE.TorusGeometry(1, 0.18, 6, 40).rotateX(Math.PI / 2));
@@ -1141,6 +1152,7 @@ export class Derby {
         if (!c.remote) for (const o of this.cars) { if (o === c || o.dead) continue; if (Math.hypot(o.x - c.x, o.z - c.z) < 4.6) this._damage(o, 42 * dt, c, 'especial'); }
         if (c.sawT <= 0) S.visible = false; }
       if (c.magT > 0) { c.magT -= dt; // imán: atrae a los de cerca para embestirlos
+        if ((c.magZ = (c.magZ || 0) - dt) <= 0) { c.magZ = 0.2; let n = 0; for (const o of this.cars) { if (o === c || o.dead || n >= 2) continue; if (Math.hypot(o.x - c.x, o.z - c.z) < 30) { this._bolt(c, o, 0xff5ac8, true); n++; } } } // rayo lila-magenta que los arrastra
         if (!c.remote) for (const o of this.cars) { if (o === c || o.dead || o.remote) continue; const dx = c.x - o.x, dz = c.z - o.z, d = Math.hypot(dx, dz); if (d < 30 && d > 3) { o.vx += dx / d * 26 * dt; o.vz += dz / d * 26 * dt; } } }
       if (c.ringT > 0) { c.ringT -= dt; // mar de fuego alrededor
         for (let k = 0; k < 4; k++) { const a = rnd(0, 6.28), r = rnd(3, 7); this._flame(c.x + Math.sin(a) * r, 0.5, c.z + Math.cos(a) * r, 0, rnd(2, 5), 0); }
@@ -1149,6 +1161,10 @@ export class Derby {
   }
   // el arma que llevas se ve montada en el techo (y cambia al agarrar otra); sin arma, el techo queda limpio
   _mounts(dt) {
+    { const c = this.me; let tg = null; // con misiles en la mano: la mira roja marca a quién va a seguir
+      if (c && !c.dead && (c.item === 'misil' || (c.item === 'especial' && c.V.id === 'pincho'))) { let bd = 1e9; for (const o of this.cars) { if (o === c || o.dead) continue; const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz), a = Math.abs(angD(Math.atan2(dx, dz), c.yaw)); const sc = d * (1 + a * 1.5); if (a < 1.4 && d < 120 && sc < bd) { bd = sc; tg = o; } } }
+      if (tg) { if (!this.aimRet) { this.aimRet = makeReticle(); this.fx.add(this.aimRet); } const k = 0.5 + 0.5 * Math.sin(this.clock * 6); this.aimRet.visible = true; this.aimRet.position.set(tg.x, tg.y + 1.5, tg.z); this.aimRet.scale.setScalar(3.4 - k * 0.6); this.aimRet.material.rotation = this.clock * 1.2; this.aimRet.material.opacity = 0.75 + 0.25 * k; }
+      else if (this.aimRet) this.aimRet.visible = false; }
     if ((this._nrT = (this._nrT || 0) - dt) <= 0) { this._nrT = 2; noRim(this.root); }
     for (const c of this.cars) {
       const G = c.B && c.B.gun; if (!G) continue;
@@ -1416,9 +1432,9 @@ export class Derby {
     for (let i = 0; i < n; i++) { const k = i % 3, m = new THREE.Mesh(G[k], Mt[k]); m.castShadow = true; m.position.set(x + rnd(-0.6, 0.6), y + 0.5, z + rnd(-0.6, 0.6)); m.rotation.set(rnd(0, 3), rnd(0, 3), rnd(0, 3)); m.scale.setScalar(rnd(0.7, 1.5)); this.fx.add(m);
       const a = rnd(0, 6.28), sp = rnd(5, 13); this.debris.push({ m, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, vy: rnd(6, 15), rx: rnd(-10, 10), rz: rnd(-10, 10), t: 0, life: rnd(2, 3.2), r: 0.12, c: null, chunk: true, burn: Math.random() < 0.35 ? 0.9 : 0 }); }
   }
-  _boomLight(x, y, z, s) { // destello que ilumina el entorno (una sola luz reutilizada)
+  _boomLight(x, y, z, s, col = 0xffa050) { // destello que ilumina el entorno (una sola luz reutilizada)
     if (!this.boomL) { this.boomL = new THREE.PointLight(0xffa050, 0, 30, 1.6); this.fx.add(this.boomL); }
-    const L = this.boomL; L.position.set(x, y, z); L.distance = 18 + 14 * s; L.userData.i = Math.max(L.userData.i || 0, (LOW_MEM ? 25 : 45) * s); L.intensity = L.userData.i;
+    const L = this.boomL; L.color.setHex(col); L.position.set(x, y, z); L.distance = 18 + 14 * s; L.userData.i = Math.max(L.userData.i || 0, (LOW_MEM ? 25 : 45) * s); L.intensity = L.userData.i;
   }
   _fxTick(dt) {
     for (let k = this.parts.length - 1; k >= 0; k--) {
