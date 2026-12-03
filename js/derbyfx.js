@@ -240,12 +240,12 @@ export function container(L, H, W, hex) {
 }
 
 // suelo fotográfico (generado con Artlist): se repite sin que se note el patrón mezclando dos escalas
-const PHOTO_GROUND = { chatarreria: 'assets/hd/suelo_chatarreria.jpg' };
+const PHOTO_GROUND = { chatarreria: 1, caldera: 1, ciudad: 1, puerto: 1, glaciar: 1, base: 1 };
 export function photoGround(T, mat, rep = 34) {
-  const url = PHOTO_GROUND[T]; if (!url) return false;
+  if (!PHOTO_GROUND[T]) return false; const url = `assets/hd/suelo_${T}.jpg`;
   new THREE.TextureLoader().load(url, t => {
     t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8;
-    mat.map = t; mat.bumpMap = t; mat.bumpScale = 1.2; mat.color.setHex(0xffffff); mat.roughness = 0.95;
+    mat.map = t; mat.bumpMap = t; mat.bumpScale = 1.2; mat.color.setHex({ puerto: 0xe2dcd2, glaciar: 0xeef0f2, ciudad: 0xf2ebe2 }[T] || 0xffffff); mat.roughness = 0.95;
     mat.onBeforeCompile = sh => {
       sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `
         #ifdef USE_MAP
@@ -257,6 +257,17 @@ export function photoGround(T, mat, rep = 34) {
         #endif`);
     };
     mat.customProgramCacheKey = () => 'photoGround'; mat.needsUpdate = true;
+  });
+  return true;
+}
+
+// roca fotográfica para las rocas y mesetas (tintada según la arena)
+const ROCK_TINT = { chatarreria: 0xf2d2b8, caldera: 0x5a504c, ciudad: 0xc8c2ba, puerto: 0x9aa0a6, base: 0xeadcc4 };
+export function photoRock(T, mat) {
+  if (!(T in ROCK_TINT)) return false;
+  new THREE.TextureLoader().load(['ciudad', 'puerto', 'caldera'].includes(T) ? 'assets/hd/roca_gris.jpg' : 'assets/hd/roca.jpg', t => {
+    t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 1.4); t.anisotropy = 4;
+    mat.map = t; mat.bumpMap = t; mat.bumpScale = 2.2; mat.color.setHex(ROCK_TINT[T]); mat.roughness = 0.92; mat.needsUpdate = true;
   });
   return true;
 }

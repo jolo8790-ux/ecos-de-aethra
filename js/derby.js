@@ -9,7 +9,7 @@ import { garageOf, DRIVERS, retoOk, currentEvent } from './garage.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { glbBuffer, LOW_MEM, shrinkTextures } from './glbload.js';
 import { partClone } from './partmodels.js';
-import { fxTex, makeMount, tickMount, realWheel, rockGeo, rockTex, corrugTex, container, photoGround } from './derbyfx.js';
+import { fxTex, makeMount, tickMount, realWheel, rockGeo, rockTex, corrugTex, container, photoGround, photoRock } from './derbyfx.js';
 import { SERVER } from './net.js';
 export const ROUND_ON = 300; // en la arena pública: rondas de 5 minutos, iguales para todos (por la hora)
 const httpURL = p => SERVER.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:') + p;
@@ -462,6 +462,7 @@ function buildField(D, A = ARENAS[0]) {
     : T === 'base' ? new THREE.MeshStandardMaterial({ color: 0xb48c5c, roughness: 0.95, flatShading: true })
     : new THREE.MeshStandardMaterial({ color: 0x9a6a44, roughness: 0.95, flatShading: true });
   { const rt = rockTex(T), c0 = rockM.color.clone(); rockM.flatShading = false; rockM.map = rt; rockM.bumpMap = rt; rockM.bumpScale = 1.6; rockM.color.copy(c0.multiplyScalar(T === 'glaciar' ? 1.1 : 1.25)); rockM.needsUpdate = true; }
+  photoRock(T, rockM);
   let rockK = 0;
   const rock = (x, z, s, h = 1) => { const m = new THREE.Mesh(rockGeo(rockK++ % 4), rockM); m.scale.setScalar(s * 1.05); m.position.set(x, s * 0.3 * h, z); m.scale.y = s * 1.05 * h; m.rotation.set(rnd(-0.15, 0.15), rnd(0, 6.28), rnd(-0.15, 0.15)); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   const add = (m, x, y, z, yaw = 0) => { m.position.set(x, y, z); m.rotation.y = yaw; m.castShadow = m.receiveShadow = true; g.add(m); return m; };
