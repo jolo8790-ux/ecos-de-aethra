@@ -262,7 +262,7 @@ export function photoGround(T, mat, rep = 34) {
 }
 
 // roca fotográfica para las rocas y mesetas (tintada según la arena)
-const ROCK_TINT = { chatarreria: 0xf2d2b8, caldera: 0x5a504c, ciudad: 0xc8c2ba, puerto: 0x9aa0a6, base: 0xeadcc4 };
+const ROCK_TINT = { chatarreria: 0xb89c88, caldera: 0x5a504c, ciudad: 0xc8c2ba, puerto: 0x9aa0a6, base: 0xc4b4a0 };
 export function photoRock(T, mat) {
   if (!(T in ROCK_TINT)) return false;
   new THREE.TextureLoader().load(['ciudad', 'puerto', 'caldera'].includes(T) ? 'assets/hd/roca_gris.jpg' : 'assets/hd/roca.jpg', t => {
