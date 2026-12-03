@@ -726,7 +726,7 @@ export class Derby {
     for (let k = 0; k < this.F.spots.length; k++) this._crate(k);
     this.golds = []; this.goldMat = new THREE.MeshStandardMaterial({ map: crateTex(), color: 0xffd860, roughness: 0.35, metalness: 0.7, emissive: 0xc08000, emissiveIntensity: 0.55 });
     for (let k = 0; k < this.F.gold.length; k++) this._goldCrate(k);
-    this._pairT = {}; this.boss = null; this._bossRef = null; this.hill = null; this.firstKo = false; this.slowT = 0; this.killCam = null; this._sayT = 0; this.clock = 0; this.left = opts.endless ? 1e9 : opts.time || ROUND; this.camPos = null; this.phase = 'count'; this.st = 0;
+    this._pairT = {}; this._frames = []; this._evs = []; this.best = null; this.replay = null; this.boss = null; this._bossRef = null; this.hill = null; this.firstKo = false; this.slowT = 0; this.killCam = null; this._sayT = 0; this.clock = 0; this.left = opts.endless ? 1e9 : opts.time || ROUND; this.camPos = null; this.phase = 'count'; this.st = 0;
     this.remotes = new Map();
     if (this.net) { this.net.onEvent((from, ev) => { try { this._onNet(from, ev); } catch (e) { console.warn('red', e); } }); }
     this._hud(true); C.music.play('chatarra', { fade: 1.2 }); C.audio.loadArena && C.audio.loadArena();
@@ -939,6 +939,7 @@ export class Derby {
   update(dt) {
     if (!this.active) return;
     if (this.paused && !this.net) return;
+    if (this.replay) { try { this._replayTick(dt); } catch (e) { console.warn('repetición', e); this._replayStop(); } return; }
     if (this.slowT > 0) { this.slowT -= dt; if (this.killCam) this.killCam.t += dt; if (this.slowT <= 0) this.killCam = null; if (!this.net) dt *= this.slowT > 0.25 ? 0.3 : 0.65; } // cámara lenta (en línea el tiempo sigue normal)
     const C = this.ctx, safe = (n, f) => { try { f(); } catch (e) { console.warn('derby:' + n, e); if (C.onError) C.onError('derby:' + n, e); } };
     this.clock += dt;
@@ -971,6 +972,7 @@ export class Derby {
     safe('montajes', () => this._mounts(dt));
     safe('cámara', () => this._camera(dt));
     safe('pantalla', () => this._hudTick());
+    if (!this.over) safe('grabación', () => this._rec());
   }
   _myControls() {
     const I = this.ctx.input, k = I.keys, touch = I.isTouch && !I.usingGamepad;
@@ -1090,6 +1092,7 @@ export class Derby {
   _ko(c, kind) {
     c.hp = 0; c.dead = 3.2; c.deaths++; if (this.mode === 'ultimo' && !c.boss) { c.lives = (c.lives ?? 3) - 1; if (c.lives <= 0) { if (c.you) this._say('eliminado', 'ELIMINATED!', '#ff4a3a', 4); else this._flash(`☠ ${c.name} quedó fuera`, '#ffb09a'); } } c.vx = c.vz = 0; c.fwdV = 0; c.boostT = 0;
     const by = c.lastBy && this.clock - (c.lastByT || 0) < 8 ? this.cars.find(o => o.id === c.lastBy) : null;
+    if (this._evs) this._evs.push([this.clock, 'ko', c.id]);
     this._explode(c.x, c.y + 1, c.z, 1.6);
     if (c.V.boom && !c.remote) { this._explode(c.x, c.y + 1, c.z, 2.4); this._blast({ x: c.x, y: c.y + 1, z: c.z, r: 8, dmg: 40, owner: c, kind: 'cisterna', remote: false }, null); }
     for (const p of c.parts.slice(c.lost)) this._detach(c, p, 1.6); c.lost = c.parts.length;
@@ -1149,6 +1152,50 @@ export class Derby {
     }
   }
   _lastCheck() { const alive = this.cars.filter(c => !c.boss && !c.outT); if (this.over) return; if (alive.length <= 1 || this.me.outT) setTimeout(() => this.active && !this.over && this._end(), this.me.outT && alive.length > 1 ? 2500 : 1500); }
+  // ---------- repetición de la mejor jugada: posiciones de todos guardadas 20 veces por segundo ----------
+  _rec() {
+    this._rt = (this._rt || 0) + 1; if (this._rt % 3) return; // ~20 por segundo
+    this._frames.push([this.clock, this.cars.map(c => [c.id, c.x, c.y, c.z, c.yaw, c.dead > 0 || c.outT ? 0 : 1])]);
+    const cut = this.clock - 7; while (this._frames.length && this._frames[0][0] < cut) this._frames.shift(); while (this._evs.length && this._evs[0][0] < cut) this._evs.shift();
+  }
+  playBest(record) {
+    const B = this.best; if (!B || !B.frames.length) return;
+    $('raceEnd').classList.add('hidden'); $('raceHud').classList.add('replayOn');
+    this.replay = { B, t: B.frames[0][0], ev: 0, rec: null };
+    for (const S of this.shots) this.fx.remove(S.g); this.shots = [];
+    for (const c of this.cars) { this._restore(c); c.root.traverse(o => { if (o.userData.decal) o.visible = true; }); } // todos enteros otra vez: se rompen cuando toca
+    if (record) this._recStart();
+    const tag = $('replayTag') || (() => { const d = document.createElement('div'); d.id = 'replayTag'; document.body.appendChild(d); return d; })(); tag.innerHTML = `<b>● REPETICIÓN</b><span>${esc(B.lab)}</span>`; tag.classList.remove('hidden');
+  }
+  _replayTick(dt) {
+    const R = this.replay, B = R.B, slow = R.t > B.kt - 0.9 && R.t < B.kt + 1.1; R.t += dt * (slow ? 0.3 : 1);
+    const F = B.frames; let i = F.findIndex(f => f[0] > R.t); if (i < 0) { this._replayStop(); return; } const f1 = F[i], f0 = F[Math.max(0, i - 1)], k = f1[0] > f0[0] ? clamp((R.t - f0[0]) / (f1[0] - f0[0]), 0, 1) : 1;
+    const m0 = new Map(f0[1].map(e => [e[0], e])); for (const e1 of f1[1]) { const c = this.cars.find(o => o.id === e1[0]) || (this._bossRef && this._bossRef.id === e1[0] ? null : null); if (!c) continue; const e0 = m0.get(e1[0]) || e1;
+      c.x = e0[1] + (e1[1] - e0[1]) * k; c.y = e0[2] + (e1[2] - e0[2]) * k; c.z = e0[3] + (e1[3] - e0[3]) * k; c.yaw = e0[4] + angD(e1[4], e0[4]) * k; c.root.visible = !!e1[5]; c.shadow.visible = !!e1[5]; c.vx = c.vz = 0; }
+    while (R.ev < B.evs.length && B.evs[R.ev][0] <= R.t) { const e = B.evs[R.ev++]; if (e[1] === 'ko') { const c = this.cars.find(o => o.id === e[2]); if (c) this._koFx(c); } else this._explode(e[1], e[2], e[3], e[4]); }
+    for (const c of this.cars) this._sync(c, dt); this._fxTick(dt);
+    const cam = this.ctx.camera, me = this.cars.find(o => o.you), near = R.t > B.kt - 1.4;
+    if (!near && me) { const bx = me.x - Math.sin(me.yaw) * 11, bz = me.z - Math.cos(me.yaw) * 11; cam.position.lerp(new THREE.Vector3(bx, me.y + 5, bz), Math.min(1, dt * 5)); cam.lookAt(me.x, me.y + 1.5, me.z); }
+    else { const a = (R.t - B.kt) * 0.9 + 0.6, P = new THREE.Vector3(B.kx + Math.sin(a) * 10, 4.5, B.kz + Math.cos(a) * 10); cam.position.lerp(P, Math.min(1, dt * 3)); cam.lookAt(B.kx, 1.2, B.kz); }
+  }
+  _koFx(c) { // la destrucción vista en la repetición: piezas al aire, chapa quemada y pintura volando
+    for (const p of c.parts) this._detach(c, p, 1.6); for (const w of c.B.wheels) this._detach(c, w.wh, 1.3, true);
+    c.root.traverse(o => { if (o.userData.decal) o.visible = false; }); for (const { mt } of c.mats) mt.color.setHex(0x1a1614); this._burst(c);
+  }
+  _replayStop() {
+    const R = this.replay; this.replay = null; $('raceHud').classList.remove('replayOn'); $('replayTag') && $('replayTag').classList.add('hidden');
+    if (R && R.rec) { try { R.rec.stop(); } catch (e) {} }
+    if (this.active && this.over) $('raceEnd').classList.remove('hidden');
+  }
+  _recStart() { // graba la repetición como video del lienzo del juego
+    try { const cv = this.ctx.renderer.domElement, st = cv.captureStream(30), types = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'], type = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+      if (!type) { this._flash('Tu navegador no puede grabar video', '#ffb09a'); return; }
+      const rec = new MediaRecorder(st, { mimeType: type, videoBitsPerSecond: 4e6 }), chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+      rec.onstop = async () => { const blob = new Blob(chunks, { type }), ext = type.startsWith('video/mp4') ? 'mp4' : 'webm', file = new File([blob], `junkyard_jugada.${ext}`, { type });
+        try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Mi mejor jugada en el Junkyard' }); return; } } catch (e) {}
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000); };
+      rec.start(250); this.replay.rec = rec; } catch (e) { console.warn('video', e); }
+  }
   _rank() { // orden de la tabla según el modo
     const L = this.cars.filter(c => !c.boss), b = this.boss || this._bossRef, dm = c => (b && b.dmgBy && b.dmgBy[c.id]) || 0;
     if (this.mode === 'jefe') return L.sort((a, c) => dm(c) - dm(a) || c.kills - a.kills);
@@ -1202,6 +1249,8 @@ export class Derby {
   _myKill(c) { // rachas y combos del jugador: el anunciador los canta
     const me = this.me, t = this.clock;
     me.streak = (me.streak || 0) + 1; me.multi = t - (me.lastKillT || -99) < 4.5 ? (me.multi || 1) + 1 : 1; me.lastKillT = t;
+    { const sc = me.multi * 10 + (c.boss ? 60 : 0) + me.streak * 2 + (c.V.hp > 160 ? 3 : 0), vid = c.id, lab = c.boss ? '¡Derribaste a El Triturador!' : me.multi >= 2 ? `¡${['', '', 'Doble', 'Triple', 'Cuádruple'][Math.min(4, me.multi)]} destrucción!` : `Destrozaste a ${c.name}`;
+      if (!this.best || sc >= this.best.sc) setTimeout(() => { if (!this.active || this.replay) return; const t0 = t - 4.2; this.best = { sc, vid, kx: c.x, kz: c.z, kt: t, lab, frames: this._frames.filter(f => f[0] >= t0).map(f => f.slice()), evs: this._evs.filter(e => e[0] >= t0) }; }, 1600); }
     if (me.nemesis && c.id === me.nemesis) { me.nemesis = null; return this._say('venganza', 'REVENGE!', '#ff6a4a', 3); }
     if (me.multi >= 4) return this._say('total', 'TOTAL DESTRUCTION!', '#ff4a2a', 4);
     if (me.multi === 3) return this._say('triple', 'TRIPLE DESTRUCTION!', '#ff7a2a', 3);
@@ -1569,6 +1618,7 @@ export class Derby {
   _dust(x, z, n) { for (let i = 0; i < n; i++) this._p(null, this.F && this.F.dustCol || 0xd8b088, { k: 'smoke', x: x + rnd(-1.5, 1.5), y: 0.3, z: z + rnd(-1.5, 1.5), vx: rnd(-4, 4), vy: rnd(0.5, 2), vz: rnd(-4, 4), life: rnd(0.6, 1), s0: 0.8, s1: 2.6, a: 0.55 }); }
   _pop(x, y, z, col, r) { this._p(null, col, { k: 'flash', x, y, z, life: 0.45, s0: 0.3, s1: r, a: 0.85, add: true }); }
   _explode(x, y, z, s = 1) {
+    if (!this.replay && this._evs) this._evs.push([this.clock, x, y, z, s]);
     const big = s >= 1.4, lo = LOW_MEM;
     this._pop(x, y, z, 0xfff0c0, 5 * s); this._pop(x, y + 0.5, z, 0xff8030, 3.6 * s);
     // bola de fuego que sube y se abre
@@ -1764,6 +1814,9 @@ export class Derby {
     $('bRaceAgain').innerHTML = this.net ? '↻ Otra ronda' : '↻ Otra ronda';
     $('raceEnd').classList.remove('hidden'); document.body.classList.add('raceover'); C.audio.play(place <= 3 ? 'unlock' : 'checkpoint'); if (place === 1) setTimeout(() => this._say('campeon', null, null, 5), 600); if (C.track) { C.track('dgame'); if (place === 1) C.track('dwin'); }
     try { C.addEcos(rew); if (place <= 2 && C.addGems) setTimeout(() => C.addGems([2, 1][place - 1], 'podio en Destrucción'), 1800); const sv = C.getSave(); if (sv) { const d = sv.derby = sv.derby || {}; d.games = (d.games || 0) + 1; d.kills = (d.kills || 0) + this.me.kills; if (place === 1) d.wins = (d.wins || 0) + 1; C.save && C.save(); } } catch (e) {}
+    { let row = $('replayRow'); if (!row) { row = document.createElement('div'); row.id = 'replayRow'; row.className = 'arenaRow'; const L = $('raceEndList'); L.parentNode.insertBefore(row, L.nextSibling); }
+      row.innerHTML = this.best ? `<button class="btn small" id="bReplay">▶ Ver mi mejor jugada</button><button class="btn alt small" id="bReplayRec">🎬 Guardar como video</button>` : ''; row.classList.toggle('hidden', !this.best);
+      if (this.best) { $('bReplay').onclick = () => { C.audio.play('open'); this.playBest(false); }; $('bReplayRec').onclick = () => { C.audio.play('open'); this.playBest(true); }; } }
     if (C.onFinish) setTimeout(() => { try { C.onFinish(); } catch (e) {} }, 5000);
   }
   // ---------- arena pública: rondas por la hora, resultados y ranking semanal ----------
@@ -1798,6 +1851,7 @@ export class Derby {
   togglePause() { if (this.over) return; this.paused = !this.paused; $('racePause').classList.toggle('hidden', !this.paused); }
   again() { const o = this.opts; this.exit(true); this.start(o); }
   exit(keep) {
+    if (this.replay) this._replayStop(); $('replayRow') && $('replayRow').classList.add('hidden');
     const C = this.ctx; this.active = false; if (this.eng) { this.eng.stop(); this.eng = null; } this.boss = null; $('bossBar') && $('bossBar').classList.add('hidden');
     for (const c of this.cars) c.remove(); this.cars = [];
     C.scene.remove(this.root); this.root = null;
