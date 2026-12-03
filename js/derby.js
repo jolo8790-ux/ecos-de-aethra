@@ -9,7 +9,8 @@ import { garageOf, DRIVERS, retoOk, currentEvent } from './garage.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { glbBuffer, LOW_MEM, shrinkTextures } from './glbload.js';
 import { partClone } from './partmodels.js';
-import { fxTex, makeMount, tickMount, realWheel, rockGeo, rockTex, corrugTex, container, photoGround, photoRock, photoMat, makeTrail, makeReticle } from './derbyfx.js';
+import { fxTex, makeMount, tickMount, realWheel, rockGeo, rockTex, corrugTex, container, photoGround, photoRock, photoMat, makeTrail, makeReticle, applyStyle, STYLE, styleBy } from './derbyfx.js';
+export { STYLE, styleBy };
 import { SERVER } from './net.js';
 export const ROUND_ON = 300; // en la arena pública: rondas de 5 minutos, iguales para todos (por la hora)
 const httpURL = p => SERVER.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:') + p;
@@ -251,14 +252,15 @@ function wheel(V, spikes) {
   const tire = cyl(r, r, w, M(0x1c1a18, { r: 0.95, m: 0 }), 22); tire.rotation.z = Math.PI / 2; g.add(tire);
   const tread = M(0x2a2724, { r: 1, m: 0 });
   for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, b = box(w * 1.04, 0.14, r * 0.32, tread); b.position.set(0, Math.cos(a) * r, Math.sin(a) * r); b.rotation.x = -a; g.add(b); }
-  const rim = cyl(r * 0.55, r * 0.55, w + 0.04, M(0x9aa0a6, { r: 0.35, m: 0.8 }), 10); rim.rotation.z = Math.PI / 2; g.add(rim);
+  const rim = cyl(r * 0.55, r * 0.55, w + 0.04, M(0x9aa0a6, { r: 0.35, m: 0.8 }), 10); rim.rotation.z = Math.PI / 2; rim.userData.rim = 1; g.add(rim);
   const hub = cyl(r * 0.18, r * 0.18, w + 0.12, M(0x3a3a3a, { m: 0.6 }), 8); hub.rotation.z = Math.PI / 2; g.add(hub);
   if (spikes) for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.7, 8), M(0xd8dde2, { r: 0.3, m: 0.9 })); c.rotation.z = -s * Math.PI / 2; c.position.x = s * (w / 2 + 0.3); g.add(c); }
   return g;
 }
-export function buildVehicle(V, paint = null, up = V.up) {
+export function buildVehicle(V, paint = null, up = V.up, sty = null) {
   const B = GLB[V.id] ? buildVehicle3D(V, paint) : buildVehicleParts(V, paint);
   try { if (up && (up[0] || up[1] || up[2])) addUpgradeParts(B, V, up, paint); } catch (e) { console.warn('mejoras', e); }
+  try { applyStyle(B, sty); } catch (e) { console.warn('estilo', e); }
   return B;
 }
 // ---------- las mejoras del taller se ven en el vehículo ----------
@@ -669,10 +671,10 @@ class Car {
   constructor(D, o) {
     Object.assign(this, { x: 0, z: 0, y: 0, vy: 0, yaw: 0, vx: 0, vz: 0, steerA: 0, item: null, n: 0, inv: 0, shieldT: 0, boostT: 0, fireT: 0, burst: 0, burstT: 0, dead: 0, kills: 0, deaths: 0, smokeT: 0, lost: 0, air: false, bump: 0, roll: 0, pitch: 0 }, o);
     this.D = D; this.V = withUp(vehicleById(this.vid), this.up); this.hp = this.V.hp;
-    const B = buildVehicle(this.V, this.paint); this.B = B; this.root = B.root; D.root.add(this.root);
+    const B = buildVehicle(this.V, this.paint, undefined, this.sty); this.B = B; this.root = B.root; D.root.add(this.root);
     this.parts = []; B.body.traverse(m => { if (m.isMesh && m.userData.part) this.parts.push(m); });
     this.parts.sort(() => Math.random() - 0.5);
-    this.mats = []; this.root.traverse(m => { if (m.isMesh && m.material && !m.material.transparent) { m.material = m.material.clone(); this.mats.push({ mt: m.material, c: m.material.color.clone() }); } });
+    this.mats = []; this.root.traverse(m => { if (m.isMesh && m.material && (!m.material.transparent || m.userData.decal)) { m.material = m.material.clone(); this.mats.push({ mt: m.material, c: m.material.color.clone() }); } });
     const lib = D.ctx.charLib();
     if (lib) { this.ch = seatDriver(B.body, lib, this.look, true); if (this.ch) { this.ch.root.position.set(0, B.seat[0], B.seat[1]); this.ch.root.scale.setScalar(this.ch.root.scale.x * 1.05); } }
     this.shadow = new THREE.Mesh(new THREE.CircleGeometry(2.2, 20), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.3, depthWrite: false })); this.shadow.rotation.x = -Math.PI / 2; this.shadow.scale.set(0.8, 1.2, 1); D.root.add(this.shadow);
@@ -697,8 +699,8 @@ export class Derby {
     this.fx = new THREE.Group(); this.root.add(this.fx); this.parts = []; this.poolA = []; this.poolN = []; this.poolS = []; this.poolSA = []; this.scorch = []; this.boomL = null; this.aimRet = null; this.shots = []; this.debris = []; this.crates = []; this.strikes = []; this.planes = []; this.tw = null; this._evSlot = undefined; this._evToast = false;
     const sv = C.getSave() || {}, G = garageOf(sv);
     this.net = opts.net || null; this.ep = opts.ep || 0;
-    const DG = derbyGarage(sv), pt = DPAINTS.find(p => p.id === DG.paint[opts.vehicle]);
-    this.me = new Car(this, { id: this.net ? this.net.me : 'me', name: (sv.name || 'Tú').slice(0, 16), you: true, vid: opts.vehicle, up: upOf(sv, opts.vehicle), paint: pt ? pt.c : null, look: driverLook(sv, G.driver || 'hero') });
+    const DG = derbyGarage(sv), pt = DPAINTS.find(p => p.id === DG.paint[opts.vehicle]) || STYLE.paint.find(p => p.id === DG.paint[opts.vehicle]), sty = { ...(DG.style && DG.style[opts.vehicle] || {}), paint: DG.paint[opts.vehicle] };
+    this.me = new Car(this, { id: this.net ? this.net.me : 'me', name: (sv.name || 'Tú').slice(0, 16), you: true, vid: opts.vehicle, up: upOf(sv, opts.vehicle), paint: pt ? pt.c : null, sty, look: driverLook(sv, G.driver || 'hero') });
     this.cars = [this.me];
     const pool = DRIVERS.filter(d => d.id !== 'hero').sort(() => Math.random() - 0.5);
     this.bots = opts.bots ?? 5;
@@ -821,7 +823,7 @@ export class Derby {
   }
   _addBot(id, d, k) {
     const sv = this.ctx.getSave() || {};
-    const b = new Car(this, { id, name: d.name, cpu: true, drv: d.id, vid: VEHICLES[(k * 3 + Math.floor(Math.random() * VEHICLES.length)) % VEHICLES.length].id, up: [0, 1, 2].map(() => Math.floor(Math.random() * 2.2)), paint: Math.random() < 0.5 ? DPAINTS[1 + Math.floor(Math.random() * (DPAINTS.length - 1))].c : null, look: driverLook(sv, d.id), skill: 0.82 + Math.random() * 0.15 });
+    const b = new Car(this, { id, name: d.name, cpu: true, drv: d.id, vid: VEHICLES[(k * 3 + Math.floor(Math.random() * VEHICLES.length)) % VEHICLES.length].id, up: [0, 1, 2].map(() => Math.floor(Math.random() * 2.2)), paint: Math.random() < 0.5 ? DPAINTS[1 + Math.floor(Math.random() * (DPAINTS.length - 1))].c : null, sty: Math.random() < 0.45 ? { decal: STYLE.decal[1 + Math.floor(Math.random() * (STYLE.decal.length - 1))].id, rim: STYLE.rim[Math.floor(Math.random() * STYLE.rim.length)].id, trail: Math.random() < 0.5 ? STYLE.trail[1 + Math.floor(Math.random() * (STYLE.trail.length - 1))].id : 'fuego' } : null, look: driverLook(sv, d.id), skill: 0.82 + Math.random() * 0.15 });
     this.cars.push(b); return b;
   }
   _spawn(c, first = false) {
@@ -840,6 +842,7 @@ export class Derby {
     for (const p of c.parts) { if (p.userData.home) { p.userData.home.parent.add(p); p.position.copy(p.userData.home.pos); p.quaternion.copy(p.userData.home.q); p.scale.setScalar(1); } p.visible = true; }
     for (const w of c.B.wheels) { w.piv.add(w.wh); w.wh.position.set(0, 0, 0); w.wh.rotation.set(0, 0, 0); w.wh.scale.setScalar(1); w.wh.visible = true; }
     for (const { mt, c: col } of c.mats) mt.color.copy(col);
+    c.root.traverse(o => { if (o.userData.decal) o.visible = true; });
   }
   _crate(i) { // las cajas salen siempre en los mismos lugares (así todos los jugadores ven las mismas)
     if (this.crates.some(c => c.i === i)) return;
@@ -1069,6 +1072,7 @@ export class Derby {
     if (c.V.boom && !c.remote) { this._explode(c.x, c.y + 1, c.z, 2.4); this._blast({ x: c.x, y: c.y + 1, z: c.z, r: 8, dmg: 40, owner: c, kind: 'cisterna', remote: false }, null); }
     for (const p of c.parts.slice(c.lost)) this._detach(c, p, 1.6); c.lost = c.parts.length;
     for (const w of c.B.wheels) this._detach(c, w.wh, 1.3, true);
+    c.root.traverse(o => { if (o.userData.decal) o.visible = false; }); if (c.ntrail) { this._fadeTrail(c.ntrail); c.ntrail = null; }
     for (const { mt } of c.mats) mt.color.setHex(0x1a1614);
     this._burst(c);
     this._wreck(c);
@@ -1407,7 +1411,13 @@ export class Derby {
     if (!c.dead && dmg > 0.6 && Math.random() < dt * (dmg - 0.5) * 14) { const a = rnd(0, 6.28); this._p(null, 0xffd890, { k: 'spark', x: c.x + Math.sin(a) * 1.1, y: c.y + rnd(0.8, 1.8), z: c.z + Math.cos(a) * 1.1, vx: rnd(-4, 4), vy: rnd(1, 5), vz: rnd(-4, 4), life: 0.3, s0: 1, s1: 0.2, a: 1, g: 14 }); } // chisporrotea cuando está por reventar
     if (c.shieldT > 0) { if (!c.bubble) { c.bubble = new THREE.Mesh(new THREE.SphereGeometry(2.8, 20, 14), new THREE.MeshBasicMaterial({ color: 0x9fe3ff, transparent: true, opacity: 0.25, depthWrite: false, blending: THREE.AdditiveBlending })); c.bubble.position.y = 1.2; R.add(c.bubble); } c.bubble.scale.setScalar(1 + Math.sin(this.clock * 6) * 0.04); }
     else if (c.bubble) { R.remove(c.bubble); c.bubble = null; }
-    if (c.boostT > 0 && (c.puffT = (c.puffT || 0) - dt) <= 0) { c.puffT = 0.03; this._flame(c.x - Math.sin(c.yaw) * 2.4, c.y + 0.9, c.z - Math.cos(c.yaw) * 2.4, -Math.sin(c.yaw) * 6, 1, -Math.cos(c.yaw) * 6); }
+    const TR = c.sty && c.sty.trail && c.sty.trail !== 'fuego' ? styleBy('trail', c.sty.trail) : null;
+    if (c.boostT > 0 && (c.puffT = (c.puffT || 0) - dt) <= 0) { c.puffT = 0.03; const bx = c.x - Math.sin(c.yaw) * 2.4, bz = c.z - Math.cos(c.yaw) * 2.4;
+      if (!TR) this._flame(bx, c.y + 0.9, bz, -Math.sin(c.yaw) * 6, 1, -Math.cos(c.yaw) * 6);
+      else { const col = TR.f ? TR.f[Math.random() < 0.5 ? 0 : 1] : new THREE.Color().setHSL((this.clock * 0.8 + Math.random() * 0.15) % 1, 1, 0.6).getHex(); this._p(null, col, { k: 'fire', x: bx, y: c.y + 0.9, z: bz, vx: -Math.sin(c.yaw) * 6, vy: 1, vz: -Math.cos(c.yaw) * 6, life: rnd(0.25, 0.45), s0: 0.8, s1: 2.2, a: 0.9, add: true }); } }
+    if (TR && c.boostT > 0 && !c.dead) { if (!c.ntrail) { c.ntrail = makeTrail(TR.c < 0 ? 0xffffff : TR.c, 0.45, LOW_MEM ? 14 : 24); this.fx.add(c.ntrail); }
+      if (TR.c < 0) c.ntrail.userData.C.setHSL(this.clock * 0.6 % 1, 1, 0.55); c.ntrail.userData.push(c.x - Math.sin(c.yaw) * 2.2, c.y + 0.8, c.z - Math.cos(c.yaw) * 2.2); }
+    else if (c.ntrail) { this._fadeTrail(c.ntrail); c.ntrail = null; }
     if (!c.air && c.speed > 10 && (c.dustT = (c.dustT || 0) - dt) <= 0) { c.dustT = c.ctl && c.ctl.drift ? 0.03 : 0.12; this._smoke(c.x - Math.sin(c.yaw) * 2, 0.4, c.z - Math.cos(c.yaw) * 2, 0xd8b088, 0.9); }
     if (c.burnT > 0 && Math.random() < 0.5) this._flame(c.x + rnd(-1, 1), c.y + 1.2, c.z + rnd(-1, 1), 0, 3, 0);
     if (c.ch && c.ch.mixer) c.ch.mixer.update(0);
@@ -1538,7 +1548,7 @@ export class Derby {
     if (host && (this._botT = (this._botT || 0) - dt) <= 0) { this._botT = 2;
       if (mine.length < want) { const used = new Set(this.cars.map(c => c.name)), d = DRIVERS.filter(x => x.id !== 'hero' && !used.has(x.name))[0] || DRIVERS[1], b = this._addBot(me.id + '-b' + (this.bid = (this.bid || 0) + 1), d, this.bid); this._spawn(b, true); this._tagFor(b); }
       else if (mine.length > want) { const b = mine[mine.length - 1]; b.remove(); this.cars.splice(this.cars.indexOf(b), 1); } }
-    N.set({ n: me.name, s: 'derby', ep: this.ep, v: me.V.id, u: me.V.up, pa: me.paint ?? null, d: G.driver || 'hero', h: sv.hero || 'lia', c: sv.custom || {}, st: this._pack(me),
+    N.set({ n: me.name, s: 'derby', ep: this.ep, v: me.V.id, u: me.V.up, pa: me.paint ?? null, sy: me.sty || null, d: G.driver || 'hero', h: sv.hero || 'lia', c: sv.custom || {}, st: this._pack(me),
       b: host ? this.cars.filter(c => c.cpu && !c.remote).map(c => [c.id, c.name, c.V.id, c.drv || '', ...this._pack(c)]) : [] });
     N.tick(dt);
     const seen = new Set(), list = [];
@@ -1550,7 +1560,7 @@ export class Derby {
     for (const it of list) {
       const p = { id: it.id }, P = it.P; seen.add(p.id);
       let c = this.cars.find(o => o.id === p.id);
-      if (!c) { c = new Car(this, { id: p.id, name: String(P.n || 'Jugador').slice(0, 16), remote: true, human: !it.bot, vid: vehicleById(P.v).id, up: Array.isArray(P.u) ? P.u : [0, 0, 0], paint: typeof P.pa === 'number' ? P.pa : null, look: driverLook({ hero: P.h || 'lia', custom: P.c || {} }, P.d || 'hero') }); this.cars.push(c); this._tagFor(c); if (!it.bot) this._chat(`${c.name} entró a la arena`); }
+      if (!c) { c = new Car(this, { id: p.id, name: String(P.n || 'Jugador').slice(0, 16), remote: true, human: !it.bot, vid: vehicleById(P.v).id, up: Array.isArray(P.u) ? P.u : [0, 0, 0], paint: typeof P.pa === 'number' ? P.pa : null, sty: P.sy && typeof P.sy === 'object' ? { decal: String(P.sy.decal || ''), rim: String(P.sy.rim || ''), trail: String(P.sy.trail || ''), paint: String(P.sy.paint || '') } : null, look: driverLook({ hero: P.h || 'lia', custom: P.c || {} }, P.d || 'hero') }); this.cars.push(c); this._tagFor(c); if (!it.bot) this._chat(`${c.name} entró a la arena`); }
       const a = it.st; c.net = { x: +a[0], y: +a[1], z: +a[2], yaw: +a[3] }; c.fwdV = +a[4] || 0; c.hp = +a[5] || 0;
       const dead = !!a[6]; if (dead && !c.dead) { c.dead = 99; this._explode(c.x, c.y + 1, c.z, 1.6); for (const pp of c.parts.slice(c.lost)) this._detach(c, pp, 1.6); c.lost = c.parts.length; for (const w of c.B.wheels) this._detach(c, w.wh, 1.3, true); for (const { mt } of c.mats) mt.color.setHex(0x1a1614); c.wreckT = 3.2; this._burst(c); }
       if (!dead && c.dead) { c.dead = 0; this._restore(c); c.lost = 0; c.x = c.net.x; c.z = c.net.z; }

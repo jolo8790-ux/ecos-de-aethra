@@ -18,7 +18,8 @@ import { FX } from './fx.js';
 import { loadCharacterLibrary, createCharacter, customLook, CUSTOM, DEFAULT_CUSTOM, auraOf } from './characters.js';
 import { loadProps } from './props.js';
 import { Race, TRACKS, RACE_LAPS, driverLook, recKey, trackSvg } from './race.js';
-import { Derby, ARENAS, arenaOn, arenasOn, arenaById, arenaFromCode, publicArena, ROUND_ON, VEHICLES, UPGRADES, DPAINTS, derbyGarage, upOf, loadVehicleModels, loadVehicleModelsDone, vehicleOk, buildVehicle } from './derby.js';
+import { decalTex } from './derbyfx.js';
+import { Derby, ARENAS, arenaOn, arenasOn, arenaById, arenaFromCode, publicArena, ROUND_ON, VEHICLES, UPGRADES, DPAINTS, STYLE, styleBy, derbyGarage, upOf, loadVehicleModels, loadVehicleModelsDone, vehicleOk, buildVehicle } from './derby.js';
 import { generalTabla, comMia, comCrear, comUnirse, comSalir, comEditar, comExpulsar, comLista } from './cuenta.js';
 import { escudoSVG, randomEscudo, ESC_COLORS, ESC_EMBLEMS, ESC_SHAPES, ESC_PATTERNS, COM_COST } from './comunidad.js';
 import { Cuenta, codeOf, conectar, recuperar, guardarDatos, usar, bajarDatos, marcarSubido, entrarConPin, crearPin, subirTraspaso, bajarTraspaso, copaInicio, copaFin, apuestaEntrar, apuestaFin, apuestaEstado, fromServer, setNick, amigosLista, amigosPedir, amigosResponder, amigosQuitar, amigosVitrina, setSala, setAvatar } from './cuenta.js';
@@ -3565,7 +3566,7 @@ function buildTaller() {
     { loading: !ready, locked: secretLocked, lib: charLib, look: driverLook(sv, D.id), lookKey: D.id, lockedDriver: !driverOk(sv, D), parts: tallUI.tryPart ? { ...G.parts, [tallUI.tryPart.cat]: tallUI.tryPart.id } : (VC ? VC.parts : null) });
   const tabs = [['karts', '🏎', 'Karts'], ['mejoras', '⚙', 'Mejoras'], ['piezas', '🛞', 'Piezas'], ['pintura', '🎨', 'Pintura'], ['estela', '🔥', 'Estela'], ['pilotos', '🧑‍✈️', 'Pilotos']];
   $('tallTabs').innerHTML = tabs.map(([id, ic, n]) => `<button class="${tallUI.tab === id ? 'sel' : ''}" data-t="${id}"><b>${ic}</b><small>${n}</small></button>`).join('');
-  $('tallTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tallUI.tab = b.dataset.t; tallUI.driverView = null; tallUI.tryPart = tallUI.tryUp = null; audio.play('uiMove'); buildTaller(); });
+  $('tallTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tallUI.tab = b.dataset.t; tallUI.driverView = null; tallUI.tryPart = tallUI.tryUp = tallUI.trySty = null; audio.play('uiMove'); buildTaller(); });
   const body = $('tallBody'); body.innerHTML = '';
   { const K = kartById(G.kart), Dn = DRIVERS.find(d => d.id === (G.driver || 'hero')) || DRIVERS[0], Pn = PAINTS.find(p => p.id === G.paint) || PAINTS[0], Tn = TRAILS.find(t => t.id === G.trail) || TRAILS[0];
     $('tallSum').innerHTML = `Llevas: <b>${K.name}</b> · ${Dn.id === 'hero' ? (sv.name || 'tu héroe') : Dn.name} · pintura ${Pn.name.toLowerCase()} · estela ${Tn.name.toLowerCase()}`; }
@@ -3663,18 +3664,32 @@ onPartLoaded(() => { clearTimeout(_tallRefresh); _tallRefresh = setTimeout(() =>
 function buildTallerDerby() {
   preloadParts(DERBY_PARTS);
   const sv = save, G = garageOf(sv), DG = derbyGarage(sv), ecos = sv.ecos || 0, V = VEHICLES.find(v => v.id === raceUI.vehicle) || VEHICLES[0], up = upOf(sv, V.id);
-  const pt = DPAINTS.find(p => p.id === (DG.paint[V.id] || 'orig')) || DPAINTS[0];
+  const pt = DPAINTS.find(p => p.id === (DG.paint[V.id] || 'orig')) || STYLE.paint.find(p => p.id === DG.paint[V.id]) || DPAINTS[0];
+  const own = DG.cos = DG.cos || [], stOf = () => (DG.style = DG.style || {})[V.id] = DG.style[V.id] || {}, myStyle = { ...stOf(), paint: DG.paint[V.id] };
+  const shownStyle = tallUI.trySty ? { ...myStyle, ...tallUI.trySty } : myStyle, shownPaint = tallUI.trySty && tallUI.trySty.paint ? (STYLE.paint.find(p => p.id === tallUI.trySty.paint) || pt).c : pt.c;
   $('tallSub').innerHTML = `Tienes <b class="ecoTag">✧ ${ecos} Ecos</b><span class="long">. Ganas Ecos destrozando en la arena y en todo el juego.</span>`;
   $('tallName').innerHTML = `${V.name}<small>${V.perk ? '★ ' + V.perk : 'Vehículo de la arena'}</small>`;
   $('tallPrev').style.visibility = $('tallNext').style.visibility = 'hidden';
   const dId = tallUI.tab === 'pilotos' && tallUI.driverView ? tallUI.driverView : (G.driver || 'hero'), D = DRIVERS.find(d => d.id === dId) || DRIVERS[0];
-  if (showroom) { const ready = loadVehicleModelsDone(); showroom.showVehicle(V.id, pt.c, { up: tallUI.tryUp || up, loading: !ready, lib: charLib, look: driverLook(sv, D.id), lookKey: D.id }); }
-  const tabs = [['mejoras', '⚙', 'Mejoras'], ['pintura', '🎨', 'Pintura'], ['pilotos', '🧑‍✈️', 'Pilotos']];
+  if (showroom) { const ready = loadVehicleModelsDone(); showroom.showVehicle(V.id, shownPaint, { up: tallUI.tryUp || up, sty: shownStyle, loading: !ready, lib: charLib, look: driverLook(sv, D.id), lookKey: D.id }); }
+  const tabs = [['mejoras', '⚙', 'Mejoras'], ['pintura', '🎨', 'Pintura'], ['estilo', '✦', 'Estilo'], ['pilotos', '🧑‍✈️', 'Pilotos']];
   $('tallTabs').innerHTML = tabs.map(([id, ic, n]) => `<button class="${tallUI.tab === id ? 'sel' : ''}" data-t="${id}"><b>${ic}</b><small>${n}</small></button>`).join('');
   $('tallTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tallUI.tab = b.dataset.t; tallUI.driverView = null; tallUI.tryPart = tallUI.tryUp = null; audio.play('uiMove'); buildTaller(); });
   const Dn = DRIVERS.find(d => d.id === (G.driver || 'hero')) || DRIVERS[0];
   $('tallSum').innerHTML = `Llevas: <b>${V.name}</b> · ${Dn.id === 'hero' ? (sv.name || 'tu héroe') : Dn.name} · pintura ${pt.name.toLowerCase()} · blindaje ${up[0]} · motor ${up[1]} · embestida ${up[2]}`;
   const body = $('tallBody'); body.innerHTML = '';
+  function styleCard(box, k, P, icon) { // calcomanías, llantas, estelas y pinturas metalizadas: se prueban gratis y se compran con Ecos
+    const cur = k === 'paint' ? DG.paint[V.id] : stOf()[k] || STYLE[k][0].id, on = cur === P.id, has = !P.price || own.includes(k + ':' + P.id), trying = tallUI.trySty && tallUI.trySty[k] === P.id;
+    const b = document.createElement('button'); b.className = 'swatch' + (on ? ' on' : '') + (trying ? ' try' : '');
+    b.innerHTML = `${icon}<b>${P.name}</b><small>${on ? '✔ Puesta' : has ? 'Usar' : trying ? (ecos >= P.price ? `Comprar ✧ ${P.price}` : `Faltan ${P.price - ecos}`) : `✧ ${P.price}`}</small>`;
+    b.onclick = () => {
+      if (has) { if (k === 'paint') DG.paint[V.id] = P.id; else stOf()[k] = P.id; tallUI.trySty = null; audio.play('open'); save2(P.name); return; }
+      if (!trying) { tallUI.trySty = { [k]: P.id }; audio.play('uiMove'); buildTaller(); return; } // primer toque: se prueba
+      if (ecos < P.price) { audio.play('powerFail'); toast(`Te faltan ${P.price - ecos} Ecos`); return; }
+      sv.ecos = ecos - P.price; own.push(k + ':' + P.id); if (k === 'paint') DG.paint[V.id] = P.id; else stOf()[k] = P.id; tallUI.trySty = null; audio.play('unlock'); save2(`${P.name} es tuyo`);
+    };
+    box.appendChild(b);
+  }
   const save2 = msg => { writeSave(save); buildTaller(); refreshRaceMenu(); if (showroom) showroom.celebrate(); if (msg) toast('✔ ' + msg); };
   if (tallUI.tab === 'mejoras') {
     body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:0 0 4px">${V.desc} Cada vehículo guarda sus mejoras.</div>`);
@@ -3694,7 +3709,17 @@ function buildTallerDerby() {
     const box = document.createElement('div'); box.className = 'swatches'; body.appendChild(box);
     for (const P of DPAINTS) { const on = pt.id === P.id, b = document.createElement('button'); b.className = 'swatch' + (on ? ' on' : '');
       b.innerHTML = `<i style="background:${P.c == null ? 'linear-gradient(135deg,#c8632a,#4a8a3a 50%,#6a7684)' : '#' + P.c.toString(16).padStart(6, '0')}"></i><b>${P.name}</b><small>${on ? '✔ Puesta' : 'Gratis'}</small>`;
-      b.onclick = () => { DG.paint[V.id] = P.id; audio.play('open'); save2(`Pintura: ${P.name}`); }; box.appendChild(b); }
+      b.onclick = () => { DG.paint[V.id] = P.id; tallUI.trySty = null; audio.play('open'); save2(`Pintura: ${P.name}`); }; box.appendChild(b); }
+    body.insertAdjacentHTML('beforeend', '<div class="sub" style="font-size:13px;margin:10px 0 6px">✦ Pinturas metalizadas: brillan con el sol de la arena.</div>');
+    const box2 = document.createElement('div'); box2.className = 'swatches'; body.appendChild(box2);
+    for (const P of STYLE.paint) styleCard(box2, 'paint', P, `<i style="background:radial-gradient(circle at 35% 30%,#fff 0,#${P.c.toString(16).padStart(6, '0')} 45%,#111 120%)"></i>`);
+  } else if (tallUI.tab === 'estilo') {
+    body.insertAdjacentHTML('beforeend', '<div class="sub" style="font-size:13px;margin:0 0 4px">Solo cambian cómo se ve: tócalo para verlo en tu vehículo y cómpralo con Ecos.</div>');
+    const sec = (title, k, icon) => { body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:8px 0 4px;font-weight:800">${title}</div>`); const box = document.createElement('div'); box.className = 'swatches'; body.appendChild(box); for (const P of STYLE[k]) styleCard(box, k, P, icon(P)); };
+    sec('Calcomanías', 'decal', P => P.id === 'nada' ? '<i style="background:#333"></i>' : `<i class="decalPrev" data-d="${P.id}"></i>`);
+    sec('Llantas', 'rim', P => `<i style="background:radial-gradient(circle,#${P.c.toString(16).padStart(6, '0')} 0 38%,#1a1a1a 40% 62%,#2a2826 64%)${P.e ? ';box-shadow:0 0 10px #' + P.e.toString(16).padStart(6, '0') : ''}"></i>`);
+    sec('Estela del nitro', 'trail', P => `<i style="background:${P.id === 'fuego' ? 'linear-gradient(90deg,#ffe060,#ff6020)' : P.c < 0 ? 'linear-gradient(90deg,#f33,#fd3,#3f6,#3cf,#a3f)' : `linear-gradient(90deg,#fff,#${P.c.toString(16).padStart(6, '0')})`}"></i>`);
+    body.querySelectorAll('.decalPrev').forEach(el => { const t = decalTex(el.dataset.d); el.style.background = `#555 url(${t.image.toDataURL()}) center/contain no-repeat`; });
   } else {
     body.insertAdjacentHTML('beforeend', '<div class="sub" style="font-size:13px;margin:0 0 4px">El mismo piloto maneja tu kart y tu vehículo de la arena.</div>');
     const box = document.createElement('div'); box.className = 'partGrid'; body.appendChild(box);
@@ -3712,7 +3737,7 @@ const tallStep = d => {
 };
 $('tallPrev').onclick = () => tallStep(-1);
 $('tallNext').onclick = () => tallStep(1);
-$('bTallBack').onclick = () => { tallUI.tryPart = tallUI.tryUp = null; if (showroom) showroom.stop(); $('taller').classList.add('hidden'); $(tallUI.from).classList.remove('hidden'); refreshRaceMenu(); };
+$('bTallBack').onclick = () => { tallUI.tryPart = tallUI.tryUp = tallUI.trySty = null; if (showroom) showroom.stop(); $('taller').classList.add('hidden'); $(tallUI.from).classList.remove('hidden'); refreshRaceMenu(); };
 $('bRaceTaller').onclick = () => { $('raceMenu').classList.add('hidden'); openTaller('raceMenu'); };
 // ---------- Cuenta en el servidor: trofeos y partida a salvo ----------
 // Cada partida tiene su cuenta: se crea sola la primera vez, se respalda cada 30 s (y al cerrar o cambiar de app)

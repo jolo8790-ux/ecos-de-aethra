@@ -2,6 +2,7 @@
 // y el arma montada a la vista sobre el vehículo (cambia según el arma que tengas).
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { DecalGeometry as _Decal } from 'three/addons/geometries/DecalGeometry.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 function tex(size, draw) {
@@ -155,8 +156,8 @@ export function realWheel(r, w, spikes) {
   }
   const K = mats(), g = new THREE.Group();
   const rimM = G.rimM || (G.rimM = new THREE.MeshStandardMaterial({ color: 0x8a9096, roughness: 0.3, metalness: 0.9 })), holeM = G.holeM || (G.holeM = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.6, metalness: 0.5 }));
-  g.add(new THREE.Mesh(G.tire, G.tireM)); g.add(new THREE.Mesh(G.dish, holeM)); g.add(new THREE.Mesh(G.rim, rimM));
-  for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(G.spoke, rimM); s.rotation.x = i / 6 * Math.PI * 2; s.position.set(0, Math.cos(i / 6 * Math.PI * 2) * r * 0.27, Math.sin(i / 6 * Math.PI * 2) * r * 0.27); g.add(s); }
+  g.add(new THREE.Mesh(G.tire, G.tireM)); g.add(new THREE.Mesh(G.dish, holeM)); const rm = new THREE.Mesh(G.rim, rimM); rm.userData.rim = 1; g.add(rm);
+  for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(G.spoke, rimM); s.userData.rim = 1; s.rotation.x = i / 6 * Math.PI * 2; s.position.set(0, Math.cos(i / 6 * Math.PI * 2) * r * 0.27, Math.sin(i / 6 * Math.PI * 2) * r * 0.27); g.add(s); }
   for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * Math.PI * 2, t = new THREE.Mesh(G.nut, K.steel); t.position.set(0, Math.cos(a) * r * 0.22, Math.sin(a) * r * 0.22); g.add(t); }
   g.add(new THREE.Mesh(G.cap, K.steel));
   if (spikes) for (const sd of [-1, 1]) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.7, 8), K.steel); c.rotation.z = -sd * Math.PI / 2; c.position.x = sd * (w / 2 + 0.3); g.add(c); }
@@ -292,6 +293,7 @@ export function makeTrail(col = 0xb070ff, width = 0.7, n = 28) {
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
   m.frustumCulled = false; m.renderOrder = 3;
   const pts = [], C = new THREE.Color(col), W = new THREE.Color(0xffffff);
+  m.userData.C = C;
   m.userData.push = (x, y, z, t) => {
     pts.unshift([x, y, z, t]); if (pts.length > n) pts.pop();
     for (let i = 0; i < n; i++) {
@@ -319,4 +321,73 @@ export function makeReticle() {
     _retT = new THREE.CanvasTexture(cv); _retT.colorSpace = THREE.SRGBColorSpace; }
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: _retT, transparent: true, depthTest: false, depthWrite: false }));
   sp.renderOrder = 10; sp.frustumCulled = false; return sp;
+}
+
+// ---------- estilo del vehículo: calcomanías, llantas y estelas de nitro (solo se ven: no cambian el juego) ----------
+export const STYLE = {
+  decal: [{ id: 'nada', name: 'Sin calcomanía', price: 0 }, { id: 'llamas', name: 'Llamas', price: 250 }, { id: 'rayo', name: 'Relámpago', price: 250 }, { id: 'numero', name: 'Número 8', price: 200 },
+    { id: 'garras', name: 'Zarpazo', price: 300 }, { id: 'calavera', name: 'Calavera', price: 400 }, { id: 'tribal', name: 'Tribal', price: 350 }, { id: 'cuadros', name: 'Bandera a cuadros', price: 300 }],
+  rim: [{ id: 'acero', name: 'Acero', price: 0, c: 0x8a9096 }, { id: 'negro', name: 'Negro mate', price: 150, c: 0x1e1e22, r: 0.6, m: 0.4 }, { id: 'oro', name: 'Oro', price: 400, c: 0xe0b040, r: 0.22, m: 1 },
+    { id: 'cromo', name: 'Cromo', price: 300, c: 0xf0f4f8, r: 0.08, m: 1 }, { id: 'rojo', name: 'Rojo', price: 200, c: 0xc02020, r: 0.35, m: 0.6 }, { id: 'neon', name: 'Neón', price: 500, c: 0x30ffd0, e: 0x20d0a0 }],
+  trail: [{ id: 'fuego', name: 'Fuego', price: 0 }, { id: 'plasma', name: 'Plasma azul', price: 350, c: 0x40a0ff, f: [0x80c8ff, 0x3070ff] }, { id: 'toxico', name: 'Tóxico', price: 350, c: 0x60ff40, f: [0xb0ff60, 0x40d020] },
+    { id: 'lila', name: 'Rayo lila', price: 450, c: 0xb070ff, f: [0xd8b0ff, 0x9a50ff] }, { id: 'oro', name: 'Dorado', price: 450, c: 0xffc830, f: [0xffe080, 0xffa020] }, { id: 'arcoiris', name: 'Arcoíris', price: 700, c: -1, f: null }],
+  paint: [{ id: 'metal_oro', name: 'Oro pulido', price: 800, c: 0xc89a3a }, { id: 'metal_cromo', name: 'Cromado', price: 900, c: 0xc8ccd2 }, { id: 'metal_perla', name: 'Perla', price: 600, c: 0xe8e4dc }, { id: 'metal_magma', name: 'Magma', price: 700, c: 0x8a1a08 }]
+};
+export const styleBy = (k, id) => STYLE[k].find(s => s.id === id) || STYLE[k][0];
+const _dtex = {};
+export function decalTex(id) { // dibujadas a mano en un lienzo: nada de imágenes ajenas
+  if (_dtex[id]) return _dtex[id];
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'), W = 512, H = 256;
+  const grad = (a, b) => { const l = g.createLinearGradient(0, H, 0, 0); l.addColorStop(0, a); l.addColorStop(1, b); return l; };
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  if (id === 'llamas') { g.fillStyle = grad('#ffe040', '#d81e00'); g.strokeStyle = '#2a0a00'; g.lineWidth = 7; g.beginPath(); g.moveTo(0, H * 0.95);
+    for (let k = 0; k < 6; k++) { const x0 = k * 85, h = 0.25 + (k % 3) * 0.13 + k * 0.04; g.quadraticCurveTo(x0 + 30, H * (0.9 - h * 1.4), x0 + 70, H * (0.25 - h * 0.2)); g.quadraticCurveTo(x0 + 50, H * (0.65 - h * 0.5), x0 + 90, H * 0.8); }
+    g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fill(); g.stroke(); }
+  else if (id === 'rayo') { g.fillStyle = grad('#ffd020', '#fff6a0'); g.strokeStyle = '#1a1400'; g.lineWidth = 8; g.beginPath();
+    const P = [[20, 150], [190, 70], [175, 120], [330, 50], [300, 110], [495, 40], [320, 170], [340, 130], [180, 210], [200, 160]]; P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); g.stroke(); }
+  else if (id === 'numero') { g.fillStyle = '#f4f4f0'; g.strokeStyle = '#111'; g.lineWidth = 10; g.beginPath(); g.arc(W / 2, H / 2, 112, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#111'; g.font = '900 190px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('8', W / 2, H / 2 + 10); }
+  else if (id === 'garras') { for (let k = 0; k < 4; k++) { g.strokeStyle = '#111'; g.lineWidth = 34; g.beginPath(); g.moveTo(90 + k * 80, 30); g.quadraticCurveTo(150 + k * 80, 120, 120 + k * 80, 230); g.stroke();
+    g.strokeStyle = '#d02010'; g.lineWidth = 20; g.stroke(); } }
+  else if (id === 'calavera') { g.fillStyle = '#f2efe6'; g.strokeStyle = '#111'; g.lineWidth = 8; g.beginPath(); g.ellipse(W / 2, 105, 88, 82, 0, 0, 7); g.fill(); g.stroke();
+    g.fillRect(W / 2 - 52, 160, 104, 62); g.strokeRect(W / 2 - 52, 160, 104, 62); g.fillStyle = '#111';
+    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(W / 2 + s * 36, 110, 26, 30, 0, 0, 7); g.fill(); }
+    g.beginPath(); g.moveTo(W / 2, 140); g.lineTo(W / 2 - 13, 165); g.lineTo(W / 2 + 13, 165); g.fill(); for (const x of [-30, 0, 30]) g.fillRect(W / 2 + x - 3, 180, 6, 42);
+    g.strokeStyle = '#111'; g.lineWidth = 22; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(W / 2 - 200 * s, 40); g.lineTo(W / 2 + 200 * s, 230); g.stroke(); }
+    g.strokeStyle = '#f2efe6'; g.lineWidth = 12; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(W / 2 - 200 * s, 40); g.lineTo(W / 2 - 100 * s, 88); g.moveTo(W / 2 + 100 * s, 183); g.lineTo(W / 2 + 200 * s, 230); g.stroke(); } }
+  else if (id === 'tribal') { g.fillStyle = '#141414'; for (const s of [-1, 1]) { g.save(); g.translate(W / 2, H / 2); g.scale(s, 1); g.beginPath(); g.moveTo(0, -20);
+    g.bezierCurveTo(60, -110, 160, -60, 240, -100); g.bezierCurveTo(170, -30, 120, -30, 90, 0); g.bezierCurveTo(160, 10, 200, 60, 250, 100); g.bezierCurveTo(150, 80, 70, 40, 0, 20); g.closePath(); g.fill(); g.restore(); } }
+  else if (id === 'cuadros') { const s = 32; for (let y = 0; y < H; y += s) for (let x = 0; x < W; x += s) { if (((x + y) / s) % 2) continue; const fade = Math.min(1, (W - x) / 200); g.fillStyle = `rgba(16,16,16,${fade})`; g.fillRect(x, y, s, s); } for (let y = 0; y < H; y += s) for (let x = 0; x < W; x += s) { if (!(((x + y) / s) % 2)) continue; g.fillStyle = `rgba(245,245,240,${Math.min(1, (W - x) / 200)})`; g.fillRect(x, y, s, s); } }
+  // desgaste: la calcomanía también recibe golpes
+  g.globalCompositeOperation = 'destination-out'; for (let k = 0; k < 90; k++) { g.fillStyle = `rgba(0,0,0,${0.3 + Math.random() * 0.7})`; g.beginPath(); g.arc(Math.random() * W, Math.random() * H, Math.random() * 6 + 1, 0, 7); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return (_dtex[id] = t);
+}
+let _chromeEnv = null;
+function chromeEnv() { // cielo y suelo pintados en un cubo: los metales tienen algo que reflejar en cualquier lugar
+  if (_chromeEnv) return _chromeEnv;
+  const face = (top, mid, bot, sun) => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), l = g.createLinearGradient(0, 0, 0, 64);
+    l.addColorStop(0, top); l.addColorStop(0.5, mid); l.addColorStop(0.52, '#5a4434'); l.addColorStop(1, bot); g.fillStyle = l; g.fillRect(0, 0, 64, 64);
+    if (sun) { const r = g.createRadialGradient(40, 22, 0, 40, 22, 22); r.addColorStop(0, 'rgba(255,250,230,1)'); r.addColorStop(1, 'rgba(255,250,230,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); } return c; };
+  const side = s => face('#7ab0e8', '#f0e4d0', '#3a2a20', s), up = document.createElement('canvas'); up.width = up.height = 64; { const g = up.getContext('2d'); g.fillStyle = '#9cc8f4'; g.fillRect(0, 0, 64, 64); }
+  const dn = document.createElement('canvas'); dn.width = dn.height = 64; { const g = dn.getContext('2d'); g.fillStyle = '#4a3828'; g.fillRect(0, 0, 64, 64); }
+  const t = new THREE.CubeTexture([side(true), side(false), up, dn, side(false), side(true)]); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return (_chromeEnv = t);
+}
+const _rimM = {};
+export function applyStyle(B, sty) { // se llama al armar el vehículo (antes de clonar materiales)
+  if (!sty) return;
+  const R = styleBy('rim', sty.rim);
+  if (R.id !== 'acero') { const m = _rimM[R.id] || (_rimM[R.id] = new THREE.MeshStandardMaterial({ color: R.c, roughness: R.r ?? 0.3, metalness: R.m ?? 0.9, emissive: R.e || 0, emissiveIntensity: R.e ? 0.9 : 0, envMap: chromeEnv(), envMapIntensity: 1.2 }));
+    for (const w of B.wheels) w.wh.traverse(o => { if (o.isMesh && o.userData.rim) o.material = m; }); }
+  const P = STYLE.paint.find(p => p.id === sty.paint);
+  if (P) (B.shell || B.body).traverse(o => { if (o.isMesh && !o.userData.baseGun && o.material && o.material.metalness !== undefined) { o.material.metalness = 0.8; o.material.roughness = P.id === 'metal_perla' ? 0.35 : 0.24; o.material.envMap = chromeEnv(); o.material.envMapIntensity = 1.3; } });
+  const D = styleBy('decal', sty.decal);
+  if (D.id !== 'nada' && _Decal) {
+    B.root.updateMatrixWorld(true); const meshes = []; B.body.traverse(o => { if (o.isMesh && !o.userData.baseGun && !o.userData.decal && o.geometry && o.geometry.attributes.position.count > 20) meshes.push(o); });
+    const bb = new THREE.Box3(); for (const m of meshes) if (!m.userData.part) bb.expandByObject(m); const sz = bb.getSize(new THREE.Vector3()), cy = bb.min.y + sz.y * 0.42;
+    const mat = new THREE.MeshStandardMaterial({ map: decalTex(D.id), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, roughness: 0.55, metalness: 0.1 });
+    const shots = [[new THREE.Vector3(bb.max.x, cy, sz.z * 0.02), new THREE.Euler(0, Math.PI / 2, 0), new THREE.Vector3(sz.z * 0.55, sz.y * 0.4, sz.x * 0.6)],
+      [new THREE.Vector3(bb.min.x, cy, sz.z * 0.02), new THREE.Euler(0, -Math.PI / 2, 0), new THREE.Vector3(sz.z * 0.55, sz.y * 0.4, sz.x * 0.6)]];
+    if (D.id === 'numero' || D.id === 'calavera' || D.id === 'cuadros') shots.push([new THREE.Vector3(0, bb.max.y, bb.min.z + sz.z * 0.72), new THREE.Euler(-Math.PI / 2, 0, 0), new THREE.Vector3(sz.x * 0.62, sz.x * 0.31, sz.y * 1.2)]);
+    for (const [p, e, s] of shots) for (const m of meshes) { try { const g = new _Decal(m, p, e, s); if (!g.attributes.position.count) { g.dispose(); continue; } g.applyMatrix4(new THREE.Matrix4().copy(m.matrixWorld).invert()); const d = new THREE.Mesh(g, mat); d.renderOrder = 2; d.userData.decal = true; m.add(d); /* pegada a su pieza: si sale volando, la calcomanía se va con ella */ } catch (er) {} }
+  }
 }

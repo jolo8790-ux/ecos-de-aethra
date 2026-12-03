@@ -63,12 +63,12 @@ export class Showroom {
   }
   // un vehículo de la arena de destrucción (más grande que un kart: se achica para que entre igual)
   showVehicle(vid, paint, opts = {}) {
-    const up = opts.up || [0, 0, 0], key = 'v:' + vid + ':' + paint + ':' + up.join('') + ':' + partsVersion() + ':' + (opts.lookKey || '') + ':' + !!opts.lib + ':' + !!opts.loading;
+    const up = opts.up || [0, 0, 0], key = 'v:' + vid + ':' + paint + ':' + up.join('') + ':' + partsVersion() + ':' + (opts.lookKey || '') + ':' + !!opts.lib + ':' + !!opts.loading + ':' + JSON.stringify(opts.sty || {});
     this.waiting = !!opts.loading; this._loadUI(!!opts.loading);
     if (opts.loading) { if (this.kart) { this.holder.remove(this.kart); this.kart = null; } this.key = key; return; }
     if (key === this.key) return; this.key = key;
     if (this.kart) this.holder.remove(this.kart);
-    const B = buildVehicle(vehicleById(vid), paint, up), g = new THREE.Group(); g.add(B.root);
+    const B = buildVehicle(vehicleById(vid), paint, up, opts.sty), g = new THREE.Group(); g.add(B.root);
     const bb = new THREE.Box3().setFromObject(B.root), L = Math.max(bb.max.z - bb.min.z, bb.max.x - bb.min.x); g.scale.setScalar(2.25 / L);
     if (opts.lib && opts.look) { const ch = seatDriver(B.body, opts.lib, opts.look, true); if (ch) ch.root.position.set(0, B.seat[0], B.seat[1]); }
     this.kart = g; this.upFlames = B.upFlames || []; this.holder.add(g); this.locked = false; this.trail = 0xffa040; this.flameMat.opacity = 0; this.spin = 1;
