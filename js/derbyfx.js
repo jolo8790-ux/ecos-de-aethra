@@ -282,3 +282,41 @@ export function photoMat(name, mat, rx = 1, ry = 1, tint = 0xffffff, bump = 1.5)
   t.userData.wait = [apply]; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4;
   return mat;
 }
+
+// ---------- misil: estela de rayo lila y mira de fijación sobre el objetivo ----------
+// estela: cinta doble (horizontal y vertical) que sigue al misil y se desvanece hacia la cola
+export function makeTrail(col = 0xb070ff, width = 0.7, n = 28) {
+  const pos = new Float32Array(n * 4 * 3), colr = new Float32Array(n * 4 * 3), idx = [];
+  for (let i = 0; i < n - 1; i++) for (const o of [0, 2]) { const a = i * 4 + o, b = a + 1, c = a + 4, d = a + 5; idx.push(a, b, c, b, d, c); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(colr, 3)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  m.frustumCulled = false; m.renderOrder = 3;
+  const pts = [], C = new THREE.Color(col), W = new THREE.Color(0xffffff);
+  m.userData.push = (x, y, z, t) => {
+    pts.unshift([x, y, z, t]); if (pts.length > n) pts.pop();
+    for (let i = 0; i < n; i++) {
+      const p = pts[Math.min(i, pts.length - 1)], q = pts[Math.min(i + 1, pts.length - 1)];
+      const f = pts.length > 1 ? 1 - i / (n - 1) : 0, w = width * (0.25 + 0.75 * f) * (0.85 + Math.random() * 0.3);
+      let dx = p[0] - q[0], dz = p[2] - q[2]; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+      const jx = (Math.random() - 0.5) * 0.18 * (1 - f), jy = (Math.random() - 0.5) * 0.18 * (1 - f); // chisporroteo de rayo
+      const k = i * 12;
+      pos.set([p[0] - dz * w + jx, p[1] + jy, p[2] + dx * w, p[0] + dz * w + jx, p[1] + jy, p[2] - dx * w, p[0] + jx, p[1] - w + jy, p[2], p[0] + jx, p[1] + w + jy, p[2]], k);
+      const cc = C.clone().lerp(W, f * f * f * 0.25).multiplyScalar(f * 0.9);
+      for (let v = 0; v < 4; v++) colr.set([cc.r, cc.g, cc.b], k + v * 3);
+    }
+    g.attributes.position.needsUpdate = true; g.attributes.color.needsUpdate = true;
+  };
+  return m;
+}
+let _retT = null;
+// mira de fijación: anillo rojo con cuatro marcas (como en Roblox); late y gira
+export function makeReticle() {
+  if (!_retT) { const s = 128, cv = document.createElement('canvas'); cv.width = cv.height = s; const c = cv.getContext('2d');
+    c.strokeStyle = '#ff3228'; c.lineWidth = 7; c.shadowColor = '#ff3228'; c.shadowBlur = 8;
+    c.beginPath(); c.arc(s / 2, s / 2, s * 0.34, 0, 7); c.stroke();
+    c.fillStyle = '#ff3228'; for (let i = 0; i < 4; i++) { c.save(); c.translate(s / 2, s / 2); c.rotate(i * Math.PI / 2); c.fillRect(-3.5, -s * 0.5 + 2, 7, s * 0.2); c.restore(); }
+    c.beginPath(); c.arc(s / 2, s / 2, 5, 0, 7); c.fill();
+    _retT = new THREE.CanvasTexture(cv); _retT.colorSpace = THREE.SRGBColorSpace; }
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: _retT, transparent: true, depthTest: false, depthWrite: false }));
+  sp.renderOrder = 10; sp.frustumCulled = false; return sp;
+}

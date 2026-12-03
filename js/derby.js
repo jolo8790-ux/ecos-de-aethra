@@ -9,7 +9,7 @@ import { garageOf, DRIVERS, retoOk, currentEvent } from './garage.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { glbBuffer, LOW_MEM, shrinkTextures } from './glbload.js';
 import { partClone } from './partmodels.js';
-import { fxTex, makeMount, tickMount, realWheel, rockGeo, rockTex, corrugTex, container, photoGround, photoRock, photoMat } from './derbyfx.js';
+import { fxTex, makeMount, tickMount, realWheel, rockGeo, rockTex, corrugTex, container, photoGround, photoRock, photoMat, makeTrail, makeReticle } from './derbyfx.js';
 import { SERVER } from './net.js';
 export const ROUND_ON = 300; // en la arena pública: rondas de 5 minutos, iguales para todos (por la hora)
 const httpURL = p => SERVER.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:') + p;
@@ -1194,13 +1194,16 @@ export class Derby {
     if (!T[kind]) { const g = new THREE.Group();
       if (kind === 'bala') g.add(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 1.4), new THREE.MeshBasicMaterial({ color: 0xffe080 })));
       else if (kind === 'cohete' || kind === 'misil') { const col = kind === 'misil' ? 0xb070ff : 0xe8483c; const b = cyl(0.2, 0.22, 1.3, M(col, { e: col, ei: 0.3 }), 10); b.rotation.x = Math.PI / 2; g.add(b);
-        const fl = new THREE.Mesh(new THREE.ConeGeometry(0.2, 1, 8), new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending })); fl.rotation.x = -Math.PI / 2; fl.position.z = -1.1; fl.name = 'flame'; g.add(fl); }
+        const fl = new THREE.Mesh(new THREE.ConeGeometry(0.2, 1, 8), new THREE.MeshBasicMaterial({ color: kind === 'misil' ? 0xd0a0ff : 0xffa040, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending })); fl.rotation.x = -Math.PI / 2; fl.position.z = -1.1; fl.name = 'flame'; g.add(fl); }
       else if (kind === 'mina') { const m = cyl(0.55, 0.65, 0.25, M(0x2a2a2a, { m: 0.6 }), 14); m.position.y = 0.12; g.add(m); const l = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3020 })); l.position.y = 0.3; l.name = 'led'; g.add(l); }
       else { const b = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), M(0x22222c, { r: 0.4, m: 0.3 })); g.add(b); const f = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffb040 })); f.position.y = 0.55; f.name = 'led'; g.add(f); }
       T[kind] = g; }
     const g = T[kind].clone(), led = g.getObjectByName('led'), fl = g.getObjectByName('flame');
     if (led) { led.material = led.material.clone(); g.userData.led = led; } if (fl) g.userData.flame = fl;
     return g;
+  }
+  _fadeTrail(m) { // la estela se apaga sola tras el impacto
+    let t = 0; const tick = () => { t += 1; m.material.opacity = 1 - t / 18; if (t < 18 && this.active && this.fx) requestAnimationFrame(tick); else { if (this.fx) this.fx.remove(m); m.geometry.dispose(); m.material.dispose(); } }; requestAnimationFrame(tick);
   }
   _shotsTick(dt) {
     for (let k = this.shots.length - 1; k >= 0; k--) {
@@ -1210,6 +1213,14 @@ export class Derby {
       if (S.kind === 'bomba') { S.vy -= 24 * dt; S.y += S.vy * dt; if (S.y <= 0.5) { S.y = 0.5; S.vy = Math.abs(S.vy) * 0.4; S.speed *= 0.6; S.bounces++; } S.g.userData.led.material.color.setHex(Math.sin(S.t * 30) > 0 ? 0xffffff : 0xff6020); }
       if (S.kind === 'mina') S.g.userData.led.material.color.setHex(S.t > 0.7 && Math.sin(S.t * 8) > 0 ? 0xff2010 : 0x401010);
       S.g.position.set(S.x, S.y, S.z); S.g.rotation.y = S.yaw;
+      if (S.kind === 'misil') { // estela de rayo lila, destellos y la mira roja sobre el objetivo
+        if (!S.trail) { S.trail = makeTrail(0xb070ff, 0.55, LOW_MEM ? 18 : 30); this.fx.add(S.trail); }
+        S.trail.userData.push(S.x - Math.sin(S.yaw) * 0.9, S.y, S.z - Math.cos(S.yaw) * 0.9, S.t);
+        if ((S.zap = (S.zap || 0) - dt) <= 0) { S.zap = 0.04; this._p(null, 0xc890ff, { k: 'spark', x: S.x - Math.sin(S.yaw) * 1.1, y: S.y, z: S.z - Math.cos(S.yaw) * 1.1, vx: rnd(-3, 3), vy: rnd(-1, 3), vz: rnd(-3, 3), life: rnd(0.2, 0.4), s0: 1.4, s1: 0.3, a: 1 }); this._p(null, 0x9a60ff, { k: 'flash', x: S.x - Math.sin(S.yaw) * 0.9, y: S.y, z: S.z - Math.cos(S.yaw) * 0.9, life: 0.18, s0: 0.5, s1: 1.1, a: 0.7 }); }
+        const tg = S.target && !S.target.dead ? S.target : null;
+        if (tg) { if (!S.ret) { S.ret = makeReticle(); this.fx.add(S.ret); } const k = 0.5 + 0.5 * Math.sin(S.t * 18); S.ret.position.set(tg.x, tg.y + 1.5, tg.z); S.ret.scale.setScalar(3.6 - k * 1.2); S.ret.material.rotation = k * Math.PI / 4; }
+        else if (S.ret) { this.fx.remove(S.ret); S.ret.material.dispose(); S.ret = null; }
+      }
       if (S.g.userData.flame) { S.g.userData.flame.scale.set(1, 0.8 + Math.random() * 0.5, 1); if ((S.puff = (S.puff || 0) - dt) <= 0) { S.puff = 0.03; this._smoke(S.x - Math.sin(S.yaw) * 1.3, S.y, S.z - Math.cos(S.yaw) * 1.3, 0xe8e0d8, 0.5); } }
       let hit = null, boom = false;
       if (Math.hypot(S.x, S.z) > RA + 1) boom = true;
@@ -1222,6 +1233,7 @@ export class Derby {
       if (hit || boom || S.t > S.life || (S.kind === 'bomba' && S.bounces >= 2)) {
         if (S.kind === 'bala') { if (hit && !S.remote) this._damage(hit, S.dmg, S.owner, 'bala'); this._sparks(S.x, S.y, S.z, 4); }
         else this._blast(S, hit);
+        if (S.ret) { this.fx.remove(S.ret); S.ret.material.dispose(); } if (S.trail) this._fadeTrail(S.trail);
         if (S.g.userData.led) S.g.userData.led.material.dispose(); this.fx.remove(S.g); this.shots.splice(k, 1);
       }
     }
