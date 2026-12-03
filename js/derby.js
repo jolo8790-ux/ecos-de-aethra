@@ -929,7 +929,7 @@ export class Derby {
     this.clock += dt;
     if (this.phase === 'count') { this.st += dt; const n = 3 - Math.floor(this.st); if (n !== this._cnt) { this._cnt = n; if (n > 0) { this._flash(String(n), '#ffd27a'); C.audio.play('beep'); } } if (this.st >= 3) { this.phase = 'fight'; this._flash('¡A DESTROZAR!', '#ff8a4a'); C.audio.play('go'); this._say('pelea', null, null, 1); } }
     else if (this.opts.endless) this._roundTick(dt);
-    else if (!this.over) { const was = this.left; this.left -= dt; if (was > 60 && this.left <= 60 && this.phase === 'fight') this._say('minuto', '¡ÚLTIMO MINUTO!', '#ffd27a', 2); if (this.left <= 0) { this.left = 0; this._end(); } }
+    else if (!this.over) { const was = this.left; this.left -= dt; if (was > 60 && this.left <= 60 && this.phase === 'fight') this._say('minuto', 'FINAL MINUTE!', '#ffd27a', 2); if (this.left <= 0) { this.left = 0; this._end(); } }
     const go = this.phase === 'fight' && !this.over;
     if (this.net) safe('red', () => this._netTick(dt));
     safe('autos', () => {
@@ -1081,7 +1081,7 @@ export class Derby {
     if (by && by !== c) { if (!by.remote) by.kills++; if (by.you) { this._flash(`¡Destrozaste a ${c.name}!`, '#7affa0'); this.ctx.audio.play('unlock'); this._myKill(c); const T = this.ctx.track; if (T) { T('kill'); if (kind === 'embestida' || kind === 'choque' || kind === 'aplastar') T('ram'); if (kind === 'especial') T('special'); T('streak', this.me.streak); if (this.me.multi === 2) T('multi'); } } }
     if (c.you) { this._flash(by ? `¡${by.name} te destrozó!` : '¡Quedaste hecho chatarra!', '#ff8a7a'); this.ctx.input.rumble(500, 1); c.streak = 0; c.nemesis = by && by !== c ? by.id : null; this._say('chatarra', null, null, 1); this._slowmo(c, 1.0); }
     else if (by && by.you) this._slowmo(c, 1.1);
-    if (!this.firstKo && by && by !== c) { this.firstKo = true; if (by.you) this._say('golpe', '¡PRIMER GOLPE!', '#ffd27a', 1); }
+    if (!this.firstKo && by && by !== c) { this.firstKo = true; if (by.you) this._say('golpe', 'FIRST BLOOD!', '#ffd27a', 1); }
     this._feed(by, c);
     if (this.net && !c.remote) this.net.event({ t: 'ko', ep: this.ep, v: c.id, by: by ? by.id : null });
   }
@@ -1094,12 +1094,12 @@ export class Derby {
   _myKill(c) { // rachas y combos del jugador: el anunciador los canta
     const me = this.me, t = this.clock;
     me.streak = (me.streak || 0) + 1; me.multi = t - (me.lastKillT || -99) < 4.5 ? (me.multi || 1) + 1 : 1; me.lastKillT = t;
-    if (me.nemesis && c.id === me.nemesis) { me.nemesis = null; return this._say('venganza', '¡VENGANZA!', '#ff6a4a', 3); }
-    if (me.multi >= 4) return this._say('total', '¡DESTRUCCIÓN TOTAL!', '#ff4a2a', 4);
-    if (me.multi === 3) return this._say('triple', '¡TRIPLE DESTRUCCIÓN!', '#ff7a2a', 3);
-    if (me.multi === 2) return this._say('doble', '¡DOBLE DESTRUCCIÓN!', '#ffa02a', 2);
-    if (me.streak === 7) return this._say('leyenda', '¡LEYENDA DEL JUNKYARD!', '#ffd700', 4);
-    if (me.streak === 4) return this._say('imparable', '¡IMPARABLE!', '#ffcc33', 3);
+    if (me.nemesis && c.id === me.nemesis) { me.nemesis = null; return this._say('venganza', 'REVENGE!', '#ff6a4a', 3); }
+    if (me.multi >= 4) return this._say('total', 'TOTAL DESTRUCTION!', '#ff4a2a', 4);
+    if (me.multi === 3) return this._say('triple', 'TRIPLE DESTRUCTION!', '#ff7a2a', 3);
+    if (me.multi === 2) return this._say('doble', 'DOUBLE DESTRUCTION!', '#ffa02a', 2);
+    if (me.streak === 7) return this._say('leyenda', 'JUNKYARD LEGEND!', '#ffd700', 4);
+    if (me.streak === 4) return this._say('imparable', 'UNSTOPPABLE!', '#ffcc33', 3);
   }
   _say(n, text, col, prio = 1) { // voz del anunciador con cartel grande; no se pisan: gana la más importante
     const now = this.clock; if (this._sayT && now - this._sayT < 1.4 && prio <= (this._sayP || 0)) return;
