@@ -14,6 +14,7 @@ import { loadTrophy, trophyMesh } from './trophies.js';
 import { buildHazards, tickHazards } from './racehaz.js';
 import { KARTS, kartById, garageOf, kartPoints, kartMods, kartPerks, PAINTS, TRAILS, DRIVERS, partOf, retoOk } from './garage.js';
 
+const setH = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } }; // la pantalla solo se toca si cambió: los iconos no parpadean
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const angD = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -1869,11 +1870,11 @@ export class Race {
     this._mapTick();
     const R = this.me, n = this.racers.length;
     const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
-    $('racePlace').innerHTML = `${R.place}<small>.º/${n}</small>`;
+    setH($('racePlace'), `${R.place}<small>.º/${n}</small>`);
     $('raceLap').textContent = `Vuelta ${clamp(R.lap + 1, 1, this.laps)}/${this.laps}`;
     $('raceTime').textContent = fmt(this.clock);
     const kmh = Math.round(Math.abs(R.v) * 4.2);
-    $('raceSpeed').innerHTML = `${kmh}<small> km/h</small>`;
+    setH($('raceSpeed'), `${kmh}<small> km/h</small>`);
     const lv = R.drift ? (R.charge > 3.1 && !R.dirty ? 3 : R.charge > 1.8 ? 2 : R.charge > 0.9 ? 1 : 0) : -1;
     $('raceTurbo').className = lv < 0 ? '' : 'lv' + lv;
     // contramano: si vas en sentido contrario un momento, aparece la señal
@@ -1884,7 +1885,7 @@ export class Race {
       if (show !== this._wrongOn) { this._wrongOn = show; $('raceWrong').classList.toggle('on', show); if (show) { this.ctx.audio.play('beep'); this.ctx.input.rumble(120, 0.4); } } }
     { const tt = lv === 3 ? '🌈 ULTRA TURBO' : lv === 2 ? (R.dirty ? '🔥 SUPER TURBO' : '🔥 SUPER TURBO · ¡aguanta!')  : lv === 1 ? '⚡ TURBO' : lv === 0 ? 'derrapando…' : ''; if (tt !== this._turboTxt) { this._turboTxt = tt; $('raceTurbo').textContent = tt; } }
     // mini clasificación
-    $('raceBoard').innerHTML = this.order.slice(0, 8).map(o => `<div class="${o.you ? 'me' : ''}"><b>${o.place}</b> <i style="background:#${o.color.toString(16).padStart(6, '0')}"></i>${o.name.replace(/[<>&]/g, '').slice(0, 12)}</div>`).join('');
+    setH($('raceBoard'), this.order.slice(0, 8).map(o => `<div class="${o.you ? 'me' : ''}"><b>${o.place}</b> <i style="background:#${o.color.toString(16).padStart(6, '0')}"></i>${o.name.replace(/[<>&]/g, '').slice(0, 12)}</div>`).join(''));
     if (this.phase === 'race' && this.clock > 7) $('raceTip').classList.add('fade');
     const el = $('raceItem'), id = R.roll > 0 ? Object.keys(ITEMS)[Math.floor(this.clock * 14) % Object.keys(ITEMS).length] : R.item;
     const txt = id ? ITEMS[id].icon : '', key = (R.roll > 0 ? 'r' : '') + txt + (R.uses || 0);

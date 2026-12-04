@@ -14,6 +14,7 @@ export { STYLE, styleBy };
 import { EngineSynth, engineOf, metalCrunch } from './engine.js';
 import { SERVER } from './net.js';
 export const ROUND_ON = 300; // en la arena pública: rondas de 5 minutos, iguales para todos (por la hora)
+const setH = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } }; // la pantalla solo se toca si cambió: los iconos no parpadean
 const httpURL = p => SERVER.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:') + p;
 
 // carrocerías 3D (generadas con Artlist): se cargan al entrar a la arena; si no llegan, se usan las de piezas
@@ -1796,14 +1797,14 @@ export class Derby {
     const hb = $('derbyHp'); hb.querySelector('b').style.width = (f * 100) + '%'; hb.querySelector('b').style.background = f > 0.5 ? '#6ad04a' : f > 0.25 ? '#ffc83a' : '#ff4a3a';
     hb.querySelector('span').textContent = me.dead > 0 ? `Vuelves en ${Math.ceil(me.dead)}…` : `${Math.ceil(me.hp)} / ${me.V.hp}`;
     const sorted = this._rank(), place = sorted.indexOf(me) + 1;
-    $('racePlace').innerHTML = `${place}<small>.º/${sorted.length}</small>`;
-    $('raceLap').innerHTML = this._score(me);
+    setH($('racePlace'), `${place}<small>.º/${sorted.length}</small>`);
+    setH($('raceLap'), this._score(me));
     const t = Math.ceil(this.left); $('raceTime').textContent = `${Math.floor(Math.max(0, t) / 60)}:${String(Math.max(0, t) % 60).padStart(2, '0')}`;
-    $('raceSpeed').innerHTML = `${Math.round(me.speed * 4)}<small> km/h</small>`;
+    setH($('raceSpeed'), `${Math.round(me.speed * 4)}<small> km/h</small>`);
     const key = (me.item || '') + me.n + (me.V.cannon && !me.item ? (me.canT > 0 ? 'c' + Math.ceil(me.canT) : 'cok') : '');
     if (key !== this._itemKey) { this._itemKey = key; const W = me.item && (me.item === 'especial' ? { ...SPECIALS[me.V.id], icon: '★' } : WEAPONS[me.item]); $('raceItem').innerHTML = W ? `<span class="ic">${W.icon}</span><small>${W.name}${me.n > 1 ? ' ×' + me.n : ''}</small>` : me.V.cannon ? `<span class="ic">🎯</span><small>${me.canT > 0 ? Math.ceil(me.canT) + ' s' : 'Cañón'}</small>` : '<span class="q">?</span>'; $('raceItem').classList.toggle('has', !!W || (me.V.cannon && !(me.canT > 0))); }
     if ((this._boardT = (this._boardT || 0) - 1) <= 0) { this._boardT = 15;
-      $('raceBoard').innerHTML = sorted.slice(0, 8).map((c, k) => `<div class="${c.you ? 'me' : ''}"><b>${k + 1}</b> ${esc(c.name).slice(0, 14)} <em>${this._score(c)}</em></div>`).join(''); }
+      setH($('raceBoard'), sorted.slice(0, 8).map((c, k) => `<div class="${c.you ? 'me' : ''}"><b>${k + 1}</b> ${esc(c.name).slice(0, 14)} <em>${this._score(c)}</em></div>`).join('')); }
   }
   _flash(text, color) { const el = $('raceMsg'); el.textContent = text; el.style.color = color; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
   _end() {
