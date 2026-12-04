@@ -1103,7 +1103,7 @@ export class Derby {
     for (const { mt } of c.mats) mt.color.setHex(0x1a1614);
     this._burst(c);
     this._wreck(c);
-    if (by && by !== c) { if (!by.remote) by.kills++; if (by.you) { this._flash(`¡Destrozaste a ${c.name}!`, '#7affa0'); this.ctx.audio.play('unlock'); this._myKill(c); const T = this.ctx.track; if (T) { T('kill'); if (kind === 'embestida' || kind === 'choque' || kind === 'aplastar') T('ram'); if (kind === 'especial') T('special'); T('streak', this.me.streak); if (this.me.multi === 2) T('multi'); } } }
+    if (by && by !== c) { if (!by.remote) by.kills++; if (by.you) { this._flash(`¡Destrozaste a ${c.name}!`, '#7affa0'); this.ctx.audio.play('unlock'); this._myKill(c, kind); const T = this.ctx.track; if (T) { T('kill'); if (kind === 'embestida' || kind === 'choque' || kind === 'aplastar') T('ram'); if (kind === 'especial') T('special'); T('streak', this.me.streak); if (this.me.multi === 2) T('multi'); } } }
     if (c.boss) { // ¡cayó el jefe!
       for (let k = 0; k < 5; k++) setTimeout(() => this.active && this._explode(c.x + rnd(-5, 5), 1 + rnd(0, 3), c.z + rnd(-5, 5), 2.2), 120 + k * 160);
       this._slowmo(c, 1.6); $('bossBar') && $('bossBar').classList.add('hidden');
@@ -1259,10 +1259,10 @@ export class Derby {
     if (c.hp < c.V.hp * 0.35 && !c.rage) { c.rage = true; c.boostT = 2; this._flash('¡El Triturador está furioso!', '#ff6a4a'); for (const m of c.mats) m.mt.emissive && m.mt.emissive.setHex(0x3a0800); }
     return ctl;
   }
-  _myKill(c) { // rachas y combos del jugador: el anunciador los canta
+  _myKill(c, kind = '') { // rachas y combos del jugador: el anunciador los canta
     const me = this.me, t = this.clock;
     me.streak = (me.streak || 0) + 1; me.multi = t - (me.lastKillT || -99) < 4.5 ? (me.multi || 1) + 1 : 1; me.lastKillT = t;
-    { const sc = me.multi * 10 + (c.boss ? 60 : 0) + me.streak * 2 + (c.V.hp > 160 ? 3 : 0), vid = c.id, lab = c.boss ? '¡Derribaste a El Triturador!' : me.multi >= 2 ? `¡${['', '', 'Doble', 'Triple', 'Cuádruple'][Math.min(4, me.multi)]} destrucción!` : `Destrozaste a ${c.name}`;
+    { const WK = { misil: 9, cohete: 8, bomba: 8, especial: 10, rayo: 7, fuego: 7, mina: 7, bala: 6, metralla: 6, sierra: 6, iman: 6, pulso: 6 }, sc = me.multi * 10 + (c.boss ? 60 : 0) + me.streak * 2 + (c.V.hp > 160 ? 3 : 0) + (WK[kind] || 0), vid = c.id, /* con armas: más vistosas */ lab = c.boss ? '¡Derribaste a El Triturador!' : me.multi < 2 && WK[kind] ? `${{ misil: 'Misil teledirigido', cohete: 'Cohetazo', bomba: 'Bombazo', especial: 'Ataque especial', rayo: 'Rayo', fuego: 'Lanzallamas', mina: 'Mina', bala: 'Ráfaga de metralla', metralla: 'Ráfaga de metralla', sierra: 'Sierra', iman: 'Imán', pulso: 'Pulso' }[kind]} contra ${c.name}` : me.multi >= 2 ? `¡${['', '', 'Doble', 'Triple', 'Cuádruple'][Math.min(4, me.multi)]} destrucción!` : `Destrozaste a ${c.name}`;
       if (!this.best || sc >= this.best.sc) setTimeout(() => { if (!this.active || this.replay) return; const t0 = t - 4.2; this.best = { sc, vid, kx: c.x, kz: c.z, kt: t, lab, frames: this._frames.filter(f => f[0] >= t0).map(f => f.slice()), evs: this._evs.filter(e => e[0] >= t0) }; }, 1600); }
     if (me.nemesis && c.id === me.nemesis) { me.nemesis = null; return this._say('venganza', 'REVENGE!', '#ff6a4a', 3); }
     if (me.multi >= 4) return this._say('total', 'TOTAL DESTRUCTION!', '#ff4a2a', 4);
