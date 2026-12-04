@@ -2473,7 +2473,7 @@ let fpsAcc = 0, fpsN = 0, fps = 0;
 let frameErrors = 0;
 function frame() {
   if ((frame.n = (frame.n || 0) + 1) % 15 === 0 && window.__fitView) window.__fitView();
-  requestAnimationFrame(frame);
+  frame.t = performance.now(); frame.raf = requestAnimationFrame(frame);
   const realDt = Math.min(clock.getDelta(), 0.25);
   if (glLost) return;
   if (paused4test) { renderScene(); return; }
@@ -4385,6 +4385,37 @@ if (window.visualViewport) visualViewport.addEventListener('resize', () => fitVi
 document.addEventListener('fullscreenchange', () => setTimeout(() => fitView(true), 120));
 
 frame();
+
+// --- que el juego no se quede «colgado» al pausar, girar el teléfono o volver de otra app ---
+// 1) si el bucle de dibujo dejó de correr (el iPhone a veces lo corta al girar o al volver), se vuelve a arrancar
+setInterval(() => { if (document.hidden || !frame.t || performance.now() - frame.t < 1500) return;
+  crumb('bucle detenido: se reinicia'); reportError('cuelgue:' + state, new Error('el dibujo se detuvo ' + Math.round(performance.now() - frame.t) + ' ms'));
+  try { cancelAnimationFrame(frame.raf); } catch (e) {} clock.getDelta(); frame.raf = requestAnimationFrame(frame); }, 1000);
+// 2) dedos «pegados», página corrida o botones marcados como apretados: se limpia todo
+function unstick() {
+  try { if (scrollX || scrollY) scrollTo(0, 0); document.documentElement.scrollTop = document.body.scrollTop = 0; } catch (e) {}
+  try { if (input.resetTouch) input.resetTouch(); if (input._held) input._held.clear(); } catch (e) {}
+  for (const g of [derby, race]) if (g) { g.tDrift = g.tBrake = false; }
+  document.querySelectorAll('.tbtn.on, .rtb.on').forEach(el => el.classList.remove('on'));
+  try { const ac = audio.ctx; if (ac && ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {}); } catch (e) {} /* el iPhone deja el sonido «interrumpido» */
+  fitView(true); clock.getDelta();
+}
+// 3) si el juego queda en segundo plano o se gira a vertical en plena partida, se pausa solo (fuera de línea)
+function autoPause() {
+  try {
+    if (state === 'derby' && derby.active && !derby.over && !derby.paused && !derby.net && !derby.replay) derby.togglePause();
+    else if (state === 'race' && race.active && !race.paused && !race.net && race.phase === 'race') race.togglePause();
+    else if (state === 'arena' && arena.active && !arena.paused && !arena.net && $('arenaPauseBox').classList.contains('hidden')) arena.togglePause();
+    else if (state === 'play') pause();
+  } catch (e) {}
+}
+const portrait = matchMedia('(orientation: portrait)');
+const onRot = () => { if (portrait.matches && document.body.classList.contains('touch')) autoPause(); for (const t of [60, 400, 1000]) setTimeout(unstick, t); };
+if (portrait.addEventListener) portrait.addEventListener('change', onRot); else if (portrait.addListener) portrait.addListener(onRot);
+addEventListener('orientationchange', onRot);
+document.addEventListener('visibilitychange', () => { crumb('visible:' + document.visibilityState + ' ' + state); if (document.hidden) autoPause(); else for (const t of [60, 500]) setTimeout(unstick, t); });
+addEventListener('pageshow', () => setTimeout(unstick, 60));
+addEventListener('focus', () => setTimeout(unstick, 60));
 
 // gancho para pruebas automáticas
 // step(n): avanza n pasos de 1/60 s sin depender de la velocidad de dibujo (para pruebas en máquinas lentas)

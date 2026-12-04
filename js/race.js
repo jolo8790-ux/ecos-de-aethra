@@ -1106,7 +1106,7 @@ export class Race {
     const level = LEVEL[sv.difficulty || 'normal'] || LEVEL.normal;
     const duel = opts.duel || null, n = duel ? 1 : clamp(opts.rivals ?? 5, 1, 7);
     this.racers = [];
-    this.net = opts.net || null; if (this.net) this.net.hz = 20; this.isHost = !!opts.isHost; // en carrera: 20 envíos por segundo this.ep = opts.ep || 0; this.netSeen = {};
+    this.net = opts.net || null; if (this.net) this.net.hz = 20; this.isHost = !!opts.isHost; /* en carrera: 20 envíos por segundo */ this.ep = opts.ep || 0; this.netSeen = {};
     const G = garageOf(sv), P = PAINTS.find(p => p.id === G.paint) || PAINTS[0];
     const PT = { spark: partOf(sv, 'llantas').spark, sound: partOf(sv, 'motor').sound, flame: partOf(sv, 'turbo').flame, ids: { llantas: partOf(sv, 'llantas').id, motor: partOf(sv, 'motor').id, turbo: partOf(sv, 'turbo').id } };
     const me = new Racer(this, { id: 'me', name: sv.name || 'Tú', you: true, color: COLORS[0], paint: P.color ?? kartById(G.kart).tint ?? null, kartId: G.kart, trail: G.trail, mods: kartMods(kartPoints(sv), kartPerks(sv)), look: driverLook(sv, myDriver), skill: 1, parts: PT });
