@@ -4392,7 +4392,12 @@ setInterval(() => { if (document.hidden || !frame.t || performance.now() - frame
   crumb('bucle detenido: se reinicia'); reportError('cuelgue:' + state, new Error('el dibujo se detuvo ' + Math.round(performance.now() - frame.t) + ' ms'));
   try { cancelAnimationFrame(frame.raf); } catch (e) {} clock.getDelta(); frame.raf = requestAnimationFrame(frame); }, 1000);
 // 2) dedos «pegados», página corrida o botones marcados como apretados: se limpia todo
+let giroInf = 0;
 function unstick() {
+  const vv = window.visualViewport, off = (scrollX || scrollY || (vv && (Math.abs(vv.scale - 1) > 0.01 || vv.offsetLeft || vv.offsetTop)));
+  if (off) { /* el iPhone dejó la página corrida o con zoom tras girar: se reinicia la vista (truco: reescribir el viewport) */
+    try { const m = document.querySelector('meta[name=viewport]'), c = m.content; m.content = c + ', minimum-scale=1'; setTimeout(() => { m.content = c; }, 30); } catch (e) {}
+    if (giroInf++ < 2) reportError('giro:' + state, new Error(JSON.stringify({ sx: scrollX, sy: scrollY, vs: vv && +vv.scale.toFixed(3), vx: vv && vv.offsetLeft, vy: vv && vv.offsetTop, vw: vv && vv.width, vh: vv && vv.height, iw: innerWidth, ih: innerHeight, cw: document.documentElement.clientWidth, ch: document.documentElement.clientHeight }))); }
   try { if (scrollX || scrollY) scrollTo(0, 0); document.documentElement.scrollTop = document.body.scrollTop = 0; } catch (e) {}
   try { if (input.resetTouch) input.resetTouch(); if (input._held) input._held.clear(); } catch (e) {}
   for (const g of [derby, race]) if (g) { g.tDrift = g.tBrake = false; }
@@ -4415,6 +4420,7 @@ if (portrait.addEventListener) portrait.addEventListener('change', onRot); else 
 addEventListener('orientationchange', onRot);
 document.addEventListener('visibilitychange', () => { crumb('visible:' + document.visibilityState + ' ' + state); if (document.hidden) autoPause(); else for (const t of [60, 500]) setTimeout(unstick, t); });
 addEventListener('pageshow', () => setTimeout(unstick, 60));
+if (window.visualViewport) { let vt = 0; const vq = () => { clearTimeout(vt); vt = setTimeout(unstick, 150); }; visualViewport.addEventListener('scroll', vq); visualViewport.addEventListener('resize', vq); }
 addEventListener('focus', () => setTimeout(unstick, 60));
 
 // gancho para pruebas automáticas
