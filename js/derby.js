@@ -1239,9 +1239,19 @@ export class Derby {
       if (!type) { this._flash('Tu navegador no puede grabar video', '#ffb09a'); return; }
       const rec = new MediaRecorder(st, { mimeType: type, videoBitsPerSecond: 4e6 }), chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
       rec.onstop = async () => { try { if (this._recBus) { this.ctx.audio.ctx.__bus.disconnect(this._recBus); this._recBus = null; } } catch (e) {} const blob = new Blob(chunks, { type }), ext = type.startsWith('video/mp4') ? 'mp4' : 'webm', file = new File([blob], `junkyard_jugada.${ext}`, { type });
-        try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Mi mejor jugada en el Junkyard' }); return; } } catch (e) {}
-        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000); };
+        this._vidReady(blob, file); };
       rec.start(250); this.replay.rec = rec; } catch (e) { console.warn('video', e); }
+  }
+  // el video quedó listo: en el iPhone compartir/guardar solo funciona si se toca un botón en ese momento, por eso se muestra este panel
+  _vidReady(blob, file) {
+    const old = $('vidReady'); if (old) old.remove(); const url = URL.createObjectURL(blob), d = document.createElement('div'); d.id = 'vidReady';
+    d.innerHTML = `<div class="vrBox"><b>🎬 ¡Tu video está listo!</b><video src="${url}" playsinline muted autoplay loop></video><small>Toca «Guardar video» y elige <b>Guardar video</b> para que quede en tu galería de Fotos.</small><div class="vrRow"><button class="btn small" id="vrSave">📲 Guardar video</button><button class="btn alt small" id="vrClose">Cerrar</button></div></div>`;
+    document.body.appendChild(d);
+    const close = () => { d.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); };
+    $('vrClose').onclick = close;
+    $('vrSave').onclick = async () => {
+      try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); close(); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+      const a = document.createElement('a'); a.href = url; a.download = file.name; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000); }; /* sin compartir: se descarga o se abre el video para guardarlo */
   }
   _rank() { // orden de la tabla según el modo
     const L = this.cars.filter(c => !c.boss), b = this.boss || this._bossRef, dm = c => (b && b.dmgBy && b.dmgBy[c.id]) || 0;
