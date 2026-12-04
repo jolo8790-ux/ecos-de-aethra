@@ -909,7 +909,8 @@ export class Derby {
       for (let t = 0; t < 8; t++) { const th = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.3, 4), m); const b = t / 8 * Math.PI * 2; th.position.set(Math.sin(b) * 0.82, 0, Math.cos(b) * 0.82); th.rotation.set(Math.PI / 2, 0, -b); d.add(th); } }
     c.root.add(g); return g;
   }
-  _bolt(a, b, col = 0x6aa8ff, small = false) { // rayo de un vehículo a otro: zigzag en arco que parpadea (núcleo blanco y halo de color)
+  _bolt(a, b, col = 0x6aa8ff, small = false) {
+    if (!this.replay && this._evs && a && b && a.id && b.id) this._evs.push([this.clock, 'bolt', a.id, b.id, col, small]); // rayo de un vehículo a otro: zigzag en arco que parpadea (núcleo blanco y halo de color)
     const A = new THREE.Vector3(a.x, a.y + 2.4, a.z), Bv = new THREE.Vector3(b.x, b.y + 1.2, b.z), d = A.distanceTo(Bv);
     const core = new THREE.MeshBasicMaterial({ color: 0xf4f0ff, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false });
     const halo = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -1156,7 +1157,8 @@ export class Derby {
   // ---------- repetición de la mejor jugada: posiciones de todos guardadas 20 veces por segundo ----------
   _rec() {
     this._rt = (this._rt || 0) + 1; if (this._rt % 3) return; // ~20 por segundo
-    this._frames.push([this.clock, this.cars.map(c => [c.id, c.x, c.y, c.z, c.yaw, c.dead > 0 || c.outT ? 0 : 1])]);
+    this._frames.push([this.clock, this.cars.map(c => [c.id, c.x, c.y, c.z, c.yaw, c.dead > 0 || c.outT ? 0 : 1, (c.fireT > 0 ? 1 : 0) | (c.burst > 0 || c.mgT > 0 || c.sawT > 0 ? 2 : 0) | (c.boostT > 0 ? 4 : 0) | (c.shieldT > 0 ? 8 : 0)]),
+      this.shots.map(S => [S.id, S.kind, S.g.position.x, S.g.position.y, S.g.position.z, S.g.rotation.x, S.g.rotation.y, S.g.rotation.z, S.g.scale.z])]); // proyectiles en vuelo
     const cut = this.clock - 7; while (this._frames.length && this._frames[0][0] < cut) this._frames.shift(); while (this._evs.length && this._evs[0][0] < cut) this._evs.shift();
   }
   playBest(record) {
@@ -1173,7 +1175,17 @@ export class Derby {
     const F = B.frames; let i = F.findIndex(f => f[0] > R.t); if (i < 0) { this._replayStop(); return; } const f1 = F[i], f0 = F[Math.max(0, i - 1)], k = f1[0] > f0[0] ? clamp((R.t - f0[0]) / (f1[0] - f0[0]), 0, 1) : 1;
     const m0 = new Map(f0[1].map(e => [e[0], e])); for (const e1 of f1[1]) { const c = this.cars.find(o => o.id === e1[0]) || (this._bossRef && this._bossRef.id === e1[0] ? null : null); if (!c) continue; const e0 = m0.get(e1[0]) || e1;
       c.x = e0[1] + (e1[1] - e0[1]) * k; c.y = e0[2] + (e1[2] - e0[2]) * k; c.z = e0[3] + (e1[3] - e0[3]) * k; c.yaw = e0[4] + angD(e1[4], e0[4]) * k; c.root.visible = !!e1[5]; c.shadow.visible = !!e1[5]; c.vx = c.vz = 0; }
-    while (R.ev < B.evs.length && B.evs[R.ev][0] <= R.t) { const e = B.evs[R.ev++]; if (e[1] === 'ko') { const c = this.cars.find(o => o.id === e[2]); if (c) this._koFx(c); } else this._explode(e[1], e[2], e[3], e[4]); }
+    while (R.ev < B.evs.length && B.evs[R.ev][0] <= R.t) { const e = B.evs[R.ev++]; if (e[1] === 'ko') { const c = this.cars.find(o => o.id === e[2]); if (c) this._koFx(c); }
+      else if (e[1] === 'bolt') { const a = this.cars.find(o => o.id === e[2]), b = this.cars.find(o => o.id === e[3]); if (a && b) this._bolt(a, b, e[4], e[5]); } else this._explode(e[1], e[2], e[3], e[4]); }
+    // proyectiles: misiles, cohetes, balas trazadoras, bombas y minas tal como volaron
+    const S0 = new Map((f0[2] || []).map(x => [x[0], x])), live = new Set(), pool = R.shots || (R.shots = new Map());
+    for (const s1 of f1[2] || []) { const s0 = S0.get(s1[0]) || s1; live.add(s1[0]); let g = pool.get(s1[0]); if (!g) { g = this._shotModel(s1[1]); this.fx.add(g); pool.set(s1[0], g); }
+      g.position.set(s0[2] + (s1[2] - s0[2]) * k, s0[3] + (s1[3] - s0[3]) * k, s0[4] + (s1[4] - s0[4]) * k); g.rotation.set(s1[5], s1[6], s1[7]); g.scale.z = s1[8] || 1;
+      if ((s1[1] === 'misil' || s1[1] === 'cohete') && Math.random() < 0.7) this._p(null, 0xd8d0c8, { k: 'smoke', x: g.position.x, y: g.position.y, z: g.position.z, vx: rnd(-0.5, 0.5), vy: rnd(0.3, 1), vz: rnd(-0.5, 0.5), life: 0.8, s0: 0.6, s1: 2.2, a: 0.55 }); }
+    for (const [id, g] of pool) if (!live.has(id)) { this.fx.remove(g); pool.delete(id); }
+    for (const e1 of f1[1]) { if (!(e1[6] & 1) || !e1[5]) continue; const c = this.cars.find(o => o.id === e1[0]); if (!c) continue; // lanzallamas
+      const gp = c.B.gun.getWorldPosition(new THREE.Vector3()); for (let q = 0; q < 2; q++) { const a = c.yaw + rnd(-0.25, 0.25), sp = rnd(16, 24); this._flame(gp.x + Math.sin(c.yaw) * 1.2, gp.y, gp.z + Math.cos(c.yaw) * 1.2, Math.sin(a) * sp, rnd(-1, 2), Math.cos(a) * sp); } }
+    for (const e1 of f1[1]) { const c = this.cars.find(o => o.id === e1[0]); if (c && c._mount) tickMount(c._mount, dt, this.clock, !!(e1[6] & 2)); }
     for (const c of this.cars) this._sync(c, dt); this._fxTick(dt);
     const cam = this.ctx.camera, me = this.cars.find(o => o.you), near = R.t > B.kt - 1.4;
     if (!near && me) { const bx = me.x - Math.sin(me.yaw) * 11, bz = me.z - Math.cos(me.yaw) * 11; cam.position.lerp(new THREE.Vector3(bx, me.y + 5, bz), Math.min(1, dt * 5)); cam.lookAt(me.x, me.y + 1.5, me.z); }
@@ -1184,7 +1196,7 @@ export class Derby {
     c.root.traverse(o => { if (o.userData.decal) o.visible = false; }); for (const { mt } of c.mats) mt.color.setHex(0x1a1614); this._burst(c);
   }
   _replayStop() {
-    const R = this.replay; this.replay = null; $('raceHud').classList.remove('replayOn'); $('replayTag') && $('replayTag').classList.add('hidden');
+    const R = this.replay; this.replay = null; $('raceHud').classList.remove('replayOn'); if (R && R.shots) for (const g of R.shots.values()) this.fx.remove(g); $('replayTag') && $('replayTag').classList.add('hidden');
     if (R && R.rec) { try { R.rec.stop(); } catch (e) {} }
     if (this.active && this.over) $('raceEnd').classList.remove('hidden');
   }
