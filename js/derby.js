@@ -401,13 +401,33 @@ function buildVehicle3D(V, paint) {
   return { root, body, wheels, gun, seat: [bottom + F.seat[0], F.seat[1]], top, shell, wr: F.wr || 0.6, deer, noDriver: !!F.noDriver };
 }
 // cuatro renos en dos parejas delante del trineo, con arneses dorados y riendas hasta el trineo; galopan según la velocidad
+// patas del reno: el modelo es una sola pieza sin esqueleto, así que cada vértice bajo la cadera se asigna a una pata (delantera/trasera, izquierda/derecha)
+// y en el shader gira alrededor de su cadera; el peso crece hacia la pezuña para que la pata se doble sin cortes
+const LEG_GLSL = `#include <begin_vertex>
+  if (aLeg > 0.5) { float ang = (aLeg < 1.5 ? uA.x : aLeg < 2.5 ? uA.y : aLeg < 3.5 ? uA.z : uA.w) * aW; vec3 pv = aLeg < 2.5 ? vec3(0.0, -0.3, 0.33) : vec3(0.0, -0.26, -0.45);
+    vec3 dd = transformed - pv; float cs = cos(ang), sn = sin(ang); transformed = pv + vec3(dd.x, dd.y * cs - dd.z * sn, dd.y * sn + dd.z * cs); }`;
+let _renoRig = null;
+function renoRig() {
+  if (_renoRig) return _renoRig; const src = GLB.reno; src.updateMatrixWorld(true); let mesh = null; src.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
+  const rel = new THREE.Matrix4().copy(src.matrixWorld).invert().multiply(mesh.matrixWorld), g0 = mesh.geometry, geo = new THREE.BufferGeometry(), n = g0.attributes.position.count;
+  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(rel);
+  for (let i = 0; i < n; i++) { v.fromBufferAttribute(g0.attributes.position, i).applyMatrix4(rel); P.set([v.x, v.y, v.z], i * 3); if (g0.attributes.normal) { v.fromBufferAttribute(g0.attributes.normal, i).applyMatrix3(nm).normalize(); N.set([v.x, v.y, v.z], i * 3); } }
+  geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); if (g0.attributes.normal) geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); else geo.computeVertexNormals();
+  for (const k of ['uv', 'color']) if (g0.attributes[k]) geo.setAttribute(k, g0.attributes[k]); if (g0.index) geo.setIndex(g0.index);
+  const leg = new Float32Array(n), w = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], hip = z > -0.05 ? -0.3 : -0.26; if (y >= hip) continue;
+    leg[i] = (z > -0.05 ? 1 : 3) + (x > 0 ? 1 : 0); w[i] = Math.min(1, (hip - y) / 0.3); }
+  geo.setAttribute('aLeg', new THREE.BufferAttribute(leg, 1)); geo.setAttribute('aW', new THREE.BufferAttribute(w, 1)); geo.computeBoundingSphere(); geo.boundingSphere.radius *= 1.3;
+  return (_renoRig = { geometry: geo, material: mesh.material });
+}
 function addReindeer(root, L) {
   const src = GLB.reno, bb = new THREE.Box3().setFromObject(src), sz = bb.getSize(new THREE.Vector3()), sc = 1.75 / sz.y, len = sz.z * sc;
   const g = new THREE.Group(); g.name = 'renos'; root.add(g); const list = [], rein = M(0x5a3418, { r: 0.8, m: 0 }), gold = M(0xe8b830, { r: 0.3, m: 0.9 });
   const pos = [[-0.62, L / 2 + 0.25 + len * 0.5], [0.62, L / 2 + 0.25 + len * 0.5], [-0.62, L / 2 + 0.55 + len * 1.5], [0.62, L / 2 + 0.55 + len * 1.5]];
   pos.forEach(([x, z], i) => { const piv = new THREE.Group(); piv.position.set(x, 0, z); g.add(piv);
-    const d = src.clone(true); d.scale.setScalar(sc); d.position.set(-(bb.min.x + bb.max.x) / 2 * sc, -bb.min.y * sc, -(bb.min.z + bb.max.z) / 2 * sc); piv.add(d);
-    list.push({ piv, ph: i * 1.7 + (i % 2) * 0.9 }); });
+    const rig = renoRig(), u = { uA: { value: new THREE.Vector4() } }, mat = rig.material.clone(); mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, u); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aLeg; attribute float aW; uniform vec4 uA;').replace('#include <begin_vertex>', LEG_GLSL); }; mat.customProgramCacheKey = () => 'renoLeg';
+    const d = new THREE.Mesh(rig.geometry, mat); d.castShadow = true; d.scale.setScalar(sc); d.position.set(-(bb.min.x + bb.max.x) / 2 * sc, -bb.min.y * sc, -(bb.min.z + bb.max.z) / 2 * sc); piv.add(d);
+    list.push({ piv, ph: i * 1.7 + (i % 2) * 0.9, u: u.uA.value }); });
   for (const x of [-0.62, 0.62]) { // varas del arnés: del trineo a cada fila de renos
     const a = new THREE.Vector3(x * 0.8, 1.05, L / 2 - 0.2), b = new THREE.Vector3(x, 1.05, L / 2 + 0.3 + len * 0.3), c = new THREE.Vector3(x, 1.05, L / 2 + 0.6 + len * 1.3);
     g.add(tube(a, b, 0.045, rein)); g.add(tube(b, c, 0.04, rein));
@@ -417,7 +437,9 @@ function addReindeer(root, L) {
 }
 export function gallop(B, t, spd, air) { // los renos galopan (y en el aire "vuelan" con las patas recogidas)
   if (!B.deer) return; const k = clamp(spd / 14, 0, 1), w = 7 + spd * 0.35;
-  for (const R of B.deer) { const s = Math.sin(t * w + R.ph); R.piv.position.y = air ? 0.35 + Math.sin(t * 3 + R.ph) * 0.12 : Math.max(0, s) * 0.32 * k; R.piv.rotation.x = air ? -0.18 : s * 0.13 * k - 0.04 * k; }
+  for (const R of B.deer) { const p = t * w + R.ph, s = Math.sin(p); R.piv.position.y = air ? 0.35 + Math.sin(t * 3 + R.ph) * 0.12 : Math.max(0, s) * 0.32 * k; R.piv.rotation.x = air ? -0.18 : s * 0.13 * k - 0.04 * k;
+    /* patas: galope (delanteras y traseras en contrafase, izq/der algo desfasadas); quieto, casi sin mover; en el aire, recogidas */
+    if (R.u) { const a = 0.08 + 0.5 * k; if (air) R.u.set(-0.55, -0.5, 0.5, 0.55); else R.u.set(Math.sin(p) * a, Math.sin(p + 0.5) * a, Math.sin(p + Math.PI) * a, Math.sin(p + Math.PI + 0.5) * a); } }
 }
 function buildVehicleParts(V, paint = null) {
   if (!FIT[V.id] || ['excavadora', 'cisterna', 'tanque', 'quitanieves', 'autobus'].includes(V.id)) V = { ...V, id: V.tracks || V.mass > 1.8 ? 'ariete' : 'monstruo' }; else if (['buggy', 'bolido'].includes(V.id)) V = { ...V, id: V.id === 'buggy' ? 'chatarra' : 'pincho' }; // sin modelo 3D: se arma con piezas parecidas
