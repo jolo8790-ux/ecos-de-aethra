@@ -1233,20 +1233,24 @@ export class Derby {
     if (R && R.rec) { try { R.rec.finish ? R.rec.finish() : R.rec.stop(); } catch (e) {} }
     if (this.active && this.over) $('raceEnd').classList.remove('hidden');
   }
-  // video vertical 9:16 (TikTok, Shorts, Reels): el juego recortado al centro, logo y marca arriba, jugada abajo, y un cierre de 1,6 s al final
+  // video vertical 9:16 (TikTok, Shorts, Reels): acción a pantalla completa, marca arriba, jugada abajo y un cierre de 1,6 s (el logo queda pendiente de definir)
   _recStart() {
     try { const gl = this.ctx.renderer, src = gl.domElement, ac = this.ctx.audio.ctx, W = 720, H = 1280, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
-      const logo = new Image(); logo.src = 'assets/app/icono_192.png'; const boom = new Image(); boom.src = 'assets/emoji/explosion.webp?v=1'; const B = this.best, lab = (B && B.lab) || '', me = this.me, kills = me ? me.kills : 0;
-      const band = (y0, h, top) => { const gr = g.createLinearGradient(0, y0, 0, y0 + h); gr.addColorStop(0, top ? '#0a0f24' : '#141b38'); gr.addColorStop(1, top ? '#141b38' : '#0a0f24'); g.fillStyle = gr; g.fillRect(0, y0, W, h); };
-      const txt = (t, x, y, size, col = '#fff', w = 900) => { g.font = `${w} ${size}px system-ui, -apple-system, sans-serif`; g.textAlign = 'center'; g.lineWidth = size / 6; g.strokeStyle = 'rgba(0,0,0,.65)'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); };
-      const L = (x, y, w, a = 1) => { if (!(logo.complete && logo.naturalWidth)) return; g.save(); g.globalAlpha = a; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, w, w * 0.22) : g.rect(x, y, w, w); g.clip(); g.drawImage(logo, x, y, w, w); g.restore(); };
-      const kTxt = (y, size) => { const t = `${kills} ${kills === 1 ? 'destrozado' : 'destrozados'}`; g.font = `800 ${size}px system-ui, -apple-system, sans-serif`; const w = g.measureText(t).width; txt(t, W / 2 + size * 0.6, y, size, '#ffd27a', 800); if (boom.complete && boom.naturalWidth) g.drawImage(boom, W / 2 - w / 2 - size * 0.9, y - size * 0.95, size * 1.3, size * 1.3); }; /* icono propio, no emoji del sistema */
-      const brand = () => { band(0, 280, true); L(W / 2 - 60, 34, 120); txt('ECOS DE AETHRA', W / 2, 202, 54, '#ffd27a'); txt('JUNKYARD · DESTRUCCIÓN', W / 2, 248, 26, '#9fd0ff', 800);
-        band(1000, 280, false); txt('● MEJOR JUGADA', W / 2, 1070, 30, '#ff5a5a'); txt(lab.length > 30 ? lab.slice(0, 29) + '…' : lab, W / 2, 1124, 40); kTxt(1184, 34); txt('Juega gratis: busca «Ecos de Aethra»', W / 2, 1240, 24, '#c8d4ff', 700); };
-      const frame = () => { const sw = src.width, sh = src.height, s0 = Math.min(sw, sh); g.drawImage(src, (sw - s0) / 2, (sh - s0) / 2, s0, s0, 0, 280, W, 720); brand(); /* marca de agua sobre la imagen */ L(W - 86, 296, 64, 0.6); };
+      const boom = new Image(); boom.src = 'assets/emoji/explosion.webp?v=1'; const B = this.best, lab = (B && B.lab) || '', me = this.me, kills = me ? me.kills : 0, FONT = 'system-ui, -apple-system, sans-serif';
+      const txt = (t, x, y, size, col = '#fff', w = 900, al = 'left') => { g.font = `${w} ${size}px ${FONT}`; g.textAlign = al; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = size / 5; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); };
+      const shade = (y0, y1, top) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(top ? 0 : 1, 'rgba(5,8,24,.8)'); gr.addColorStop(top ? 1 : 0, 'rgba(5,8,24,0)'); g.fillStyle = gr; g.fillRect(0, y0, W, y1 - y0); };
+      const kTxt = (x, y, size, al) => { const t = `${kills} ${kills === 1 ? 'destrozado' : 'destrozados'}`; g.font = `800 ${size}px ${FONT}`; const w = g.measureText(t).width, ic = size * 1.3, x0 = al === 'center' ? W / 2 - (w + ic + 10) / 2 : x;
+        if (boom.complete && boom.naturalWidth) g.drawImage(boom, x0, y - ic / 2, ic, ic); txt(t, x0 + ic + 10, y, size, '#ffd27a', 800); }; /* icono propio, no emoji del sistema */
+      const short = lab.length > 40 ? lab.slice(0, 39) + '…' : lab; g.font = `900 42px ${FONT}`; const labSz = Math.max(28, Math.min(42, Math.floor(42 * (W - 72) / Math.max(1, g.measureText(short).width)))); /* el nombre de la jugada se achica para caber */
+      /* estilo B: la acción a pantalla completa (recorte vertical del centro), marca discreta arriba y la jugada abajo sobre sombra suave */
+      const frame = () => { const sw = src.width, sh = src.height, cw = Math.min(sw, sh * W / H), ch = cw * H / W; g.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, W, H);
+        shade(0, 260, true); shade(920, H, false); txt('ECOS DE AETHRA', 34, 70, 44, '#ffd27a'); txt('Junkyard · Destrucción', 36, 118, 26, '#cfe2ff', 700);
+        g.font = `800 24px ${FONT}`; const pw = g.measureText('MEJOR JUGADA').width + 64; g.fillStyle = 'rgba(230,40,50,.92)'; g.beginPath(); g.roundRect ? g.roundRect(34, 1046, pw, 46, 23) : g.rect(34, 1046, pw, 46); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(58, 1069, 8, 0, 6.29); g.fill(); g.font = `800 24px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('MEJOR JUGADA', 76, 1070);
+        txt(short, 34, 1140, labSz); kTxt(34, 1206, 36); };
       const orig = gl.render; gl.render = function (...a) { orig.apply(this, a); try { frame(); } catch (e) {} }; this._recUnhook = () => { gl.render = orig; };
       const endCard = () => { const gr = g.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, 800); gr.addColorStop(0, '#2a3470'); gr.addColorStop(1, '#070a18'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-        L(W / 2 - 130, 330, 260); txt('ECOS DE AETHRA', W / 2, 680, 70, '#ffd27a'); kTxt(790, 52); txt('¿Me superas?', W / 2, 880, 48, '#9fd0ff'); txt('Juega gratis: busca «Ecos de Aethra»', W / 2, 960, 30, '#c8d4ff', 700); };
+        txt('ECOS DE AETHRA', W / 2, 560, 76, '#ffd27a', 900, 'center'); kTxt(0, 680, 52, 'center'); txt('¿Me superas?', W / 2, 790, 52, '#9fd0ff', 900, 'center'); txt('Juega gratis: busca «Ecos de Aethra»', W / 2, 880, 30, '#c8d4ff', 700, 'center'); };
       const st = cv.captureStream(30);
       if (ac && ac.__bus && ac.createMediaStreamDestination) { const md = ac.createMediaStreamDestination(); ac.__bus.connect(md); for (const tr of md.stream.getAudioTracks()) st.addTrack(tr); this._recBus = md; } /* el sonido del juego también */
       const types = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'], type = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
