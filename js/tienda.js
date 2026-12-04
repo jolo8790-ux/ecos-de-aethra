@@ -1,7 +1,7 @@
 // Tienda de Gemas: la divisa propia de Aethra. Todo lo que se compra con Ecos también se puede comprar con Gemas,
 // y algunas cosas que se desbloquean con retos se pueden adelantar. Lo de los eventos sigue siendo solo del evento.
 import { KARTS, PARTS, STATS, UP_COST, PAINTS, TRAILS, RETOS, retoOk, garageOf, kartCfg, kartById, gemsOf, gemPrice } from './garage.js';
-import { VEHICLES, UPGRADES, derbyGarage, upOf, vehicleOk, buildVehicle, loadVehicleModelsDone } from './derby.js';
+import { VEHICLES, UPGRADES, derbyGarage, upOf, vehicleOk, vehicleShown, buildVehicle, loadVehicleModelsDone } from './derby.js';
 import * as THREE from 'three';
 import { thumbInto } from './thumbs.js';
 import { makeKart } from './race.js';
@@ -108,8 +108,8 @@ export function renderTienda(ctx) {
   }
   else if (ui.tab === 'destruccion') {
     const d = derbyGarage(sv); d.owned = d.owned || []; let g = grid();
-    for (const V of VEHICLES) { const ok = vehicleOk(sv, V); if (!V.price && !V.lock) continue;
-      const price = V.gems || 80; g.appendChild(card(`${V.icon} ${V.name}`, V.desc + (V.lock && !ok ? ` · 🔒 ${V.lock.text} (con Gemas lo tienes ya)` : ''), price, ok, () => buy(price, `${V.name} es tuyo`, () => d.owned.push(V.id)), '', { src: `assets/vehicles/${V.id}.webp` })); }
+    for (const V of VEHICLES) { const ok = vehicleOk(sv, V); if ((!V.price && !V.lock) || !vehicleShown(sv, V)) continue;
+      const price = V.gems || 80; g.appendChild(card(`${V.icon} ${V.name}${V.season ? ' · 🎄 Edición de Navidad' : ''}`, V.desc + (V.lock && !ok ? ` · 🔒 ${V.lock.text} (con Gemas lo tienes ya)` : ''), price, ok, () => buy(price, `${V.name} es tuyo`, () => d.owned.push(V.id)), '', { src: `assets/vehicles/${V.id}.webp` })); }
     body.insertAdjacentHTML('beforeend', '<h3 class="shopH">🔧 Mejoras del vehículo elegido</h3>'); g = grid();
     const vid = ctx.vehicle(), VV = VEHICLES.find(v => v.id === vid) || VEHICLES[0], up = upOf(sv, VV.id);
     UPGRADES.forEach((U, i) => { const lv = up[i], cost = U.cost[lv], price = cost == null ? 0 : gemPrice(cost);

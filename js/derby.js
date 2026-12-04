@@ -22,7 +22,7 @@ const GLB = {}; let glbLoading = null;
 let glbDone = false;
 export const loadVehicleModelsDone = () => glbDone;
 export function loadVehicleModels() {
-  return glbLoading || (glbLoading = Promise.all(VEHICLES.map(v => v.id).map(async id => {
+  return glbLoading || (glbLoading = Promise.all([...VEHICLES.map(v => v.id), 'reno'].map(async id => {
     try { const g = await new GLTFLoader().parseAsync(await glbBuffer(new URL(`../assets/vehicles/${id}.glb.js`, import.meta.url)), '');
       if (LOW_MEM) shrinkTextures(g.scene, 512);
       g.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = false; if (m.material) { m.material.metalness = 0.15; m.material.roughness = 0.75; } } });
@@ -48,6 +48,8 @@ const FIT = {
   cosechadora: { L: 5.6, noWheels: true, seat: [2.1, -0.4], gun: [3.4, -0.9] },
   corsario: { L: 5.2, noWheels: true, seat: [2.0, -0.9], gun: [2.4, 1.2] },
   jengibre: { L: 5.0, noWheels: true, seat: [2.2, -0.2], gun: [3.2, -0.6] },
+  // Santa ya viene sentado en el modelo (sin piloto encima) y lo tiran cuatro renos de verdad
+  trineo: { L: 4.6, noWheels: true, noDriver: true, noPaint: true, noGun: true, deer: true, seat: [1.6, 0], gun: [2.3, -0.9] },
 };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -124,7 +126,14 @@ export const VEHICLES = [
   // de eventos: se ganan con fichas mientras dura su evento (y después quedan para siempre)
   { id: 'jengibre', name: 'Monstruo de Jengibre', icon: '🎄', desc: 'Galleta de jengibre con glaseado, gomitas y un pino en la caja. Regalo del evento de Navidad.', hp: 185, spd: 27, acc: 17, turn: 2.0, mass: 2.0, ram: 1.8, wr: 0.6, color: 0xb06a32,
     perk: 'Lluvia de regalos', reto: 'ev_navidad22', event: 'navidad' },
+  // de temporada: solo se consigue en diciembre (hasta el 6 de enero); el que lo compra se lo queda para siempre
+  { id: 'trineo', name: 'Trineo de Santa', icon: '🎅', desc: 'Santa en persona y cuatro renos al galope. Su especial lanza regalos teledirigidos que explotan en una lluvia de juguetes. Solo en Navidad.', hp: 165, spd: 29, acc: 19, turn: 2.25, mass: 1.6, ram: 1.5, wr: 0.6, color: 0xc0282a,
+    perk: 'Regalos teledirigidos', price: 5000, gems: 95, season: 'navidad' },
 ];
+// temporada navideña: del 1 de diciembre al 6 de enero (hora del dispositivo)
+export const xmasOn = (now = new Date()) => now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6);
+// se muestra (y se puede conseguir) si ya es tuyo, si no es de temporada o si su temporada está abierta
+export const vehicleShown = (sv, V) => !V.season || ((sv && sv.derby && sv.derby.owned) || []).includes(V.id) || xmasOn();
 export const vehicleById = id => VEHICLES.find(v => v.id === id) || VEHICLES[0];
 // libre, o comprado (Ecos o Gemas), o con su reto cumplido (también se puede adelantar con Gemas)
 export const vehicleOk = (sv, V) => { const d = (sv && sv.derby) || {}; if ((d.owned || []).includes(V.id)) return true; if (V.reto) return retoOk(sv, V.reto); if (V.price) return false; return !V.lock || V.lock.ok(d); };
@@ -175,6 +184,7 @@ export const SPECIALS = {
   cosechadora: { icon: '⚙', name: 'Trituradora', desc: '6 s con el rodillo de cuchillas girando a tope, más turbo' },
   corsario: { icon: '⚓', name: 'Andanada', desc: '4 cañonazos por cada costado' },
   jengibre: { icon: '🎁', name: 'Lluvia de regalos', desc: 'Suelta 5 regalos-bomba alrededor que explotan a los 2 segundos' },
+  trineo: { icon: '🎁', name: 'Regalos teledirigidos', desc: '¡Jo, jo, jo! 5 regalos que persiguen a los rivales y estallan en una lluvia de juguetes' },
 };
 function rollWeapon(hpFrac) {
   let s = 0; const w = {}; for (const [k, W] of Object.entries(WEAPONS)) { w[k] = W.w * (k === 'reparar' ? (hpFrac < 0.5 ? 3 : 0.4) : 1); s += w[k]; }
@@ -363,7 +373,7 @@ function fullPaint(mat, hex) {
 }
 function buildVehicle3D(V, paint) {
   const F = FIT[V.id], root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const shell = GLB[V.id].clone(true); shell.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); if (paint != null) fullPaint(m.material, paint); } });
+  const shell = GLB[V.id].clone(true); shell.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); if (paint != null && !F.noPaint) fullPaint(m.material, paint); } });
   const bb = new THREE.Box3().setFromObject(shell), size = bb.getSize(new THREE.Vector3()), sc = F.L / size.z;
   shell.scale.setScalar(sc); const bottom = F.tracks || F.noWheels ? 0 : F.wr - F.wy;
   shell.position.set(-(bb.min.x + bb.max.x) / 2 * sc, bottom - bb.min.y * sc, -(bb.min.z + bb.max.z) / 2 * sc); body.add(shell);
@@ -381,13 +391,33 @@ function buildVehicle3D(V, paint) {
   if (!heavy) for (const x of [-0.6, 0, 0.6]) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.55, 8), steel); c.rotation.x = Math.PI / 2; c.position.set(x * W * 0.4, bottom + 0.3, F.L / 2 + 0.1); body.add(c); c.userData.part = true; }
   const spare = new THREE.Group(); spare.position.set(0, bottom + H * 0.45, -F.L / 2 - 0.05); spare.rotation.y = Math.PI / 2;
   const sw = wheel({ ...V, wr: 0.42 }, false); sw.scale.set(0.6, 1, 1); spare.add(sw); body.add(spare);
-  spare.traverse(m => { if (m.isMesh) m.userData.part = false; }); const sp = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.14, 6, 14), dark); sp.position.copy(spare.position); body.add(sp); sp.userData.part = true; body.remove(spare);
+  spare.traverse(m => { if (m.isMesh) m.userData.part = false; }); if (!F.deer) { const sp = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.14, 6, 14), dark); sp.position.copy(spare.position); body.add(sp); sp.userData.part = true; } body.remove(spare);
+  const deer = F.deer && GLB.reno ? addReindeer(root, F.L) : null;
   const gun = new THREE.Group(); gun.position.set(0, bottom + F.gun[0], F.gun[1]);
   if (!F.noGun) { gun.add(box(0.5, 0.3, 0.6, dark)); for (const x of [-0.12, 0.12]) { const b = cyl(0.06, 0.06, 0.9, dark, 8); b.rotation.x = Math.PI / 2; b.position.set(x, 0.02, 0.6); gun.add(b); } } // el tanque dispara por su cañón
   gun.children.forEach(m => { m.userData.baseGun = true; });
   body.add(gun);
   root.traverse(m => { if (m.isMesh) m.castShadow = true; });
-  return { root, body, wheels, gun, seat: [bottom + F.seat[0], F.seat[1]], top, shell, wr: F.wr || 0.6 };
+  return { root, body, wheels, gun, seat: [bottom + F.seat[0], F.seat[1]], top, shell, wr: F.wr || 0.6, deer, noDriver: !!F.noDriver };
+}
+// cuatro renos en dos parejas delante del trineo, con arneses dorados y riendas hasta el trineo; galopan según la velocidad
+function addReindeer(root, L) {
+  const src = GLB.reno, bb = new THREE.Box3().setFromObject(src), sz = bb.getSize(new THREE.Vector3()), sc = 1.75 / sz.y, len = sz.z * sc;
+  const g = new THREE.Group(); g.name = 'renos'; root.add(g); const list = [], rein = M(0x5a3418, { r: 0.8, m: 0 }), gold = M(0xe8b830, { r: 0.3, m: 0.9 });
+  const pos = [[-0.62, L / 2 + 0.25 + len * 0.5], [0.62, L / 2 + 0.25 + len * 0.5], [-0.62, L / 2 + 0.55 + len * 1.5], [0.62, L / 2 + 0.55 + len * 1.5]];
+  pos.forEach(([x, z], i) => { const piv = new THREE.Group(); piv.position.set(x, 0, z); g.add(piv);
+    const d = src.clone(true); d.scale.setScalar(sc); d.position.set(-(bb.min.x + bb.max.x) / 2 * sc, -bb.min.y * sc, -(bb.min.z + bb.max.z) / 2 * sc); piv.add(d);
+    list.push({ piv, ph: i * 1.7 + (i % 2) * 0.9 }); });
+  for (const x of [-0.62, 0.62]) { // varas del arnés: del trineo a cada fila de renos
+    const a = new THREE.Vector3(x * 0.8, 1.05, L / 2 - 0.2), b = new THREE.Vector3(x, 1.05, L / 2 + 0.3 + len * 0.3), c = new THREE.Vector3(x, 1.05, L / 2 + 0.6 + len * 1.3);
+    g.add(tube(a, b, 0.045, rein)); g.add(tube(b, c, 0.04, rein));
+    for (const p of [b, c]) { const bell = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), gold); bell.position.copy(p); bell.position.y -= 0.08; g.add(bell); } }
+  g.traverse(m => { if (m.isMesh) m.castShadow = true; });
+  return list;
+}
+export function gallop(B, t, spd, air) { // los renos galopan (y en el aire "vuelan" con las patas recogidas)
+  if (!B.deer) return; const k = clamp(spd / 14, 0, 1), w = 7 + spd * 0.35;
+  for (const R of B.deer) { const s = Math.sin(t * w + R.ph); R.piv.position.y = air ? 0.35 + Math.sin(t * 3 + R.ph) * 0.12 : Math.max(0, s) * 0.32 * k; R.piv.rotation.x = air ? -0.18 : s * 0.13 * k - 0.04 * k; }
 }
 function buildVehicleParts(V, paint = null) {
   if (!FIT[V.id] || ['excavadora', 'cisterna', 'tanque', 'quitanieves', 'autobus'].includes(V.id)) V = { ...V, id: V.tracks || V.mass > 1.8 ? 'ariete' : 'monstruo' }; else if (['buggy', 'bolido'].includes(V.id)) V = { ...V, id: V.id === 'buggy' ? 'chatarra' : 'pincho' }; // sin modelo 3D: se arma con piezas parecidas
@@ -692,7 +722,7 @@ class Car {
     this.parts.sort(() => Math.random() - 0.5);
     this.mats = []; this.root.traverse(m => { if (m.isMesh && m.material && (!m.material.transparent || m.userData.decal)) { m.material = m.material.clone(); this.mats.push({ mt: m.material, c: m.material.color.clone() }); } });
     const lib = D.ctx.charLib();
-    if (lib) { this.ch = seatDriver(B.body, lib, this.look, true); if (this.ch) { this.ch.root.position.set(0, B.seat[0], B.seat[1]); this.ch.root.scale.setScalar(this.ch.root.scale.x * 1.05); } }
+    if (lib && !B.noDriver) { this.ch = seatDriver(B.body, lib, this.look, true); if (this.ch) { this.ch.root.position.set(0, B.seat[0], B.seat[1]); this.ch.root.scale.setScalar(this.ch.root.scale.x * 1.05); } }
     this.shadow = new THREE.Mesh(new THREE.CircleGeometry(2.2, 20), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.3, depthWrite: false })); this.shadow.rotation.x = -Math.PI / 2; this.shadow.scale.set(0.8, 1.2, 1); D.root.add(this.shadow);
     this.tag = null;
   }
@@ -840,7 +870,7 @@ export class Derby {
   }
   _addBot(id, d, k) {
     const sv = this.ctx.getSave() || {};
-    const b = new Car(this, { id, name: d.name, cpu: true, drv: d.id, vid: VEHICLES[(k * 3 + Math.floor(Math.random() * VEHICLES.length)) % VEHICLES.length].id, up: [0, 1, 2].map(() => Math.floor(Math.random() * 2.2)), paint: Math.random() < 0.5 ? DPAINTS[1 + Math.floor(Math.random() * (DPAINTS.length - 1))].c : null, sty: Math.random() < 0.45 ? { decal: STYLE.decal[1 + Math.floor(Math.random() * (STYLE.decal.length - 1))].id, rim: STYLE.rim[Math.floor(Math.random() * STYLE.rim.length)].id, trail: Math.random() < 0.5 ? STYLE.trail[1 + Math.floor(Math.random() * (STYLE.trail.length - 1))].id : 'fuego' } : null, look: driverLook(sv, d.id), skill: 0.82 + Math.random() * 0.15 });
+    const b = new Car(this, { id, name: d.name, cpu: true, drv: d.id, vid: (VV => VV[(k * 3 + Math.floor(Math.random() * VV.length)) % VV.length].id)(VEHICLES.filter(v => !v.season || xmasOn())), up: [0, 1, 2].map(() => Math.floor(Math.random() * 2.2)), paint: Math.random() < 0.5 ? DPAINTS[1 + Math.floor(Math.random() * (DPAINTS.length - 1))].c : null, sty: Math.random() < 0.45 ? { decal: STYLE.decal[1 + Math.floor(Math.random() * (STYLE.decal.length - 1))].id, rim: STYLE.rim[Math.floor(Math.random() * STYLE.rim.length)].id, trail: Math.random() < 0.5 ? STYLE.trail[1 + Math.floor(Math.random() * (STYLE.trail.length - 1))].id : 'fuego' } : null, look: driverLook(sv, d.id), skill: 0.82 + Math.random() * 0.15 });
     this.cars.push(b); return b;
   }
   _spawn(c, first = false) {
@@ -900,6 +930,8 @@ export class Derby {
     else if (id === 'escarcha') { this._shock(c, 19, remote ? 0 : 22, 0xbfeaff); for (const o of this.cars) if (o !== c && !o.dead && !o.remote && Math.hypot(o.x - c.x, o.z - c.z) < 19) o.slowT = 4; }
     else if (id === 'cosechadora') { c.sawT = 6; if (!remote) c.boostT = 3; this._sfx('nitro', c.x, c.z, 0.9, null, { rate: 0.75 }); }
     else if (id === 'corsario') { if (!remote) for (let k = 0; k < 8; k++) setTimeout(() => { if (!this.active || c.dead) return; const y0 = c.yaw; c.yaw += (k % 2 ? 1 : -1) * Math.PI / 2 + ((k >> 1) - 1.5) * 0.12; this._fire(c, 'cohete'); c.yaw = y0; const S = this.shots[this.shots.length - 1]; if (S) { S.dmg = 22; S.speed = 80; } }, k * 120); }
+    else if (id === 'trineo') { this._sfx('lanzar', c.x, c.z, 1, null); if (c.you || this._near(c)) try { this.ctx.audio.playBuf('voz/hohoho', c.you ? 1.2 : 0.7); } catch (e) {}
+      if (!remote) for (let k = 0; k < 5; k++) setTimeout(() => { if (!this.active || c.dead) return; const y0 = c.yaw; c.yaw += (k - 2) * 0.5; this._fire(c, 'regalo'); c.yaw = y0; }, 250 + k * 180); }
     else if (id === 'jengibre') { if (!remote) for (let k = 0; k < 5; k++) { const y0 = c.yaw; c.yaw += k / 5 * Math.PI * 2; this._fire(c, 'mina'); c.yaw = y0; } this._sfx('lanzar', c.x, c.z, 1, null); }
     else if (id === 'tanque') { if (!remote) for (let k = 0; k < 5; k++) setTimeout(() => { if (!this.active || c.dead) return; const y0 = c.yaw; c.yaw += (k - 2) * 0.17; this._fire(c, 'cohete'); c.yaw = y0; const S = this.shots[this.shots.length - 1]; if (S) { S.dmg = 22; S.speed = 85; } }, k * 120); }
   }
@@ -1176,6 +1208,7 @@ export class Derby {
     const m0 = new Map(f0[1].map(e => [e[0], e])); for (const e1 of f1[1]) { const c = this.cars.find(o => o.id === e1[0]) || (this._bossRef && this._bossRef.id === e1[0] ? null : null); if (!c) continue; const e0 = m0.get(e1[0]) || e1;
       c.x = e0[1] + (e1[1] - e0[1]) * k; c.y = e0[2] + (e1[2] - e0[2]) * k; c.z = e0[3] + (e1[3] - e0[3]) * k; c.yaw = e0[4] + angD(e1[4], e0[4]) * k; c.root.visible = !!e1[5]; c.shadow.visible = !!e1[5]; c.vx = c.vz = 0; }
     while (R.ev < B.evs.length && B.evs[R.ev][0] <= R.t) { const e = B.evs[R.ev++]; if (e[1] === 'ko') { const c = this.cars.find(o => o.id === e[2]); if (c) this._koFx(c); }
+      else if (e[1] === 'toys') this._toys(e[2], e[3], e[4]);
       else if (e[1] === 'bolt') { const a = this.cars.find(o => o.id === e[2]), b = this.cars.find(o => o.id === e[3]); if (a && b) this._bolt(a, b, e[4], e[5]); } else this._explode(e[1], e[2], e[3], e[4]); }
     // proyectiles: misiles, cohetes, balas trazadoras, bombas y minas tal como volaron
     const S0 = new Map((f0[2] || []).map(x => [x[0], x])), live = new Set(), pool = R.shots || (R.shots = new Map());
@@ -1263,7 +1296,7 @@ export class Derby {
   _myKill(c, kind = '') { // rachas y combos del jugador: el anunciador los canta
     const me = this.me, t = this.clock;
     me.streak = (me.streak || 0) + 1; me.multi = t - (me.lastKillT || -99) < 4.5 ? (me.multi || 1) + 1 : 1; me.lastKillT = t;
-    { const WK = { misil: 9, cohete: 8, bomba: 8, especial: 10, rayo: 7, fuego: 7, mina: 7, bala: 6, metralla: 6, sierra: 6, iman: 6, pulso: 6 }, sc = me.multi * 10 + (c.boss ? 60 : 0) + me.streak * 2 + (c.V.hp > 160 ? 3 : 0) + (WK[kind] || 0), vid = c.id, /* con armas: más vistosas */ lab = c.boss ? '¡Derribaste a El Triturador!' : me.multi < 2 && WK[kind] ? `${{ misil: 'Misil teledirigido', cohete: 'Cohetazo', bomba: 'Bombazo', especial: 'Ataque especial', rayo: 'Rayo', fuego: 'Lanzallamas', mina: 'Mina', bala: 'Ráfaga de metralla', metralla: 'Ráfaga de metralla', sierra: 'Sierra', iman: 'Imán', pulso: 'Pulso' }[kind]} contra ${c.name}` : me.multi >= 2 ? `¡${['', '', 'Doble', 'Triple', 'Cuádruple'][Math.min(4, me.multi)]} destrucción!` : `Destrozaste a ${c.name}`;
+    { const WK = { misil: 9, cohete: 8, bomba: 8, especial: 10, regalo: 10, rayo: 7, fuego: 7, mina: 7, bala: 6, metralla: 6, sierra: 6, iman: 6, pulso: 6 }, sc = me.multi * 10 + (c.boss ? 60 : 0) + me.streak * 2 + (c.V.hp > 160 ? 3 : 0) + (WK[kind] || 0), vid = c.id, /* con armas: más vistosas */ lab = c.boss ? '¡Derribaste a El Triturador!' : me.multi < 2 && WK[kind] ? `${{ misil: 'Misil teledirigido', regalo: 'Regalo explosivo', cohete: 'Cohetazo', bomba: 'Bombazo', especial: 'Ataque especial', rayo: 'Rayo', fuego: 'Lanzallamas', mina: 'Mina', bala: 'Ráfaga de metralla', metralla: 'Ráfaga de metralla', sierra: 'Sierra', iman: 'Imán', pulso: 'Pulso' }[kind]} contra ${c.name}` : me.multi >= 2 ? `¡${['', '', 'Doble', 'Triple', 'Cuádruple'][Math.min(4, me.multi)]} destrucción!` : `Destrozaste a ${c.name}`;
       if (!this.best || sc >= this.best.sc) setTimeout(() => { if (!this.active || this.replay) return; const t0 = t - 4.2; this.best = { sc, vid, kx: c.x, kz: c.z, kt: t, lab, frames: this._frames.filter(f => f[0] >= t0).map(f => f.slice()), evs: this._evs.filter(e => e[0] >= t0) }; }, 1600); }
     if (me.nemesis && c.id === me.nemesis) { me.nemesis = null; return this._say('venganza', 'REVENGE!', '#ff6a4a', 3); }
     if (me.multi >= 4) return this._say('total', 'TOTAL DESTRUCTION!', '#ff4a2a', 4);
@@ -1400,6 +1433,10 @@ export class Derby {
     else if (kind === 'cohete' || kind === 'misil') {
       S.speed = kind === 'misil' ? 52 : 72; S.life = kind === 'misil' ? 5 : 2.4; S.dmg = kind === 'misil' ? 34 : 24; S.r = kind === 'misil' ? 4 : 3.5;
       if (kind === 'misil') { let best = null, bd = 1e9; for (const o of this.cars) { if (o === c || o.dead) continue; const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz), a = Math.abs(angD(Math.atan2(dx, dz), c.yaw)); const sc = d * (1 + a * 1.5); if (a < 1.4 && sc < bd) { bd = sc; best = o; } } S.target = best; }
+    } else if (kind === 'regalo') { // regalo teledirigido: sale del saco, sube y cae en picada sobre su rival (cada regalo busca a uno distinto)
+      S.speed = 40; S.life = 6; S.dmg = 30; S.r = 4.5; S.y = gp.y + 1.2; S.vy = 7; S.spin = rnd(4, 8);
+      const cand = this.cars.filter(o => o !== c && !o.dead && Math.hypot(o.x - c.x, o.z - c.z) < 90).sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z)).slice(0, 3);
+      S.target = cand.length ? cand[(c._gift = (c._gift || 0) + 1) % cand.length] : null;
     } else if (kind === 'mina') {
       S.speed = 0; S.life = 30; S.dmg = 32; S.r = 4.5; S.y = 0;
     } else if (kind === 'bomba') {
@@ -1415,6 +1452,7 @@ export class Derby {
     else if (kind === 'bomba') this._sfx('lanzar', S.x, S.z, 0.7, 'fire', { vary: 0.08 });
     else if (kind === 'cohete' && c.V.cannon && !c.item) this._sfx('canon', S.x, S.z, 0.9, 'fire');
     else if (kind === 'cohete' || kind === 'misil') this._sfx('cohete', S.x, S.z, 0.75, 'fire', { rate: kind === 'misil' ? 0.85 : 1 });
+    else if (kind === 'regalo') this._sfx('cohete', S.x, S.z, 0.55, 'fire', { rate: 1.35 });
     else if (this._near(c)) A.play('swing');
     this.shots.push(S);
   }
@@ -1428,11 +1466,17 @@ export class Derby {
         const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: fxTex().spark, color: 0xffe0a0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); h.scale.setScalar(1.3); g.add(h); g.name = 'tracer'; }
       else if (kind === 'cohete' || kind === 'misil') { const col = kind === 'misil' ? 0xb070ff : 0xe8483c; const b = cyl(0.2, 0.22, 1.3, M(col, { e: col, ei: 0.3 }), 10); b.rotation.x = Math.PI / 2; g.add(b);
         const fl = new THREE.Mesh(new THREE.ConeGeometry(0.2, 1, 8), new THREE.MeshBasicMaterial({ color: kind === 'misil' ? 0xd0a0ff : 0xffa040, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending })); fl.rotation.x = -Math.PI / 2; fl.position.z = -1.1; fl.name = 'flame'; g.add(fl); }
+      else if (kind === 'regalo') { // caja de regalo con cinta dorada y moño (el color cambia en cada copia)
+        const box0 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.0, 1.1), M(0xd8282c, { r: 0.45, m: 0.1 })); box0.name = 'caja'; g.add(box0);
+        const rib = M(0xffd040, { r: 0.25, m: 0.7, e: 0x806010, ei: 0.4 }); g.add(new THREE.Mesh(new THREE.BoxGeometry(1.14, 1.04, 0.22), rib)); g.add(new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.04, 1.14), rib));
+        for (const a of [0.7, -0.7]) { const l = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.07, 6, 12), rib); l.position.set(Math.sin(a) * 0.18, 0.62, 0); l.rotation.set(0, Math.PI / 2, a); g.add(l); }
+        const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: fxTex().spark, color: 0xfff0a0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); gl.scale.setScalar(2.4); g.add(gl); }
       else if (kind === 'mina') { const m = cyl(0.55, 0.65, 0.25, M(0x2a2a2a, { m: 0.6 }), 14); m.position.y = 0.12; g.add(m); const l = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3020 })); l.position.y = 0.3; l.name = 'led'; g.add(l); }
       else { const b = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), M(0x22222c, { r: 0.4, m: 0.3 })); g.add(b); const f = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffb040 })); f.position.y = 0.55; f.name = 'led'; g.add(f); }
       T[kind] = g; }
     const g = T[kind].clone(), led = g.getObjectByName('led'), fl = g.getObjectByName('flame');
     if (led) { led.material = led.material.clone(); g.userData.led = led; } if (fl) g.userData.flame = fl;
+    if (kind === 'regalo') { const b = g.getObjectByName('caja'); b.material = b.material.clone(); b.material.color.setHex([0xd8282c, 0x2a9a3a, 0x2a6ad8, 0xa03ad0, 0xe87a1a][(this._gc = (this._gc || 0) + 1) % 5]); }
     return g;
   }
   _casing(c, gp, dir) { // vaina de bronce que sale despedida y rebota en el suelo
@@ -1447,11 +1491,18 @@ export class Derby {
   _shotsTick(dt) {
     for (let k = this.shots.length - 1; k >= 0; k--) {
       const S = this.shots[k]; S.t += dt;
+      if (S.kind === 'regalo') { const tg = S.target && !S.target.dead ? S.target : null, d = tg ? Math.hypot(tg.x - S.x, tg.z - S.z) : 99;
+        if (tg) { const want = Math.atan2(tg.x - S.x, tg.z - S.z); S.yaw += clamp(angD(want, S.yaw), -4.2 * dt, 4.2 * dt); }
+        const wy = tg && d < 12 ? tg.y + 1 : 4.5 + Math.sin(S.t * 3) * 0.4; S.vy += ((wy - S.y) * 6 - S.vy * 2.5) * dt; S.y = Math.max(0.6, S.y + S.vy * dt); S.speed = Math.min(56, S.speed + dt * 10);
+        if (!S.trail) { S.trail = makeTrail(0xffb030, 0.3, LOW_MEM ? 14 : 22); this.fx.add(S.trail); } S.trail.userData.push(S.x - Math.sin(S.yaw) * 0.7, S.y, S.z - Math.cos(S.yaw) * 0.7, S.t);
+        if ((S.zap = (S.zap || 0) - dt) <= 0) { S.zap = 0.05; this._p(null, [0xffffff, 0xff4a4a, 0x5aff7a, 0xffe060][Math.floor(Math.random() * 4)], { k: 'spark', x: S.x - Math.sin(S.yaw) * 0.9, y: S.y, z: S.z - Math.cos(S.yaw) * 0.9, vx: rnd(-2, 2), vy: rnd(-1, 2), vz: rnd(-2, 2), life: rnd(0.3, 0.6), s0: 1, s1: 0.2, a: 1 }); }
+        if (tg) { if (!S.ret) { S.ret = makeReticle(); this.fx.add(S.ret); } const k = 0.5 + 0.5 * Math.sin(S.t * 18); S.ret.position.set(tg.x, tg.y + 1.5, tg.z); S.ret.scale.setScalar(3.6 - k * 1.2); }
+        else if (S.ret) { this.fx.remove(S.ret); S.ret.material.dispose(); S.ret = null; } }
       if (S.kind === 'misil' && S.target && !S.target.dead) { const want = Math.atan2(S.target.x - S.x, S.target.z - S.z); S.yaw += clamp(angD(want, S.yaw), -3 * dt, 3 * dt); }
       S.x += Math.sin(S.yaw) * S.speed * dt; S.z += Math.cos(S.yaw) * S.speed * dt;
       if (S.kind === 'bomba') { S.vy -= 24 * dt; S.y += S.vy * dt; if (S.y <= 0.5) { S.y = 0.5; S.vy = Math.abs(S.vy) * 0.4; S.speed *= 0.6; S.bounces++; } S.g.userData.led.material.color.setHex(Math.sin(S.t * 30) > 0 ? 0xffffff : 0xff6020); }
       if (S.kind === 'mina') S.g.userData.led.material.color.setHex(S.t > 0.7 && Math.sin(S.t * 8) > 0 ? 0xff2010 : 0x401010);
-      S.g.position.set(S.x, S.y, S.z); S.g.rotation.y = S.yaw;
+      S.g.position.set(S.x, S.y, S.z); S.g.rotation.y = S.yaw + (S.kind === 'regalo' ? S.t * S.spin : 0); if (S.kind === 'regalo') S.g.rotation.z = Math.sin(S.t * 5) * 0.3;
       if (S.kind === 'bala' && S.g.scale.z < 1) S.g.scale.z = Math.min(1, S.g.scale.z + dt * 30);
       if (S.kind === 'misil') { // estela de rayo lila, destellos y la mira roja sobre el objetivo
         if (!S.trail) { S.trail = makeTrail(0xb070ff, 0.55, LOW_MEM ? 18 : 30); this.fx.add(S.trail); }
@@ -1482,7 +1533,7 @@ export class Derby {
     }
   }
   _blast(S, direct) {
-    this._explode(S.x, S.y, S.z, S.r / 3.5);
+    this._explode(S.x, S.y, S.z, S.r / (S.kind === 'regalo' ? 4.5 : 3.5)); if (S.kind === 'regalo') this._toys(S.x, S.y, S.z);
     if (S.remote) return;
     for (const o of this.cars) { if (o.dead) continue; const d = Math.hypot(o.x - S.x, o.z - S.z) - (o.rad ? o.rad - 1.65 : 0); if (o === direct || d < S.r) { const f = o === direct ? 1 : 1 - d / S.r * 0.6; this._damage(o, S.dmg * f, S.owner, S.kind); if (!o.remote && !o.V.tracks) { o.vy = Math.max(o.vy, 7 * f); o.air = true; const a = Math.atan2(o.x - S.x, o.z - S.z); o.vx += Math.sin(a) * 8 * f; o.vz += Math.cos(a) * 8 * f; } } }
     for (const o of this.F.barrels) if (!(o.t > 0) && Math.hypot(o.x - S.x, o.z - S.z) < S.r) this._barrelBoom(o, S.owner);
@@ -1579,6 +1630,7 @@ export class Derby {
     c.pitch += (pitch - c.pitch) * damp(8, dt); R.rotation.x = c.pitch; R.rotation.z = c.roll;
     c.bump = Math.max(0, c.bump - dt * 3); c.B.body.position.y = -c.bump * 0.35 + Math.sin(this.clock * 30) * 0.015 * clamp(c.speed / 20, 0, 1);
     for (const w of c.B.wheels) { w.wh.rotation.x += fwd * dt / (c.B.wr || c.V.wr); if (w.front) w.piv.rotation.y = c.steerA * 0.45; }
+    if (c.B.deer) { gallop(c.B, this.clock, Math.abs(fwd), c.air); if (c.V.id === 'trineo' && Math.abs(fwd) > 6 && (c.jT = (c.jT || 0) - dt) <= 0) { c.jT = 0.06; const a = c.yaw + rnd(-0.4, 0.4); this._p(null, Math.random() < 0.5 ? 0xffffff : 0xfff0a0, { k: 'spark', x: c.x - Math.sin(c.yaw) * 2.4 + Math.cos(a) * rnd(-1, 1), y: c.y + rnd(0.2, 0.8), z: c.z - Math.cos(c.yaw) * 2.4, vx: rnd(-1, 1), vy: rnd(0.5, 2), vz: rnd(-1, 1), life: rnd(0.4, 0.8), s0: 0.6, s1: 0.1, a: 1 }); } } // estela de nieve brillante
     c.shadow.position.set(c.x, 0.04 + (c.y > 0.1 ? c.y * 0 : 0), c.z); c.shadow.rotation.z = -c.yaw; c.shadow.material.opacity = 0.3 * clamp(1 - c.y / 8, 0.2, 1);
     { let gh = 0; for (const Rm of this.F.ramps) { const h = rampH(Rm, c.x, c.z); if (h > gh) gh = h; } c.shadow.position.y = gh + 0.04; }
     // daños: humo cuando está mal y fuego cuando está muy mal
@@ -1631,6 +1683,34 @@ export class Derby {
   _splash(x, z, n) { for (let i = 0; i < n; i++) this._p(null, 0xe4f0fa, { k: 'smoke', x: x + rnd(-1.2, 1.2), y: 0.3, z: z + rnd(-1.2, 1.2), vx: rnd(-3, 3), vy: rnd(3, 6), vz: rnd(-3, 3), life: rnd(0.4, 0.7), s0: 0.5, s1: 1.1, g: 18, a: 0.7 }); }
   _dust(x, z, n) { for (let i = 0; i < n; i++) this._p(null, this.F && this.F.dustCol || 0xd8b088, { k: 'smoke', x: x + rnd(-1.5, 1.5), y: 0.3, z: z + rnd(-1.5, 1.5), vx: rnd(-4, 4), vy: rnd(0.5, 2), vz: rnd(-4, 4), life: rnd(0.6, 1), s0: 0.8, s1: 2.6, a: 0.55 }); }
   _pop(x, y, z, col, r) { this._p(null, col, { k: 'flash', x, y, z, life: 0.45, s0: 0.3, s1: r, a: 0.85, add: true }); }
+  // la explosión de un regalo suelta juguetes que rebotan por el suelo (peluches, autitos, muñecas, pelotas, soldaditos, patitos) y confeti
+  _toys(x, y, z) {
+    if (!this.replay && this._evs) this._evs.push([this.clock, 'toys', x, y, z]);
+    const T = this._toyT || (this._toyT = (() => { const L = [], mk = f => { const g = new THREE.Group(); f(g); g.traverse(m => { if (m.isMesh) m.castShadow = true; }); L.push(g); };
+      const S = (r, c, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), M(c, { r: 0.85, m: 0 })); m.position.set(x, y, z); m.scale.set(sx, sy, sz); return m; };
+      const Bx = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c, { r: 0.4, m: 0.2 })); m.position.set(x, y, z); return m; };
+      const Cy = (r1, r2, h, c, x, y, z, rz = 0) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 12), M(c, { r: 0.5, m: 0.1 })); m.position.set(x, y, z); m.rotation.z = rz; return m; };
+      for (const fur of [0x9a6a3a, 0xe8c8a0]) mk(g => { /* osito de peluche */
+        g.add(S(0.32, fur, 0, 0, 0, 1, 1.1, 0.9), S(0.24, fur, 0, 0.45, 0.02), S(0.09, fur, -0.18, 0.64, 0), S(0.09, fur, 0.18, 0.64, 0), S(0.1, 0xf0dcc0, 0, 0.42, 0.22), S(0.035, 0x1a1210, 0, 0.47, 0.31), S(0.03, 0x1a1210, -0.08, 0.53, 0.2), S(0.03, 0x1a1210, 0.08, 0.53, 0.2));
+        for (const sd of [-1, 1]) g.add(S(0.11, fur, sd * 0.3, 0.08, 0.05, 1, 1.4, 1), S(0.12, fur, sd * 0.16, -0.3, 0.1, 1, 1, 1.3)); g.add(Bx(0.36, 0.08, 0.1, 0xd8282c, 0, 0.24, 0.18)); });
+      for (const col of [0xe82a2a, 0x2a7ae8, 0xf0c020]) mk(g => { /* autito de juguete */
+        g.add(Bx(0.5, 0.2, 0.9, col, 0, 0, 0), Bx(0.42, 0.18, 0.45, col, 0, 0.18, -0.05), Bx(0.43, 0.12, 0.3, 0x9adcff, 0, 0.2, 0.12));
+        for (const [wx, wz] of [[-0.27, 0.28], [0.27, 0.28], [-0.27, -0.28], [0.27, -0.28]]) g.add(Cy(0.12, 0.12, 0.08, 0x1a1a1a, wx, -0.1, wz, Math.PI / 2)); });
+      for (const dress of [0xe85aa8, 0x8a5ae8]) mk(g => { /* muñeca */
+        g.add(Cy(0.08, 0.3, 0.55, dress, 0, 0, 0), S(0.17, 0xf8d8c0, 0, 0.42, 0), S(0.18, 0xf0c040, 0, 0.47, -0.03, 1, 0.9, 1), S(0.025, 0x1a1210, -0.06, 0.44, 0.15), S(0.025, 0x1a1210, 0.06, 0.44, 0.15));
+        for (const sd of [-1, 1]) g.add(Cy(0.04, 0.04, 0.3, 0xf8d8c0, sd * 0.14, 0.12, 0, sd * 0.5), Cy(0.045, 0.045, 0.2, 0xf8d8c0, sd * 0.08, -0.36, 0)); });
+      mk(g => { const b = new THREE.Mesh(new THREE.SphereGeometry(0.302, 12, 9, 0, Math.PI * 2, 0, Math.PI / 2.6), M(0xffffff, { r: 0.6, m: 0 })), c2 = new THREE.Mesh(b.geometry, M(0x2a6ad8, { r: 0.6, m: 0 })); c2.rotation.x = Math.PI; g.add(S(0.3, 0xe82a2a, 0, 0, 0), b, c2); }); /* pelota */
+      mk(g => { g.add(Cy(0.13, 0.13, 0.4, 0xd02020, 0, 0, 0), Cy(0.13, 0.13, 0.26, 0x1a2a6a, 0, -0.32, 0), S(0.12, 0xf8d8c0, 0, 0.3, 0), Cy(0.12, 0.13, 0.3, 0x111111, 0, 0.5, 0), Bx(0.28, 0.04, 0.26, 0xf0c020, 0, 0.05, 0)); }); /* soldadito */
+      mk(g => { const bk = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.18, 8).rotateX(Math.PI / 2), M(0xff7a10, { r: 0.6 })); bk.position.set(0, 0.25, 0.38); g.add(S(0.26, 0xffd020, 0, 0, 0, 1.2, 0.9, 1.3), S(0.17, 0xffd020, 0, 0.27, 0.18), bk); }); /* patito */
+      return L; })());
+    const n = LOW_MEM ? 5 : 9;
+    for (let i = 0; i < n; i++) { if (this.debris.length > (LOW_MEM ? 70 : 140)) break; const m = T[Math.floor(Math.random() * T.length)].clone(); m.scale.setScalar(rnd(1.5, 2.1)); m.position.set(x + rnd(-0.5, 0.5), Math.max(0.6, y), z + rnd(-0.5, 0.5)); m.rotation.set(rnd(0, 3), rnd(0, 6), rnd(0, 3)); this.fx.add(m);
+      const a = rnd(0, 6.28), sp = rnd(4, 11); this.debris.push({ m, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, vy: rnd(9, 16), rx: rnd(-8, 8), rz: rnd(-8, 8), t: 0, life: rnd(4, 6), r: 0.45, c: null, chunk: true }); }
+    const G = this._cfG || (this._cfG = new THREE.PlaneGeometry(0.22, 0.12));
+    for (let i = 0; i < (LOW_MEM ? 16 : 34); i++) { const a = rnd(0, 6.28), sp = rnd(3, 10); this._p(G, [0xff3a3a, 0x3aff6a, 0x3a8aff, 0xffe040, 0xff6ad8, 0xffffff][i % 6], { x, y: y + 0.6, z, vx: Math.sin(a) * sp, vy: rnd(5, 12), vz: Math.cos(a) * sp, life: rnd(1.2, 2), s0: 1.1, s1: 0.8, a: 1, g: 9 }); }
+    this._p(null, 0xfff4c0, { k: 'flash', x, y: y + 0.5, z, life: 0.25, s0: 2, s1: 6, a: 1 });
+    if (Math.hypot(this.me.x - x, this.me.z - z) < 50) this._sfx('juguetes', x, z, 0.35, 'unlock');
+  }
   _explode(x, y, z, s = 1) {
     if (!this.replay && this._evs) this._evs.push([this.clock, x, y, z, s]);
     const big = s >= 1.4, lo = LOW_MEM;
