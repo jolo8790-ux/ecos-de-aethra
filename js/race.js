@@ -1105,7 +1105,7 @@ export class Race {
     const level = LEVEL[sv.difficulty || 'normal'] || LEVEL.normal;
     const duel = opts.duel || null, n = duel ? 1 : clamp(opts.rivals ?? 5, 1, 7);
     this.racers = [];
-    this.net = opts.net || null; this.isHost = !!opts.isHost; this.ep = opts.ep || 0; this.netSeen = {};
+    this.net = opts.net || null; if (this.net) this.net.hz = 20; this.isHost = !!opts.isHost; // en carrera: 20 envíos por segundo this.ep = opts.ep || 0; this.netSeen = {};
     const G = garageOf(sv), P = PAINTS.find(p => p.id === G.paint) || PAINTS[0];
     const PT = { spark: partOf(sv, 'llantas').spark, sound: partOf(sv, 'motor').sound, flame: partOf(sv, 'turbo').flame, ids: { llantas: partOf(sv, 'llantas').id, motor: partOf(sv, 'motor').id, turbo: partOf(sv, 'turbo').id } };
     const me = new Racer(this, { id: 'me', name: sv.name || 'Tú', you: true, color: COLORS[0], paint: P.color ?? kartById(G.kart).tint ?? null, kartId: G.kart, trail: G.trail, mods: kartMods(kartPoints(sv), kartPerks(sv)), look: driverLook(sv, myDriver), skill: 1, parts: PT });
@@ -1597,6 +1597,7 @@ export class Race {
   }
   _unpack(R, a) {
     if (!Array.isArray(a) || a.length < 9) return;
+    if (!R.net || R.net.x !== +a[0] || R.net.z !== +a[2]) R.netT = this.clock; // llegó un dato nuevo: desde aquí se calcula dónde está ahora
     R.net = { x: +a[0], y: +a[1], z: +a[2], yaw: +a[3] }; R.v = +a[4] || 0; R.lap = a[5] | 0; R.dist = +a[6] || 0;
     const f = a[7] | 0; R.drift = f & 1 ? 1 : f & 2 ? -1 : 0; R.boostT = f & 4 ? 0.3 : 0; R.spin = f & 8 ? 0.5 : 0; R.shieldT = f & 16 ? 1 : 0; R.starT = f & 64 ? 0.4 : 0;
     if (f & 32) { if (!R.done) this.results.push(R); R.done = true; R.time = +a[8] || R.time || this.clock; R.finishOrder = R.time; } // el tiempo que informa su dueño es el oficial
@@ -1620,9 +1621,11 @@ export class Race {
   _remoteTick(R, dt) {
     if (R.gone) return;
     if (!R.net) return;
-    const T = this.track, t = R.net, k = 1 - Math.exp(-12 * dt);
-    if (Math.hypot(t.x - R.pos.x, t.z - R.pos.z) > 9) R.pos.set(t.x, t.y, t.z);
-    else { R.pos.x += (t.x - R.pos.x) * k + Math.sin(R.yaw) * R.v * dt * 0.5; R.pos.z += (t.z - R.pos.z) * k + Math.cos(R.yaw) * R.v * dt * 0.5; R.pos.y += (t.y - R.pos.y) * k; }
+    // predicción: el dato llega con retraso, así que se adelanta según su velocidad (lo que tardó en llegar + el viaje)
+    const T = this.track, t = R.net, k = 1 - Math.exp(-8 * dt), age = Math.min(0.35, this.clock - (R.netT ?? this.clock) + 0.07);
+    const px = t.x + Math.sin(t.yaw) * R.v * age, pz = t.z + Math.cos(t.yaw) * R.v * age;
+    if (Math.hypot(px - R.pos.x, pz - R.pos.z) > 9) R.pos.set(px, t.y, pz);
+    else { R.pos.x += Math.sin(R.yaw) * R.v * dt + (px - R.pos.x) * k; R.pos.z += Math.cos(R.yaw) * R.v * dt + (pz - R.pos.z) * k; R.pos.y += (t.y - R.pos.y) * k; }
     R.yaw += angD(t.yaw, R.yaw) * k;
     R.i = T.near(R.pos, R.i); R.pitch = Math.atan2(T.t[R.i].y, Math.hypot(T.t[R.i].x, T.t[R.i].z));
     R.slip += ((R.drift ? R.drift * 0.38 : 0) - R.slip) * damp(6, dt);

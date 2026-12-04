@@ -714,7 +714,7 @@ export class Derby {
     const F = this.F = buildField(this, this.A, this.mode); this.root.add(F.g);
     this.fx = new THREE.Group(); this.root.add(this.fx); this.parts = []; this.poolA = []; this.poolN = []; this.poolS = []; this.poolSA = []; this.scorch = []; this.boomL = null; this.aimRet = null; this.shots = []; this.debris = []; this.crates = []; this.strikes = []; this.planes = []; this.tw = null; this._evSlot = undefined; this._evToast = false;
     const sv = C.getSave() || {}, G = garageOf(sv);
-    this.net = opts.net || null; this.ep = opts.ep || 0;
+    this.net = opts.net || null; if (this.net) this.net.hz = 20; this.ep = opts.ep || 0;
     const DG = derbyGarage(sv), pt = DPAINTS.find(p => p.id === DG.paint[opts.vehicle]) || STYLE.paint.find(p => p.id === DG.paint[opts.vehicle]), sty = { ...(DG.style && DG.style[opts.vehicle] || {}), paint: DG.paint[opts.vehicle] };
     this.me = new Car(this, { id: this.net ? this.net.me : 'me', name: (sv.name || 'Tú').slice(0, 16), you: true, vid: opts.vehicle, up: upOf(sv, opts.vehicle), paint: pt ? pt.c : null, sty, look: driverLook(sv, G.driver || 'hero') });
     this.cars = [this.me];
@@ -1728,7 +1728,7 @@ export class Derby {
       const p = { id: it.id }, P = it.P; seen.add(p.id);
       let c = this.cars.find(o => o.id === p.id);
       if (!c) { c = new Car(this, { id: p.id, name: String(P.n || 'Jugador').slice(0, 16), remote: true, human: !it.bot, vid: vehicleById(P.v).id, up: Array.isArray(P.u) ? P.u : [0, 0, 0], paint: typeof P.pa === 'number' ? P.pa : null, sty: P.sy && typeof P.sy === 'object' ? { decal: String(P.sy.decal || ''), rim: String(P.sy.rim || ''), trail: String(P.sy.trail || ''), paint: String(P.sy.paint || '') } : null, look: driverLook({ hero: P.h || 'lia', custom: P.c || {} }, P.d || 'hero') }); this.cars.push(c); this._tagFor(c); if (!it.bot) this._chat(`${c.name} entró a la arena`); }
-      const a = it.st; c.net = { x: +a[0], y: +a[1], z: +a[2], yaw: +a[3] }; c.fwdV = +a[4] || 0; c.hp = +a[5] || 0;
+      const a = it.st; if (!c.net || c.net.x !== +a[0] || c.net.z !== +a[2]) c.netT = this.clock; c.net = { x: +a[0], y: +a[1], z: +a[2], yaw: +a[3] }; c.fwdV = +a[4] || 0; c.hp = +a[5] || 0;
       const dead = !!a[6]; if (dead && !c.dead) { c.dead = 99; this._explode(c.x, c.y + 1, c.z, 1.6); for (const pp of c.parts.slice(c.lost)) this._detach(c, pp, 1.6); c.lost = c.parts.length; for (const w of c.B.wheels) this._detach(c, w.wh, 1.3, true); for (const { mt } of c.mats) mt.color.setHex(0x1a1614); c.wreckT = 3.2; this._burst(c); }
       if (!dead && c.dead) { c.dead = 0; this._restore(c); c.lost = 0; c.x = c.net.x; c.z = c.net.z; }
       if (!dead) { const lose = Math.floor((1 - Math.max(0, c.hp) / c.V.hp) * c.parts.length * 0.85); while (c.lost < lose) this._detach(c, c.parts[c.lost++], 1); }
@@ -1738,9 +1738,10 @@ export class Derby {
   }
   _remoteTick(c, dt) {
     if (!c.net) return; if (c.dead > 0) return;
-    const t = c.net, k = 1 - Math.exp(-12 * dt);
-    if (Math.hypot(t.x - c.x, t.z - c.z) > 10) { c.x = t.x; c.z = t.z; c.y = t.y; }
-    else { c.x += (t.x - c.x) * k + Math.sin(c.yaw) * c.fwdV * dt * 0.5; c.z += (t.z - c.z) * k + Math.cos(c.yaw) * c.fwdV * dt * 0.5; c.y += (t.y - c.y) * k; }
+    const t = c.net, k = 1 - Math.exp(-8 * dt), age = Math.min(0.35, this.clock - (c.netT ?? this.clock) + 0.07); // se adelanta lo que tardó el dato
+    const px = t.x + Math.sin(t.yaw) * c.fwdV * age, pz = t.z + Math.cos(t.yaw) * c.fwdV * age;
+    if (Math.hypot(px - c.x, pz - c.z) > 10) { c.x = px; c.z = pz; c.y = t.y; }
+    else { c.x += Math.sin(c.yaw) * c.fwdV * dt + (px - c.x) * k; c.z += Math.cos(c.yaw) * c.fwdV * dt + (pz - c.z) * k; c.y += (t.y - c.y) * k; }
     c.yaw += angD(t.yaw, c.yaw) * k; c.vx = Math.sin(c.yaw) * c.fwdV; c.vz = Math.cos(c.yaw) * c.fwdV;
   }
   _onNet(from, ev) {

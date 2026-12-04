@@ -4096,7 +4096,7 @@ function myEntry() {
 }
 const setH = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } }; // solo toca la pantalla si cambió: evita el parpadeo
 function lobbyTick() {
-  const N = lobby.net; if (!N || race.active) return;
+  const N = lobby.net; if (!N || race.active) return; N.hz = 10;
   const host = lobbyHostId(), iAmHost = host === N.me;
   const myBet = lobbyBet(); N.set({ ...myEntry(), s: 'lobby', jt: lobby.jt, bet: myBet, hs: iAmHost ? { tr: raceUI.track, lp: raceUI.laps, cpu: raceUI.rivals } : null });
   N.tick(0.1);
