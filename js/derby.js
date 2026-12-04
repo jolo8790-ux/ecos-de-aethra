@@ -1765,7 +1765,7 @@ export class Derby {
 
   // ---------- interfaz (usa la de las carreras) ----------
   _hud(on) {
-    document.body.classList.toggle('racing', on); document.body.classList.toggle('derby', on);
+    document.body.classList.toggle('racing', on); document.body.classList.toggle('derby', on); document.body.classList.remove('starting');
     $('raceHud').classList.toggle('hidden', !on); $('raceEnd').classList.add('hidden'); $('racePause').classList.add('hidden');
     if (on) {
       if (!$('derbyHp')) $('raceHud').insertAdjacentHTML('beforeend', '<div id="derbyHp"><i><b></b></i><span></span></div><div id="derbyFeed"></div><div id="derbyHurt"></div>');

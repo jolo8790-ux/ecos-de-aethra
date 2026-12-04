@@ -3529,7 +3529,7 @@ async function startDerby() {
   $('bRaceGo').textContent = 'Preparando la arena…';
   try { await loadVehicleModels(); } catch (e) {}
   if (state === 'pause') writeSave(save);
-  document.body.classList.add('racing'); $('raceMenu').classList.add('hidden'); showOverlay(null); // mientras carga la partida no asoman los botones de la aventura
+  document.body.classList.add('racing', 'starting'); $('raceMenu').classList.add('hidden'); showOverlay(null); // mientras carga la partida no asoman los botones de la aventura
   if (dialog) closeDialog(false);
   if (endless.active) { if (endless.inZone) stopEndlessInZone(true); else stopEndless(); }
   state = 'derby';
@@ -4042,7 +4042,7 @@ $('bRaceGo').onclick = async () => {
   else { const G = garageOf(save), pp = G.parts || {}; $('bRaceGo').textContent = 'Cargando piezas…'; await withTimeout(preloadParts([PART_IDS.llantas[pp.llantas], PART_IDS.motor[pp.motor], PART_IDS.turbo[pp.turbo]]), 6000); }
   $('bRaceGo').textContent = 'Cargando karts…'; await loadKartNow(garageOf(save).kart); loadKarts(); $('bRaceGo').textContent = '¡A correr!';
   if (state === 'pause') writeSave(save);
-  document.body.classList.add('racing'); $('raceMenu').classList.add('hidden'); showOverlay(null); // mientras carga la partida no asoman los botones de la aventura
+  document.body.classList.add('racing', 'starting'); $('raceMenu').classList.add('hidden'); showOverlay(null); // mientras carga la partida no asoman los botones de la aventura
   if (dialog) closeDialog(false);
   if (endless.active) { if (endless.inZone) stopEndlessInZone(true); else stopEndless(); }
   state = 'race';
@@ -4184,7 +4184,7 @@ async function lobbyGo(from, ev) {
   if (!Array.isArray(ev.g) || !ev.g.some(g => g.id === N.me)) { lobbyChat('', 'La carrera empezó sin ti (la sala estaba llena). Espera la próxima.', true); return; }
   if (!TRACKS[ev.tr]) return;
   clearInterval(lobby.timer); await loadKartNow(garageOf(save).kart); loadKarts();
-  document.body.classList.add('racing'); $('raceLobby').classList.add('hidden'); showOverlay(null);
+  document.body.classList.add('racing', 'starting'); $('raceLobby').classList.add('hidden'); showOverlay(null);
   if (dialog) closeDialog(false);
   if (endless.active) { if (endless.inZone) stopEndlessInZone(true); else stopEndless(); }
   if (state === 'pause') writeSave(save);

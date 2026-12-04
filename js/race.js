@@ -1772,7 +1772,7 @@ export class Race {
 
   // ---------- interfaz ----------
   _hud(on) {
-    document.body.classList.toggle('racing', on);
+    document.body.classList.toggle('racing', on); document.body.classList.remove('starting');
     $('raceHud').classList.toggle('hidden', !on);
     $('raceEnd').classList.add('hidden'); $('racePause').classList.add('hidden'); $('raceGeneral').classList.add('hidden');
     if (on && !this._wired) {
