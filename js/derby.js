@@ -1235,23 +1235,27 @@ export class Derby {
   }
   _recStart() { // graba la repetición como video del lienzo del juego
     try { const cv = this.ctx.renderer.domElement, st = cv.captureStream(30), ac = this.ctx.audio.ctx;
-      if (ac && ac.__bus && ac.createMediaStreamDestination) { const md = ac.createMediaStreamDestination(); ac.__bus.connect(md); for (const tr of md.stream.getAudioTracks()) st.addTrack(tr); this._recBus = md; } // el sonido del juego también types = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'], type = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+      if (ac && ac.__bus && ac.createMediaStreamDestination) { const md = ac.createMediaStreamDestination(); ac.__bus.connect(md); for (const tr of md.stream.getAudioTracks()) st.addTrack(tr); this._recBus = md; } /* el sonido del juego también */
+      const types = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'], type = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
       if (!type) { this._flash('Tu navegador no puede grabar video', '#ffb09a'); return; }
-      const rec = new MediaRecorder(st, { mimeType: type, videoBitsPerSecond: 4e6 }), chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
-      rec.onstop = async () => { try { if (this._recBus) { this.ctx.audio.ctx.__bus.disconnect(this._recBus); this._recBus = null; } } catch (e) {} const blob = new Blob(chunks, { type }), ext = type.startsWith('video/mp4') ? 'mp4' : 'webm', file = new File([blob], `junkyard_jugada.${ext}`, { type });
+      let rec; try { rec = new MediaRecorder(st, { mimeType: type, videoBitsPerSecond: 4e6 }); } catch (e) { rec = new MediaRecorder(new MediaStream(st.getVideoTracks()), { mimeType: type }); } const chunks = []; rec.onerror = e => this._flash('Error al grabar: ' + ((e && e.error && e.error.name) || 'desconocido'), '#ffb09a'); rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+      rec.onstop = async () => { try { if (this._recBus) { this.ctx.audio.ctx.__bus.disconnect(this._recBus); this._recBus = null; } } catch (e) {} const base = type.split(';')[0], blob = new Blob(chunks, { type: base }), ext = base === 'video/mp4' ? 'mp4' : 'webm', file = new File([blob], `junkyard_jugada.${ext}`, { type: base });
         this._vidReady(blob, file); };
-      rec.start(250); this.replay.rec = rec; } catch (e) { console.warn('video', e); }
+      rec.start(250); this.replay.rec = rec; } catch (e) { console.warn('video', e); this._flash('No se pudo grabar el video: ' + (e && e.name || e), '#ffb09a'); }
   }
   // el video quedó listo: en el iPhone compartir/guardar solo funciona si se toca un botón en ese momento, por eso se muestra este panel
   _vidReady(blob, file) {
     const old = $('vidReady'); if (old) old.remove(); const url = URL.createObjectURL(blob), d = document.createElement('div'); d.id = 'vidReady';
-    d.innerHTML = `<div class="vrBox"><b>🎬 ¡Tu video está listo!</b><video src="${url}" playsinline muted autoplay loop></video><small>Toca «Guardar video» y elige <b>Guardar video</b> para que quede en tu galería de Fotos.</small><div class="vrRow"><button class="btn small" id="vrSave">📲 Guardar video</button><button class="btn alt small" id="vrClose">Cerrar</button></div></div>`;
+    const mb = (blob.size / 1048576).toFixed(1), canF = !!(navigator.canShare && (() => { try { return navigator.canShare({ files: [file] }); } catch (e) { return false; } })());
+    d.innerHTML = `<div class="vrBox"><b>🎬 ¡Tu video está listo!</b><video src="${url}" playsinline muted autoplay loop></video><small id="vrMsg">${blob.size ? 'Toca «Compartir» y elige <b>Guardar video</b> (va a Fotos) o la app donde lo quieras subir: TikTok, YouTube, Instagram, WhatsApp…' : 'No se pudo grabar el video en este dispositivo 😕'}</small><div class="vrRow"><button class="btn small" id="vrSave">📲 Compartir / Guardar</button><button class="btn alt small" id="vrClose">Cerrar</button></div><small class="vrDbg">${file.type} · ${mb} MB · ${canF ? 'compartir ✓' : 'compartir ✗'}</small></div>`;
     document.body.appendChild(d);
-    const close = () => { d.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); };
+    const msg = t => { $('vrMsg').innerHTML = t; }, close = () => { d.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); };
     $('vrClose').onclick = close;
-    $('vrSave').onclick = async () => {
-      try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); close(); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-      const a = document.createElement('a'); a.href = url; a.download = file.name; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000); }; /* sin compartir: se descarga o se abre el video para guardarlo */
+    $('vrSave').onclick = () => { /* sin await antes de share: el iPhone exige que sea justo al tocar */
+      if (navigator.share && canF) { navigator.share({ files: [file] }).then(close).catch(e => { if (e && e.name === 'AbortError') return; msg(`El iPhone no dejó compartir (${e && e.name}). Prueba de nuevo, o usa «Abrir video» y el botón Compartir de Safari.`); openIt(); }); return; }
+      openIt(); };
+    const openIt = () => { const b = $('vrSave'); b.textContent = '🎞 Abrir video'; b.onclick = () => { const a = document.createElement('a'); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000); msg('Si se abre el video: toca el botón <b>Compartir</b> de Safari (cuadro con flecha ↑) y elige <b>Guardar video</b> o <b>Guardar en Archivos</b>.'); }; };
+    if (!canF) msg('Toca «Compartir / Guardar» para descargar el video.');
   }
   _rank() { // orden de la tabla según el modo
     const L = this.cars.filter(c => !c.boss), b = this.boss || this._bossRef, dm = c => (b && b.dmgBy && b.dmgBy[c.id]) || 0;
