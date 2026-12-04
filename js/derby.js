@@ -1201,10 +1201,11 @@ export class Derby {
     if (this.active && this.over) $('raceEnd').classList.remove('hidden');
   }
   _recStart() { // graba la repetición como video del lienzo del juego
-    try { const cv = this.ctx.renderer.domElement, st = cv.captureStream(30), types = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'], type = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+    try { const cv = this.ctx.renderer.domElement, st = cv.captureStream(30), ac = this.ctx.audio.ctx;
+      if (ac && ac.__bus && ac.createMediaStreamDestination) { const md = ac.createMediaStreamDestination(); ac.__bus.connect(md); for (const tr of md.stream.getAudioTracks()) st.addTrack(tr); this._recBus = md; } // el sonido del juego también types = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'], type = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
       if (!type) { this._flash('Tu navegador no puede grabar video', '#ffb09a'); return; }
       const rec = new MediaRecorder(st, { mimeType: type, videoBitsPerSecond: 4e6 }), chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
-      rec.onstop = async () => { const blob = new Blob(chunks, { type }), ext = type.startsWith('video/mp4') ? 'mp4' : 'webm', file = new File([blob], `junkyard_jugada.${ext}`, { type });
+      rec.onstop = async () => { try { if (this._recBus) { this.ctx.audio.ctx.__bus.disconnect(this._recBus); this._recBus = null; } } catch (e) {} const blob = new Blob(chunks, { type }), ext = type.startsWith('video/mp4') ? 'mp4' : 'webm', file = new File([blob], `junkyard_jugada.${ext}`, { type });
         try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Mi mejor jugada en el Junkyard' }); return; } } catch (e) {}
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000); };
       rec.start(250); this.replay.rec = rec; } catch (e) { console.warn('video', e); }

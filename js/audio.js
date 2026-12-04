@@ -3,6 +3,15 @@ import { LOW_MEM } from './glbload.js';
 // Cada efecto se arma con capas: un golpe inicial (transitorio), un cuerpo con tono y una cola de ruido filtrado,
 // con pequeñas variaciones al azar para que no suene siempre igual. Si se pasa una posición, el sonido se
 // coloca a la izquierda o a la derecha y baja con la distancia.
+// todo lo que suena pasa por un «bus» antes de los parlantes: así una grabación de video puede llevarse también el sonido
+if (typeof AudioNode !== 'undefined' && !AudioNode.prototype.__busPatched) {
+  const _conn = AudioNode.prototype.connect; AudioNode.prototype.__busPatched = true;
+  AudioNode.prototype.connect = function (t, ...a) {
+    const ctx = this.context;
+    if (ctx && t === ctx.destination) { let b = ctx.__bus; if (!b) { b = ctx.__bus = ctx.createGain(); _conn.call(b, ctx.destination); } if (this !== b) return _conn.call(this, b, ...a); }
+    return _conn.call(this, t, ...a);
+  };
+}
 const MAX_VOICES = 72, MAX_LOW = 40;
 // voces grabadas (generadas con Artlist): se suman al efecto sintetizado. p = probabilidad, para que no se repitan siempre
 const HERO_V = new Set(['bien']); // la voz de cada personaje (sólo palabras: sin quejidos)
