@@ -177,6 +177,7 @@ export function installIcons() {
   css.textContent = `.gi{width:1.2em;height:1.2em;vertical-align:-.22em;display:inline-block;flex:none;overflow:visible}
 .gi .d{fill:currentColor;opacity:.22;stroke:none}
 .gimg{width:auto;height:1.3em;vertical-align:-.3em;object-fit:contain}
+.gimg:not(.rankIco){position:static!important;inset:auto!important;width:auto!important;height:1.3em!important;max-width:none!important;aspect-ratio:auto!important;object-fit:contain!important;filter:none!important;transform:none!important;animation:none!important;border-radius:0!important;background:none!important}
 .gi + .gi{margin-left:.06em}
 #raceItem span{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
 #raceItem span .gi + .gi{margin-left:-.25em}`;

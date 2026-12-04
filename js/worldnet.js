@@ -92,8 +92,9 @@ export class WorldNet {
         const now = performance.now(), gap = Math.max(0.03, (now - R.net.t) / 1000);
         np.vel.set((tx - R.net.x) / gap, (ty - R.net.y) / gap, (tz - R.net.z) / gap); R.net = { x: tx, y: ty, z: tz, t: now };
       } else if (performance.now() - R.net.t > 200) np.vel.multiplyScalar(0.5);
-      const k = Math.min(1, dt * 12), far = Math.hypot(tx - np.pos.x, tz - np.pos.z) > 8;
-      if (far) np.pos.set(tx, ty, tz); else { np.pos.x += (tx - np.pos.x) * k; np.pos.y += (ty - np.pos.y) * k; np.pos.z += (tz - np.pos.z) * k; }
+      const age = Math.min(0.25, (performance.now() - R.net.t) / 1000 + 0.07), px = tx + np.vel.x * age, pz = tz + np.vel.z * age; // se adelanta lo que tardó el dato
+      const k = Math.min(1, dt * 12), far = Math.hypot(px - np.pos.x, pz - np.pos.z) > 8;
+      if (far) np.pos.set(px, ty, pz); else { np.pos.x += (px - np.pos.x) * k; np.pos.y += (ty - np.pos.y) * k; np.pos.z += (pz - np.pos.z) * k; }
       np.facing += ang(P.f || 0, np.facing) * k;
       const g = P.g || 0; np.grounded = !!(g & 1); np.gliding = !!(g & 2); np.shielding = !!(g & 4); np.swimming = !!(g & 8);
       if (np.grounded) np.vel.y = 0;

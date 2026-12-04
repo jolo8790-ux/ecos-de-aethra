@@ -160,7 +160,7 @@ export class Arena {
   // opts: { mode, players: 'cpu' | 'local' | 'online', net, p2hero, from }
   start(opts) {
     const C = this.ctx;
-    this.opts = opts; this.mode = opts.mode; this.net = opts.net || null; this.active = true;
+    this.opts = opts; this.mode = opts.mode; this.net = opts.net || null; if (this.net) this.net.hz = 20; this.active = true;
     this.from = opts.from; this.ep = null; this.m = null; this.phase = 'wait'; this.wave = 0; this.waveT = 0; this.pending = new Set(); this.shownEnd = false; this.msgT = 0; this.paused = false;
     this.isHost = !this.net;
     C.loadArenaZone(ARENA_ZONE);
@@ -466,8 +466,9 @@ export class Arena {
           pl.vel.set((tx - f.net.x) / gap, (ty - f.net.y) / gap, (tz - f.net.z) / gap);
           f.net = { x: tx, y: ty, z: tz, t: now };
         }
-        const k = Math.min(1, dt * 14), far = Math.hypot(tx - pl.pos.x, tz - pl.pos.z) > 6;
-        if (far) pl.pos.set(tx, ty, tz); else { pl.pos.x += (tx - pl.pos.x) * k; pl.pos.y += (ty - pl.pos.y) * k; pl.pos.z += (tz - pl.pos.z) * k; }
+        const age = Math.min(0.25, (performance.now() - (f.net.t || performance.now())) / 1000 + 0.07), px = tx + pl.vel.x * age, pz = tz + pl.vel.z * age; // se adelanta lo que tardó el dato
+        const k = Math.min(1, dt * 14), far = Math.hypot(px - pl.pos.x, pz - pl.pos.z) > 6;
+        if (far) pl.pos.set(px, ty, pz); else { pl.pos.x += (px - pl.pos.x) * k; pl.pos.y += (ty - pl.pos.y) * k; pl.pos.z += (pz - pl.pos.z) * k; }
         pl.facing += angleDiff(P.f || 0, pl.facing) * k;
       }
       const g = P.g || 0;
