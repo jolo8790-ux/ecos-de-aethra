@@ -1112,7 +1112,7 @@ export class Derby {
       if (share > 0) setTimeout(() => { try { this.ctx.addEcos(share); this._flash(`+${share} Ecos por tu daño al jefe`, '#7affa0'); } catch (e) {} }, 2200);
     }
     if (c.you) { this._flash(by ? `¡${by.name} te destrozó!` : '¡Quedaste hecho chatarra!', '#ff8a7a'); this.ctx.input.rumble(500, 1); c.streak = 0; c.nemesis = by && by !== c ? by.id : null; this._say('chatarra', null, null, 1); this._slowmo(c, 1.0); }
-    else if (by && by.you) this._slowmo(c, 1.1);
+    else if (by && by.you) { if (this.net) { this.shake = Math.max(this.shake || 0, 0.8); this._punchT = 0.35; } else this._slowmo(c, 1.1); } // en línea el tiempo no se puede frenar para todos: golpe de cámara y sigues manejando
     if (!this.firstKo && by && by !== c) { this.firstKo = true; if (by.you) this._say('golpe', 'FIRST BLOOD!', '#ffd27a', 1); }
     this._feed(by, c);
     if (this.net && !c.remote) this.net.event({ t: 'ko', ep: this.ep, v: c.id, by: by ? by.id : null });
@@ -1698,7 +1698,8 @@ export class Derby {
     cam.position.copy(this.camPos);
     if (this.shake > 0) { this.shake -= dt * 1.5; cam.position.x += rnd(-1, 1) * this.shake; cam.position.y += rnd(-1, 1) * this.shake; }
     cam.lookAt(T.x + Math.sin(T.yaw) * 4 * back, T.y + 1.5, T.z + Math.cos(T.yaw) * 4 * back);
-    const fov = 66 + clamp(T.speed / 30, 0, 1.3) * 8 + (T.boostT > 0 ? 6 : 0); cam.fov += (fov - cam.fov) * damp(4, dt); cam.updateProjectionMatrix();
+    if (this._punchT > 0) this._punchT -= dt;
+    const fov = 66 + clamp(T.speed / 30, 0, 1.3) * 8 + (T.boostT > 0 ? 6 : 0) - (this._punchT > 0 ? 9 * this._punchT / 0.35 : 0); cam.fov += (fov - cam.fov) * damp(4, dt); cam.updateProjectionMatrix();
     if (this.killCam) { const K = this.killCam, a = K.a + K.t * 0.9, r = 9 - K.t * 1.5; // gira alrededor de la explosión
       const P = new THREE.Vector3(K.x + Math.sin(a) * r, K.y + 3.2 + K.t, K.z + Math.cos(a) * r); const d = Math.hypot(P.x, P.z); if (d > RA - 3) { P.x *= (RA - 3) / d; P.z *= (RA - 3) / d; }
       cam.position.lerp(P, Math.min(1, 0.25 + K.t)); cam.lookAt(K.x, K.y + 1, K.z); this.camPos.copy(cam.position); }

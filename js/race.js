@@ -1209,7 +1209,7 @@ export class Race {
     safe('cámara', () => this._camera(dt));
     safe('pantalla', () => this._hudTick(dt));
     safe('motor', () => this._engineTick(dt));
-    if (this.shown && this.net && (this._listT = (this._listT || 0) - dt) <= 0) { this._listT = 0.5; this._endList(); } // en línea: la tabla se completa a medida que llegan
+    if (this.shown && this.net && (this._listT = (this._listT || 0) - dt) <= 0) { this._listT = 0.5; this._endList(); $('raceEndTitle').textContent = `${this.me.place}.º lugar`; } // en línea: la tabla se completa a medida que llegan
   }
 
   _myControls() {
@@ -1407,7 +1407,7 @@ export class Race {
         if (R.lap >= 1 && this.phase !== 'count') { const lt = this.clock - (R.lapStart || 0); R.lapStart = this.clock; if (!R.best || lt < R.best) R.best = lt; }
         else R.lapStart = this.clock;
         if (R.lap >= this.laps && !R.done) {
-          R.done = true; R.time = this.clock; this.results.push(R); R.finishOrder = this.results.length;
+          R.done = true; R.time = this.clock; this.results.push(R); R.finishOrder = this.net ? R.time : this.results.length; // en línea manda el tiempo de cada uno: así todos ven el mismo orden
           if (R.you) this._finish();
         } else if (R.you && R.lap >= 1) {
           this._flash(R.lap === this.laps - 1 ? '¡ÚLTIMA VUELTA!' : `Vuelta ${R.lap + 1} / ${this.laps}`, '#ffffff');
@@ -1599,7 +1599,7 @@ export class Race {
     if (!Array.isArray(a) || a.length < 9) return;
     R.net = { x: +a[0], y: +a[1], z: +a[2], yaw: +a[3] }; R.v = +a[4] || 0; R.lap = a[5] | 0; R.dist = +a[6] || 0;
     const f = a[7] | 0; R.drift = f & 1 ? 1 : f & 2 ? -1 : 0; R.boostT = f & 4 ? 0.3 : 0; R.spin = f & 8 ? 0.5 : 0; R.shieldT = f & 16 ? 1 : 0; R.starT = f & 64 ? 0.4 : 0;
-    if (f & 32 && !R.done) { R.done = true; R.time = +a[8] || this.clock; this.results.push(R); R.finishOrder = 50 + R.time; }
+    if (f & 32) { if (!R.done) this.results.push(R); R.done = true; R.time = +a[8] || R.time || this.clock; R.finishOrder = R.time; } // el tiempo que informa su dueño es el oficial
     R.seenT = this.clock;
   }
   _netTick(dt) {

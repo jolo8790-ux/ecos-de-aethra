@@ -4069,7 +4069,7 @@ async function openLobby() {
   if (!net) { say('No se pudo abrir la sala. Prueba otra vez.'); return; }
   lobby.kind = net.kind;
   lobby.net = net; lobby.jt = Date.now(); lobby.log = []; $('lobbyLog').innerHTML = ''; setSala(code); // los amigos ven en qué sala estás
-  net.onEvent((from, ev) => { if (ev && ev.t === 'go') lobbyGo(from, ev); else if (race.active) race.onNet(from, ev); });
+  net.onEvent((from, ev) => { if (ev && ev.t === 'go') lobbyGo(from, ev); else if (ev && ev.t === 'goReq') { if (!race.active && lobbyHostId() === net.me) { const p = net.peers().find(x => x.id === from); lobbyChat('', `${(p && p.pres && p.pres.n) || 'Alguien'} dio la salida`, true); lobbyStart(); } } else if (race.active) race.onNet(from, ev); });
   net.onChat((from, text) => { const p = net.peers().find(x => x.id === from); const nm = (p && p.pres && p.pres.n) || 'Alguien'; if (race.active && race.net) race._chatAdd(nm, '#9fe3ff', text); else lobbyChat(nm, text); });
   showLobby();
   loadKarts();
@@ -4094,6 +4094,7 @@ function myEntry() {
   const G = garageOf(save), P = PAINTS.find(p => p.id === G.paint) || PAINTS[0];
   return { n: (save.name || 'Jugador').slice(0, 16), av: save.avatar || 'exploradora', k: G.kart, d: G.driver || 'hero', h: save.hero || 'lia', c: save.custom || {}, pa: P.color ?? kartById(G.kart).tint ?? null, tr: G.trail };
 }
+const setH = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } }; // solo toca la pantalla si cambió: evita el parpadeo
 function lobbyTick() {
   const N = lobby.net; if (!N || race.active) return;
   const host = lobbyHostId(), iAmHost = host === N.me;
@@ -4102,23 +4103,23 @@ function lobbyTick() {
   const ps = N.peers().filter(p => p.me || (p.pres && p.pres.s)).sort((a, b) => a.id < b.id ? -1 : 1);
   const known = lobby.known || (lobby.known = new Set());
   for (const p of ps) if (!p.me && !known.has(p.id)) { known.add(p.id); lobbyChat('', `${(p.pres && p.pres.n) || 'Alguien'} entró a la sala`, true); }
-  $('lobbyList').innerHTML = ps.slice(0, 8).map(p => { const P = p.me ? myEntry() : p.pres || {}; const K = kartById(P.k); const D = DRIVERS.find(d => d.id === P.d) || DRIVERS[0];
+  setH($('lobbyList'), ps.slice(0, 8).map(p => { const P = p.me ? myEntry() : p.pres || {}; const K = kartById(P.k); const D = DRIVERS.find(d => d.id === P.d) || DRIVERS[0];
     const bt = p.me ? myBet : P.bet; return `<li class="${p.me ? 'me' : ''}"><img class="lobAv" src="${avatarSrc(P.av)}" alt="">${p.id === host ? '👑' : ''} <b>${String(P.n || 'Jugador').replace(/[<>&]/g, '')}</b><small>${K.name} · ${D.id === 'hero' ? 'su héroe' : D.name}${p.pres && p.pres.s === 'race' ? ' · corriendo' : ''}</small>${bt && TROPHIES.some(t => t.id === bt.k) ? `<em class="lobbyBetTag">🎲 apuesta ${trophyLabel(bt)}</em>` : ''}</li>`; }).join('')
-    + (ps.length > 8 ? `<li><small>+${ps.length - 8} esperando (máximo 8 por carrera)</small></li>` : '');
+    + (ps.length > 8 ? `<li><small>+${ps.length - 8} esperando (máximo 8 por carrera)</small></li>` : ''));
   const hp = ps.find(p => p.id === host), hs = iAmHost ? { tr: raceUI.track, lp: raceUI.laps, cpu: raceUI.rivals } : (hp && hp.pres && hp.pres.hs) || null;
   const TT = hs && TRACKS[hs.tr];
-  $('lobbyInfo').innerHTML = (TT ? `${TT.icon} <b>${TT.name}</b> · ${hs.lp} vueltas · ${hs.cpu ? `hasta ${hs.cpu} de la CPU` : 'sin CPU'}` : 'Esperando al anfitrión…') + `<br>${ps.length} ${ps.length === 1 ? 'jugador' : 'jugadores'} en la sala · ${iAmHost ? 'eres el anfitrión 👑: elige la pista en el menú y da la salida' : 'el anfitrión 👑 da la salida'}`;
-  $('bLobbyGo').classList.toggle('hidden', !iAmHost);
+  setH($('lobbyInfo'), (TT ? `${TT.icon} <b>${TT.name}</b> · ${hs.lp} vueltas · ${hs.cpu ? `hasta ${hs.cpu} de la CPU` : 'sin CPU'}` : 'Esperando al anfitrión…') + `<br>${ps.length} ${ps.length === 1 ? 'jugador' : 'jugadores'} en la sala · ${iAmHost ? 'eres el anfitrión 👑: elige la pista en el menú' : 'el anfitrión 👑 elige la pista'} · cualquiera puede dar la salida`);
+  $('bLobbyGo').classList.remove('hidden'); // todos pueden dar la salida: el primero que toca arranca para todos
   const alone = ps.length === 1, W = $('lobbyWait');
   const netWarn = lobby.kind === 'local' ? '⚠ Sin conexión al servidor de salas: ahora solo te encuentran otras pestañas de este mismo navegador. Revisa tu internet y vuelve a entrar.'
     : lobby.kind === 'room' ? '⚠ Estás conectado por la sala interna de Claude: solo te verán quienes también abran el juego desde Claude. Para jugar seguro, abran los dos el enlace de «Invitar».' : '';
   W.classList.toggle('hidden', !alone && !netWarn); W.classList.toggle('warn', !!netWarn);
-  W.innerHTML = netWarn || `⏳ <b>Esperando a tus amigos…</b> Mándales el enlace con «Invitar» o diles que escriban <b>${raceUI.code}</b> en «Entrar a su sala» de la pantalla de inicio. Cuando aparezcan en la lista, da la salida.`;
-  $('bLobbyGo').textContent = alone ? '🤖 Correr solo con la CPU' : `🏁 ¡Empezar carrera! (${ps.length} jugadores)`;
+  setH(W, netWarn || `⏳ <b>Esperando a tus amigos…</b> Mándales el enlace con «Invitar» o diles que escriban <b>${raceUI.code}</b> en «Entrar a su sala» de la pantalla de inicio. Cuando aparezcan en la lista, da la salida.`);
+  { const t = alone ? '🤖 Correr solo con la CPU' : `🏁 ¡Empezar carrera! (${ps.length} jugadores)`; if ($('bLobbyGo')._t !== t) { $('bLobbyGo')._t = t; $('bLobbyGo').textContent = t; } }
   $('bLobbyGo').classList.toggle('alt', alone);
   const bettors = ps.filter(p => { const b = p.me ? myBet : p.pres && p.pres.bet; return b && TROPHIES.some(t => t.id === b.k); });
-  $('lobbyBetInfo').innerHTML = bettors.length >= 2 ? `🎲 <b>Desafío de trofeos:</b> apuestan ${bettors.length}. El que llegue mejor de ellos se lleva todos los trofeos apostados; los demás pierden el suyo.`
-    : bettors.length === 1 ? '🎲 Hay una apuesta: falta que alguien más apueste un trofeo para que haya desafío.' : '🎲 Apuesta un trofeo de tu vitrina para armar un desafío: el mejor de los que apuestan se lleva los trofeos de los demás.';
+  setH($('lobbyBetInfo'), bettors.length >= 2 ? `🎲 <b>Desafío de trofeos:</b> apuestan ${bettors.length}. El que llegue mejor de ellos se lleva todos los trofeos apostados; los demás pierden el suyo.`
+    : bettors.length === 1 ? '🎲 Hay una apuesta: falta que alguien más apueste un trofeo para que haya desafío.' : '🎲 Apuesta un trofeo de tu vitrina para armar un desafío: el mejor de los que apuestan se lleva los trofeos de los demás.');
 }
 function lobbyBet() { const v = $('lobbyBet').value; if (!v) return null; const T = trophiesOf(save).find(t => t.u === v); return T ? { u: T.u, k: T.k, m: T.m, pid: Cuenta.ok && T.srv ? Cuenta.id : null } : null; }
 function lobbyBetOptions() {
@@ -4156,8 +4157,13 @@ function settleBets(R) {
     msg = `🎲 Perdiste el desafío: ${nm(win)} se lleva tu ${trophyLabel(mine)}.`; log.unshift({ w: 0, t: trophyLabel(mine) + ' → ' + nm(win), d: Date.now() }); }
   log.length = Math.min(log.length, 12); writeSave(save); return msg;
 }
-$('bLobbyGo').onclick = () => { // el anfitrión arma la parrilla y da la salida
-  const N = lobby.net; if (!N || lobbyHostId() !== N.me) return;
+$('bLobbyGo').onclick = () => { // cualquiera da la salida: el anfitrión arma la parrilla; si toca otro, se la pide y arranca para todos
+  const N = lobby.net; if (!N) return;
+  if (lobbyHostId() !== N.me) { const now = performance.now(); if (now - (lobby.reqT || 0) < 2000) return; lobby.reqT = now; N.event({ t: 'goReq' }); N.tick(1); audio.play('uiMove'); toast('¡Salida pedida! Arranca en un momento para todos'); return; }
+  lobbyStart();
+};
+function lobbyStart() {
+  const N = lobby.net; if (!N || lobbyHostId() !== N.me || race.active || lobby.going) return; lobby.going = true; setTimeout(() => { lobby.going = false; }, 6000);
   const ps = N.peers().filter(p => p.me || (p.pres && p.pres.s === 'lobby')).sort((a, b) => a.id < b.id ? -1 : 1).slice(0, 8);
   const grid = ps.map(p => ({ id: p.id, ...(p.me ? myEntry() : { n: p.pres.n, k: p.pres.k, d: p.pres.d, h: p.pres.h, c: p.pres.c, pa: p.pres.pa, tr: p.pres.tr }) }));
   const used = new Set(grid.map(g => g.k)), usedD = new Set(grid.map(g => g.d));
@@ -4171,9 +4177,9 @@ $('bLobbyGo').onclick = () => { // el anfitrión arma la parrilla y da la salida
   const ev = { t: 'go', tr: raceUI.track, lp: raceUI.laps, ep: Math.floor(Math.random() * 1e9), g: grid, bets: bets.length >= 2 ? bets : null };
   N.event(ev); N.tick(1); // sale ya
   lobbyGo(N.me, ev);
-};
+}
 async function lobbyGo(from, ev) {
-  const N = lobby.net; if (!N || race.active) return;
+  const N = lobby.net; if (!N || race.active || lobby.goEp === ev.ep) return; lobby.goEp = ev.ep;
   if (from !== lobbyHostId() && from !== N.me) return; // solo el anfitrión da la salida
   if (!Array.isArray(ev.g) || !ev.g.some(g => g.id === N.me)) { lobbyChat('', 'La carrera empezó sin ti (la sala estaba llena). Espera la próxima.', true); return; }
   if (!TRACKS[ev.tr]) return;

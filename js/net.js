@@ -97,15 +97,14 @@ export class Net {
     for (const p of this.others()) {
       const list = (p.pres && p.pres.ev) || [];
       if (this.lastSeq[p.id] === undefined) { this.lastSeq[p.id] = list.reduce((m, e) => Math.max(m, (e && e.q) || 0), 0); continue; } // lo anterior a conocerlo no cuenta
-      const last = this.lastSeq[p.id];
-      let max = last;
-      for (const e of list) if (e && e.q > last) { max = Math.max(max, e.q); for (const h of this.handlers) h(p.id, e); }
-      this.lastSeq[p.id] = max;
+      const last = this.lastSeq[p.id], fresh = list.filter(e => e && e.q > last);
+      this.lastSeq[p.id] = fresh.reduce((m, e) => Math.max(m, e.q), last); // se marca antes: si un suceso dispara otro envío, no se repite
+      for (const e of fresh) for (const h of this.handlers) h(p.id, e);
       const cl = (p.pres && p.pres.cm) || [];
       if (this.lastChat[p.id] === undefined) { this.lastChat[p.id] = cl.reduce((m, e) => Math.max(m, (e && e.q) || 0), 0); continue; }
-      let cm = this.lastChat[p.id];
-      for (const c of cl) if (c && c.q > this.lastChat[p.id] && typeof c.m === 'string') { cm = Math.max(cm, c.q); for (const h of this.chatHandlers) h(p.id, c.m.slice(0, 100)); }
-      this.lastChat[p.id] = cm;
+      const lc = this.lastChat[p.id], nc = cl.filter(c => c && c.q > lc && typeof c.m === 'string');
+      this.lastChat[p.id] = nc.reduce((m, c) => Math.max(m, c.q), lc);
+      for (const c of nc) for (const h of this.chatHandlers) h(p.id, c.m.slice(0, 100));
     }
   }
   onEvent(fn) { this.handlers.push(fn); }
