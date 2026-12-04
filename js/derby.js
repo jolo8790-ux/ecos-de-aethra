@@ -1230,20 +1230,34 @@ export class Derby {
   }
   _replayStop() {
     const R = this.replay; this.replay = null; $('raceHud').classList.remove('replayOn'); if (R && R.shots) for (const g of R.shots.values()) this.fx.remove(g); $('replayTag') && $('replayTag').classList.add('hidden');
-    if (R && R.rec) { try { R.rec.stop(); } catch (e) {} }
+    if (R && R.rec) { try { R.rec.finish ? R.rec.finish() : R.rec.stop(); } catch (e) {} }
     if (this.active && this.over) $('raceEnd').classList.remove('hidden');
   }
-  _recStart() { // graba la repetición como video del lienzo del juego
-    try { const cv = this.ctx.renderer.domElement, st = cv.captureStream(30), ac = this.ctx.audio.ctx;
+  // video vertical 9:16 (TikTok, Shorts, Reels): el juego recortado al centro, logo y marca arriba, jugada abajo, y un cierre de 1,6 s al final
+  _recStart() {
+    try { const gl = this.ctx.renderer, src = gl.domElement, ac = this.ctx.audio.ctx, W = 720, H = 1280, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+      const logo = new Image(); logo.src = 'assets/app/icono_192.png'; const boom = new Image(); boom.src = 'assets/emoji/explosion.webp?v=1'; const B = this.best, lab = (B && B.lab) || '', me = this.me, kills = me ? me.kills : 0;
+      const band = (y0, h, top) => { const gr = g.createLinearGradient(0, y0, 0, y0 + h); gr.addColorStop(0, top ? '#0a0f24' : '#141b38'); gr.addColorStop(1, top ? '#141b38' : '#0a0f24'); g.fillStyle = gr; g.fillRect(0, y0, W, h); };
+      const txt = (t, x, y, size, col = '#fff', w = 900) => { g.font = `${w} ${size}px system-ui, -apple-system, sans-serif`; g.textAlign = 'center'; g.lineWidth = size / 6; g.strokeStyle = 'rgba(0,0,0,.65)'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); };
+      const L = (x, y, w, a = 1) => { if (!(logo.complete && logo.naturalWidth)) return; g.save(); g.globalAlpha = a; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, w, w * 0.22) : g.rect(x, y, w, w); g.clip(); g.drawImage(logo, x, y, w, w); g.restore(); };
+      const kTxt = (y, size) => { const t = `${kills} ${kills === 1 ? 'destrozado' : 'destrozados'}`; g.font = `800 ${size}px system-ui, -apple-system, sans-serif`; const w = g.measureText(t).width; txt(t, W / 2 + size * 0.6, y, size, '#ffd27a', 800); if (boom.complete && boom.naturalWidth) g.drawImage(boom, W / 2 - w / 2 - size * 0.9, y - size * 0.95, size * 1.3, size * 1.3); }; /* icono propio, no emoji del sistema */
+      const brand = () => { band(0, 280, true); L(W / 2 - 60, 34, 120); txt('ECOS DE AETHRA', W / 2, 202, 54, '#ffd27a'); txt('JUNKYARD · DESTRUCCIÓN', W / 2, 248, 26, '#9fd0ff', 800);
+        band(1000, 280, false); txt('● MEJOR JUGADA', W / 2, 1070, 30, '#ff5a5a'); txt(lab.length > 30 ? lab.slice(0, 29) + '…' : lab, W / 2, 1124, 40); kTxt(1184, 34); txt('Juega gratis: busca «Ecos de Aethra»', W / 2, 1240, 24, '#c8d4ff', 700); };
+      const frame = () => { const sw = src.width, sh = src.height, s0 = Math.min(sw, sh); g.drawImage(src, (sw - s0) / 2, (sh - s0) / 2, s0, s0, 0, 280, W, 720); brand(); /* marca de agua sobre la imagen */ L(W - 86, 296, 64, 0.6); };
+      const orig = gl.render; gl.render = function (...a) { orig.apply(this, a); try { frame(); } catch (e) {} }; this._recUnhook = () => { gl.render = orig; };
+      const endCard = () => { const gr = g.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, 800); gr.addColorStop(0, '#2a3470'); gr.addColorStop(1, '#070a18'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+        L(W / 2 - 130, 330, 260); txt('ECOS DE AETHRA', W / 2, 680, 70, '#ffd27a'); kTxt(790, 52); txt('¿Me superas?', W / 2, 880, 48, '#9fd0ff'); txt('Juega gratis: busca «Ecos de Aethra»', W / 2, 960, 30, '#c8d4ff', 700); };
+      const st = cv.captureStream(30);
       if (ac && ac.__bus && ac.createMediaStreamDestination) { const md = ac.createMediaStreamDestination(); ac.__bus.connect(md); for (const tr of md.stream.getAudioTracks()) st.addTrack(tr); this._recBus = md; } /* el sonido del juego también */
       const types = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'], type = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
-      if (!type) { this._flash('Tu navegador no puede grabar video', '#ffb09a'); return; }
-      let rec; try { rec = new MediaRecorder(st, { mimeType: type, videoBitsPerSecond: 4e6 }); } catch (e) { rec = new MediaRecorder(new MediaStream(st.getVideoTracks()), { mimeType: type }); } const chunks = []; rec.onerror = e => this._flash('Error al grabar: ' + ((e && e.error && e.error.name) || 'desconocido'), '#ffb09a'); rec.ondataavailable = e => e.data.size && chunks.push(e.data);
-      rec.onstop = async () => { try { if (this._recBus) { this.ctx.audio.ctx.__bus.disconnect(this._recBus); this._recBus = null; } } catch (e) {} const base = type.split(';')[0], blob = new Blob(chunks, { type: base }), ext = base === 'video/mp4' ? 'mp4' : 'webm', file = new File([blob], `junkyard_jugada.${ext}`, { type: base });
+      if (!type) { this._recUnhook(); this._flash('Tu navegador no puede grabar video', '#ffb09a'); return; }
+      let rec; try { rec = new MediaRecorder(st, { mimeType: type, videoBitsPerSecond: 5e6 }); } catch (e) { rec = new MediaRecorder(new MediaStream(st.getVideoTracks()), { mimeType: type }); } const chunks = []; rec.onerror = e => this._flash('Error al grabar: ' + ((e && e.error && e.error.name) || 'desconocido'), '#ffb09a'); rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+      rec.onstop = async () => { try { if (this._recBus) { this.ctx.audio.ctx.__bus.disconnect(this._recBus); this._recBus = null; } } catch (e) {} const base = type.split(';')[0], blob = new Blob(chunks, { type: base }), ext = base === 'video/mp4' ? 'mp4' : 'webm', file = new File([blob], `ecos_de_aethra_jugada.${ext}`, { type: base });
         this._vidReady(blob, file); };
-      rec.start(250); this.replay.rec = rec; } catch (e) { console.warn('video', e); this._flash('No se pudo grabar el video: ' + (e && e.name || e), '#ffb09a'); }
+      /* al terminar la repetición: se suelta el juego y se graban 1,6 s de cierre antes de cortar */
+      rec.finish = () => { if (this._recUnhook) { this._recUnhook(); this._recUnhook = null; } const t0 = performance.now(); endCard(); const iv = setInterval(() => { endCard(); if (performance.now() - t0 > 1600) { clearInterval(iv); try { rec.stop(); } catch (e) {} } }, 33); };
+      frame(); rec.start(250); this.replay.rec = rec; } catch (e) { console.warn('video', e); if (this._recUnhook) { this._recUnhook(); this._recUnhook = null; } this._flash('No se pudo grabar el video: ' + (e && e.name || e), '#ffb09a'); }
   }
-  // el video quedó listo: en el iPhone compartir/guardar solo funciona si se toca un botón en ese momento, por eso se muestra este panel
   _vidReady(blob, file) {
     const old = $('vidReady'); if (old) old.remove(); const url = URL.createObjectURL(blob), d = document.createElement('div'); d.id = 'vidReady';
     const mb = (blob.size / 1048576).toFixed(1), canF = !!(navigator.canShare && (() => { try { return navigator.canShare({ files: [file] }); } catch (e) { return false; } })());
