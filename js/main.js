@@ -4403,6 +4403,7 @@ function unstick() {
   for (const g of [derby, race]) if (g) { g.tDrift = g.tBrake = false; }
   document.querySelectorAll('.tbtn.on, .rtb.on').forEach(el => el.classList.remove('on'));
   try { const ac = audio.ctx; if (ac && ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {}); } catch (e) {} /* el iPhone deja el sonido «interrumpido» */
+  if (!document.hidden) try { music.resume(); } catch (e) {}
   fitView(true); clock.getDelta();
 }
 // 3) si el juego queda en segundo plano o se gira a vertical en plena partida, se pausa solo (fuera de línea)
@@ -4420,6 +4421,8 @@ if (portrait.addEventListener) portrait.addEventListener('change', onRot); else 
 addEventListener('orientationchange', onRot);
 document.addEventListener('visibilitychange', () => { crumb('visible:' + document.visibilityState + ' ' + state); if (document.hidden) autoPause(); else for (const t of [60, 500]) setTimeout(unstick, t); });
 addEventListener('pageshow', () => setTimeout(unstick, 60));
+// el iPhone solo deja volver a sonar tras un toque: el primer toque después de volver reanuda sonido y música
+addEventListener('touchend', () => { try { const ac = audio.ctx; if (ac && ac.state !== 'running') ac.resume().catch(() => {}); music.resume(); } catch (e) {} }, { capture: true, passive: true });
 if (window.visualViewport) { let vt = 0; const vq = () => { clearTimeout(vt); vt = setTimeout(unstick, 150); }; visualViewport.addEventListener('scroll', vq); visualViewport.addEventListener('resize', vq); }
 addEventListener('focus', () => setTimeout(unstick, 60));
 

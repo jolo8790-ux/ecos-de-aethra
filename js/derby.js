@@ -1220,6 +1220,8 @@ export class Derby {
     $('raceEnd').classList.add('hidden'); $('raceHud').classList.add('replayOn');
     this.replay = { B, t: B.frames[0][0], ev: 0, rec: null };
     for (const S of this.shots) this.fx.remove(S.g); this.shots = [];
+    for (const o of this.scorch) { this.fx.remove(o.m); o.m.material.dispose(); } this.scorch = []; /* marcas quemadas y restos de antes: fuera, para que aparezcan justo cuando pasa */
+    for (const d of this.debris) { if (d.m.parent) d.m.parent.remove(d.m); } this.debris.length = 0;
     for (const c of this.cars) { this._restore(c); c.root.traverse(o => { if (o.userData.decal) o.visible = true; }); } // todos enteros otra vez: se rompen cuando toca
     if (record) this._recStart();
     const tag = $('replayTag') || (() => { const d = document.createElement('div'); d.id = 'replayTag'; document.body.appendChild(d); return d; })(); tag.innerHTML = `<b>● REPETICIÓN</b><span>${esc(B.lab)}</span>`; tag.classList.remove('hidden');
@@ -1230,8 +1232,8 @@ export class Derby {
     const m0 = new Map(f0[1].map(e => [e[0], e])); for (const e1 of f1[1]) { const c = this.cars.find(o => o.id === e1[0]) || (this._bossRef && this._bossRef.id === e1[0] ? null : null); if (!c) continue; const e0 = m0.get(e1[0]) || e1;
       c.x = e0[1] + (e1[1] - e0[1]) * k; c.y = e0[2] + (e1[2] - e0[2]) * k; c.z = e0[3] + (e1[3] - e0[3]) * k; c.yaw = e0[4] + angD(e1[4], e0[4]) * k; c.root.visible = !!e1[5]; c.shadow.visible = !!e1[5]; c.vx = c.vz = 0; }
     while (R.ev < B.evs.length && B.evs[R.ev][0] <= R.t) { const e = B.evs[R.ev++]; if (e[1] === 'ko') { const c = this.cars.find(o => o.id === e[2]); if (c) this._koFx(c); }
-      else if (e[1] === 'toys') this._toys(e[2], e[3], e[4]);
-      else if (e[1] === 'bolt') { const a = this.cars.find(o => o.id === e[2]), b = this.cars.find(o => o.id === e[3]); if (a && b) this._bolt(a, b, e[4], e[5]); } else this._explode(e[1], e[2], e[3], e[4]); }
+      else if (e[1] === 'toys') this._toys(e[2], e[3], e[4], e[5] || 1);
+      else if (e[1] === 'bolt') { const a = this.cars.find(o => o.id === e[2]), b = this.cars.find(o => o.id === e[3]); if (a && b) this._bolt(a, b, e[4], e[5]); } else this._explode(e[1], e[2], e[3], e[4], e[5] || 1); }
     // proyectiles: misiles, cohetes, balas trazadoras, bombas y minas tal como volaron
     const S0 = new Map((f0[2] || []).map(x => [x[0], x])), live = new Set(), pool = R.shots || (R.shots = new Map());
     for (const s1 of f1[2] || []) { const s0 = S0.get(s1[0]) || s1; live.add(s1[0]); let g = pool.get(s1[0]); if (!g) { g = this._shotModel(s1[1]); this.fx.add(g); pool.set(s1[0], g); }
@@ -1738,8 +1740,13 @@ export class Derby {
   _dust(x, z, n) { for (let i = 0; i < n; i++) this._p(null, this.F && this.F.dustCol || 0xd8b088, { k: 'smoke', x: x + rnd(-1.5, 1.5), y: 0.3, z: z + rnd(-1.5, 1.5), vx: rnd(-4, 4), vy: rnd(0.5, 2), vz: rnd(-4, 4), life: rnd(0.6, 1), s0: 0.8, s1: 2.6, a: 0.55 }); }
   _pop(x, y, z, col, r) { this._p(null, col, { k: 'flash', x, y, z, life: 0.45, s0: 0.3, s1: r, a: 0.85, add: true }); }
   // la explosión de un regalo suelta juguetes que rebotan por el suelo (peluches, autitos, muñecas, pelotas, soldaditos, patitos) y confeti
-  _toys(x, y, z) {
-    if (!this.replay && this._evs) this._evs.push([this.clock, 'toys', x, y, z]);
+  // la repetición vuelve a «tirar los dados» con la misma semilla, así juguetes y explosiones salen idénticos cada vez
+  _seeded(seed, fn) { const R0 = Math.random; let a = seed >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; try { fn(); } finally { Math.random = R0; } }
+  _toys(x, y, z, seed) {
+    if (seed == null) { seed = (Math.random() * 2147483647) | 0; if (!this.replay && this._evs) this._evs.push([this.clock, 'toys', x, y, z, seed]); }
+    this._seeded(seed, () => this._toys0(x, y, z));
+  }
+  _toys0(x, y, z) {
     const T = this._toyT || (this._toyT = (() => { const L = [], mk = f => { const g = new THREE.Group(); f(g); g.traverse(m => { if (m.isMesh) m.castShadow = true; }); L.push(g); };
       const S = (r, c, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 9), M(c, { r: 0.85, m: 0 })); m.position.set(x, y, z); m.scale.set(sx, sy, sz); return m; };
       const Bx = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c, { r: 0.4, m: 0.2 })); m.position.set(x, y, z); return m; };
@@ -1765,8 +1772,11 @@ export class Derby {
     this._p(null, 0xfff4c0, { k: 'flash', x, y: y + 0.5, z, life: 0.25, s0: 2, s1: 6, a: 1 });
     if (Math.hypot(this.me.x - x, this.me.z - z) < 50) this._sfx('juguetes', x, z, 0.35, 'unlock');
   }
-  _explode(x, y, z, s = 1) {
-    if (!this.replay && this._evs) this._evs.push([this.clock, x, y, z, s]);
+  _explode(x, y, z, s = 1, seed) {
+    if (seed == null) { seed = (Math.random() * 2147483647) | 0; if (!this.replay && this._evs) this._evs.push([this.clock, x, y, z, s, seed]); }
+    this._seeded(seed, () => this._explode0(x, y, z, s));
+  }
+  _explode0(x, y, z, s = 1) {
     const big = s >= 1.4, lo = LOW_MEM;
     this._pop(x, y, z, 0xfff0c0, 5 * s); this._pop(x, y + 0.5, z, 0xff8030, 3.6 * s);
     // bola de fuego que sube y se abre

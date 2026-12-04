@@ -59,6 +59,11 @@ export class Music {
     if (this.wantedAmb) { const w = this.wantedAmb; this.wantedAmb = null; this.ambient(w); }
     return true;
   }
+  // al volver de segundo plano el iPhone deja el audio «interrumpido» y pausa la canción grabada: se reanuda
+  resume() {
+    try { const c = this.ctx; if (c && c.state !== 'running') c.resume().catch(() => {}); } catch (e) {}
+    try { const s = this.song; if (s && s.file && !s.stopping && s.file.el.paused) { const p = s.file.el.play(); if (p && p.catch) p.catch(() => {}); } } catch (e) {}
+  }
   setVolume(v) { this.musicVol = v; this._applyVol(); }
   duck(k) { this.duckK = k; this._applyVol(); }
   _applyVol() {
