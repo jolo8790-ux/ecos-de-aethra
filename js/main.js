@@ -4078,11 +4078,29 @@ async function openLobby() {
   loadKarts();
 }
 $('lobbyBet').onchange = () => { audio.play('uiMove'); lobbyTick(); };
+// sala: cambiar pista, vueltas y CPU (el anfitrión) y kart y piloto (cada uno) entre carrera y carrera
+function lobbyOptsFill() {
+  const sv = save, G = garageOf(sv), N = lobby.net, iAmHost = N && lobbyHostId() === N.me, esc = x => String(x).replace(/[<>&"]/g, '');
+  const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`;
+  $('lobTrack').innerHTML = Object.entries(TRACKS).filter(([, T]) => !(T.lock && !retoOk(sv, T.lock))).map(([id, T]) => opt(id, T.short || T.name, id === raceUI.track)).join('');
+  $('lobLaps').innerHTML = [2, 3, 4, 5].map(n => opt(n, n, n === raceUI.laps)).join('');
+  $('lobCpu').innerHTML = [0, 1, 2, 3, 4, 5, 6, 7].map(n => opt(n, n ? n : 'sin CPU', n === raceUI.rivals)).join('');
+  $('lobKart').innerHTML = KARTS.filter(K => G.owned.includes(K.id)).map(K => opt(K.id, K.name, K.id === G.kart)).join('');
+  $('lobDrv').innerHTML = DRIVERS.filter(D => driverOk(sv, D)).map(D => opt(D.id, D.id === 'hero' ? (sv.name || 'Tu héroe') : D.name, D.id === (G.driver || 'hero'))).join('');
+  for (const id of ['lobTrack', 'lobLaps', 'lobCpu']) $(id).disabled = !iAmHost;
+  lobby.optsHost = iAmHost;
+}
+$('lobTrack').onchange = () => { raceUI.track = $('lobTrack').value; audio.play('uiMove'); lobbyTick(); };
+$('lobLaps').onchange = () => { raceUI.laps = +$('lobLaps').value; audio.play('uiMove'); lobbyTick(); };
+$('lobCpu').onchange = () => { raceUI.rivals = +$('lobCpu').value; audio.play('uiMove'); lobbyTick(); };
+$('lobKart').onchange = () => { const G = garageOf(save); G.kart = $('lobKart').value; writeSave(save); loadKartNow(G.kart).catch(() => {}); audio.play('uiMove'); lobbyTick(); };
+$('lobDrv').onchange = () => { const G = garageOf(save); G.driver = $('lobDrv').value; writeSave(save); audio.play('uiMove'); lobbyTick(); };
 function showLobby() {
   $('raceMenu').classList.add('hidden'); $('pause').classList.add('hidden'); $('title').classList.add('hidden'); $('raceLobby').classList.remove('hidden');
   $('lobbyCode').textContent = raceUI.code;
   const q = $('lobbyQuick'); q.innerHTML = '';
   for (const t of ['¡Hola! 👋', '¡Listo!', '¡Vamos!', '¿Una más?', '😂', '🔥']) { const b = document.createElement('button'); b.textContent = t; b.onclick = () => lobbySay(t); q.appendChild(b); }
+  lobbyOptsFill();
   lobbyBetOptions(); syncCuenta().then(() => { if (lobby.net) lobbyBetOptions(); }); clearInterval(lobby.timer); lobby.timer = setInterval(lobbyTick, 100); lobbyTick();
 }
 function lobbyChat(name, text, sys = false) {
@@ -4100,7 +4118,7 @@ function myEntry() {
 const setH = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } }; // solo toca la pantalla si cambió: evita el parpadeo
 function lobbyTick() {
   const N = lobby.net; if (!N || race.active) return; N.hz = 10;
-  const host = lobbyHostId(), iAmHost = host === N.me;
+  const host = lobbyHostId(), iAmHost = host === N.me; if (lobby.optsHost !== iAmHost) lobbyOptsFill();
   const myBet = lobbyBet(); N.set({ ...myEntry(), s: 'lobby', jt: lobby.jt, bet: myBet, hs: iAmHost ? { tr: raceUI.track, lp: raceUI.laps, cpu: raceUI.rivals } : null });
   N.tick(0.1);
   const ps = N.peers().filter(p => p.me || (p.pres && p.pres.s)).sort((a, b) => a.id < b.id ? -1 : 1);
@@ -4111,7 +4129,7 @@ function lobbyTick() {
     + (ps.length > 8 ? `<li><small>+${ps.length - 8} esperando (máximo 8 por carrera)</small></li>` : ''));
   const hp = ps.find(p => p.id === host), hs = iAmHost ? { tr: raceUI.track, lp: raceUI.laps, cpu: raceUI.rivals } : (hp && hp.pres && hp.pres.hs) || null;
   const TT = hs && TRACKS[hs.tr];
-  setH($('lobbyInfo'), (TT ? `${TT.icon} <b>${TT.name}</b> · ${hs.lp} vueltas · ${hs.cpu ? `hasta ${hs.cpu} de la CPU` : 'sin CPU'}` : 'Esperando al anfitrión…') + `<br>${ps.length} ${ps.length === 1 ? 'jugador' : 'jugadores'} en la sala · ${iAmHost ? 'eres el anfitrión 👑: elige la pista en el menú' : 'el anfitrión 👑 elige la pista'} · cualquiera puede dar la salida`);
+  setH($('lobbyInfo'), (TT ? `${TT.icon} <b>${TT.name}</b> · ${hs.lp} vueltas · ${hs.cpu ? `hasta ${hs.cpu} de la CPU` : 'sin CPU'}` : 'Esperando al anfitrión…') + `<br>${ps.length} ${ps.length === 1 ? 'jugador' : 'jugadores'} en la sala · ${iAmHost ? 'eres el anfitrión 👑: elige pista, vueltas y CPU aquí abajo' : 'el anfitrión 👑 elige la pista'} · cualquiera puede dar la salida`);
   $('bLobbyGo').classList.remove('hidden'); // todos pueden dar la salida: el primero que toca arranca para todos
   const alone = ps.length === 1, W = $('lobbyWait');
   const netWarn = lobby.kind === 'local' ? '⚠ Sin conexión al servidor de salas: ahora solo te encuentran otras pestañas de este mismo navegador. Revisa tu internet y vuelve a entrar.'
@@ -4186,7 +4204,10 @@ async function lobbyGo(from, ev) {
   if (from !== lobbyHostId() && from !== N.me) return; // solo el anfitrión da la salida
   if (!Array.isArray(ev.g) || !ev.g.some(g => g.id === N.me)) { lobbyChat('', 'La carrera empezó sin ti (la sala estaba llena). Espera la próxima.', true); return; }
   if (!TRACKS[ev.tr]) return;
-  clearInterval(lobby.timer); await loadKartNow(garageOf(save).kart); loadKarts();
+  clearInterval(lobby.timer); lobbyChat('', 'Cargando los karts de la carrera…', true);
+  /* todos los karts de la parrilla (jugadores y CPU) cargados antes de salir: si no, los que faltaban quedaban invisibles toda la carrera */
+  const ids = [...new Set([garageOf(save).kart, ...ev.g.map(g => g.k).filter(k => k && kartById(k))])];
+  await Promise.race([Promise.all(ids.map(k => loadKartNow(k).catch(() => {}))), new Promise(r => setTimeout(r, 12000))]); loadKarts();
   document.body.classList.add('racing', 'starting'); $('raceLobby').classList.add('hidden'); showOverlay(null);
   if (dialog) closeDialog(false);
   if (endless.active) { if (endless.inZone) stopEndlessInZone(true); else stopEndless(); }
