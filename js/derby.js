@@ -2032,6 +2032,9 @@ export class Derby {
     C.scene.remove(this.root); this.root = null;
     if (this._li) { const L = this._li; if (L.hemi) L.hemi.intensity = L.hi; if (L.sun) L.sun.intensity = L.si; this._li = null; }
     this._hud(false); document.body.classList.remove('raceover'); $('bRaceAgain').classList.remove('hidden');
+    /* lo propio de Destrucción no se queda en el HUD (si no, el cartel «DOUBLE DESTRUCTION!» reaparecía al empezar una carrera) */
+    for (const id of ['derbyCall', 'bossBar', 'derbyHp', 'derbyFeed', 'derbyHurt']) { const el = $(id); if (el) el.remove(); }
+    document.querySelectorAll('#raceHud .derbyTag').forEach(el => el.remove());
     if (!keep && this.net) { try { this.net.close(); } catch (e) {} this.net = null; }
   }
 }

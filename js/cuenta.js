@@ -87,6 +87,8 @@ export const amigosPedir = a => withTok('/amigos/pedir', { a });
 export const amigosResponder = (codigo, si) => withTok('/amigos/responder', { codigo, si });
 export const amigosQuitar = codigo => withTok('/amigos/quitar', { codigo });
 export const amigosVitrina = codigo => withTok('/amigos/vitrina', { codigo });
+export const amigosInvitar = (codigo, sala, tipo = 'carrera') => withTok('/amigos/invitar', { codigo, sala, tipo });
+export const invitaciones = () => Cuenta.ok ? withTok('/amigos/invitaciones') : Promise.resolve({ ok: false });
 export const setSala = sala => Cuenta.ok ? withTok('/amigos/sala', { sala }) : Promise.resolve({ ok: false });
 export const setAvatar = avatar => Cuenta.ok ? withTok('/cuenta/avatar', { avatar }) : Promise.resolve({ ok: false });
 

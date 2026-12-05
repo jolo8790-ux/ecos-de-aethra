@@ -23,7 +23,7 @@ import { dailyOf, infoOf, track as trackDaily, seasonOf, seasonLevel, pendingTie
 import { Derby, ARENAS, arenaOn, arenasOn, arenaById, arenaFromCode, publicArena, ROUND_ON, VEHICLES, UPGRADES, DPAINTS, STYLE, styleBy, DMODES, derbyGarage, upOf, loadVehicleModels, loadVehicleModelsDone, vehicleOk, buildVehicle, vehicleShown } from './derby.js';
 import { generalTabla, comMia, comCrear, comUnirse, comSalir, comEditar, comExpulsar, comLista } from './cuenta.js';
 import { escudoSVG, randomEscudo, ESC_COLORS, ESC_EMBLEMS, ESC_SHAPES, ESC_PATTERNS, COM_COST } from './comunidad.js';
-import { Cuenta, codeOf, conectar, recuperar, guardarDatos, usar, bajarDatos, marcarSubido, entrarConPin, crearPin, subirTraspaso, bajarTraspaso, copaInicio, copaFin, apuestaEntrar, apuestaFin, apuestaEstado, fromServer, setNick, amigosLista, amigosPedir, amigosResponder, amigosQuitar, amigosVitrina, setSala, setAvatar } from './cuenta.js';
+import { Cuenta, amigosInvitar, invitaciones, codeOf, conectar, recuperar, guardarDatos, usar, bajarDatos, marcarSubido, entrarConPin, crearPin, subirTraspaso, bajarTraspaso, copaInicio, copaFin, apuestaEntrar, apuestaFin, apuestaEstado, fromServer, setNick, amigosLista, amigosPedir, amigosResponder, amigosQuitar, amigosVitrina, setSala, setAvatar } from './cuenta.js';
 import { AVATARS, AVATAR_LOCKS, avatarOk, avatarSrc } from './avatars.js';
 import { TROPHIES, MEDALS, trophyById, trophiesOf, addTrophy, trophyLabel, TrophyViewer } from './trophies.js';
 import { KARTS, STATS, UP_COST, PAINTS, TRAILS, PARTS, DRIVERS, RETOS, retoOk, newUnlocks, garageOf, kartById, kartPoints, kartCfg, EVENTS, currentEvent, evPoints } from './garage.js';
@@ -4129,7 +4129,7 @@ function lobbyTick() {
   const myBet = lobbyBet(); N.set({ ...myEntry(), s: 'lobby', jt: lobby.jt, bet: myBet, hs: iAmHost ? { tr: raceUI.track, lp: raceUI.laps, cpu: raceUI.rivals } : null });
   N.tick(0.1);
   const ps = N.peers().filter(p => p.me || (p.pres && p.pres.s)).sort((a, b) => a.id < b.id ? -1 : 1);
-  const known = lobby.known || (lobby.known = new Set());
+  const known = lobby.known || (lobby.known = new Set()); const LP = lobby.lastPres || (lobby.lastPres = {}); for (const p of ps) if (!p.me && p.pres && p.pres.s === 'lobby') LP[p.id] = p.pres; /* se recuerda su kart y piloto para cuando esté en la pantalla final */
   for (const p of ps) if (!p.me && !known.has(p.id)) { known.add(p.id); lobbyChat('', `${(p.pres && p.pres.n) || 'Alguien'} entró a la sala`, true); }
   setH($('lobbyList'), ps.slice(0, 8).map(p => { const P = p.me ? myEntry() : p.pres || {}; const K = kartById(P.k); const D = DRIVERS.find(d => d.id === P.d) || DRIVERS[0];
     const bt = p.me ? myBet : P.bet; return `<li class="${p.me ? 'me' : ''}"><img class="lobAv" src="${avatarSrc(P.av)}" alt="">${p.id === host ? '👑' : ''} <b>${String(P.n || 'Jugador').replace(/[<>&]/g, '')}</b><small>${K.name} · ${D.id === 'hero' ? 'su héroe' : D.name}${p.pres && p.pres.s === 'race' ? ' · corriendo' : ''}</small>${bt && TROPHIES.some(t => t.id === bt.k) ? `<em class="lobbyBetTag">🎲 apuesta ${trophyLabel(bt)}</em>` : ''}</li>`; }).join('')
@@ -4192,8 +4192,9 @@ $('bLobbyGo').onclick = () => { // cualquiera da la salida: el anfitrión arma l
 };
 function lobbyStart() {
   const N = lobby.net; if (!N || lobbyHostId() !== N.me || race.active || lobby.going) return; lobby.going = true; setTimeout(() => { lobby.going = false; }, 6000);
-  const ps = N.peers().filter(p => p.me || (p.pres && p.pres.s === 'lobby')).sort((a, b) => a.id < b.id ? -1 : 1).slice(0, 8);
-  const grid = ps.map(p => ({ id: p.id, ...(p.me ? myEntry() : { n: p.pres.n, k: p.pres.k, d: p.pres.d, h: p.pres.h, c: p.pres.c, pa: p.pres.pa, tr: p.pres.tr }) }));
+  const fin = P => P && P.s === 'race' && Array.isArray(P.r) && (P.r[7] & 32); /* los que ya terminaron y siguen en la pantalla final también entran */
+  const ps = N.peers().filter(p => p.me || (p.pres && (p.pres.s === 'lobby' || fin(p.pres)))).sort((a, b) => a.id < b.id ? -1 : 1).slice(0, 8);
+  const LP = lobby.lastPres || {}, grid = ps.map(p => { const P = p.pres.s === 'lobby' ? p.pres : { ...(LP[p.id] || {}), n: p.pres.n || (LP[p.id] || {}).n }; return { id: p.id, ...(p.me ? myEntry() : { n: P.n, k: P.k, d: P.d, h: P.h, c: P.c, pa: P.pa, tr: P.tr }) }; });
   const used = new Set(grid.map(g => g.k)), usedD = new Set(grid.map(g => g.d));
   const kartsLeft = KARTS.filter(k => !k.secret && !used.has(k.id)), drv = DRIVERS.filter(d => d.id !== 'hero' && !String(d.lock || '').startsWith('ev_') && !usedD.has(d.id)).sort(() => Math.random() - 0.5);
   const lvl = { facil: 0.83, normal: 0.92, dificil: 0.99 }[save.difficulty] || 0.92;
@@ -4207,7 +4208,9 @@ function lobbyStart() {
   lobbyGo(N.me, ev);
 }
 async function lobbyGo(from, ev) {
-  const N = lobby.net; if (!N || race.active || lobby.goEp === ev.ep) return; lobby.goEp = ev.ep;
+  const N = lobby.net; if (!N || lobby.goEp === ev.ep) return;
+  if (race.active) { if (!(race.me && race.me.done) && race.phase !== 'end' && race.phase !== 'podium') return; leaveRace(true); } /* seguía viendo el final de la carrera anterior: se sale y entra a la nueva */
+  lobby.goEp = ev.ep;
   if (from !== lobbyHostId() && from !== N.me) return; // solo el anfitrión da la salida
   if (!Array.isArray(ev.g) || !ev.g.some(g => g.id === N.me)) { lobbyChat('', 'La carrera empezó sin ti (la sala estaba llena). Espera la próxima.', true); return; }
   if (!TRACKS[ev.tr]) return;
@@ -4233,6 +4236,51 @@ $('bLobbyInvite').onclick = async () => {
   try { if (navigator.share) { await navigator.share({ title: 'Ecos de Aethra', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text + ' → ' + url); toast('Enlace copiado: pégalo en WhatsApp o donde quieras'); } catch (e) { toast(url); }
 };
+// invitar amigos a la sala: lista de amigos (los conectados primero) y se marca a quién mandarle el código
+$('bLobbyFriends').onclick = () => { audio.play('open'); openInviteFriends(raceUI.code, 'carrera'); };
+async function openInviteFriends(sala, tipo) {
+  let d = $('invBox'); if (!d) { d = document.createElement('div'); d.id = 'invBox'; document.body.appendChild(d); }
+  d.style.cssText = 'position:fixed;inset:0;z-index:72;display:flex;align-items:center;justify-content:center;background:rgba(6,9,26,.62);padding:10px';
+  const shell = inner => { d.innerHTML = `<div style="background:#1c2450;border:2px solid #9fd0ff;border-radius:18px;padding:12px 14px;color:#fff;width:min(460px,95vw);max-height:90vh;display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 40px rgba(0,0,0,.5)">
+    <b style="font-size:19px;text-align:center">👥 Invitar a la sala <span style="color:#ffd27a;letter-spacing:2px">${sala}</span></b>${inner}</div>`; };
+  const close = () => d.remove();
+  if (!Cuenta.ok) { shell(`<div style="text-align:center">Para invitar amigos necesitas conexión y tu cuenta. Mientras tanto, pásales el código <b>${sala}</b>.</div><button class="btn small" id="invClose">Cerrar</button>`); $('invClose').onclick = close; return; }
+  shell('<div style="text-align:center;opacity:.8">Buscando a tus amigos…</div>');
+  const r = await amigosLista(); if (!d.isConnected) return;
+  const L = (r && r.ok && r.amigos) || [], esc = x => String(x || '').replace(/[<>&"]/g, '');
+  if (!L.length) { shell(`<div style="text-align:center">Todavía no tienes amigos agregados. Agrégalos en <b>Amigos y trofeos</b> con su nick o código, o pásales el código <b>${sala}</b>.</div><button class="btn small" id="invClose">Cerrar</button>`); $('invClose').onclick = close; return; }
+  shell(`<div style="overflow:auto;display:flex;flex-direction:column;gap:6px;max-height:52vh">${L.map((A, k) => `<label style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border-radius:12px;padding:6px 10px;cursor:pointer${A.enLinea ? '' : ';opacity:.55'}">
+      <input type="checkbox" data-c="${esc(A.codigo)}"${A.enLinea ? ' checked' : ''} style="width:20px;height:20px">
+      <img src="${avatarSrc(A.avatar)}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">
+      <span style="flex:1"><b>${esc(A.nick)}</b><br><small>${A.enLinea ? '<span style="color:#7aff9a">● En línea</span>' : 'Desconectado'}${A.sala ? ' · en una sala' : ''}</small></span></label>`).join('')}</div>
+    <div class="msg" id="invMsg" style="min-height:18px;text-align:center;color:#ffd27a;font-size:13px"></div>
+    <div class="row2"><button class="btn small" id="invSend">📨 Enviar invitación</button><button class="btn alt small" id="invClose">Cerrar</button></div>`);
+  $('invClose').onclick = close;
+  $('invSend').onclick = async () => {
+    const sel = [...d.querySelectorAll('input[data-c]:checked')].map(x => x.dataset.c); if (!sel.length) { $('invMsg').textContent = 'Marca al menos a un amigo'; return; }
+    $('invSend').disabled = true; $('invMsg').textContent = 'Enviando…';
+    const rs = await Promise.all(sel.map(c => amigosInvitar(c, sala, tipo).catch(() => ({ ok: false }))));
+    const n = rs.filter(x => x && x.ok).length; audio.play(n ? 'unlock' : 'powerFail');
+    $('invMsg').textContent = n ? `✔ Invitación enviada a ${n} ${n === 1 ? 'amigo' : 'amigos'}. Les aparecerá en su juego.` : 'No se pudo enviar. Prueba otra vez.';
+    if (n) setTimeout(close, 1800); else $('invSend').disabled = false; };
+}
+// invitaciones que me llegan: una tarjeta con «Unirme»
+setInterval(async () => {
+  if (!Cuenta.ok || document.hidden || race.active || derby.active || lobby.net || $('invCard')) return;
+  const r = await invitaciones().catch(() => null); if (!r || !r.ok || !r.inv || !r.inv.length) return;
+  const I = r.inv.sort((a, b) => b.t - a.t)[0], esc = x => String(x || '').replace(/[<>&"]/g, '');
+  const c = document.createElement('div'); c.id = 'invCard';
+  c.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:73;background:#1c2450;border:2px solid #ffd27a;border-radius:16px;padding:10px 14px;color:#fff;display:flex;align-items:center;gap:10px;box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:94vw';
+  c.innerHTML = `<img src="${avatarSrc(I.avatar)}" alt="" style="width:40px;height:40px;border-radius:50%"><span><b>${esc(I.nick)}</b> te invita a ${I.tipo === 'carrera' ? 'una carrera' : 'jugar'}<br><small>Sala ${esc(I.sala)}</small></span>
+    <button class="btn small" id="invJoin">Unirme</button><button class="btn alt small" id="invNo">✕</button>`;
+  document.body.appendChild(c); try { audio.play('unlock'); } catch (e) {}
+  const t = setTimeout(() => c.remove(), 45000);
+  $('invNo').onclick = () => { clearTimeout(t); c.remove(); };
+  $('invJoin').onclick = () => { clearTimeout(t); c.remove(); audio.unlock();
+    if (race.active || derby.active) { toast('Termina tu partida y entra con el código ' + I.sala); return; }
+    if (state === 'play') { pause(); raceUI.from = 'pause'; } else if (state === 'title') raceUI.from = 'title';
+    raceUI.code = I.sala; openLobby(); };
+}, 15000);
 $('bLobbyCopyCode').onclick = async () => { try { await navigator.clipboard.writeText(raceUI.code); toast('Código ' + raceUI.code + ' copiado'); } catch (e) { toast(raceUI.code); } };
 // entrar a la sala de un amigo directo desde la pantalla de inicio (o con el enlace ?sala=CÓDIGO)
 let pendingJoin = '';
