@@ -95,40 +95,40 @@ export const publicArena = rid => { const L = arenasOn(); return L[((rid % L.len
 
 // ---------- vehículos ----------
 export const VEHICLES = [
-  { id: 'chatarra', name: 'Rata de Chatarra', icon: '🛞', desc: 'Buggy de chatarra liviano y ágil. Poca armadura.', hp: 95, spd: 30, acc: 21, turn: 2.3, mass: 1, ram: 1, wr: 0.78, color: 0xc8632a },
-  { id: 'monstruo', name: 'Monstruo del Desierto', icon: '🚚', desc: 'Ruedas gigantes que aplastan y saltan más alto.', hp: 130, spd: 27, acc: 17, turn: 1.95, mass: 1.5, ram: 1.35, wr: 1.2, color: 0x4a8a3a },
-  { id: 'ariete', name: 'Ariete Blindado', icon: '⛨', desc: 'Pala de acero al frente: sus embestidas destrozan.', hp: 165, spd: 24.5, acc: 15, turn: 1.75, mass: 1.9, ram: 1.9, wr: 0.88, color: 0x6a7684 },
-  { id: 'pincho', name: 'Escorpión de Púas', icon: '⚡', desc: 'Bólido con púas en las ruedas. El más rápido y el más frágil.', hp: 80, spd: 33, acc: 24, turn: 2.5, mass: 0.9, ram: 1.25, wr: 0.74, color: 0xd8a820 },
+  { id: 'chatarra', name: 'Rata de Chatarra', icon: '🛞', desc: 'Buggy de chatarra liviano y ágil. Poca armadura.', hp: 95, spd: 30, acc: 21, turn: 2.3, mass: 1, ram: 1, wr: 0.78, color: 0xc8632a, tier: 1 },
+  { id: 'monstruo', name: 'Monstruo del Desierto', icon: '🚚', desc: 'Ruedas gigantes que aplastan y saltan más alto.', hp: 130, spd: 27, acc: 17, turn: 1.95, mass: 1.5, ram: 1.35, wr: 1.2, color: 0x4a8a3a, tier: 2, lock: { text: 'Destroza 10 vehículos en la arena', ok: d => (d.kills || 0) >= 10 } },
+  { id: 'ariete', name: 'Ariete Blindado', icon: '⛨', desc: 'Pala de acero al frente: sus embestidas destrozan.', hp: 165, spd: 24.5, acc: 15, turn: 1.75, mass: 1.9, ram: 1.9, wr: 0.88, color: 0x6a7684, tier: 3, lock: { text: 'Destroza 25 vehículos en la arena', ok: d => (d.kills || 0) >= 25 } },
+  { id: 'pincho', name: 'Escorpión de Púas', icon: '⚡', desc: 'Bólido con púas en las ruedas. El más rápido y el más frágil.', hp: 80, spd: 33, acc: 24, turn: 2.5, mass: 0.9, ram: 1.25, wr: 0.74, color: 0xd8a820, tier: 1 },
   // se ganan jugando: cada uno con una habilidad propia
   { id: 'excavadora', name: 'Excavadora Demoledora', icon: '⚒', desc: 'Orugas y pala de púas: arrasa con todo y ni los choques ni las explosiones la mueven.', hp: 195, spd: 21.5, acc: 13, turn: 1.6, mass: 2.6, ram: 2.3, wr: 0.6, color: 0xd8a020, tracks: true,
-    perk: 'Inamovible', lock: { text: 'Destroza 15 vehículos en la arena', ok: d => (d.kills || 0) >= 15 } },
+    perk: 'Inamovible', tier: 4, lock: { text: 'Destroza 80 vehículos en la arena', ok: d => (d.kills || 0) >= 80 } },
   { id: 'cisterna', name: 'Cisterna de Fuego', icon: '🔥', desc: 'Lanzallamas más largos y, al estallar, su tanque explota y quema a todos alrededor.', hp: 150, spd: 26, acc: 16, turn: 1.85, mass: 2.0, ram: 1.5, wr: 0.66, color: 0xc03020, boom: true,
-    perk: 'Tanque explosivo', lock: { text: 'Gana 3 partidas en la arena', ok: d => (d.wins || 0) >= 3 } },
+    perk: 'Tanque explosivo', tier: 2, lock: { text: 'Gana 1 partida en la arena', ok: d => (d.wins || 0) >= 1 } },
   { id: 'tanque', name: 'Tanque de Chatarra', icon: '🎯', desc: 'Cañón propio: sin arma de caja, USAR dispara un cañonazo cada 3 segundos.', hp: 180, spd: 22, acc: 14, turn: 1.75, mass: 2.2, ram: 1.6, wr: 0.6, color: 0x6a6a3a, tracks: true, cannon: true,
-    perk: 'Cañón', lock: { text: 'Destroza 40 vehículos en la arena', ok: d => (d.kills || 0) >= 40 } },
+    perk: 'Cañón', tier: 3, lock: { text: 'Destroza 45 vehículos en la arena', ok: d => (d.kills || 0) >= 45 } },
   { id: 'buggy', name: 'Buggy Relámpago', icon: '⚡', desc: 'Jaula de tubos y antena de rayos: el más rápido y el que más alto salta, pero frágil.', hp: 85, spd: 34.5, acc: 25, turn: 2.6, mass: 0.85, ram: 1, wr: 0.6, color: 0x2a8ad8,
-    perk: 'Saltarín', lock: { text: 'Juega 5 partidas en la arena', ok: d => (d.games || 0) >= 5 } },
+    perk: 'Saltarín', tier: 1 },
   { id: 'bolido', name: 'Bólido Infernal', icon: '🔥', desc: 'Muscle car con motor gigante: su nitro dura mucho más y su especial lo envuelve en llamas.', hp: 105, spd: 33, acc: 23, turn: 2.2, mass: 1.15, ram: 1.4, wr: 0.6, color: 0xb02a1a,
-    perk: 'Turbo', lock: { text: 'Destroza 25 vehículos en la arena', ok: d => (d.kills || 0) >= 25 } },
+    perk: 'Turbo', tier: 2, lock: { text: 'Juega 3 partidas en la arena', ok: d => (d.games || 0) >= 3 } },
   { id: 'quitanieves', name: 'Quitanieves Glacial', icon: '❄', desc: 'Pala gigante y tanques de frío: no resbala en el hielo y su ventisca congela a los rivales.', hp: 170, spd: 24.5, acc: 15, turn: 1.8, mass: 2.1, ram: 2.0, wr: 0.6, color: 0x6aa8d0,
-    perk: 'Agarre en hielo', lock: { text: 'Gana 6 partidas en la arena', ok: d => (d.wins || 0) >= 6 } },
+    perk: 'Agarre en hielo', tier: 3, lock: { text: 'Gana 3 partidas en la arena', ok: d => (d.wins || 0) >= 3 } },
   { id: 'autobus', name: 'Autobús de Guerra', icon: '🚌', desc: 'Seis ruedas, blindaje en las ventanas y lanzacohetes en el techo. El que más aguanta.', hp: 225, spd: 22.5, acc: 13, turn: 1.6, mass: 2.6, ram: 2.1, wr: 0.6, color: 0xd8a820,
-    perk: 'Blindado', lock: { text: 'Juega 20 partidas en la arena', ok: d => (d.games || 0) >= 20 } },
+    perk: 'Blindado', tier: 4, lock: { text: 'Juega 30 partidas en la arena', ok: d => (d.games || 0) >= 30 } },
   // nuevos monstruos (modelos de Artlist): se compran con Ecos o con Gemas en la tienda
   { id: 'lava', name: 'Gigante de Lava', icon: '🌋', desc: 'Monstruo de roca volcánica con grietas de lava: el fuego no lo quema y su especial hace erupción.', hp: 190, spd: 25, acc: 15, turn: 1.8, mass: 2.2, ram: 2.0, wr: 0.6, color: 0x5a2a1a, fireProof: true,
-    perk: 'A prueba de fuego', price: 4400, gems: 90 },
+    perk: 'A prueba de fuego', price: 4400, gems: 90, tier: 5 },
   { id: 'escarcha', name: 'Mamut de Escarcha', icon: '❄', desc: 'Camión monstruo de hielo con púas de cristal: no resbala y sus embestidas congelan.', hp: 175, spd: 26, acc: 16, turn: 1.9, mass: 2.0, ram: 1.9, wr: 0.6, color: 0x4a8ad8, iceGrip: true, freezeRam: true,
-    perk: 'Embestida helada', price: 4000, gems: 85 },
+    perk: 'Embestida helada', price: 4000, gems: 85, tier: 5 },
   { id: 'cosechadora', name: 'Cosechadora Salvaje', icon: '⚙', desc: 'Rodillo de cuchillas al frente: arrasa con lo que se le cruza. Lenta pero brutal.', hp: 200, spd: 23, acc: 14, turn: 1.7, mass: 2.4, ram: 2.4, wr: 0.6, color: 0x4a7a3a, sawRam: true,
-    perk: 'Cuchillas', price: 4800, gems: 100 },
+    perk: 'Cuchillas', price: 4800, gems: 100, tier: 5 },
   { id: 'corsario', name: 'Corsario Rodante', icon: '⚓', desc: 'Un barco pirata sobre ruedas gigantes, con cañones a los costados. Su especial es una andanada.', hp: 170, spd: 27, acc: 17, turn: 2.0, mass: 1.8, ram: 1.6, wr: 0.6, color: 0x8a5a32,
-    perk: 'Andanada', price: 4200, gems: 88 },
+    perk: 'Andanada', price: 4200, gems: 88, tier: 5 },
   // de eventos: se ganan con fichas mientras dura su evento (y después quedan para siempre)
   { id: 'jengibre', name: 'Monstruo de Jengibre', icon: '🎄', desc: 'Galleta de jengibre con glaseado, gomitas y un pino en la caja. Regalo del evento de Navidad.', hp: 185, spd: 27, acc: 17, turn: 2.0, mass: 2.0, ram: 1.8, wr: 0.6, color: 0xb06a32,
-    perk: 'Lluvia de regalos', reto: 'ev_navidad22', event: 'navidad' },
+    perk: 'Lluvia de regalos', reto: 'ev_navidad22', event: 'navidad', tier: 6 },
   // de temporada: solo se consigue en diciembre (hasta el 6 de enero); el que lo compra se lo queda para siempre
   { id: 'trineo', name: 'Trineo de Santa', icon: '🎅', desc: 'Santa en persona y cuatro renos al galope. Su especial lanza regalos teledirigidos que explotan en una lluvia de juguetes. Solo en Navidad.', hp: 165, spd: 29, acc: 19, turn: 2.25, mass: 1.6, ram: 1.5, wr: 0.6, color: 0xc0282a,
-    perk: 'Regalos teledirigidos', price: 5000, gems: 95, season: 'navidad' },
+    perk: 'Regalos teledirigidos', price: 5000, gems: 95, season: 'navidad', tier: 6 },
 ];
 // temporada navideña: del 1 de diciembre al 6 de enero (hora del dispositivo)
 export const xmasOn = (now = new Date()) => now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6);
@@ -136,7 +136,15 @@ export const xmasOn = (now = new Date()) => now.getMonth() === 11 || (now.getMon
 export const vehicleShown = (sv, V) => !V.season || ((sv && sv.derby && sv.derby.owned) || []).includes(V.id) || xmasOn();
 export const vehicleById = id => VEHICLES.find(v => v.id === id) || VEHICLES[0];
 // libre, o comprado (Ecos o Gemas), o con su reto cumplido (también se puede adelantar con Gemas)
-export const vehicleOk = (sv, V) => { const d = (sv && sv.derby) || {}; if ((d.owned || []).includes(V.id)) return true; if (V.reto) return retoOk(sv, V.reto); if (V.price) return false; return !V.lock || V.lock.ok(d); };
+// niveles: primero los livianos y ágiles; después los más fuertes en blindaje y destrucción; la élite se compra desde el nivel 3; aparte, los de edición especial
+export const TIERS = { 1: { name: 'Nivel 1 · Ágiles', short: 'Ágiles' }, 2: { name: 'Nivel 2 · Peleadores', short: 'Peleadores' }, 3: { name: 'Nivel 3 · Pesados', short: 'Pesados' }, 4: { name: 'Nivel 4 · Titanes', short: 'Titanes' }, 5: { name: 'Élite · en la tienda', short: 'Élite' }, 6: { name: 'Edición especial', short: 'Especiales' } };
+// los que ya tenía desbloqueados un jugador con las reglas anteriores los conserva (se anota una sola vez)
+const OLD_FREE = ['chatarra', 'monstruo', 'ariete', 'pincho'], OLD_LOCK = { excavadora: d => (d.kills || 0) >= 15, cisterna: d => (d.wins || 0) >= 3, tanque: d => (d.kills || 0) >= 40, buggy: d => (d.games || 0) >= 5, bolido: d => (d.kills || 0) >= 25, quitanieves: d => (d.wins || 0) >= 6, autobus: d => (d.games || 0) >= 20 };
+function tierMigrate(sv) { const d = sv.derby || (sv.derby = {}); if (d.tierV) return d; d.tierV = 1; if ((d.games || 0) > 0) d.unl = [...new Set([...(d.unl || []), ...OLD_FREE, ...Object.keys(OLD_LOCK).filter(k => OLD_LOCK[k](d))])]; return d; }
+// un nivel se puede adelantar con Gemas solo si ya tienes un vehículo del nivel anterior (la élite, desde el nivel 3)
+export const tierOpen = (sv, V) => !V.tier || V.tier <= 1 || V.tier >= 6 || (V.tier === 5 ? eliteOpen(sv) : VEHICLES.some(o => o.tier === V.tier - 1 && vehicleOk(sv, o)));
+export const eliteOpen = sv => VEHICLES.some(V => V.tier === 3 && vehicleOk(sv, V));
+export const vehicleOk = (sv, V) => { if (!sv) return !V.lock && !V.price && !V.reto; const d = tierMigrate(sv); if ((d.owned || []).includes(V.id) || (d.unl || []).includes(V.id)) return true; if (V.reto) return retoOk(sv, V.reto); if (V.price) return false; return !V.lock || V.lock.ok(d); };
 // taller: mejoras por vehículo (tres niveles cada una) y pintura
 export const UPGRADES = [
   { id: 'blindaje', icon: '⛨', name: 'Blindaje', desc: '+12 % de vida por nivel · placas remachadas, parrilla blindada y faldones', cost: [300, 650, 1100] },
