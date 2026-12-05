@@ -1149,9 +1149,14 @@ export class Race {
     this.hz = []; if (!duel) buildHazards(this, level); // en las misiones, el peligro es el villano
     // prepara de antemano los materiales de la escena: si no, se compilan en plena presentación y la cámara da tirones
     try { if (!this.fw) this.fw = new Fireworks(this.root, this.ctx.camera, this.ctx.audio); } catch (e) { console.warn('fuegos', e); } // se arman antes de largar: su luz y su sombreador ya quedan listos y la meta no se traba
+    // proyectiles y explosiones listos de antemano: si no, el primer misil o bomba que tira el otro jugador traba el teléfono un momento y a veces ni se llega a ver
+    const warmShots = []; try { const R0 = this.racers.find(R => !R.you) || this.racers[0];
+      for (const [k, fx] of [['bomba', null], ['bomba', 'congela'], ['bomba', 'oscura'], ['cohete', null], ['guiado', null]]) { const n0 = this.items.shots.length; this.items._fire(R0, k, false, { id: 'warm' + k + fx, x: R0.pos.x, z: R0.pos.z, yw: 0, fx }); const S = this.items.shots[n0]; if (S) { S.g.position.y = -40; warmShots.push(S); } }
+      this.items._pop(new THREE.Vector3(0, -40, 0), 0xffa040, 3); } catch (e) { console.warn('precarga de disparos', e); }
     try { if (this.ctx.renderer) this.ctx.renderer.compile(this.ctx.scene, this.ctx.camera); } catch (e) {}
+    for (const S of warmShots) { this.items.root.remove(S.g); const i = this.items.shots.indexOf(S); if (i >= 0) this.items.shots.splice(i, 1); }
     // salida: presentación de la parrilla, semáforo de cinco luces y ¡fuera! (en línea, la misma espera para todos)
-    this.phase = 'count'; this.st = 0; this.t = 1; this.track.setLights(0); this._lightsGo = false; this._lightsAt = 0; this._waitT = 0; this._waitMsg = 0;
+    this.phase = 'count'; this.st = 0; this.t = 1; this.track.setLights(0); this._lightsGo = false; this._lightsAt = 0; this._waitT = 0; this._waitMsg = 0; this._okF = 0; this._smooth = false;
     this.hold = 0.5 + ((opts.ep || Math.floor(Math.random() * 1e6)) % 700) / 1000; this._pairT = {}; this.clock = 0; this.results = []; this._lastCount = null; this._altSeen = false; this._skySeen = false; this._skyHint = false;
     this.camPos = null; this.lookBack = false;
     this._hud(true); this._engine(true); document.body.classList.remove('raceover');
@@ -1172,6 +1177,7 @@ export class Race {
       // en línea, desde la señal las luces siguen el reloj real (no los cuadros dibujados): un teléfono más lento no sale tarde
       if (this.net && this._lightsAt) this.st = Math.max(this.st + dt * 0.25, INTRO + (performance.now() - this._lightsAt) / 1000); else this.st += dt;
       // en línea: las luces arrancan a la vez para todos (el anfitrión da la señal cuando todos cargaron); hasta entonces se espera
+      if (this.net) { this._okF = dt < 0.1 ? (this._okF || 0) + 1 : 0; if (this._okF > 24) this._smooth = true; } /* el teléfono ya dibuja fluido: no se larga mientras alguno sigue trabado preparando la pista */
       if (this.net && !this._lightsGo) { this._waitT = (this._waitT || 0) + dt;
         if (this.st > INTRO - 0.3) { this.st = INTRO - 0.3; if (!this._waitMsg && this._waitT > 1) { this._waitMsg = 1; this._flash('Esperando a los demás…', '#9fd0ff'); } }
         if (this._waitT > 15) this._lightsGo = true; } /* por si la señal nunca llega */
@@ -1611,14 +1617,14 @@ export class Race {
   }
   _netTick(dt) {
     const N = this.net, sv = this.ctx.getSave() || {};
-    const pres = { n: (sv.name || 'Jugador').slice(0, 16), s: 'race', ep: this.ep, r: this._pack(this.me) };
+    const pres = { n: (sv.name || 'Jugador').slice(0, 16), s: 'race', ep: this.ep, r: this._pack(this.me), rd: this._smooth ? this.ep : 0 }; // rd: ya carga fluido (terminó de preparar todo)
     if (this.isHost) pres.c = this.racers.filter(R => R.cpu).map(R => [R.id, ...this._pack(R)]);
     N.set(pres); N.tick(dt);
     const peers = N.others(), byId = new Map(peers.map(p => [p.id, p.pres || {}]));
     // el anfitrión da la señal de las luces cuando todos los humanos ya están en la carrera (o tras 8 s de espera)
     if (this.isHost && !this._lightsGo && this.phase === 'count' && this.st >= INTRO - 0.35) {
-      const humans = this.racers.filter(R => R.human && R.remote && !R.gone), ready = humans.every(R => { const P = byId.get(R.id); return P && P.s === 'race' && P.ep === this.ep; });
-      if (ready || (this._waitT || 0) > 8) { this._lightsGo = true; this.st = INTRO; this._lightsAt = performance.now(); N.event({ t: 'lights', ep: this.ep }); N.tick(1); } }
+      const humans = this.racers.filter(R => R.human && R.remote && !R.gone), ready = this._smooth && humans.every(R => { const P = byId.get(R.id); return P && P.s === 'race' && P.ep === this.ep && P.rd === this.ep; });
+      if (ready || (this._waitT || 0) > 10) { this._lightsGo = true; this.st = INTRO; this._lightsAt = performance.now(); N.event({ t: 'lights', ep: this.ep }); N.tick(1); } }
     for (const R of this.racers) {
       if (!R.remote) continue;
       if (R.human) { const P = byId.get(R.id); if (P && P.s === 'race' && P.ep === this.ep) this._unpack(R, P.r); else if (!P && !R.gone && this.clock - (R.seenT || 0) > 4) this._gone(R); }
@@ -1634,7 +1640,9 @@ export class Race {
     // predicción: el dato llega con retraso, así que se adelanta según su velocidad (lo que tardó en llegar + el viaje)
     const T = this.track, t = R.net, k = 1 - Math.exp(-8 * dt), age = Math.min(0.35, this.clock - (R.netT ?? this.clock) + 0.07);
     const px = t.x + Math.sin(t.yaw) * R.v * age, pz = t.z + Math.cos(t.yaw) * R.v * age;
-    if (Math.hypot(px - R.pos.x, pz - R.pos.z) > 9) R.pos.set(px, t.y, pz);
+    const err = Math.hypot(px - R.pos.x, pz - R.pos.z);
+    if (err > 40) R.pos.set(px, t.y, pz); /* solo salta si es enorme (reaparición); si no, se acerca rápido pero sin teletransportarse */
+    else if (err > 6) { const kk = 1 - Math.exp(-6 * dt); R.pos.x += (px - R.pos.x) * kk; R.pos.z += (pz - R.pos.z) * kk; R.pos.y += (t.y - R.pos.y) * kk; }
     else { R.pos.x += Math.sin(R.yaw) * R.v * dt + (px - R.pos.x) * k; R.pos.z += Math.cos(R.yaw) * R.v * dt + (pz - R.pos.z) * k; R.pos.y += (t.y - R.pos.y) * k; }
     R.yaw += angD(t.yaw, R.yaw) * k;
     R.i = T.near(R.pos, R.i); R.pitch = Math.atan2(T.t[R.i].y, Math.hypot(T.t[R.i].x, T.t[R.i].z));
@@ -1689,7 +1697,7 @@ export class Race {
       R.body.rotation.set(-R.pitch, 0, 0); R.body.position.y = R.spin > 0 ? Math.abs(Math.sin(R.spin * 5)) * 0.5 : 0;
       this._fxLook(R, dt);
       const cp = this.ctx.camera.position, near = !T.tube && !R.you && Math.hypot(cp.x - R.pos.x, cp.z - R.pos.z) < 4.2 && cp.y > R.pos.y; // no tapar la cámara con el kart que viene pegado detrás
-      R.root.visible = !near && !(R.inv > 0 && R.spin <= 0 && Math.sin(this.clock * 30) > 0.3);
+      R.root.visible = true; R.body.visible = !near && !(R.inv > 0 && R.spin <= 0 && Math.sin(this.clock * 30) > 0.3); /* el nombre no parpadea con el kart */
       R.wob += dt * (8 + R.v * 0.6);
       R.kart.rotation.set(Math.sin(R.wob) * 0.008 * clamp(R.v / 10, 0, 1), R.slip * 0.9 + R.spinA, -R.slip * 0.25 - (R.drift ? R.drift * 0.08 : 0));
       if (R.kart.userData.wheels) for (const w of R.kart.userData.wheels) { w.children[0].rotation.x += R.v * dt / 0.34; if (w.userData.front) w.rotation.y = (R.steerVis || 0) * 0.4; }

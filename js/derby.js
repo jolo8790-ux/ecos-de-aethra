@@ -787,6 +787,7 @@ export class Derby {
     const warm = new THREE.Group(); warm.position.set(0, -40, 0); // armas montadas y partículas: se compilan ya, no al agarrar la primera
     for (const id of ['metralla', 'cohete', 'misil', 'minas', 'bomba', 'fuego', 'reparar', 'escudo', 'nitro', 'sierra', 'iman', 'rayos', 'pulso']) { const m = makeMount(id, 3); if (m) { noRim(m); warm.add(m); } }
     for (const k of ['smoke', 'fire', 'spark', 'flash']) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fxTex()[k], transparent: true, depthWrite: false })); warm.add(sp); }
+    for (const k of ['bala', 'cohete', 'misil', 'bomba', 'mina', 'regalo']) try { const m = this._shotModel(k); if (m) warm.add(m); } catch (e) {} /* proyectiles: que el primero que dispare el otro no tranque el juego (y se vea) */
     this.root.add(warm); setTimeout(() => { if (this.root) this.root.remove(warm); }, 1500);
     noRim(this.root);
     try { if (C.renderer) C.renderer.compile(C.scene, C.camera); } catch (e) {}
@@ -1898,7 +1899,9 @@ export class Derby {
     if (!c.net) return; if (c.dead > 0) return;
     const t = c.net, k = 1 - Math.exp(-8 * dt), age = Math.min(0.35, this.clock - (c.netT ?? this.clock) + 0.07); // se adelanta lo que tardó el dato
     const px = t.x + Math.sin(t.yaw) * c.fwdV * age, pz = t.z + Math.cos(t.yaw) * c.fwdV * age;
-    if (Math.hypot(px - c.x, pz - c.z) > 10) { c.x = px; c.z = pz; c.y = t.y; }
+    const err = Math.hypot(px - c.x, pz - c.z);
+    if (err > 40) { c.x = px; c.z = pz; c.y = t.y; } /* solo salta si es enorme */
+    else if (err > 6) { const kk = 1 - Math.exp(-6 * dt); c.x += (px - c.x) * kk; c.z += (pz - c.z) * kk; c.y += (t.y - c.y) * kk; }
     else { c.x += Math.sin(c.yaw) * c.fwdV * dt + (px - c.x) * k; c.z += Math.cos(c.yaw) * c.fwdV * dt + (pz - c.z) * k; c.y += (t.y - c.y) * k; }
     c.yaw += angD(t.yaw, c.yaw) * k; c.vx = Math.sin(c.yaw) * c.fwdV; c.vz = Math.cos(c.yaw) * c.fwdV;
   }
