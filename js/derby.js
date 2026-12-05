@@ -1257,10 +1257,10 @@ export class Derby {
     if (R && R.rec) { try { R.rec.finish ? R.rec.finish() : R.rec.stop(); } catch (e) {} }
     if (this.active && this.over) $('raceEnd').classList.remove('hidden');
   }
-  // video vertical 9:16 (TikTok, Shorts, Reels): acción a pantalla completa, marca arriba, jugada abajo y un cierre de 1,6 s (el logo queda pendiente de definir)
+  // video vertical 9:16 (TikTok, Shorts, Reels): acción a pantalla completa, marca arriba, jugada abajo y un cierre de 1,6 s con el logo del volante
   _recStart() {
     try { const gl = this.ctx.renderer, src = gl.domElement, ac = this.ctx.audio.ctx, W = 720, H = 1280, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
-      const boom = new Image(); boom.src = 'assets/emoji/explosion.webp?v=1'; const B = this.best, lab = (B && B.lab) || '', me = this.me, kills = me ? me.kills : 0, FONT = 'system-ui, -apple-system, sans-serif';
+      const boom = new Image(); boom.src = 'assets/emoji/explosion.webp?v=1'; const logo = new Image(); logo.src = 'assets/app/logo_badge.png?v=6'; const LG = (x, y, w) => { if (logo.complete && logo.naturalWidth) g.drawImage(logo, x, y, w, w); }; const B = this.best, lab = (B && B.lab) || '', me = this.me, kills = me ? me.kills : 0, FONT = 'system-ui, -apple-system, sans-serif';
       const txt = (t, x, y, size, col = '#fff', w = 900, al = 'left') => { g.font = `${w} ${size}px ${FONT}`; g.textAlign = al; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = size / 5; g.strokeStyle = 'rgba(0,0,0,.7)'; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); };
       const shade = (y0, y1, top) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(top ? 0 : 1, 'rgba(5,8,24,.8)'); gr.addColorStop(top ? 1 : 0, 'rgba(5,8,24,0)'); g.fillStyle = gr; g.fillRect(0, y0, W, y1 - y0); };
       const kTxt = (x, y, size, al) => { const t = `${kills} ${kills === 1 ? 'destrozado' : 'destrozados'}`; g.font = `800 ${size}px ${FONT}`; const w = g.measureText(t).width, ic = size * 1.3, x0 = al === 'center' ? W / 2 - (w + ic + 10) / 2 : x;
@@ -1268,13 +1268,13 @@ export class Derby {
       const short = lab.length > 40 ? lab.slice(0, 39) + '…' : lab; g.font = `900 42px ${FONT}`; const labSz = Math.max(28, Math.min(42, Math.floor(42 * (W - 72) / Math.max(1, g.measureText(short).width)))); /* el nombre de la jugada se achica para caber */
       /* estilo B: la acción a pantalla completa (recorte vertical del centro), marca discreta arriba y la jugada abajo sobre sombra suave */
       const frame = () => { const sw = src.width, sh = src.height, cw = Math.min(sw, sh * W / H), ch = cw * H / W; g.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, W, H);
-        shade(0, 260, true); shade(920, H, false); txt('ECOS DE AETHRA', 34, 70, 44, '#ffd27a'); txt('Junkyard · Destrucción', 36, 118, 26, '#cfe2ff', 700);
+        shade(0, 260, true); shade(920, H, false); LG(26, 26, 116); txt('ECOS DE AETHRA', 156, 70, 42, '#ffd27a'); txt('Junkyard · Destrucción', 158, 116, 26, '#cfe2ff', 700);
         g.font = `800 24px ${FONT}`; const pw = g.measureText('MEJOR JUGADA').width + 64; g.fillStyle = 'rgba(230,40,50,.92)'; g.beginPath(); g.roundRect ? g.roundRect(34, 1046, pw, 46, 23) : g.rect(34, 1046, pw, 46); g.fill();
         g.fillStyle = '#fff'; g.beginPath(); g.arc(58, 1069, 8, 0, 6.29); g.fill(); g.font = `800 24px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('MEJOR JUGADA', 76, 1070);
         txt(short, 34, 1140, labSz); kTxt(34, 1206, 36); };
       const orig = gl.render; gl.render = function (...a) { orig.apply(this, a); try { frame(); } catch (e) {} }; this._recUnhook = () => { gl.render = orig; };
       const endCard = () => { const gr = g.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, 800); gr.addColorStop(0, '#2a3470'); gr.addColorStop(1, '#070a18'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-        txt('ECOS DE AETHRA', W / 2, 560, 76, '#ffd27a', 900, 'center'); kTxt(0, 680, 52, 'center'); txt('¿Me superas?', W / 2, 790, 52, '#9fd0ff', 900, 'center'); txt('Juega gratis: busca «Ecos de Aethra»', W / 2, 880, 30, '#c8d4ff', 700, 'center'); };
+        LG(W / 2 - 190, 150, 380); txt('ECOS DE AETHRA', W / 2, 610, 72, '#ffd27a', 900, 'center'); kTxt(0, 710, 52, 'center'); txt('¿Me superas?', W / 2, 790, 52, '#9fd0ff', 900, 'center'); txt('Juega gratis: busca «Ecos de Aethra»', W / 2, 880, 30, '#c8d4ff', 700, 'center'); };
       const st = cv.captureStream(30);
       if (ac && ac.__bus && ac.createMediaStreamDestination) { const md = ac.createMediaStreamDestination(); ac.__bus.connect(md); for (const tr of md.stream.getAudioTracks()) st.addTrack(tr); this._recBus = md; } /* el sonido del juego también */
       const types = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'], type = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
