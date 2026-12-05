@@ -235,7 +235,7 @@ settings.debug = /[?&]debug\b/.test(location.search); // los datos técnicos só
 let save = null;
 let navI = 0, navSig = ''; // navegación de menús con mando
 let lossStreak = 0; // rondas de vidas perdidas sin avanzar (para ofrecer bajar la dificultad)
-let state = 'title';
+let state = 'title'; let protectSec = 0; // segundos jugados en esta sesión (para pedir nick + PIN en el momento justo)
 let zone = null;
 let time = 0;
 let dialog = null;
@@ -1614,7 +1614,7 @@ refreshTitle();
 
 // --- Nueva partida: nombre → dificultad → personaje ---
 const nueva = { name: '', slot: 0, diff: 'normal' };
-$('bNew').onclick = () => { nueva.quick = null; $('namePanel').querySelector('.stepTag').textContent = 'Nueva partida · paso 1 de 3'; audio.unlock(); $('nickInput').value = ''; $('nameMsg').textContent = ''; titlePanel('namePanel'); };
+$('bNew').onclick = () => { if (!listSaves().length && !$('bNew').dataset.asked) { askPlayedBefore(); return; } nueva.quick = null; $('namePanel').querySelector('.stepTag').textContent = 'Nueva partida · paso 1 de 3'; audio.unlock(); $('nickInput').value = ''; $('nameMsg').textContent = ''; titlePanel('namePanel'); };
 $('bNameBack').onclick = () => { nueva.quick = null; titlePanel(null); };
 $('nickInput').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') $('bNameOk').click(); };
 $('bNameOk').onclick = () => {
@@ -1690,7 +1690,7 @@ $('bHubLogros').onclick = () => openTrophies('title');
 $('bHubCustom').onclick = () => openCustom('title');
 $('bHubDelete').onclick = () => {
   const b = $('bHubDelete');
-  if (!b.dataset.ok) { b.dataset.ok = '1'; b.textContent = '¿Seguro? Pulsa otra vez para borrarla'; return; }
+  if (!b.dataset.ok) { b.dataset.ok = '1'; b.textContent = (Cuenta.ok && !Cuenta.tienePin) ? '⚠ Sin PIN no se podrá recuperar. Pulsa otra vez para borrarla' : '¿Seguro? Pulsa otra vez para borrarla'; if (Cuenta.ok && !Cuenta.tienePin) maybeProtect('borrar', true); return; }
   deleteSave(getSlot()); audio.play('open'); toast('Partida borrada');
   if (listSaves().length) $('bContinue').click(); else refreshTitle();
 };
@@ -2475,6 +2475,7 @@ let fpsAcc = 0, fpsN = 0, fps = 0;
 let frameErrors = 0;
 function frame() {
   if ((frame.n = (frame.n || 0) + 1) % 15 === 0 && window.__fitView) window.__fitView();
+  if (state === 'play' || state === 'race' || state === 'derby' || state === 'arena') protectSec += Math.min(0.1, clock.elapsedTime - (frame.e || 0)); frame.e = clock.elapsedTime;
   frame.t = performance.now(); frame.raf = requestAnimationFrame(frame);
   const realDt = Math.min(clock.getDelta(), 0.25);
   if (glLost) return;
@@ -3204,7 +3205,7 @@ $('bHubArena').onclick = () => { audio.unlock(); openArena('title'); };
 const race = new Race({
   scene, camera, world, audio, music, input, player, toast, renderer,
   charLib: () => charLib, getSave: () => save, save: () => { if (save) writeSave(save); }, unlocksAfter: () => save ? newUnlocks(save) : [],
-  onFinish: () => maybeAskOpinion('carrera'), onBets: R => settleBets(R), openGeneral: () => openGeneral(),
+  onFinish: () => { if (!maybeProtect('carrera')) maybeAskOpinion('carrera'); }, onBets: R => settleBets(R), openGeneral: () => openGeneral(),
   onError: (where, e) => { reportError('carrera:' + where, e); const el = $('raceErr'); if (!el) return; $('raceErrMsg').textContent = 'Algo falló en la carrera. Ya nos llegó el aviso.'; el.classList.remove('hidden'); },
   addEcos: n => { addEcos(n); if (save) writeSave(save); }, addGems: (n, why) => addGems(n, why),
   loadRaceZone(Z) {
@@ -3227,7 +3228,7 @@ const _lv = new THREE.Vector3();
 const derby = new Derby({
   scene, camera, world, audio, music, input, player, toast, renderer,
   charLib: () => charLib, getSave: () => save, save: () => { if (save) writeSave(save); },
-  onFinish: () => maybeAskOpinion('arena'), onError: (where, e) => reportError(where, e),
+  onFinish: () => { if (!maybeProtect('arena')) maybeAskOpinion('arena'); }, onError: (where, e) => reportError(where, e),
   addEcos: n => { addEcos(n); if (save) writeSave(save); }, addGems: (n, why) => addGems(n, why),
   loadRaceZone: Z => race.ctx.loadRaceZone(Z), track: (ev, n) => trackStat(ev, n),
 });
@@ -4225,6 +4226,7 @@ $('titleJoinCode').oninput = e => { const c = cleanCode(e.target.value); if (e.t
 { const q = (() => { try { return cleanCode(new URLSearchParams(location.search).get('sala')); } catch (e) { return ''; } })();
   if (q.length >= 3) { $('titleJoinCode').value = q; $('titleJoin').classList.add('invited'); $('titleJoinHint').innerHTML = `🤝 Te invitaron a la sala <b>${q}</b>: toca «Entrar a su sala»`; } }
 // ---------- entrar con nick + PIN (otro dispositivo) ----------
+$('bLoginHelp').onclick = () => { audio.unlock(); try { openReport(); setTimeout(() => { const t = document.querySelector('#rbTxt'); if (t && !t.value) t.value = 'Perdí mi partida. Mi nombre en el juego era: '; }, 50); } catch (e) {} };
 $('bLogin').onclick = () => { audio.unlock(); $('loginMsg').textContent = ''; $('loginPin').value = ''; titlePanel('loginPanel'); };
 $('bLoginBack').onclick = () => titlePanel(null);
 for (const id of ['loginNick', 'loginPin']) { $(id).onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') $('bLoginOk').click(); }; $(id).onkeyup = e => e.stopPropagation(); }
@@ -4428,6 +4430,56 @@ addEventListener('pageshow', () => setTimeout(unstick, 60));
 addEventListener('touchend', () => { try { const ac = audio.ctx; if (ac && ac.state !== 'running') ac.resume().catch(() => {}); music.resume(); } catch (e) {} }, { capture: true, passive: true });
 if (window.visualViewport) { let vt = 0; const vq = () => { clearTimeout(vt); vt = setTimeout(unstick, 150); }; visualViewport.addEventListener('scroll', vq); visualViewport.addEventListener('resize', vq); }
 addEventListener('focus', () => setTimeout(unstick, 60));
+
+// ---------- proteger el progreso: nick + PIN en el momento justo ----------
+let prBox = null;
+const prState = () => { try { return JSON.parse(localStorage.getItem('aethra_protect') || '{}'); } catch (e) { return {}; } };
+function maybeProtect(reason, force = false) { /* devuelve true si mostró la tarjeta */
+  try {
+    if (!Cuenta.ok || Cuenta.tienePin || !save || (prBox && !prBox.classList.contains('hidden'))) return false;
+    const st = prState(); if (!force && (protectSec < 150 || (st.later && Date.now() - st.later < 15 * 60000))) return false;
+    showProtect(reason); return true;
+  } catch (e) { return false; }
+}
+function showProtect(reason) {
+  if (!prBox) {
+    prBox = document.createElement('div'); prBox.id = 'prBox'; prBox.className = 'hidden'; document.body.appendChild(prBox);
+    const css = document.createElement('style'); css.textContent = `#prBox{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(6,9,26,.6);padding:12px}#prBox.hidden{display:none}
+#prBox .prIn{background:#1c2450;border:2px solid #ffd27a;border-radius:18px;padding:14px 18px;color:#fff;width:min(420px,94vw);max-height:92vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.5);text-align:center}
+#prBox .prIn b.t{font-size:20px;display:block;margin-bottom:4px}#prBox input{width:100%;box-sizing:border-box;margin:5px 0;padding:9px 10px;border-radius:10px;border:none;font:inherit;font-size:17px;text-align:center}
+#prBox .prMsg{min-height:18px;font-size:13px;color:#ffd27a;margin:4px 0}#prBox small{opacity:.8}`;
+    document.head.appendChild(css);
+  }
+  const esc = x => String(x || '').replace(/[<>&"]/g, '');
+  prBox.innerHTML = `<div class="prIn"><b class="t">🔒 Protege tu progreso</b><small>${reason === 'borrar' ? 'Esta partida no tiene PIN: si la borras, no se podrá recuperar.' : 'Si se borra el juego o cambias de teléfono, con tu nick y tu PIN recuperas todo en segundos.'}</small>
+    ${Cuenta.nick ? `<div style="margin-top:8px">Tu nick: <b>${esc(Cuenta.nick)}</b></div>` : `<input id="prNick" maxlength="16" placeholder="Elige tu nick" autocomplete="off" value="${esc((save && save.name) || '')}">`}
+    <input id="prPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN (4 a 8 números)" autocomplete="new-password">
+    <div class="prMsg" id="prMsg"></div><small>Anótalo o pídele a un adulto que lo guarde.</small>
+    <div class="row2" style="margin-top:10px"><button class="btn small" id="prOk">Guardar</button><button class="btn alt small" id="prLater">Ahora no</button></div></div>`;
+  for (const id of ['prNick', 'prPin']) { const el = prBox.querySelector('#' + id); if (el) { el.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') prBox.querySelector('#prOk').click(); }; el.onkeyup = e => e.stopPropagation(); } }
+  prBox.querySelector('#prLater').onclick = () => { const st = prState(); st.later = Date.now(); st.n = (st.n || 0) + 1; localStorage.setItem('aethra_protect', JSON.stringify(st)); prBox.classList.add('hidden'); };
+  prBox.querySelector('#prOk').onclick = async () => {
+    const msg = prBox.querySelector('#prMsg'), pin = prBox.querySelector('#prPin').value.replace(/\D/g, '');
+    if (pin.length < 4 || pin.length > 8) { msg.textContent = 'El PIN debe tener de 4 a 8 números'; return; }
+    if (!Cuenta.nick) { const n = (prBox.querySelector('#prNick').value || '').trim(); if (n.length < 3) { msg.textContent = 'El nick debe tener al menos 3 letras'; return; }
+      msg.textContent = 'Guardando tu nick…'; const r = await setNick(n); if (!r.ok) { msg.textContent = (r.error || 'Ese nick no se pudo usar') + '. Prueba con otro.'; return; } Cuenta.nick = r.nick; }
+    msg.textContent = 'Guardando tu PIN…'; const r = await crearPin(pin); if (!r.ok) { msg.textContent = r.error || 'No se pudo guardar'; return; }
+    try { audio.play('unlock'); } catch (e) {} prBox.querySelector('.prIn').innerHTML = `<b class="t">✔ ¡Progreso protegido!</b><div>Para entrar en otro lado: <b>🔑 Tengo cuenta</b> → <b>${esc(Cuenta.nick)}</b> y tu PIN.</div>`;
+    setTimeout(() => prBox.classList.add('hidden'), 3500); try { updPinHint(); } catch (e) {} };
+  prBox.classList.remove('hidden'); crumb('proteger:' + reason);
+}
+setInterval(() => { if (state === 'title' || (state === 'play' && document.querySelector('#pause:not(.hidden), .overlay#pause:not(.hidden)'))) maybeProtect('menu'); }, 20000);
+window.__showProtect = showProtect;
+// teléfono sin partidas que toca «Nueva partida»: primero preguntar si ya jugó antes (así no empieza de cero por error)
+function askPlayedBefore() {
+  let d = $('askBefore'); if (!d) { d = document.createElement('div'); d.id = 'askBefore'; document.body.appendChild(d); }
+  d.innerHTML = `<div class="prIn" style="background:#1c2450;border:2px solid #9fd0ff;border-radius:18px;padding:16px 18px;color:#fff;width:min(440px,94vw);text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.5)">
+    <b style="font-size:20px">¿Ya jugaste antes?</b><div style="margin:8px 0 12px">Si jugaste en otro teléfono o borraste el juego, entra con tu <b>nick y PIN</b> para recuperar tu partida.</div>
+    <div class="row2"><button class="btn small" id="abYes">🔑 Sí, recuperar</button><button class="btn alt small" id="abNo">No, es mi primera vez</button></div></div>`;
+  d.style.cssText = 'position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(6,9,26,.6);padding:12px';
+  $('abYes').onclick = () => { d.remove(); $('bLogin').click(); };
+  $('abNo').onclick = () => { d.remove(); $('bNew').dataset.asked = '1'; $('bNew').click(); };
+}
 
 // gancho para pruebas automáticas
 // step(n): avanza n pasos de 1/60 s sin depender de la velocidad de dibujo (para pruebas en máquinas lentas)
