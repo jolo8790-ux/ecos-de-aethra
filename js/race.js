@@ -1156,7 +1156,7 @@ export class Race {
     try { if (this.ctx.renderer) this.ctx.renderer.compile(this.ctx.scene, this.ctx.camera); } catch (e) {}
     for (const S of warmShots) { this.items.root.remove(S.g); const i = this.items.shots.indexOf(S); if (i >= 0) this.items.shots.splice(i, 1); }
     // salida: presentación de la parrilla, semáforo de cinco luces y ¡fuera! (en línea, la misma espera para todos)
-    this.phase = 'count'; this.st = 0; this.t = 1; this.track.setLights(0); this._lightsGo = false; this._lightsAt = 0; this._waitT = 0; this._waitMsg = 0; this._okF = 0; this._smooth = false;
+    this.phase = 'count'; this.st = 0; this.t = 1; this.track.setLights(0); this._bShown = this._bPend = null; this._lightsGo = false; this._lightsAt = 0; this._waitT = 0; this._waitMsg = 0; this._okF = 0; this._smooth = false;
     this.hold = 0.5 + ((opts.ep || Math.floor(Math.random() * 1e6)) % 700) / 1000; this._pairT = {}; this.clock = 0; this.results = []; this._lastCount = null; this._altSeen = false; this._skySeen = false; this._skyHint = false;
     this.camPos = null; this.lookBack = false;
     this._hud(true); this._engine(true); document.body.classList.remove('raceover');
@@ -1903,7 +1903,11 @@ export class Race {
       if (show !== this._wrongOn) { this._wrongOn = show; $('raceWrong').classList.toggle('on', show); if (show) { this.ctx.audio.play('beep'); this.ctx.input.rumble(120, 0.4); } } }
     { const tt = lv === 3 ? '🌈 ULTRA TURBO' : lv === 2 ? (R.dirty ? '🔥 SUPER TURBO' : '🔥 SUPER TURBO · ¡aguanta!')  : lv === 1 ? '⚡ TURBO' : lv === 0 ? 'derrapando…' : ''; if (tt !== this._turboTxt) { this._turboTxt = tt; $('raceTurbo').textContent = tt; } }
     // mini clasificación
-    setH($('raceBoard'), this.order.slice(0, 8).map(o => `<div class="${o.you ? 'me' : ''}"><b>${o.place}</b> <i style="background:#${o.color.toString(16).padStart(6, '0')}"></i>${o.name.replace(/[<>&]/g, '').slice(0, 12)}</div>`).join(''));
+    /* la tabla cambia de orden solo si el nuevo orden se mantiene un momento: dos karts lado a lado (sobre todo en línea) ya no se intercambian a cada rato */
+    const bk = this.order.slice(0, 8).map(o => o.id).join(','), nowB = this.clock;
+    let upd = true; if (bk !== this._bShown) { if (bk !== this._bPend) { this._bPend = bk; this._bPendT = nowB; } if (this._bShown && nowB - this._bPendT < 0.45 && !this.order.some(o => o.done && !o._bDone)) upd = false; }
+    if (upd) { this._bShown = bk; for (const o of this.order) if (o.done) o._bDone = true; }
+    if (upd) setH($('raceBoard'), this.order.slice(0, 8).map(o => `<div class="${o.you ? 'me' : ''}"><b>${o.place}</b> <i style="background:#${o.color.toString(16).padStart(6, '0')}"></i>${o.name.replace(/[<>&]/g, '').slice(0, 12)}</div>`).join(''));
     if (this.phase === 'race' && this.clock > 7) $('raceTip').classList.add('fade');
     const el = $('raceItem'), id = R.roll > 0 ? Object.keys(ITEMS)[Math.floor(this.clock * 14) % Object.keys(ITEMS).length] : R.item;
     const txt = id ? ITEMS[id].icon : '', key = (R.roll > 0 ? 'r' : '') + txt + (R.uses || 0);
