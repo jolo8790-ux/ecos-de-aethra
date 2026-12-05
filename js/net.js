@@ -11,7 +11,7 @@ const EV_KEEP = 14; // sucesos recientes que viajan en la presencia (se repiten 
 export class Net {
   constructor() {
     this.me = null; this.kind = ''; this.room = null; this.peersList = []; this.myPres = {}; this.seq = 0; this.evs = [];
-    this.lastSeq = {}; this.handlers = []; this.closed = false; this.sendT = 0; this.hz = 10; this._lastJs = ''; this._lastT = 0;
+    this.lastSeq = {}; this.seenAt = {}; this.handlers = []; this.closed = false; this.sendT = 0; this.hz = 10; this._lastJs = ''; this._lastT = 0;
     this.chats = []; this.cseq = 0; this.lastChat = {}; this.chatHandlers = [];
   }
   static async open(code, prefix = 'arena-') {
@@ -34,7 +34,7 @@ export class Net {
     // canal local entre pestañas
     n.kind = 'local'; n.me = 'p' + Math.random().toString(36).slice(2, 10);
     const bc = new BroadcastChannel('aethra-' + name); n.bc = bc; const seen = {};
-    bc.onmessage = e => { const d = e.data; if (!d || !d.peer) return; if (d.bye) delete seen[d.peer]; else seen[d.peer] = { pres: d.pres, t: performance.now() }; };
+    bc.onmessage = e => { const d = e.data; if (!d || !d.peer) return; if (d.bye) delete seen[d.peer]; else { seen[d.peer] = { pres: d.pres, t: performance.now() }; n.seenAt[d.peer] = performance.now(); } };
     n._local = () => {
       const now = performance.now();
       for (const k of Object.keys(seen)) if (now - seen[k].t > 3500) delete seen[k];
@@ -52,8 +52,8 @@ export class Net {
       const t = setTimeout(() => { try { ws.close(); } catch (e) {} fin(false); }, 9000); // generoso: al cargar una isla el teléfono puede estar ocupado unos segundos
       ws.onmessage = e => {
         let d; try { d = JSON.parse(e.data); } catch (er) { return; }
-        if (d.t === 'hi') { this._open = true; this.me = d.id; for (const p of d.peers || []) others.set(p.id, p.p || {}); clearTimeout(t); fin(true); }
-        else if (d.t === 'p') others.set(d.id, d.p || {});
+        if (d.t === 'hi') { this._open = true; this.me = d.id; for (const p of d.peers || []) { others.set(p.id, p.p || {}); this.seenAt[p.id] = performance.now(); } clearTimeout(t); fin(true); }
+        else if (d.t === 'p') { others.set(d.id, d.p || {}); this.seenAt[d.id] = performance.now(); } // cuándo llegó su último dato (para saber si sigue activo)
         else if (d.t === 'bye') others.delete(d.id);
         this.peersList = [{ id: this.me, me: true, pres: this.myPres }, ...[...others].map(([id, pres]) => ({ id, me: false, pres }))];
       };

@@ -2437,6 +2437,7 @@ async function ensureBloom() {
   bloomLoading = false;
 }
 function renderScene() {
+  if (window.__noRender) return; // pruebas automáticas con muchos jugadores simulados: sin dibujar
   if (splitView) { // cada jugador ve su mitad: lado a lado en horizontal, arriba y abajo en vertical
     const w = innerWidth, h = innerHeight, tall = h > w;
     const views = tall ? [[0, h / 2, w, h / 2, camera], [0, 0, w, h / 2, camera2]] : [[0, 0, w / 2, h, camera], [w / 2, 0, w / 2, h, camera2]];
@@ -4059,7 +4060,8 @@ $('bRaceGo').onclick = async () => {
 // El anfitrión (el primero de la sala por orden de llegada) elige pista, vueltas y CPU, y da la salida.
 const lobby = { net: null, timer: null, log: [] };
 // anfitrión: quien lleva más tiempo en la sala (el que la creó); si se va, pasa al siguiente
-const lobbyHostId = () => { const ps = lobby.net.peers().filter(p => p.me || (p.pres && (p.pres.s === 'lobby' || p.pres.s === 'race')));
+// anfitrión: el que entró primero entre los que están en la sala y siguen activos (si el anfitrión se quedó en otra pantalla o con el teléfono en reposo, toma el mando el siguiente)
+const lobbyHostId = () => { const now = performance.now(), sa = lobby.net.seenAt || {}; const ps = lobby.net.peers().filter(p => p.me || (p.pres && p.pres.s === 'lobby' && now - (sa[p.id] || 0) < 5000));
   const jt = p => p.me ? lobby.jt : (p.pres && +p.pres.jt) || 9e15;
   return ps.slice().sort((a, b) => (jt(a) - jt(b)) || (a.id < b.id ? -1 : 1)).map(p => p.id)[0]; };
 async function openLobby() {
@@ -4221,7 +4223,7 @@ async function lobbyGo(from, ev) {
   const N = lobby.net; if (!N || lobby.goEp === ev.ep) return;
   if (race.active) { if (!(race.me && race.me.done) && race.phase !== 'end' && race.phase !== 'podium') return; leaveRace(true); } /* seguía viendo el final de la carrera anterior: se sale y entra a la nueva */
   lobby.goEp = ev.ep;
-  if (from !== lobbyHostId() && from !== N.me) return; // solo el anfitrión da la salida
+  // la salida la da el anfitrión; se acepta de cualquiera de la sala (si dos teléfonos no coinciden en quién es el anfitrión, nadie se queda afuera)
   if (!Array.isArray(ev.g) || !ev.g.some(g => g.id === N.me)) { lobbyChat('', 'La carrera empezó sin ti (la sala estaba llena). Espera la próxima.', true); return; }
   if (!TRACKS[ev.tr]) return;
   clearInterval(lobby.timer); lobbyChat('', 'Cargando los karts de la carrera…', true);

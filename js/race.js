@@ -1151,7 +1151,7 @@ export class Race {
     try { if (!this.fw) this.fw = new Fireworks(this.root, this.ctx.camera, this.ctx.audio); } catch (e) { console.warn('fuegos', e); } // se arman antes de largar: su luz y su sombreador ya quedan listos y la meta no se traba
     try { if (this.ctx.renderer) this.ctx.renderer.compile(this.ctx.scene, this.ctx.camera); } catch (e) {}
     // salida: presentación de la parrilla, semáforo de cinco luces y ¡fuera! (en línea, la misma espera para todos)
-    this.phase = 'count'; this.st = 0; this.t = 1; this.track.setLights(0); this._lightsGo = false; this._waitT = 0; this._waitMsg = 0;
+    this.phase = 'count'; this.st = 0; this.t = 1; this.track.setLights(0); this._lightsGo = false; this._lightsAt = 0; this._waitT = 0; this._waitMsg = 0;
     this.hold = 0.5 + ((opts.ep || Math.floor(Math.random() * 1e6)) % 700) / 1000; this._pairT = {}; this.clock = 0; this.results = []; this._lastCount = null; this._altSeen = false; this._skySeen = false; this._skyHint = false;
     this.camPos = null; this.lookBack = false;
     this._hud(true); this._engine(true); document.body.classList.remove('raceover');
@@ -1169,7 +1169,8 @@ export class Race {
     const C = this.ctx;
     if (this.phase === 'podium') { try { this._podiumTick(dt); } catch (e) { this._err('podio', e); } return; }
     if (this.phase === 'count') {
-      this.st += dt;
+      // en línea, desde la señal las luces siguen el reloj real (no los cuadros dibujados): un teléfono más lento no sale tarde
+      if (this.net && this._lightsAt) this.st = Math.max(this.st + dt * 0.25, INTRO + (performance.now() - this._lightsAt) / 1000); else this.st += dt;
       // en línea: las luces arrancan a la vez para todos (el anfitrión da la señal cuando todos cargaron); hasta entonces se espera
       if (this.net && !this._lightsGo) { this._waitT = (this._waitT || 0) + dt;
         if (this.st > INTRO - 0.3) { this.st = INTRO - 0.3; if (!this._waitMsg && this._waitT > 1) { this._waitMsg = 1; this._flash('Esperando a los demás…', '#9fd0ff'); } }
@@ -1617,7 +1618,7 @@ export class Race {
     // el anfitrión da la señal de las luces cuando todos los humanos ya están en la carrera (o tras 8 s de espera)
     if (this.isHost && !this._lightsGo && this.phase === 'count' && this.st >= INTRO - 0.35) {
       const humans = this.racers.filter(R => R.human && R.remote && !R.gone), ready = humans.every(R => { const P = byId.get(R.id); return P && P.s === 'race' && P.ep === this.ep; });
-      if (ready || (this._waitT || 0) > 8) { this._lightsGo = true; this.st = INTRO; N.event({ t: 'lights', ep: this.ep }); N.tick(1); } }
+      if (ready || (this._waitT || 0) > 8) { this._lightsGo = true; this.st = INTRO; this._lightsAt = performance.now(); N.event({ t: 'lights', ep: this.ep }); N.tick(1); } }
     for (const R of this.racers) {
       if (!R.remote) continue;
       if (R.human) { const P = byId.get(R.id); if (P && P.s === 'race' && P.ep === this.ep) this._unpack(R, P.r); else if (!P && !R.gone && this.clock - (R.seenT || 0) > 4) this._gone(R); }
@@ -1645,7 +1646,7 @@ export class Race {
   onNet(from, ev) {
     if (!this.active || !ev || ev.ep !== this.ep) return;
     const owner = id => this.racers.find(R => R.id === id);
-    if (ev.t === 'lights') { if (!this._lightsGo) { this._lightsGo = true; if (this.phase === 'count') this.st = Math.max(this.st, INTRO); } return; }
+    if (ev.t === 'lights') { if (!this._lightsGo) { this._lightsGo = true; if (this.phase === 'count') { this.st = Math.max(this.st, INTRO); this._lightsAt = performance.now(); } } return; }
     if (ev.t === 'shot') this.items.remoteShot(ev, owner(ev.o));
     else if (ev.t === 'boom') this.items.remoteBoom(ev);
     else if (ev.t === 'slow') { const O = owner(ev.o); if (O) this.items.slowAll(O); }
