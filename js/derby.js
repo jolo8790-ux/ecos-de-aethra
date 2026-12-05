@@ -758,7 +758,7 @@ export class Derby {
   constructor(ctx) { this.ctx = ctx; this.active = false; this.cars = []; }
 
   start(opts) {
-    const C = this.ctx; this.opts = opts; this.active = true; this.paused = false; this.over = false; this.gen = (this.gen || 0) + 1;
+    this.endPreview(); const C = this.ctx; this.opts = opts; this.active = true; this.paused = false; this.over = false; this.gen = (this.gen || 0) + 1;
     this.root = new THREE.Group(); this.root.name = 'chatarreria';
     this.A = opts.pub ? publicArena(Math.floor(Date.now() / (ROUND_ON * 1000))) : arenaById(opts.arena);
     this._zone();
@@ -2007,6 +2007,21 @@ export class Derby {
   }
   async submit(kills, deaths) {
     try { const sv = this.ctx.getSave() || {}; const r = await fetch(httpURL('/arena/resultado'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ disp: localStorage.getItem('aethra_disp') || '', nombre: (sv.name || 'Jugador').slice(0, 16), kills: Math.min(40, kills | 0), deaths: Math.min(60, deaths | 0) }) }); return await r.json(); } catch (e) { return null; }
+  }
+  // vista de la arena elegida detrás del menú de Destrucción: la cámara la recorre despacio (sin autos ni partida)
+  preview(id) {
+    if (this.active) return; const A = arenaById(id); if (this.pv && this.pv.id === A.id) return; this.endPreview();
+    this.A = A; this._zone(); const root = new THREE.Group(); root.name = 'vista_arena';
+    try { const F = buildField(this, A, 'clasico'); root.add(F.g); } catch (e) { console.warn('vista arena', e); }
+    noRim(root); this.ctx.scene.add(root); this.pv = { id: A.id, root, t: Math.random() * 20 };
+  }
+  previewTick(dt) {
+    const P = this.pv; if (!P || this.active) return; P.t += Math.min(dt, 0.05); const cam = this.ctx.camera, a = P.t * 0.09, r = RA * (0.78 + Math.sin(P.t * 0.11) * 0.12);
+    cam.position.set(Math.sin(a) * r, 16 + Math.sin(P.t * 0.17) * 5, Math.cos(a) * r); cam.up.set(0, 1, 0); cam.lookAt(Math.sin(a + 2.2) * RA * 0.25, 2, Math.cos(a + 2.2) * RA * 0.25);
+  }
+  endPreview() {
+    const P = this.pv; if (!P) return; this.pv = null; this.ctx.scene.remove(P.root); P.root.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    if (!this.active && this._li) { const L = this._li; if (L.hemi) L.hemi.intensity = L.hi; if (L.sun) L.sun.intensity = L.si; this._li = null; }
   }
   togglePause() { if (this.over) return; this.paused = !this.paused; $('racePause').classList.toggle('hidden', !this.paused); }
   again() { const o = this.opts; this.exit(true); this.start(o); }

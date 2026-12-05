@@ -2569,8 +2569,8 @@ function simulate(dt) {
     camera.position.set(Math.sin(time * 0.08) * 34, 16, Math.cos(time * 0.08) * 34);
     camera.lookAt(0, 2, 0);
   }
-  if (document.body.classList.contains('racePv') !== !!race.pv) document.body.classList.toggle('racePv', !!race.pv);
-  if (race.pv && !race.active) race.previewTick(dt); // vuelo sobre la pista detrás del menú de carreras
+  if (document.body.classList.contains('racePv') !== !!(race.pv || derby.pv)) document.body.classList.toggle('racePv', !!(race.pv || derby.pv));
+  if (race.pv && !race.active) race.previewTick(dt); if (derby.pv && !derby.active) derby.previewTick(dt); // vuelo sobre la pista detrás del menú de carreras
 
   world.update(time, dt); skyMat.uniforms.uTime.value = time;
   if (endless.active && state === 'play') { endless.update(dt, time); updateEndlessHud(); }
@@ -3297,7 +3297,7 @@ const DUELS = [
     win: 'Arrodíllate ante el campeón de la Ciudadela.', lose: 'Tienes el corazón de un verdadero héroe.' },
 ];
 const duelOk = (sv, D) => !D.lock || !!(((sv.race || {}).duels || {})[D.lock]);
-function startDuel(D) { raceUI.duelId = D.id; race.start({ track: D.track, laps: 3, rivals: 1, from: raceUI.from, duel: D }); }
+function startDuel(D) { raceUI.duelId = D.id; (derby.endPreview(), race).start({ track: D.track, laps: 3, rivals: 1, from: raceUI.from, duel: D }); }
 // mejor puesto en una copa: lo guardado en la carrera o, si faltara, el trofeo de la vitrina (así nadie pierde lo que ganó)
 const cupMedal = (sv, id) => { const a = ((sv.race || {}).cups || {})[id]; let m = a >= 1 && a <= 3 ? a : 0; try { for (const T of trophiesOf(sv)) if (T.k === id && T.m >= 1 && T.m <= 3 && (!m || T.m < m)) m = T.m; } catch (e) {} return m || a; };
 const cupOk = (sv, C) => !C.lock || cupMedal(sv, C.lock) <= 3;
@@ -3361,18 +3361,18 @@ function raceBackdrop() {
 let pvTimer = 0, pvFrom = null;
 function racePreview() {
   if (race.active || derby.active || $('raceMenu').classList.contains('hidden')) return;
-  const id = raceUI.mode === 'evento' && raceUI.evTrack ? raceUI.evTrack : raceUI.track;
-  if (race.pv && race.pv.id === id) return;
+  const dz = raceUI.mode === 'derby', id = dz ? (raceUI.dWho === 'publica' ? null : raceUI.dArena) : raceUI.mode === 'evento' && raceUI.evTrack ? raceUI.evTrack : raceUI.track;
+  if (dz ? (!id || (derby.pv && derby.pv.id === id)) : (race.pv && race.pv.id === id)) return; /* Destrucción: detrás se ve la arena elegida, no una pista */
   clearTimeout(pvTimer); pvTimer = setTimeout(() => {
     if (race.active || derby.active || $('raceMenu').classList.contains('hidden')) return;
     if (state !== 'title' && state !== 'pause') state = 'pause'; // que nadie se mueva (ni se caiga) en el mundo de la pista mientras miras el menú
-    if (!race.pv) pvFrom = { state, zone: zone && zone.id, pos: player.pos.clone(), facing: player.facing };
-    try { race.preview(id); document.body.classList.add('racePv'); } catch (e) { console.warn('vista de pista', e); }
-  }, race.pv ? 350 : 60);
+    if (!race.pv && !derby.pv) pvFrom = { state, zone: zone && zone.id, pos: player.pos.clone(), facing: player.facing };
+    try { if (dz) { race.endPreview(true); derby.preview(id); } else { derby.endPreview(); race.preview(id); } document.body.classList.add('racePv'); } catch (e) { console.warn('vista de pista', e); }
+  }, race.pv || derby.pv ? 350 : 60);
 }
 function endRacePreview() {
-  clearTimeout(pvTimer); if (!race.pv) { pvFrom = null; return; }
-  race.endPreview(); document.body.classList.remove('racePv'); const F = pvFrom; pvFrom = null;
+  clearTimeout(pvTimer); if (!race.pv && !derby.pv) { pvFrom = null; return; }
+  race.endPreview(); derby.endPreview(); document.body.classList.remove('racePv'); const F = pvFrom; pvFrom = null;
   player.mesh.visible = true; player.shadow.visible = true;
   if (!F || F.state === 'title' || !save) { zone = null; return; }
   const st = F.state; enterZone(save.zone, save.checkpoint);
@@ -3521,10 +3521,10 @@ function derbyMenu(sv) {
   $('raceKart').innerHTML = raceUI.dWho === 'cpu' ? `${(DMODES.find(m => m.id === raceUI.dMode) || DMODES[0]).name} · 3 minutos` : raceUI.dWho === 'publica' ? 'Todos los jugadores en la misma arena · rondas de 5 minutos · ranking semanal' : 'Comparte el código con tus amigos';
 }
 async function startDerby() {
-  const V = raceUI.vehicle; let net = null;
+  const V = raceUI.vehicle; let net = null, code = '';
   { const VV = VEHICLES.find(v => v.id === V); if (VV && !vehicleOk(save, VV)) { audio.play('powerFail'); toast(VV.price ? `🔒 Cómpralo primero (✧ ${VV.price} Ecos o 💎 ${VV.gems} Gemas)` : `🔒 ${vLockText(VV)}`); return; } }
   if (raceUI.dWho !== 'cpu') {
-    const code = raceUI.dWho === 'publica' ? 'publica' : (($('raceCode').value || raceUI.code || '').trim().toLowerCase() || randomCode());
+    code = raceUI.dWho === 'publica' ? 'publica' : (($('raceCode').value || raceUI.code || '').trim().toLowerCase() || randomCode());
     $('bRaceGo').textContent = 'Conectando…'; $('bRaceGo').disabled = true;
     try { net = await Net.open(code, 'chatarra-'); } catch (e) { net = null; }
     $('bRaceGo').disabled = false; if (!net) { toast('No se pudo conectar a la arena'); refreshRaceMenu(); return; }
@@ -4050,10 +4050,10 @@ $('bRaceGo').onclick = async () => {
   if (endless.active) { if (endless.inZone) stopEndlessInZone(true); else stopEndless(); }
   state = 'race';
   if (raceUI.mode === 'derby') { startDerby(); return; }
-  if (raceUI.mode === 'evento') { const E = currentEvent(); race.start({ track: E.tracks.includes(raceUI.evTrack) ? raceUI.evTrack : E.tracks[0], laps: 3, rivals: 7, from: raceUI.from, event: E, items: E.items || null, allGold: !!E.allGold, cpuSkill: E.cpuSkill || 1 }); return; }
+  if (raceUI.mode === 'evento') { const E = currentEvent(); (derby.endPreview(), race).start({ track: E.tracks.includes(raceUI.evTrack) ? raceUI.evTrack : E.tracks[0], laps: 3, rivals: 7, from: raceUI.from, event: E, items: E.items || null, allGold: !!E.allGold, cpuSkill: E.cpuSkill || 1 }); return; }
   if (raceUI.mode === 'mision') startDuel(DUELS.find(d => d.id === raceUI.duelId) || DUELS[0]);
-  else if (cup) race.start({ track: cup.tracks[0], laps: raceUI.laps, rivals: 7, from: raceUI.from, cup });
-  else race.start({ track: raceUI.track, laps: raceUI.laps, rivals: raceUI.rivals, from: raceUI.from });
+  else if (cup) (derby.endPreview(), race).start({ track: cup.tracks[0], laps: raceUI.laps, rivals: 7, from: raceUI.from, cup });
+  else (derby.endPreview(), race).start({ track: raceUI.track, laps: raceUI.laps, rivals: raceUI.rivals, from: raceUI.from });
 };
 // ---------- Carreras en línea: sala de espera ----------
 // El anfitrión (el primero de la sala por orden de llegada) elige pista, vueltas y CPU, y da la salida.
@@ -4224,7 +4224,7 @@ async function lobbyGo(from, ev) {
   if (bets && bets.some(b => b.id === N.me)) { const mine = bets.find(b => b.id === N.me); if (!trophiesOf(save).some(t => t.u === mine.u)) bets.splice(bets.indexOf(mine), 1); } // por si ya no lo tengo
   const betEp = (raceUI.code || 'S') + ':' + ev.ep, mineB = bets && bets.find(b => b.id === N.me);
   if (mineB && mineB.pid && Cuenta.ok) { const T = trophiesOf(save).find(t => t.u === mineB.u); if (T) T.e = 'A'; apuestaEntrar(betEp, mineB.u, bets.length).then(r => { if (!r.ok && T) delete T.e; }); }
-  race.start({ track: ev.tr, laps: ev.lp, from: raceUI.from, online: true, net: N, isHost: from === N.me, ep: ev.ep, grid: ev.g, myId: N.me, bets, betEp });
+  (derby.endPreview(), race).start({ track: ev.tr, laps: ev.lp, from: raceUI.from, online: true, net: N, isHost: from === N.me, ep: ev.ep, grid: ev.g, myId: N.me, bets, betEp });
 }
 const PUBLIC_URL = 'https://ecos-de-aethra.rocketrip-jolo8790.workers.dev/';
 const inviteLink = code => PUBLIC_URL + '?sala=' + encodeURIComponent(code);
