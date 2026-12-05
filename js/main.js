@@ -4093,16 +4093,18 @@ function lobbyOptsFill() {
     const face = D.id === 'hero' ? `<img class="lsAv" src="${avatarSrc(sv.avatar)}" alt="" style="width:46px;height:46px;object-fit:cover">` : `<span class="lsAv" style="background:${DRV_COL[n % DRV_COL.length]}">${esc(nm.replace(/^(Capitana|Capitán|Abuelo|Reina)\s+/i, '')[0] || '?')}</span>`;
     return `<button class="lsCard${on ? ' on' : ''}" data-d="${D.id}" style="width:78px">${face}<small>${esc(nm)}</small></button>`; }).join('');
   $('lobbyOpts').innerHTML = `<div class="lsBox"><div class="lsHead"><b>🏁 La carrera</b><span class="lsTag">${iAmHost ? '👑 Tú eliges' : '👑 Elige el anfitrión'}</span></div>
-      <div class="lsRow">${tCards}</div><div class="lsSteps">${step('lp', '🔁 Vueltas', hs.lp, hs.lp, 2, 5)}${step('cpu', '🤖 CPU', hs.cpu, hs.cpu ? hs.cpu : 'sin CPU', 0, 7)}</div></div>
+      <div class="lsRow">${tCards}</div><div class="lsSteps">${step('lp', '🔁 Vueltas', hs.lp, hs.lp, 2, 5)}${step('cpu', '🏎 Corredores', hs.cpu + 1, hs.cpu + 1, 2, 8)}</div></div>
     <div class="lsBox"><div class="lsHead"><b>🏎 Tu equipo</b><span class="lsTag">Kart y piloto</span></div><div class="lsRow">${karts}</div><div class="lsRow">${drv}</div></div>`;
   const box = $('lobbyOpts');
   box.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => { if (!iAmHost) return; raceUI.track = b.dataset.tr; audio.play('uiMove'); lobbyOptsFill(); lobbyTick(); });
-  box.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { if (!iAmHost) return; const d = +b.dataset.d; if (b.dataset.st === 'lp') raceUI.laps = clampL(raceUI.laps + d, 2, 5); else raceUI.rivals = clampL(raceUI.rivals + d, 0, 7); audio.play('uiMove'); lobbyOptsFill(); lobbyTick(); });
+  box.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { if (!iAmHost) return; const d = +b.dataset.d; if (b.dataset.st === 'lp') raceUI.laps = clampL(raceUI.laps + d, 2, 5); else raceUI.rivals = clampL(raceUI.rivals + d, 1, 7); audio.play('uiMove'); lobbyOptsFill(); lobbyTick(); });
   box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { G.kart = b.dataset.k; writeSave(save); loadKartNow(G.kart).catch(() => {}); audio.play('uiMove'); lobbyOptsFill(); lobbyTick(); });
   box.querySelectorAll('[data-d]').forEach(b => { if (b.dataset.st) return; b.onclick = () => { G.driver = b.dataset.d; writeSave(save); audio.play('uiMove'); lobbyOptsFill(); lobbyTick(); }; });
   const sel = box.querySelector('.lsRow .lsCard.on'); if (sel && !lobby.optsScrolled) { lobby.optsScrolled = 1; sel.scrollIntoView({ block: 'nearest', inline: 'center' }); }
 }
+const LOBBY_WAIT = 30; // segundos de espera en la sala antes de que el semáforo arranque solo
 function showLobby() {
+  lobby.autoAt = performance.now() + LOBBY_WAIT * 1000;
   $('raceMenu').classList.add('hidden'); $('pause').classList.add('hidden'); $('title').classList.add('hidden'); $('raceLobby').classList.remove('hidden');
   $('lobbyCode').textContent = raceUI.code;
   const q = $('lobbyQuick'); q.innerHTML = '';
@@ -4126,7 +4128,7 @@ const setH = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; 
 function lobbyTick() {
   const N = lobby.net; if (!N || race.active) return; N.hz = 10;
   const host = lobbyHostId(), iAmHost = host === N.me; lobbyOptsFill();
-  const myBet = lobbyBet(); N.set({ ...myEntry(), s: 'lobby', jt: lobby.jt, bet: myBet, hs: iAmHost ? { tr: raceUI.track, lp: raceUI.laps, cpu: raceUI.rivals } : null });
+  const myBet = lobbyBet(); N.set({ ...myEntry(), s: 'lobby', jt: lobby.jt, bet: myBet, hs: iAmHost ? { tr: raceUI.track, lp: raceUI.laps, cpu: raceUI.rivals, left: lobby.left } : null });
   N.tick(0.1);
   const ps = N.peers().filter(p => p.me || (p.pres && p.pres.s)).sort((a, b) => a.id < b.id ? -1 : 1);
   const known = lobby.known || (lobby.known = new Set()); const LP = lobby.lastPres || (lobby.lastPres = {}); for (const p of ps) if (!p.me && p.pres && p.pres.s === 'lobby') LP[p.id] = p.pres; /* se recuerda su kart y piloto para cuando esté en la pantalla final */
@@ -4135,15 +4137,23 @@ function lobbyTick() {
     const bt = p.me ? myBet : P.bet; return `<li class="${p.me ? 'me' : ''}"><img class="lobAv" src="${avatarSrc(P.av)}" alt="">${p.id === host ? '👑' : ''} <b>${String(P.n || 'Jugador').replace(/[<>&]/g, '')}</b><small>${K.name} · ${D.id === 'hero' ? 'su héroe' : D.name}${p.pres && p.pres.s === 'race' ? ' · corriendo' : ''}</small>${bt && TROPHIES.some(t => t.id === bt.k) ? `<em class="lobbyBetTag">🎲 apuesta ${trophyLabel(bt)}</em>` : ''}</li>`; }).join('')
     + (ps.length > 8 ? `<li><small>+${ps.length - 8} esperando (máximo 8 por carrera)</small></li>` : ''));
   const hp = ps.find(p => p.id === host), hs = iAmHost ? { tr: raceUI.track, lp: raceUI.laps, cpu: raceUI.rivals } : (hp && hp.pres && hp.pres.hs) || null;
+  // salida automática: el anfitrión cuenta; si ya están todos los corredores, sale enseguida; si alguien entra al final, se le dan unos segundos
+  const total = Math.min(8, ((hs && hs.cpu) ?? raceUI.rivals) + 1), humans = Math.min(8, ps.length), nowT = performance.now();
+  if (iAmHost) { if (!lobby.autoAt) lobby.autoAt = nowT + LOBBY_WAIT * 1000;
+    if ((lobby.nPs || 0) < ps.length && lobby.autoAt - nowT < 10000) lobby.autoAt = nowT + 10000; lobby.nPs = ps.length;
+    if (humans >= total && lobby.autoAt - nowT > 4000) lobby.autoAt = nowT + 4000;
+    lobby.left = Math.max(0, Math.ceil((lobby.autoAt - nowT) / 1000)); if (lobby.autoAt <= nowT && !lobby.going) { lobbyStart(); lobby.autoAt = nowT + LOBBY_WAIT * 1000; } }
+  const leftS = iAmHost ? lobby.left : hp && hp.pres && hp.pres.hs && hp.pres.hs.left;
   const TT = hs && TRACKS[hs.tr];
-  setH($('lobbyInfo'), (TT ? `${TT.icon} <b>${TT.name}</b> · ${hs.lp} vueltas · ${hs.cpu ? `hasta ${hs.cpu} de la CPU` : 'sin CPU'}` : 'Esperando al anfitrión…') + `<br>${ps.length} ${ps.length === 1 ? 'jugador' : 'jugadores'} en la sala · ${iAmHost ? 'eres el anfitrión 👑: elige pista, vueltas y CPU aquí abajo' : 'el anfitrión 👑 elige la pista'} · cualquiera puede dar la salida`);
+  setH($('lobbyInfo'), (TT ? `${TT.icon} <b>${TT.name}</b> · ${hs.lp} vueltas · ${hs.cpu + 1} corredores` : 'Esperando al anfitrión…') + `<br>${ps.length} ${ps.length === 1 ? 'jugador' : 'jugadores'} en la sala · ${iAmHost ? 'eres el anfitrión 👑: elige pista, vueltas y corredores aquí abajo' : 'el anfitrión 👑 elige la pista'}`);
   $('bLobbyGo').classList.remove('hidden'); // todos pueden dar la salida: el primero que toca arranca para todos
   const alone = ps.length === 1, W = $('lobbyWait');
   const netWarn = lobby.kind === 'local' ? '⚠ Sin conexión al servidor de salas: ahora solo te encuentran otras pestañas de este mismo navegador. Revisa tu internet y vuelve a entrar.'
     : lobby.kind === 'room' ? '⚠ Estás conectado por la sala interna de Claude: solo te verán quienes también abran el juego desde Claude. Para jugar seguro, abran los dos el enlace de «Invitar».' : '';
-  W.classList.toggle('hidden', !alone && !netWarn); W.classList.toggle('warn', !!netWarn);
-  setH(W, netWarn || `⏳ <b>Esperando a tus amigos…</b> Mándales el enlace con «Invitar» o diles que escriban <b>${raceUI.code}</b> en «Entrar a su sala» de la pantalla de inicio. Cuando aparezcan en la lista, da la salida.`);
-  { const t = alone ? '🤖 Correr solo con la CPU' : `🏁 ¡Empezar carrera! (${ps.length} jugadores)`; if ($('bLobbyGo')._t !== t) { $('bLobbyGo')._t = t; $('bLobbyGo').textContent = t; } }
+  W.classList.remove('hidden'); W.classList.toggle('warn', !!netWarn);
+  const cpuFill = Math.max(0, total - humans), cnt = leftS != null ? `<b class="lobCount">${leftS}</b>` : '';
+  setH(W, (netWarn ? netWarn + '<br>' : '') + `⏳ <b>Esperando a los demás…</b> ${cnt ? `El semáforo arranca solo en ${cnt} s.` : ''} <b>${humans}/${total}</b> ${humans === 1 ? 'jugador' : 'jugadores'}${cpuFill ? ` · la CPU completa ${cpuFill === 1 ? 'el lugar que falte' : `los ${cpuFill} lugares que falten`}` : ' · ¡sala llena!'}.<br><small>Invita con «👥 Invitar amigos» o pásales el código <b>${raceUI.code}</b>.</small>`);
+  { const t = '🏁 ¡Empezar ya!'; if ($('bLobbyGo')._t !== t) { $('bLobbyGo')._t = t; $('bLobbyGo').textContent = t; } }
   $('bLobbyGo').classList.toggle('alt', alone);
   const bettors = ps.filter(p => { const b = p.me ? myBet : p.pres && p.pres.bet; return b && TROPHIES.some(t => t.id === b.k); });
   setH($('lobbyBetInfo'), bettors.length >= 2 ? `🎲 <b>Desafío de trofeos:</b> apuestan ${bettors.length}. El que llegue mejor de ellos se lleva todos los trofeos apostados; los demás pierden el suyo.`
@@ -4198,7 +4208,7 @@ function lobbyStart() {
   const used = new Set(grid.map(g => g.k)), usedD = new Set(grid.map(g => g.d));
   const kartsLeft = KARTS.filter(k => !k.secret && !used.has(k.id)), drv = DRIVERS.filter(d => d.id !== 'hero' && !String(d.lock || '').startsWith('ev_') && !usedD.has(d.id)).sort(() => Math.random() - 0.5);
   const lvl = { facil: 0.83, normal: 0.92, dificil: 0.99 }[save.difficulty] || 0.92;
-  const nCpu = Math.min(raceUI.rivals, 8 - grid.length);
+  const nCpu = Math.max(0, Math.min(8, raceUI.rivals + 1) - grid.length); // la CPU completa hasta el total de corredores elegido
   for (let k = 0; k < nCpu; k++) { const D = drv[k % drv.length]; grid.push({ id: 'cpu' + k, cpu: 1, n: D.name, d: D.id, k: (kartsLeft[k % kartsLeft.length] || KARTS[k % 8]).id, pa: null, tr: ['fuego', 'hielo', 'veneno', 'dorada'][k % 4], sk: lvl / 0.92 * (0.94 + 0.08 * k / Math.max(1, nCpu - 1)), ln: ((k % 3) - 1) * 0.45 }); }
   // mezcla: jugadores repartidos por la parrilla
   for (let i = grid.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [grid[i], grid[j]] = [grid[j], grid[i]]; }
