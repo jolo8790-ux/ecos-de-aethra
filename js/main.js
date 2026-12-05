@@ -72,7 +72,8 @@ const $ = id => document.getElementById(id);
 for (const { n, s: sv } of listSaves()) if (typeof sv.name !== 'string' && !(sv.playTime > 0) && !(sv.fragments || []).length && !Object.keys(sv.flags || {}).length) deleteSave(n);
 // ---------- mudanza: llegan las partidas desde la dirección vieja (#traspaso=CÓDIGO) ----------
 const NEW_HOME = 'https://ecos-de-aethra.rocketrip-jolo8790.workers.dev/';
-{ const m = location.hash.match(/traspaso=([A-Z0-9]{10})/i);
+addEventListener('hashchange', () => { if (/traspaso=/i.test(location.hash)) location.reload(); }); // si la pestaña ya estaba abierta, el enlace solo cambia el #: se recarga para traer la partida
+{ const m = (location.hash + ' ' + location.search).match(/traspaso=([A-Z0-9]{10})/i);
   if (m) {
     try { $('loading').textContent = 'Trayendo tus partidas…'; } catch (e) {}
     const r = await bajarTraspaso(m[1]);
@@ -93,8 +94,9 @@ const NEW_HOME = 'https://ecos-de-aethra.rocketrip-jolo8790.workers.dev/';
       if (first) setSlot(first);
       try { sessionStorage.setItem('aethra_moved', String(moved)); } catch (e) {}
     }
-    history.replaceState(null, '', location.pathname + location.search);
+    history.replaceState(null, '', location.pathname + location.search.replace(/[?&]traspaso=[A-Z0-9]+/i, '').replace(/^&/, '?'));
     if (L) { location.reload(); await new Promise(() => {}); }
+    else try { $('loading').textContent = (r && r.error) || 'No se pudo traer la partida (revisa la conexión)'; } catch (e) {}
   }
 }
 
