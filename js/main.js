@@ -4078,23 +4078,30 @@ async function openLobby() {
   loadKarts();
 }
 $('lobbyBet').onchange = () => { audio.play('uiMove'); lobbyTick(); };
-// sala: cambiar pista, vueltas y CPU (el anfitrión) y kart y piloto (cada uno) entre carrera y carrera
+// sala: cambiar pista, vueltas y CPU (el anfitrión) y kart y piloto (cada uno) entre carrera y carrera, con tarjetas como en el menú de carreras
+const clampL = (v, a, b) => Math.max(a, Math.min(b, v));
+const DRV_COL = ['#ffd27a', '#9fd0ff', '#ff9aa8', '#a8f0b8', '#d6b0ff', '#ffb877', '#7fe3e0', '#f5e07a'];
 function lobbyOptsFill() {
-  const sv = save, G = garageOf(sv), N = lobby.net, iAmHost = N && lobbyHostId() === N.me, esc = x => String(x).replace(/[<>&"]/g, '');
-  const opt = (v, t, on) => `<option value="${esc(v)}"${on ? ' selected' : ''}>${esc(t)}</option>`;
-  $('lobTrack').innerHTML = Object.entries(TRACKS).filter(([, T]) => !(T.lock && !retoOk(sv, T.lock))).map(([id, T]) => opt(id, T.short || T.name, id === raceUI.track)).join('');
-  $('lobLaps').innerHTML = [2, 3, 4, 5].map(n => opt(n, n, n === raceUI.laps)).join('');
-  $('lobCpu').innerHTML = [0, 1, 2, 3, 4, 5, 6, 7].map(n => opt(n, n ? n : 'sin CPU', n === raceUI.rivals)).join('');
-  $('lobKart').innerHTML = KARTS.filter(K => G.owned.includes(K.id)).map(K => opt(K.id, K.name, K.id === G.kart)).join('');
-  $('lobDrv').innerHTML = DRIVERS.filter(D => driverOk(sv, D)).map(D => opt(D.id, D.id === 'hero' ? (sv.name || 'Tu héroe') : D.name, D.id === (G.driver || 'hero'))).join('');
-  for (const id of ['lobTrack', 'lobLaps', 'lobCpu']) $(id).disabled = !iAmHost;
-  lobby.optsHost = iAmHost;
+  const sv = save, G = garageOf(sv), N = lobby.net, iAmHost = !!(N && lobbyHostId() === N.me), esc = x => String(x).replace(/[<>&"]/g, '');
+  const host = !iAmHost && N ? N.peers().find(p => p.id === lobbyHostId()) : null, hs = iAmHost ? { tr: raceUI.track, lp: raceUI.laps, cpu: raceUI.rivals } : (host && host.pres && host.pres.hs) || { tr: raceUI.track, lp: raceUI.laps, cpu: raceUI.rivals };
+  const key = JSON.stringify([iAmHost, hs, G.kart, G.driver, G.owned.length]); if (lobby.optsKey === key) return; lobby.optsKey = key; lobby.optsHost = iAmHost;
+  const tracks = Object.entries(TRACKS).filter(([id, T]) => iAmHost ? !(T.lock && !retoOk(sv, T.lock)) : id === hs.tr);
+  const tCards = tracks.map(([id, T]) => `<button class="lsCard${id === hs.tr ? ' on' : ''}" data-tr="${id}"${iAmHost ? '' : ' disabled'}>${trackSvg(T, 'trkMini')}<small>${esc(T.icon + ' ' + (T.short || T.name))}</small></button>`).join('');
+  const step = (k, lab, v, txt, min, max) => `<div class="lsStep"><span>${lab}</span>${iAmHost ? `<button data-st="${k}" data-d="-1"${v <= min ? ' disabled' : ''}>−</button>` : ''}<b>${txt}</b>${iAmHost ? `<button data-st="${k}" data-d="1"${v >= max ? ' disabled' : ''}>+</button>` : ''}</div>`;
+  const karts = KARTS.filter(K => G.owned.includes(K.id)).map(K => `<button class="lsCard${K.id === G.kart ? ' on' : ''}" data-k="${K.id}"><img src="${K.img || ''}" alt="" loading="lazy"><small>${esc(K.name)}</small></button>`).join('');
+  const drv = DRIVERS.filter(D => driverOk(sv, D)).map((D, n) => { const nm = D.id === 'hero' ? (sv.name || 'Tu héroe') : D.name, on = D.id === (G.driver || 'hero');
+    const face = D.id === 'hero' ? `<img class="lsAv" src="${avatarSrc(sv.avatar)}" alt="" style="width:46px;height:46px;object-fit:cover">` : `<span class="lsAv" style="background:${DRV_COL[n % DRV_COL.length]}">${esc(nm.replace(/^(Capitana|Capitán|Abuelo|Reina)\s+/i, '')[0] || '?')}</span>`;
+    return `<button class="lsCard${on ? ' on' : ''}" data-d="${D.id}" style="width:78px">${face}<small>${esc(nm)}</small></button>`; }).join('');
+  $('lobbyOpts').innerHTML = `<div class="lsBox"><div class="lsHead"><b>🏁 La carrera</b><span class="lsTag">${iAmHost ? '👑 Tú eliges' : '👑 Elige el anfitrión'}</span></div>
+      <div class="lsRow">${tCards}</div><div class="lsSteps">${step('lp', '🔁 Vueltas', hs.lp, hs.lp, 2, 5)}${step('cpu', '🤖 CPU', hs.cpu, hs.cpu ? hs.cpu : 'sin CPU', 0, 7)}</div></div>
+    <div class="lsBox"><div class="lsHead"><b>🏎 Tu equipo</b><span class="lsTag">Kart y piloto</span></div><div class="lsRow">${karts}</div><div class="lsRow">${drv}</div></div>`;
+  const box = $('lobbyOpts');
+  box.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => { if (!iAmHost) return; raceUI.track = b.dataset.tr; audio.play('uiMove'); lobbyOptsFill(); lobbyTick(); });
+  box.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { if (!iAmHost) return; const d = +b.dataset.d; if (b.dataset.st === 'lp') raceUI.laps = clampL(raceUI.laps + d, 2, 5); else raceUI.rivals = clampL(raceUI.rivals + d, 0, 7); audio.play('uiMove'); lobbyOptsFill(); lobbyTick(); });
+  box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { G.kart = b.dataset.k; writeSave(save); loadKartNow(G.kart).catch(() => {}); audio.play('uiMove'); lobbyOptsFill(); lobbyTick(); });
+  box.querySelectorAll('[data-d]').forEach(b => { if (b.dataset.st) return; b.onclick = () => { G.driver = b.dataset.d; writeSave(save); audio.play('uiMove'); lobbyOptsFill(); lobbyTick(); }; });
+  const sel = box.querySelector('.lsRow .lsCard.on'); if (sel && !lobby.optsScrolled) { lobby.optsScrolled = 1; sel.scrollIntoView({ block: 'nearest', inline: 'center' }); }
 }
-$('lobTrack').onchange = () => { raceUI.track = $('lobTrack').value; audio.play('uiMove'); lobbyTick(); };
-$('lobLaps').onchange = () => { raceUI.laps = +$('lobLaps').value; audio.play('uiMove'); lobbyTick(); };
-$('lobCpu').onchange = () => { raceUI.rivals = +$('lobCpu').value; audio.play('uiMove'); lobbyTick(); };
-$('lobKart').onchange = () => { const G = garageOf(save); G.kart = $('lobKart').value; writeSave(save); loadKartNow(G.kart).catch(() => {}); audio.play('uiMove'); lobbyTick(); };
-$('lobDrv').onchange = () => { const G = garageOf(save); G.driver = $('lobDrv').value; writeSave(save); audio.play('uiMove'); lobbyTick(); };
 function showLobby() {
   $('raceMenu').classList.add('hidden'); $('pause').classList.add('hidden'); $('title').classList.add('hidden'); $('raceLobby').classList.remove('hidden');
   $('lobbyCode').textContent = raceUI.code;
@@ -4118,7 +4125,7 @@ function myEntry() {
 const setH = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } }; // solo toca la pantalla si cambió: evita el parpadeo
 function lobbyTick() {
   const N = lobby.net; if (!N || race.active) return; N.hz = 10;
-  const host = lobbyHostId(), iAmHost = host === N.me; if (lobby.optsHost !== iAmHost) lobbyOptsFill();
+  const host = lobbyHostId(), iAmHost = host === N.me; lobbyOptsFill();
   const myBet = lobbyBet(); N.set({ ...myEntry(), s: 'lobby', jt: lobby.jt, bet: myBet, hs: iAmHost ? { tr: raceUI.track, lp: raceUI.laps, cpu: raceUI.rivals } : null });
   N.tick(0.1);
   const ps = N.peers().filter(p => p.me || (p.pres && p.pres.s)).sort((a, b) => a.id < b.id ? -1 : 1);

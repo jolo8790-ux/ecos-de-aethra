@@ -847,81 +847,96 @@
 #vidReady small{opacity:.85}
 #vidReady .vrDbg{opacity:.4;font-size:10px}
 #vidReady .vrRow{display:flex;gap:10px;justify-content:center}
-#lobbyOpts{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;margin:6px 0;font-size:14px}#lobbyOpts label{display:flex;align-items:center;gap:5px}#lobbyOpts select{font:inherit;font-size:14px;border-radius:8px;padding:3px 6px;max-width:42vw}#lobbyOpts select:disabled{opacity:.6}
+#lobbyOpts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px auto;width:min(980px,96vw);text-align:left}
+#lobbyOpts .lsBox{background:linear-gradient(180deg,rgba(30,40,90,.82),rgba(16,22,52,.88));border:1.5px solid rgba(159,208,255,.28);border-radius:16px;padding:8px 10px 10px;min-width:0}
+#lobbyOpts .lsHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}#lobbyOpts .lsHead b{font-size:15px;letter-spacing:.04em;color:#ffd27a;text-transform:uppercase}
+#lobbyOpts .lsTag{font-size:11px;padding:2px 8px;border-radius:10px;background:rgba(255,210,122,.16);color:#ffe3a6;white-space:nowrap}
+#lobbyOpts .lsRow{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+#lobbyOpts .lsCard{flex:none;width:112px;font:inherit;color:#fff;border-radius:12px;border:2px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);padding:5px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transition:transform .12s,border-color .12s,box-shadow .12s}
+#lobbyOpts .lsCard small{font-size:11px;line-height:1.15;text-align:center;opacity:.92;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lobbyOpts .lsCard.on{border-color:#ffd27a;box-shadow:0 0 0 2px rgba(255,210,122,.35),0 6px 16px rgba(0,0,0,.35);transform:translateY(-2px);background:rgba(255,210,122,.12)}
+#lobbyOpts .lsCard:disabled{cursor:default;opacity:.45}#lobbyOpts .lsCard.on:disabled{opacity:1}
+#lobbyOpts .lsCard .trkMini{width:74px;height:46px}#lobbyOpts .lsCard img{width:84px;height:52px;object-fit:cover;border-radius:8px;background:#0c1230}
+#lobbyOpts .lsAv{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:#1a1030;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
+#lobbyOpts .lsSteps{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+#lobbyOpts .lsStep{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.07);border-radius:12px;padding:3px 6px;font-size:13px}
+#lobbyOpts .lsStep button{width:30px;height:30px;border-radius:50%;border:none;font:inherit;font-size:18px;font-weight:800;background:#9fd0ff;color:#10204a;cursor:pointer}#lobbyOpts .lsStep button:disabled{opacity:.35}
+#lobbyOpts .lsStep b{min-width:44px;text-align:center;font-size:15px}
+@media (max-width:700px){#lobbyOpts{grid-template-columns:1fr}}
 </style>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-  "./js/arena.js": "./js/arena.js?v=2612042353",
-  "./js/assetver.js": "./js/assetver.js?v=2612042353",
-  "./js/audio.js": "./js/audio.js?v=2612042353",
-  "./js/autonav.js": "./js/autonav.js?v=2612042353",
-  "./js/avatars.js": "./js/avatars.js?v=2612042353",
-  "./js/camera.js": "./js/camera.js?v=2612042353",
-  "./js/characters.js": "./js/characters.js?v=2612042353",
-  "./js/combat.js": "./js/combat.js?v=2612042353",
-  "./js/comunidad.js": "./js/comunidad.js?v=2612042353",
-  "./js/credits.js": "./js/credits.js?v=2612042353",
-  "./js/cuenta.js": "./js/cuenta.js?v=2612042353",
-  "./js/derby.js": "./js/derby.js?v=2612042353",
-  "./js/derbyfx.js": "./js/derbyfx.js?v=2612042353",
-  "./js/desafios.js": "./js/desafios.js?v=2612042353",
-  "./js/endless.js": "./js/endless.js?v=2612042353",
-  "./js/engine.js": "./js/engine.js?v=2612042353",
-  "./js/fireworks.js": "./js/fireworks.js?v=2612042353",
-  "./js/fx.js": "./js/fx.js?v=2612042353",
-  "./js/garage.js": "./js/garage.js?v=2612042353",
-  "./js/gear.js": "./js/gear.js?v=2612042353",
-  "./js/glbload.js": "./js/glbload.js?v=2612042353",
-  "./js/hazards.js": "./js/hazards.js?v=2612042353",
-  "./js/hd.js": "./js/hd.js?v=2612042353",
-  "./js/heroes.js": "./js/heroes.js?v=2612042353",
-  "./js/icons.js": "./js/icons.js?v=2612042353",
-  "./js/input.js": "./js/input.js?v=2612042353",
-  "./js/intro.js": "./js/intro.js?v=2612042353",
-  "./js/kartparts.js": "./js/kartparts.js?v=2612042353",
-  "./js/logros.js": "./js/logros.js?v=2612042353",
-  "./js/main.js": "./js/main.js?v=2612042353",
-  "./js/music.js": "./js/music.js?v=2612042353",
-  "./js/net.js": "./js/net.js?v=2612042353",
-  "./js/partmodels.js": "./js/partmodels.js?v=2612042353",
-  "./js/physics.js": "./js/physics.js?v=2612042353",
-  "./js/piezas.js": "./js/piezas.js?v=2612042353",
-  "./js/player.js": "./js/player.js?v=2612042353",
-  "./js/powers.js": "./js/powers.js?v=2612042353",
-  "./js/props.js": "./js/props.js?v=2612042353",
-  "./js/race.js": "./js/race.js?v=2612042353",
-  "./js/racebg.js": "./js/racebg.js?v=2612042353",
-  "./js/racehaz.js": "./js/racehaz.js?v=2612042353",
-  "./js/raceitems.js": "./js/raceitems.js?v=2612042353",
-  "./js/reef.js": "./js/reef.js?v=2612042353",
-  "./js/report.js": "./js/report.js?v=2612042353",
-  "./js/rig.js": "./js/rig.js?v=2612042353",
-  "./js/save.js": "./js/save.js?v=2612042353",
-  "./js/sea.js": "./js/sea.js?v=2612042353",
-  "./js/seafoes.js": "./js/seafoes.js?v=2612042353",
-  "./js/showroom.js": "./js/showroom.js?v=2612042353",
-  "./js/songs.js": "./js/songs.js?v=2612042353",
-  "./js/thumbs.js": "./js/thumbs.js?v=2612042353",
-  "./js/tienda.js": "./js/tienda.js?v=2612042353",
-  "./js/traps.js": "./js/traps.js?v=2612042353",
-  "./js/trophies.js": "./js/trophies.js?v=2612042353",
-  "./js/vfx.js": "./js/vfx.js?v=2612042353",
-  "./js/world.js": "./js/world.js?v=2612042353",
-  "./js/worldnet.js": "./js/worldnet.js?v=2612042353",
-  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2612042353",
-  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2612042353",
-  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2612042353",
-  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2612042353",
-  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2612042353",
-  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2612042353",
-  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2612042353",
-  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2612042353",
-  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2612042353",
-  "./js/zones/routegen.js": "./js/zones/routegen.js?v=2612042353",
-  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2612042353",
-  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2612042353"
+  "./js/arena.js": "./js/arena.js?v=2612050001",
+  "./js/assetver.js": "./js/assetver.js?v=2612050001",
+  "./js/audio.js": "./js/audio.js?v=2612050001",
+  "./js/autonav.js": "./js/autonav.js?v=2612050001",
+  "./js/avatars.js": "./js/avatars.js?v=2612050001",
+  "./js/camera.js": "./js/camera.js?v=2612050001",
+  "./js/characters.js": "./js/characters.js?v=2612050001",
+  "./js/combat.js": "./js/combat.js?v=2612050001",
+  "./js/comunidad.js": "./js/comunidad.js?v=2612050001",
+  "./js/credits.js": "./js/credits.js?v=2612050001",
+  "./js/cuenta.js": "./js/cuenta.js?v=2612050001",
+  "./js/derby.js": "./js/derby.js?v=2612050001",
+  "./js/derbyfx.js": "./js/derbyfx.js?v=2612050001",
+  "./js/desafios.js": "./js/desafios.js?v=2612050001",
+  "./js/endless.js": "./js/endless.js?v=2612050001",
+  "./js/engine.js": "./js/engine.js?v=2612050001",
+  "./js/fireworks.js": "./js/fireworks.js?v=2612050001",
+  "./js/fx.js": "./js/fx.js?v=2612050001",
+  "./js/garage.js": "./js/garage.js?v=2612050001",
+  "./js/gear.js": "./js/gear.js?v=2612050001",
+  "./js/glbload.js": "./js/glbload.js?v=2612050001",
+  "./js/hazards.js": "./js/hazards.js?v=2612050001",
+  "./js/hd.js": "./js/hd.js?v=2612050001",
+  "./js/heroes.js": "./js/heroes.js?v=2612050001",
+  "./js/icons.js": "./js/icons.js?v=2612050001",
+  "./js/input.js": "./js/input.js?v=2612050001",
+  "./js/intro.js": "./js/intro.js?v=2612050001",
+  "./js/kartparts.js": "./js/kartparts.js?v=2612050001",
+  "./js/logros.js": "./js/logros.js?v=2612050001",
+  "./js/main.js": "./js/main.js?v=2612050001",
+  "./js/music.js": "./js/music.js?v=2612050001",
+  "./js/net.js": "./js/net.js?v=2612050001",
+  "./js/partmodels.js": "./js/partmodels.js?v=2612050001",
+  "./js/physics.js": "./js/physics.js?v=2612050001",
+  "./js/piezas.js": "./js/piezas.js?v=2612050001",
+  "./js/player.js": "./js/player.js?v=2612050001",
+  "./js/powers.js": "./js/powers.js?v=2612050001",
+  "./js/props.js": "./js/props.js?v=2612050001",
+  "./js/race.js": "./js/race.js?v=2612050001",
+  "./js/racebg.js": "./js/racebg.js?v=2612050001",
+  "./js/racehaz.js": "./js/racehaz.js?v=2612050001",
+  "./js/raceitems.js": "./js/raceitems.js?v=2612050001",
+  "./js/reef.js": "./js/reef.js?v=2612050001",
+  "./js/report.js": "./js/report.js?v=2612050001",
+  "./js/rig.js": "./js/rig.js?v=2612050001",
+  "./js/save.js": "./js/save.js?v=2612050001",
+  "./js/sea.js": "./js/sea.js?v=2612050001",
+  "./js/seafoes.js": "./js/seafoes.js?v=2612050001",
+  "./js/showroom.js": "./js/showroom.js?v=2612050001",
+  "./js/songs.js": "./js/songs.js?v=2612050001",
+  "./js/thumbs.js": "./js/thumbs.js?v=2612050001",
+  "./js/tienda.js": "./js/tienda.js?v=2612050001",
+  "./js/traps.js": "./js/traps.js?v=2612050001",
+  "./js/trophies.js": "./js/trophies.js?v=2612050001",
+  "./js/vfx.js": "./js/vfx.js?v=2612050001",
+  "./js/world.js": "./js/world.js?v=2612050001",
+  "./js/worldnet.js": "./js/worldnet.js?v=2612050001",
+  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2612050001",
+  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2612050001",
+  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2612050001",
+  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2612050001",
+  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2612050001",
+  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2612050001",
+  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2612050001",
+  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2612050001",
+  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2612050001",
+  "./js/zones/routegen.js": "./js/zones/routegen.js?v=2612050001",
+  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2612050001",
+  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2612050001"
 } }
 </script>
 </head>
@@ -1178,10 +1193,7 @@ window.__tdPlay = () => new Promise(res => {
     <button class="btn small" id="bLobbyInvite">📨 Invitar (enviar enlace)</button><button class="btn alt small" id="bLobbyCopyCode">Copiar código</button></div>
   <div class="lobbyWait hidden" id="lobbyWait"></div>
   <div class="sub" id="lobbyInfo"></div>
-  <div class="lobbyOpts" id="lobbyOpts">
-    <label>🏁 Pista <select id="lobTrack"></select></label><label>🔁 Vueltas <select id="lobLaps"></select></label><label>🤖 CPU <select id="lobCpu"></select></label>
-    <label>🏎 Tu kart <select id="lobKart"></select></label><label>🧑 Piloto <select id="lobDrv"></select></label>
-  </div>
+  <div class="lobbySetup" id="lobbyOpts"></div>
   <div class="lobbyWrap"><ul id="lobbyList"></ul>
     <div class="lobbyChat"><div id="lobbyLog"></div><div id="lobbyQuick"></div><div class="arenaRow"><input id="lobbyInput" maxlength="100" placeholder="Escribe y pulsa Enter" autocomplete="off"><button class="btn small" id="bLobbySend">Enviar</button></div></div></div>
   <div class="lobbyBetRow"><label for="lobbyBet">🎲 Apostar un trofeo:</label> <select id="lobbyBet"></select><div id="lobbyBetInfo"></div></div>
@@ -1395,6 +1407,6 @@ window.__tdPlay = () => new Promise(res => {
   </div>
 </div>
 
-<script type="module" src="js/main.js?v=2612042353"></script>
+<script type="module" src="js/main.js?v=2612050001"></script>
 </body>
 </html>
