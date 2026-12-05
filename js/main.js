@@ -4230,6 +4230,7 @@ $('bLoginBack').onclick = () => titlePanel(null);
 for (const id of ['loginNick', 'loginPin']) { $(id).onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') $('bLoginOk').click(); }; $(id).onkeyup = e => e.stopPropagation(); }
 $('bLoginOk').onclick = async () => {
   const msg = $('loginMsg'), nick = $('loginNick').value.trim(), pin = $('loginPin').value.replace(/\D/g, '');
+  { const cod = nick.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!pin && cod.length === 10 && /\d/.test(cod)) { msg.textContent = 'Trayendo tu partida…'; location.href = location.pathname + '?traspaso=' + cod; return; } } // código de recuperación escrito en el campo del nick
   if (nick.length < 3 || pin.length < 4) { msg.textContent = 'Escribe tu nick y tu PIN'; return; }
   msg.textContent = 'Buscando tu cuenta…'; $('bLoginOk').disabled = true;
   const r = await entrarConPin(nick, pin); $('bLoginOk').disabled = false;
