@@ -28,6 +28,7 @@ import { AVATARS, AVATAR_LOCKS, avatarOk, avatarSrc } from './avatars.js';
 import { TROPHIES, MEDALS, trophyById, trophiesOf, addTrophy, trophyLabel, TrophyViewer } from './trophies.js';
 import { KARTS, STATS, UP_COST, PAINTS, TRAILS, PARTS, DRIVERS, RETOS, retoOk, newUnlocks, garageOf, kartById, kartPoints, kartCfg, EVENTS, currentEvent, evPoints } from './garage.js';
 import { loadPropIds, loadPropSeq, hasProp, setLoadBusy } from './props.js';
+import { initNavidad, xmasSeason } from './navidad.js'; // adornos de temporada (se pueden apagar en Ajustes)
 import { Showroom } from './showroom.js';
 import { thumbInto } from './thumbs.js';
 import { kartPartThumb } from './kartparts.js';
@@ -2381,12 +2382,13 @@ $('bImport').onclick = () => {
 function applySettings() {
   cam.settings.sens = settings.sens; cam.settings.invert = settings.invert; audio.volume = settings.volume; music.setVolume(settings.music ?? 0.6);
   if (!challenge) applyPartida();
-  $('sSens').value = settings.sens; $('sInv').checked = settings.invert; if ($('sOnline')) $('sOnline').checked = settings.online !== false; $('sVol').value = settings.volume; $('sMus').value = settings.music ?? 0.6; if ($('sDbg')) $('sDbg').checked = settings.debug;
+  $('sSens').value = settings.sens; $('sInv').checked = settings.invert; if ($('sOnline')) $('sOnline').checked = settings.online !== false; if ($('sXmas')) { $('sXmas').checked = settings.xmas !== false; $('sXmas').parentElement.classList.toggle('hidden', !xmasSeason()); } $('sVol').value = settings.volume; $('sMus').value = settings.music ?? 0.6; if ($('sDbg')) $('sDbg').checked = settings.debug;
   $('debug').classList.toggle('hidden', !settings.debug);
   $('sQual').value = settings.quality || 'auto'; applyQuality();
 }
 $('sSens').oninput = e => { settings.sens = +e.target.value; writeSettings(settings); applySettings(); };
 $('sInv').onchange = e => { settings.invert = e.target.checked; writeSettings(settings); applySettings(); };
+$('sXmas').onchange = e => { settings.xmas = e.target.checked; writeSettings(settings); initNavidad(settings); };
 $('sOnline').onchange = e => { settings.online = e.target.checked; writeSettings(settings); if (!settings.online) worldNet.setZone(null); };
 $('sVol').oninput = e => { settings.volume = +e.target.value; writeSettings(settings); applySettings(); };
 // ---------- calidad gráfica ----------
@@ -2478,6 +2480,7 @@ function frame() {
   if ((frame.n = (frame.n || 0) + 1) % 15 === 0 && window.__fitView) window.__fitView();
   if (state === 'play' || state === 'race' || state === 'derby' || state === 'arena') protectSec += Math.min(0.1, clock.elapsedTime - (frame.e || 0)); frame.e = clock.elapsedTime;
   { const nowF = performance.now(); if (frame.t && nowF - frame.t > 450 && !document.hidden && slowN++ < 30) crumb('cuadro lento ' + Math.round(nowF - frame.t) + 'ms ' + state + (window.__lastLoad ? ' · cargó ' + window.__lastLoad : '')); }
+  { const ig = state === 'play' || state === 'arena' || (state === 'race' && race.active) || (state === 'derby' && derby.active); if (ig !== frame.ig) { frame.ig = ig; document.body.classList.toggle('inGame', ig); } } // los adornos solo en los menús
   frame.t = performance.now(); frame.raf = requestAnimationFrame(frame);
   const realDt = Math.min(clock.getDelta(), 0.25);
   if (glLost) return;
@@ -4486,6 +4489,7 @@ addEventListener('orientationchange', () => { for (const t of [100, 350, 800, 15
 if (window.visualViewport) visualViewport.addEventListener('resize', () => fitView());
 document.addEventListener('fullscreenchange', () => setTimeout(() => fitView(true), 120));
 
+initNavidad(settings);
 frame();
 
 // --- que el juego no se quede «colgado» al pausar, girar el teléfono o volver de otra app ---
