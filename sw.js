@@ -10,7 +10,7 @@ self.addEventListener('fetch', e => {
   const same = url.origin === location.origin, cdn = url.hostname === 'cdn.jsdelivr.net';
   if (!same && !cdn) return; // salas en línea, fuentes y demás: directo a la red
   if (req.headers.has('range') || /\.(mp4|webm|m4v)$/.test(url.pathname)) return; // videos: directo a la red (Safari los pide por partes y no se reproducen desde la copia)
-  const fresh = same && (req.mode === 'navigate' || /\.(html|js|webmanifest)$/.test(url.pathname));
+  const fresh = same && (req.mode === 'navigate' || (/\.(html|js|webmanifest)$/.test(url.pathname) && !/\.glb\.js$/.test(url.pathname))); // modelos 3D (.glb.js): copia guardada primero, son pesados y casi no cambian
   if (fresh) { // red primero, copia guardada si no hay conexión
     e.respondWith(fetch(req).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(k => k.put(req, c)); } return r; })
       .catch(() => caches.match(req).then(r => r || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error()))));

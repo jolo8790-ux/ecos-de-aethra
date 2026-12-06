@@ -7,8 +7,9 @@ export const LOW_MEM = (() => {
 
 export async function glbBuffer(url) {
   const txt = await (await fetch(url)).text();
-  const bin = atob(txt.slice(txt.indexOf('"') + 1, txt.lastIndexOf('"')));
-  const u = new Uint8Array(bin.length);
+  const b64 = txt.slice(txt.indexOf('"') + 1, txt.lastIndexOf('"'));
+  try { return await (await fetch('data:application/octet-stream;base64,' + b64)).arrayBuffer(); } catch (e) {} // el navegador lo decodifica sin trabar el juego
+  const bin = atob(b64), u = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
   return u.buffer;
 }

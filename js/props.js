@@ -15,6 +15,7 @@ export async function loadProps(onProgress) {
   let done = 0;
   await Promise.all(list.map(async id => {
     try {
+      window.__lastLoad = id + '@' + Math.round(performance.now() / 1000);
       const buf = await glbBuffer(new URL(`${BASE}${id}.glb.js`, import.meta.url));
       const g = await loader.parseAsync(buf, '');
       if (LOW_MEM) shrinkTextures(g.scene, 512); // en el teléfono: texturas a 512 px (cuatro veces menos memoria)
@@ -47,11 +48,14 @@ export const hasProp = id => !!cache[id];
 // modelos que se cargan solo cuando hacen falta (p. ej. los karts, al entrar a Carreras)
 const pending = {};
 // en fila (uno detrás de otro): en el teléfono, abrir muchos modelos a la vez se come la memoria y lo traba
-export async function loadPropSeq(ids, onEach) { for (const id of ids) { await loadPropIds([id]); onEach && onEach(id); } }
+// mientras se juega una carrera o una arena, los modelos que se cargan «por si acaso» esperan: abrirlos en plena partida trababa el teléfono 1 a 3 segundos
+let busy = null; export const setLoadBusy = f => { busy = f; };
+export async function loadPropSeq(ids, onEach) { for (const id of ids) { if (cache[id]) { onEach && onEach(id); continue; } while (busy && busy()) await new Promise(r => setTimeout(r, 1000)); await loadPropIds([id]); onEach && onEach(id); } }
 export function loadPropIds(ids) {
   const loader = new GLTFLoader();
   return Promise.all(ids.map(id => cache[id] ? null : (pending[id] = pending[id] || (async () => {
     try {
+      window.__lastLoad = id + '@' + Math.round(performance.now() / 1000);
       const buf = await glbBuffer(new URL(`${BASE}${id}.glb.js`, import.meta.url));
       const g = await loader.parseAsync(buf, '');
       if (LOW_MEM) shrinkTextures(g.scene, 512);

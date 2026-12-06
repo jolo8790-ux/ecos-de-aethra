@@ -27,7 +27,7 @@ import { Cuenta, amigosInvitar, invitaciones, codeOf, conectar, recuperar, guard
 import { AVATARS, AVATAR_LOCKS, avatarOk, avatarSrc } from './avatars.js';
 import { TROPHIES, MEDALS, trophyById, trophiesOf, addTrophy, trophyLabel, TrophyViewer } from './trophies.js';
 import { KARTS, STATS, UP_COST, PAINTS, TRAILS, PARTS, DRIVERS, RETOS, retoOk, newUnlocks, garageOf, kartById, kartPoints, kartCfg, EVENTS, currentEvent, evPoints } from './garage.js';
-import { loadPropIds, loadPropSeq, hasProp } from './props.js';
+import { loadPropIds, loadPropSeq, hasProp, setLoadBusy } from './props.js';
 import { Showroom } from './showroom.js';
 import { thumbInto } from './thumbs.js';
 import { kartPartThumb } from './kartparts.js';
@@ -129,7 +129,7 @@ const QUALITY = {
 };
 // en el celular la pantalla tiene muchos píxeles: con 1 o menos la imagen se ve borrosa y estirada
 const PHONE = /Android|iPhone|iPad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
-const PHONE_RATIO = { alta: 2, media: 1.6, baja: 1.2 };
+const PHONE_RATIO = { alta: 1.8, media: 1.4, baja: 1.1 }; // un poco menos de píxeles: casi igual de nítido y bastante más liviano
 let qualityNow = '', inkPass = null;
 let composer = null, bloomLoading = false, bloomPass = null; // resplandor (bloom) en calidad Alta
 const aq = { t: 0, n: 0, slow: 0 };
@@ -2395,7 +2395,7 @@ $('sVol').oninput = e => { settings.volume = +e.target.value; writeSettings(sett
 function qualityLevel() { const q = settings.quality || 'auto'; return q === 'auto' ? (settings.autoQ || (LOW_GPU ? 'media' : 'alta')) : q; }
 function applyQuality() {
   const k = qualityLevel(); if (k === qualityNow) return; qualityNow = k;
-  const Q = QUALITY[k];
+  const Q = { ...QUALITY[k] }; if (PHONE && k !== 'alta') Q.grade = false; // en el celular, la corrección de color va por un filtro liviano (una pasada de pantalla completa menos)
   renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? PHONE_RATIO[k] : Q.ratio)); renderer.setSize(innerWidth, innerHeight); if (window.__fitView) window.__fitView(true);
   renderer.domElement.style.filter = Q.grade ? '' : 'saturate(1.55) contrast(1.24) brightness(.92)'; // sin la corrección de color, la imagen se ve deslavada: un filtro barato la compensa
   const typ = Q.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
@@ -2449,7 +2449,7 @@ function renderScene() {
     renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
     return;
   }
-  if (composer && QUALITY[qualityNow] && (QUALITY[qualityNow].bloom || QUALITY[qualityNow].grade)) composer.render(); else renderer.render(scene, camera);
+  if (composer && QUALITY[qualityNow] && (QUALITY[qualityNow].bloom || (QUALITY[qualityNow].grade && !(PHONE && qualityNow !== 'alta')))) composer.render(); else renderer.render(scene, camera);
 }
 // En «Automática», si el juego va lento un buen rato, baja un nivel (y lo recuerda para la próxima vez).
 
@@ -2477,6 +2477,7 @@ let frameErrors = 0;
 function frame() {
   if ((frame.n = (frame.n || 0) + 1) % 15 === 0 && window.__fitView) window.__fitView();
   if (state === 'play' || state === 'race' || state === 'derby' || state === 'arena') protectSec += Math.min(0.1, clock.elapsedTime - (frame.e || 0)); frame.e = clock.elapsedTime;
+  { const nowF = performance.now(); if (frame.t && nowF - frame.t > 450 && !document.hidden && slowN++ < 30) crumb('cuadro lento ' + Math.round(nowF - frame.t) + 'ms ' + state + (window.__lastLoad ? ' · cargó ' + window.__lastLoad : '')); }
   frame.t = performance.now(); frame.raf = requestAnimationFrame(frame);
   const realDt = Math.min(clock.getDelta(), 0.25);
   if (glLost) return;
@@ -4477,6 +4478,9 @@ function fitView(force) {
   const cs = renderer.domElement.style; cs.width = '100vw'; cs.height = '100dvh';
 }
 window.__fitView = fitView;
+setLoadBusy(() => (state === 'race' && race.active && race.phase !== 'end') || (state === 'derby' && derby.active && !derby.over) || state === 'arena');
+// cuadros muy lentos: se anota qué se estaba cargando, para encontrar la causa en los avisos
+let slowN = 0;
 addEventListener('resize', () => fitView(true));
 addEventListener('orientationchange', () => { for (const t of [100, 350, 800, 1500]) setTimeout(() => fitView(true), t); });
 if (window.visualViewport) visualViewport.addEventListener('resize', () => fitView());
