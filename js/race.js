@@ -1186,7 +1186,7 @@ export class Race {
       const L = this.st < INTRO ? 0 : Math.min(5, Math.floor((this.st - INTRO) / LIGHT_STEP) + 1);
       if (L !== this._lastCount) { this._lastCount = L; this.track.setLights(L); this._hudLights(L); if (L > 0 && !(C.audio.playBuf && C.audio.playBuf('kart/luz_' + L, 1))) C.audio.play('beep'); }
       if (this.st >= INTRO + 4 * LIGHT_STEP + LIGHTS_OUT) { // ¡se apagan las luces! (al ritmo de la grabación de largada)
-        this.phase = 'race'; this.track.setLights(0); this._hudLights(-1); this._flash('¡FUERA!', '#7affa0'); if (!(C.audio.playBuf && C.audio.playBuf('kart/apagon', 1))) C.audio.play('go'); C.input.rumble(220, 0.8);
+        this.phase = 'race'; this._wall0 = performance.now(); this.track.setLights(0); this._hudLights(-1); this._flash('¡FUERA!', '#7affa0'); if (!(C.audio.playBuf && C.audio.playBuf('kart/apagon', 1))) C.audio.play('go'); C.input.rumble(220, 0.8);
       }
     } else this.clock += dt;
     const go = this.phase === 'race' || this.phase === 'end';
@@ -1419,7 +1419,8 @@ export class Race {
         if (R.lap >= 1 && this.phase !== 'count') { const lt = this.clock - (R.lapStart || 0); R.lapStart = this.clock; if (!R.best || lt < R.best) R.best = lt; }
         else R.lapStart = this.clock;
         if (R.lap >= this.laps && !R.done) {
-          R.done = true; R.time = this.clock; this.results.push(R); R.finishOrder = this.net ? R.time : this.results.length; // en línea manda el tiempo de cada uno: así todos ven el mismo orden
+          /* en línea el tiempo se mide con el reloj real desde la largada: si un teléfono se traba, su reloj de juego se atrasa y le «regalaba» segundos (salía 1.º llegando 3.º) */
+          R.done = true; R.time = this.net && this._wall0 ? (performance.now() - this._wall0) / 1000 : this.clock; this.results.push(R); R.finishOrder = this.net ? R.time : this.results.length; // en línea manda el tiempo de cada uno: así todos ven el mismo orden
           if (R.you) this._finish();
         } else if (R.you && R.lap >= 1) {
           this._flash(R.lap === this.laps - 1 ? '¡ÚLTIMA VUELTA!' : `Vuelta ${R.lap + 1} / ${this.laps}`, '#ffffff');
@@ -1890,7 +1891,7 @@ export class Race {
     const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
     setH($('racePlace'), `${R.place}<small>.º/${n}</small>`);
     $('raceLap').textContent = `Vuelta ${clamp(R.lap + 1, 1, this.laps)}/${this.laps}`;
-    $('raceTime').textContent = fmt(this.clock);
+    $('raceTime').textContent = fmt(this.net && this._wall0 && this.phase === 'race' && !this.me.done ? (performance.now() - this._wall0) / 1000 : this.me.done ? this.me.time : this.clock);
     const kmh = Math.round(Math.abs(R.v) * 4.2);
     setH($('raceSpeed'), `${kmh}<small> km/h</small>`);
     const lv = R.drift ? (R.charge > 3.1 && !R.dirty ? 3 : R.charge > 1.8 ? 2 : R.charge > 0.9 ? 1 : 0) : -1;
