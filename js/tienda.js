@@ -20,9 +20,9 @@ const GEM = '<img class="curI" src="assets/ui/gema_s.webp" alt="Gemas">', ECO = 
 //  · mejoras: 100/200/350/550/800 por estadística y kart (2.000 cada una al máximo)
 // Gemas: 1 Gema = 50 Ecos al comprar con Gemas; cambiarlas por Ecos rinde un poco menos (40 a 45) para que convenga gastarlas directo.
 // Se ganan despacio y con tope diario, para que tengan valor: ~60 por semana jugando seguido (premio diario + carreras),
-// más los premios de los eventos. Los paquetes con dinero real dan el equivalente de varias semanas.
+// más los premios de los eventos.
 export const GEM_EARN = { podio: [2, 1, 0], derby: [2, 1, 0], copa: [8, 5, 3], logro: 3, diario: [3, 3, 4, 4, 5, 6, 10], topeDia: 6 };
-export const GEM_PACKS = [{ n: 80, usd: '0,99', img: 1 }, { n: 450, usd: '4,99', img: 2 }, { n: 1000, usd: '9,99', tag: '+10 %', img: 3 }, { n: 2200, usd: '19,99', tag: '+20 %', img: 4 }];
+export const GEM_PACKS = []; // sin paquetes con dinero real
 const ECO_PACKS = [{ g: 10, e: 400 }, { g: 30, e: 1300 }, { g: 80, e: 3600 }];
 // Gemas ganadas jugando con tope por día (el premio diario y los de eventos no cuentan para el tope)
 export function gemsFromPlay(sv, n) {
@@ -48,7 +48,7 @@ export function claimDaily(sv) {
 export function renderTienda(ctx) {
   const sv = ctx.save(); if (!sv) return; const G = garageOf(sv), body = $('tiendaBody'), gems = gemsOf(sv);
   $('tiendaGems').innerHTML = `${GEM} <b>${gems}</b> Gemas · ${ECO} <b>${sv.ecos || 0}</b> Monedas`;
-  const TABS = [['gratis', '🎁 Gemas gratis'], ['karts', '🏎 Karts'], ['piezas', '🛞 Piezas'], ['mejoras', '⚙ Mejoras'], ['estilo', '🎨 Estilo'], ['destruccion', '💥 Destrucción'], ['ecos', '✧ Monedas'], ['paquetes', `${GEM} Paquetes`]];
+  const TABS = [['gratis', '🎁 Gemas gratis'], ['karts', '🏎 Karts'], ['piezas', '🛞 Piezas'], ['mejoras', '⚙ Mejoras'], ['estilo', '🎨 Estilo'], ['destruccion', '💥 Destrucción'], ['ecos', '✧ Monedas']];
   $('tiendaTabs').innerHTML = TABS.map(([k, t]) => `<button class="btn alt small${ui.tab === k ? ' sel' : ''}" data-k="${k}">${t}</button>`).join('');
   $('tiendaTabs').querySelectorAll('button').forEach(b => b.onclick = () => { ui.tab = b.dataset.k; renderTienda(ctx); });
   const buy = (price, what, then) => {
@@ -118,14 +118,10 @@ export function renderTienda(ctx) {
   }
   else if (ui.tab === 'ecos') {
     const g = grid();
-    ECO_PACKS.forEach((P, i) => g.appendChild(card(`${P.e.toLocaleString('es')} Monedas`, 'Para el Taller, la tienda de la aventura y todo lo que se paga con Monedas.', P.g, false, () => buy(P.g, `+${P.e} Monedas`, () => { sv.ecos = (sv.ecos || 0) + P.e; }), '', { src: `assets/ui/ecos_${i + 1}.webp` })));
+    ECO_PACKS.forEach((P, i) => g.appendChild(card(`${P.e.toLocaleString('es')} Monedas`, 'Para el Taller y todo lo que se paga con Monedas.', P.g, false, () => buy(P.g, `+${P.e} Monedas`, () => { sv.ecos = (sv.ecos || 0) + P.e; }), '', { src: `assets/ui/ecos_${i + 1}.webp` })));
     note('Comprar directo con Gemas rinde más: 1 Gema vale 50 Monedas en la tienda, y al cambiarla por Monedas te da 40 a 45.');
   }
-  else if (ui.tab === 'paquetes') {
-    note('Paquetes de Gemas con dinero real. <b>Todavía no están a la venta</b>: falta conectar el pago seguro. Mientras tanto, todas las Gemas se ganan jugando.');
-    const g = grid();
-    GEM_PACKS.forEach((P, i) => { const el = document.createElement('div'); el.className = 'shopCard soon'; el.innerHTML = `<img class="shopPic" alt=""><div class="shopTxt"><b>${GEM} ${P.n.toLocaleString('es')} Gemas</b><small>US$ ${P.usd}${P.tag ? ` · <b>${P.tag}</b>` : ''}</small></div><button class="btn small alt" disabled>Pronto</button>`; showPic(el.querySelector('img'), { src: `assets/ui/gemas_${P.img}.webp` }); g.appendChild(el); });
-  }
+  /* sin compras con dinero real: en los portales no se permiten */
 }
 
 // ---------- lo que se ve en cada tarjeta ----------

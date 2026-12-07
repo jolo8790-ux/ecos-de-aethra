@@ -180,7 +180,6 @@ export const EXACT = {
 "Mando PS4": "PS4 controller",
 "Fin del prólogo": "End of the prologue",
 "Rumbo al Árboles Gigantes": "Off to the Giant Trees",
-"Continuar: Capítulo 1": "Continue: Chapter 1",
 "Trayendo tus partidas…": "Bringing your saves…",
 "No se pudo traer la partida (revisa la conexión)": "Couldn't bring the save (check your connection)",
 "✦ ¡Gran meta alcanzada! ✦": "✦ Big goal reached! ✦",
@@ -198,15 +197,10 @@ export const EXACT = {
 "tecla B": "B key",
 "¡Algo dorado brilla entre los pedazos!": "Something golden shines among the pieces!",
 "Pieza especial": "Special Piece",
-"Héroe desbloqueado": "Hero unlocked",
 "+1 Pieza especial": "+1 Special Piece",
 "1 Pieza especial": "1 Special Piece",
 "Misión cumplida": "Mission complete",
-"¡Encontraste todas las Reliquias!": "You found all the Relics!",
-"¡Encontraste todos los fragmentos de esta zona!": "You found all the fragments in this zone!",
 "Capitana Vera": "Captain Vera",
-"Marina, la buzo": "Marina, the diver",
-"Chispa, la herrera": "Sparky, the blacksmith",
 "Abuelo Tito": "Grandpa Tito",
 "Eco de Tito": "Echo of Tito",
 "El": "The",
@@ -215,230 +209,71 @@ export const EXACT = {
 "ya estás listo": "you're ready now",
 "Ve tranquilo": "Go easy",
 "Vale.": "Okay.",
-"Sin prisa, pero sin pausa.": "Slow and steady.",
 "Ya veo.": "I see.",
 "Silencioso... demasiado silencioso. Me gusta.": "Quiet... too quiet. I like it.",
-"Nadie me verá llegar. Así es como trabajo.": "No one will see me coming. That's how I work.",
-"Rápido y sin ruido: entro, encuentro el fragmento y salgo.": "Fast and silent: in, find the fragment, and out.",
-"Grande y lento. Justo como me gustan.": "Big and slow. Just how I like them.",
-"Tú pegas fuerte; yo soy más rápido.": "You hit hard; I'm faster.",
-"No me alcanzarás ni una vez.": "You won't catch me even once.",
-"Demasiado fácil.": "Too easy.",
-"Ni un rasguño. Bueno... casi.": "Not a scratch. Well... almost.",
 "Siguiente.": "Next.",
-"Ni las trampas me frenan.": "Not even traps stop me.",
-"¡Por todos los vientos!": "By all the winds!",
-"¡Rumbo firme!": "Steady course!",
-"Escucha a tu capitana.": "Listen to your captain.",
 "¡Ja!": "Ha!",
-"¡Tierra a la vista! Mi dirigible nunca falla.": "Land ho! My airship never fails.",
-"Treinta años surcando cielos y esta isla aún me sorprende.": "Thirty years sailing the skies and this island still surprises me.",
-"Tripulación de uno: yo. ¡Adelante!": "Crew of one: me. Onward!",
-"¡He capeado tormentas peores que tú!": "I've weathered worse storms than you!",
-"¡A sus puestos! Esto va a ser movido.": "To your posts! This is going to be bumpy.",
 "Ninguna bestia detiene a esta capitana.": "No beast stops this captain.",
-"¡Victoria! Esto lo apunto en el cuaderno de bitácora.": "Victory! I'm writing this in the logbook.",
-"¡Ja! ¡Así se navega!": "Ha! That's how you sail!",
-"Otra historia para contar en el puerto.": "Another story to tell at the port.",
-"¡Viento a favor! Ese Sello era mío.": "Fair winds! That Seal was mine.",
 "¡Uau!": "Wow!",
 "¡Ala!": "Whoa!",
 "¡Qué pasada!": "Awesome!",
 "Eh... ¿vale?": "Uh... okay?",
-"¡Esto es enorme! Cuando se lo cuente a todos no se lo van a creer.": "This is huge! Nobody's going to believe me.",
-"¡Huele raro! ¡Me encanta!": "It smells weird! I love it!",
-"Mi bastón pega fuerte, ya verás.": "My staff hits hard, you'll see.",
-"¡E-es gigante! ...¡Pero no tengo miedo! Bueno, un poquito.": "I-it's giant! ...But I'm not scared! Well, a little.",
-"¡Ven aquí, grandullón!": "Come here, big guy!",
-"¡Mi bastón y yo contra ti!": "My staff and me against you!",
-"¡LO HE HECHO! ¡¿Lo habéis visto?!": "I DID IT! Did you see that?!",
-"¡Toma ya! ¡Soy un héroe de verdad!": "Yes! I'm a real hero!",
-"¡Choca esos cinco! ...Ah, que estoy solo.": "High five! ...Oh, I'm alone.",
-"¡Ha sido como el mejor juego del mundo!": "That was like the best game in the world!",
 "Respira hondo.": "Deep breath.",
 "Mmm.": "Hmm.",
-"Como las mareas.": "Like the tides.",
-"Aquí arriba el aire pesa distinto que bajo el mar.": "Up here the air feels different than under the sea.",
-"Las corrientes de esta isla cuentan historias. Hay que saber escucharlas.": "This island's currents tell stories. You have to know how to listen.",
-"Sin agua alrededor me siento rara... pero vamos.": "Without water around I feel weird... but let's go.",
-"He visto criaturas más grandes en las fosas de los Arrecifes.": "I've seen bigger creatures in the trenches of the Reefs.",
-"Calma. Cada ola tiene su ritmo; la tuya también.": "Calm. Every wave has its rhythm; yours too.",
-"Contengo la respiración... y voy.": "Holding my breath... here I go.",
-"Como una ola que rompe y se va.": "Like a wave that breaks and goes.",
-"Ya está. Que el mar te acoja.": "Done. May the sea take you.",
-"Respira. Lo hemos conseguido.": "Breathe. We made it.",
-"Fluir, no forzar. Así se pasa cualquier sendero.": "Flow, don't force. That's how you cross any path.",
-"¡Por el yunque!": "By the anvil!",
-"¡A martillazos!": "Hammer time!",
 "¡Fuego!": "Fire!",
-"Esta isla necesita más calor. Y yo lo traigo.": "This island needs more heat. And I bring it.",
-"Huelo a metal viejo. Aquí hay cosas que forjar.": "I smell old metal. There are things to forge here.",
-"¡Que tiemble la isla, que llega la herrera!": "Let the island shake, the blacksmith is here!",
-"¡Te voy a dejar más plano que una herradura!": "I'll leave you flatter than a horseshoe!",
-"He doblado acero más duro que tu caparazón.": "I've bent steel harder than your shell.",
-"¡A la forja contigo!": "Into the forge with you!",
-"¡Bien templado! Esa pelea tenía buen acero.": "Well tempered! That fight had good steel.",
-"¡Ja! Ni sudé. Bueno, sí: soy herrera.": "Ha! Didn't even sweat. Well, yes: I'm a blacksmith.",
-"Esto lo funde todo.": "This melts everything.",
-"¡Caliente, caliente! Ese Sello ya es mío.": "Hot, hot! That Seal is mine.",
-"Lo recuerdo bien.": "I remember it well.",
 "Ay, ay, ay.": "Oh my, oh my.",
 "Paciencia.": "Patience.",
-"Hacía tanto que no pisaba esta isla... sigue igual de hermosa.": "It's been so long since I set foot on this island... still as beautiful.",
-"Cuando era joven crucé estos caminos con tu abuela. ¡Qué tiempos!": "When I was young I walked these paths with your grandmother. What times!",
-"Los ecos me reconocen. Me están esperando.": "The echoes recognize me. They're waiting for me.",
-"Te sellé una vez. Puedo volver a hacerlo.": "I sealed you once. I can do it again.",
-"Viejo, sí. Lento, nunca.": "Old, yes. Slow, never.",
-"Muchos años de aventuras me miran desde estos huesos.": "Many years of adventures look at me from these bones.",
-"Ya descansa, criatura.": "Rest now, creature.",
-"Ah, todavía me queda fuerza en el bastón.": "Ah, there's still strength in this staff.",
-"Igual que en los viejos tiempos.": "Just like the old days.",
-"Las rodillas me crujen... pero el sendero es mío.": "My knees creak... but the path is mine.",
 "En silencio.": "In silence.",
 "Bien.": "Good.",
-"Entre sombras se ve lo que otros no ven.": "In the shadows you see what others don't.",
-"Nadie sabe quién soy. Mejor así.": "Nobody knows who I am. Better that way.",
-"La capucha bien puesta. Vamos.": "Hood on. Let's go.",
-"No me verás venir.": "You won't see me coming.",
-"Las sombras están de mi lado.": "The shadows are on my side.",
-"Un golpe certero basta.": "One clean hit is enough.",
-"Desaparece como una sombra al mediodía.": "Vanish like a shadow at noon.",
 "Silencio otra vez. Perfecto.": "Silence again. Perfect.",
-"Hecho. Nadie lo sabrá.": "Done. Nobody will know.",
-"Ni una trampa me ha rozado.": "Not a single trap touched me.",
-"Según mis libros...": "According to my books...",
 "Fascinante.": "Fascinating.",
 "¡Oh!": "Oh!",
-"Siento la magia del Eco latiendo en esta isla.": "I feel the Echo's magic pulsing on this island.",
-"Tomaré notas. Esta isla merece un capítulo entero.": "I'll take notes. This island deserves a whole chapter.",
-"Las runas de aquí son antiquísimas... ¡qué maravilla!": "The runes here are ancient... how wonderful!",
-"Conozco el hechizo perfecto para ti.": "I know the perfect spell for you.",
-"Teoría aprendida. Ahora, la práctica.": "Theory learned. Now, practice.",
-"¡Por la luz del Eco!": "By the light of the Echo!",
-"Exactamente como predijeron mis cálculos.": "Exactly as my calculations predicted.",
-"La magia nunca falla si se estudia.": "Magic never fails if you study it.",
-"Un experimento muy exitoso.": "A very successful experiment.",
-"Una secuencia de saltos perfectamente calculada.": "A perfectly calculated sequence of jumps.",
-"¡Por Kart Destruction!": "For Kart Destruction!",
 "Con honor.": "With honor.",
 "Firme.": "Steady.",
 "¡A la carga!": "Charge!",
-"Mi armadura brilla y mi juramento también: protegeré esta isla.": "My armor shines and so does my oath: I will protect this island.",
-"Ninguna amenaza quedará en pie mientras yo esté aquí.": "No threat will remain standing while I'm here.",
-"Caballero, a su servicio.": "Knight, at your service.",
-"¡En guardia, bestia!": "En garde, beast!",
-"¡Por mi honor, caerás!": "By my honor, you will fall!",
-"Mi escudo no retrocede.": "My shield does not retreat.",
-"¡Victoria con honor!": "Victory with honor!",
-"Una batalla digna de canciones.": "A battle worthy of songs.",
 "Descansa, criatura. Has luchado bien.": "Rest, creature. You fought well.",
-"Un sendero digno de un caballero.": "A path worthy of a knight.",
 "toca una opción": "tap an option",
 "elige con 1 / 2, o con las flechas y E": "choose with 1 / 2, or with the arrows and E",
 "E / clic": "E / click",
-"Habla con Vera para zarpar hacia el Árboles Gigantes": "Talk to Vera to set sail to the Giant Trees",
-"Viste los dos finales.": "You saw both endings.",
-"Hay otro final: vuelve al altar y elige el otro camino.": "There's another ending: go back to the altar and choose the other path.",
 "Gracias por jugar Kart Destruction.": "Thanks for playing Kart Destruction.",
-"Capítulo extra: El Eco Olvidado": "Bonus chapter: The Forgotten Echo",
-"Think Animation Studio presenta": "Think Animation Studio presents",
-"Producción ejecutiva": "Executive production",
-"CEO de Think Animation Studio": "CEO of Think Animation Studio",
-"Una producción de": "A production of",
 "Protagonista": "Main character",
 "Reparto": "Cast",
-"Tito, el eco del abuelo": "Tito, grandpa's echo",
-"Chispa, la herrera del Volcán": "Sparky, the blacksmith of the Volcano",
-"Marina, la buzo de los Arrecifes": "Marina, the diver of the Reefs",
-"Barón Negro y el Sombra Oscura": "Black Baron and the Dark Shadow",
-"Historia, diseño, programación y música": "Story, design, programming and music",
-"Creados con Claude (Anthropic)": "Made with Claude (Anthropic)",
-"Personajes y animaciones": "Characters and animations",
-"Jefes, enemigos y decorados": "Bosses, enemies and scenery",
-"a partir de imágenes de SDXL": "from SDXL images",
 "Motor 3D": "3D engine",
 "Tipografía": "Typeface",
 "Tu aventura": "Your adventure",
 "lo conociste en los islotes": "you met him on the islets",
-"El submarino de Vera se sumerge": "Vera's submarine dives",
-"El dirigible de Vera zarpa rumbo a": "Vera's airship sets sail to",
-"Fin del capítulo": "End of chapter",
 "¡Fuego! Espera a que se apague el chorro": "Fire! Wait for the jet to go out",
 "¡La barra giratoria! Sáltala justo cuando llegue": "The spinning bar! Jump it just as it arrives",
 "¡Pinchos! Pasa cuando se escondan": "Spikes! Go when they hide",
-"¡El planeador se cansó! Aterriza o busca una corriente de aire": "The glider is tired! Land or find an air current",
 "No hay nadie al alcance": "Nobody in reach",
 "¡El cristal de luz se enciende!": "The light crystal turns on!",
-"¡Una medusa! Su picadura quema": "A jellyfish! Its sting burns",
-"¡Un tiburón! Cuando agite la cola, apártate de su línea roja": "A shark! When it shakes its tail, get off its red line",
 "¡Un tentáculo! Si brilla, aléjate de ese lado": "A tentacle! If it glows, stay away from that side",
 "¡Erizo! Sus púas no se tocan": "Sea urchin! Don't touch its spikes",
-"¡Descarga! Cuando la medusa amarilla parpadee, aléjate": "Shock! When the yellow jellyfish flashes, move away",
 "el Pulpo Rey": "the Octopus King",
 "¡Tinta! No ves nada por un momento: aléjate nadando": "Ink! You can't see for a moment: swim away",
-"¡El Pulpo Rey huye a su grieta! La hélice queda libre": "The Octopus King flees to its crevice! The propeller is free",
 "¡Coral roto!": "Coral broken!",
-"Te quedaste sin aire: vuelves al último farol con un corazón menos": "You ran out of air: back to the last lantern with one less heart",
-"Sin corazones: el nivel empieza de nuevo": "No hearts left: the level starts over",
 "A bordo: muévete, Espacio para subir y K para bajar. ¡Embiste los corales!": "On board: move, Space to go up and K to go down. Ram the corals!",
-"El viento del Sello te devolvió al camino": "The Seal's wind put you back on the path",
-"Lila se levanta junto al farol": "Lila gets up by the lantern",
-"El tronco es demasiado duro. ¡Golpea los nudos brillantes de las raíces!": "The trunk is too hard. Hit the glowing knots on the roots!",
 "Su caparazón es irrompible. Haz que choque contra un pilar.": "Its shell is unbreakable. Make it crash into a pillar.",
 "El latón es demasiado duro. Espera a que se atasque tras el puñetazo.": "The brass is too hard. Wait for it to get stuck after the punch.",
-"Está demasiado alto. Devuélvele un orbe de hielo con el escudo (mantén V).": "It's too high. Send an ice orb back with the shield (hold V).",
-"La barrera de sombra lo protege. Rómpela con el pulso de luz (Z) o devolviéndole un orbe con el escudo.": "The shadow barrier protects it. Break it with the light pulse (Z) or by reflecting an orb with the shield.",
 "Demasiado duro": "Too hard",
 "Avispa": "Wasp",
-"¡El guardián está furioso!": "The guardian is furious!",
 "¡La cerradura de hielo se rompe!": "The ice lock breaks!",
-"Un aura de sombra lo protege. ¡Usa el pulso de luz (Z)!": "A shadow aura protects it. Use the light pulse (Z)!",
 "Un aura de sombra lo protege.": "A shadow aura protects it.",
 "¡Está aturdido! Golpea el cristal de su cola": "It's stunned! Hit the crystal on its tail",
-"¡Se quedó atascado! Lanza el garfio al anillo de su pecho": "It got stuck! Throw the grapple at the ring on its chest",
 "¡Cayó al suelo! Golpea el cuerno de cristal": "It fell! Hit the crystal horn",
 "¡Su barrera se rompió! Golpéalo ahora": "Its barrier broke! Hit it now",
 "¡Ahora!": "Now!",
 "J / clic": "J / click",
 "V (mantén)": "V (hold)",
 "¡Levanta un tentáculo brillante! Apártate de su lado antes de que golpee.": "It raises a glowing tentacle! Move away from that side before it strikes.",
-"Aléjate de los círculos rojos: de ahí salen raíces. Cuando salga una, golpea su nudo naranja.": "Stay away from the red circles: roots come out of them. When one comes out, hit its orange knot.",
-"Su armadura es irrompible. Espera su puñetazo: se le quedará el brazo atascado en el suelo.": "Its armor is unbreakable. Wait for its punch: its arm will get stuck in the ground.",
-"Aléjate de los círculos rojos del suelo: de ahí salen raíces.": "Stay away from the red circles on the ground: roots come out of them.",
-"Cuando salga una raíz, golpea su nudo naranja {attack}.": "When a root comes out, hit its orange knot {attack}.",
-"Cada nudo roto le quita vida a la Raíz Madre.": "Each broken knot takes life from the Mother Root.",
-"Ponte delante de un pilar de cristal.": "Stand in front of a crystal pillar.",
-"Cuando embista, esquívalo {dodge}: chocará contra el pilar y quedará aturdido.": "When it charges, dodge it {dodge}: it will crash into the pillar and be stunned.",
-"Corre a su cola y golpea el cristal {attack}.": "Run to its tail and hit the crystal {attack}.",
-"Si lanza un rayo a ras de suelo, sáltalo {jump}.": "If it fires a beam along the ground, jump it {jump}.",
-"Esquiva su puñetazo (el círculo rojo) {dodge}: se le quedará el brazo atascado.": "Dodge its punch (the red circle) {dodge}: its arm will get stuck.",
-"Mira al anillo dorado de su pecho y lanza el garfio {grapple}.": "Look at the golden ring on its chest and throw the grapple {grapple}.",
-"Ya arriba, golpea dos veces su núcleo azul {attack}.": "Once up there, hit its blue core twice {attack}.",
-"Salta sus ondas de choque {jump}.": "Jump its shock waves {jump}.",
-"Cuando lance un orbe de hielo, mantén el escudo {shield} mirando hacia él: se lo devolverás.": "When it throws an ice orb, hold the shield {shield} facing it: you'll send it back.",
-"Cuando caiga al suelo, golpea su cuerno de cristal {attack}.": "When it falls, hit its crystal horn {attack}.",
-"Rompe su barrera con el pulso de luz {pulse} cerca de él, o devolviéndole un orbe con el escudo {shield}.": "Break its barrier with the light pulse {pulse} near it, or by reflecting an orb with the shield {shield}.",
-"Sin barrera, golpéalo {attack}.": "With no barrier, hit it {attack}.",
-"Cuando un tentáculo se levante brillando, apártate de ese lado.": "When a tentacle rises glowing, move away from that side.",
-"Justo después del golpe, nada hasta su cabeza y dale una estocada {attack}.": "Right after the strike, swim to its head and stab it {attack}.",
-"Esquiva las nubes de tinta: te dejan casi a ciegas.": "Dodge the ink clouds: they leave you almost blind.",
 "AL JEFE": "TO THE BOSS",
 "Toca": "Tap",
-"Portales de rescate": "Rescue portals",
-"No hay un lugar seguro cerca para el portal": "No safe spot nearby for the portal",
 "Cuento": "Story",
-"Jefes más débiles, más tiempo para reponerte entre golpes y un planeador que dura más.": "Weaker bosses, more time to recover between hits and a glider that lasts longer.",
-"La experiencia pensada para el juego.": "The experience the game was designed for.",
 "Leyenda": "Legend",
-"Los enemigos pegan el doble y los jefes aguantan más.": "Enemies hit twice as hard and bosses last longer.",
 "Automático": "Automatic",
-"Lila juega sola y tú miras. No cuenta para logros ni récords.": "Lila plays by herself and you watch. Doesn't count for achievements or records.",
 "Carreras, Destrucción y Arena: te pedimos solo tu nombre para empezar": "Races, Destruction and Arena: we only ask for your name to start",
 "Escribe un nombre para tu partida.": "Type a name for your save.",
 "Recomendado": "Recommended",
-"Extra: El Eco Olvidado": "Bonus: The Forgotten Echo",
-"Extra: Las Forjas del Volcán": "Bonus: The Forges of the Volcano",
-"Extra: Las Profundidades de los Arrecifes": "Bonus: The Depths of the Reefs",
 "Ver créditos": "See credits",
 "⚠ Sin PIN no se podrá recuperar. Pulsa otra vez para borrarla": "⚠ Without a PIN it can't be recovered. Press again to delete it",
 "Sin PIN no se podrá recuperar. Pulsa otra vez para borrarla": "Without a PIN it can't be recovered. Press again to delete it",
@@ -450,14 +285,12 @@ export const EXACT = {
 "Plata": "Silver",
 "🥉 Bronce": "🥉 Bronze",
 "Bronce": "Bronze",
-"¡El portal se abrió! Crúzalo": "The portal opened! Go through it",
 "· modo automático (no cuenta como récord)": "· auto mode (doesn't count as a record)",
 "modo automático (no cuenta como récord)": "auto mode (doesn't count as a record)",
 "· ¡nuevo récord!": "· new record!",
 "¡nuevo récord!": "new record!",
 "Sin medalla": "No medal",
 "¡Y esto no termina! Desde aquí cada desafío es nuevo, más largo y más difícil.": "And it doesn't end! From here every challenge is new, longer and harder.",
-"Superaste los 100 desafíos. ¡Leyenda! Prueba Kart Destruction sin fin.": "You cleared the 100 challenges. Legend! Try Endless Kart Destruction.",
 "Repetir este desafío": "Replay this challenge",
 "· garfio": "· grapple",
 "garfio": "grapple",
@@ -510,15 +343,9 @@ export const EXACT = {
 "Algo falló en la carrera. Ya nos llegó el aviso.": "Something went wrong in the race. We already got the report.",
 "Algo falló; si se queda quieto, pulsa Esc y carga la partida": "Something went wrong; if it freezes, press Esc and load the save",
 "¡Caíste a la lava!": "You fell into the lava!",
-"Caíste al mar de nubes": "You fell into the sea of clouds",
 "Caíste al vacío": "You fell into the void",
 "En juego": "Playing",
 "tu heroína": "your heroine",
-"En los desafíos no se cambia de héroe": "You can't change hero in challenges",
-"Portal de rescate": "Rescue portal",
-"Al caer al vacío, te lleva por un portal al siguiente lugar seguro. También aparecen dentro de algunas vasijas.": "When you fall into the void, it takes you through a portal to the next safe spot. They also appear inside some jars.",
-"Corazón extra": "Extra heart",
-"Un corazón más para siempre (empiezas con 5).": "One more heart forever (you start with 5).",
 "Tienes": "You have",
 "Armas": "Weapons",
 "Armaduras": "Armor",
@@ -543,12 +370,7 @@ export const EXACT = {
 "Monedas": "Coins",
 "Ya es tuyo": "Already yours",
 "Equipar": "Equip",
-"(en la historia, desde que consigues el bastón; en la Arena, siempre)": "(in the story, once you get the staff; in the Arena, always)",
 "vacío": "empty",
-"Al borde de la isla brilla un arco dorado: ¡el camino sigue más allá!": "A golden arch shines at the edge of the island: the path goes on!",
-"El camino continúa": "The path continues",
-"Volviste a la isla": "You're back on the island",
-"Una corriente de viento puede llevarte de vuelta con Vera: entra en ella": "A wind current can take you back to Vera: step into it",
 "El viento te dejó de vuelta": "The wind brought you back",
 "¡Nuevo récord!": "New record!",
 "Termina o sal del desafío primero": "Finish or leave the challenge first",
@@ -1666,12 +1488,7 @@ export const EXACT = {
 "La élite se compra cuando tengas un vehículo de Nivel 3": "Elite vehicles can be bought once you have a Tier 3 vehicle",
 "🔧 Mejoras del vehículo elegido": "🔧 Upgrades for the chosen vehicle",
 "Mejoras del vehículo elegido": "Upgrades for the chosen vehicle",
-"Para el Taller, la tienda de la aventura y todo lo que se paga con Monedas.": "For the Garage, the adventure shop and everything paid with Coins.",
 "Comprar directo con Gemas rinde más: 1 Gema vale 50 Monedas en la tienda, y al cambiarla por Monedas te da 40 a 45.": "Buying directly with Gems goes further: 1 Gem is worth 50 Coins in the shop, and exchanging it for Coins gives you 40 to 45.",
-"Paquetes de Gemas con dinero real.": "Gem packs for real money.",
-"Todavía no están a la venta": "Not on sale yet",
-": falta conectar el pago seguro. Mientras tanto, todas las Gemas se ganan jugando.": ": secure payment isn't connected yet. Meanwhile, all Gems are earned by playing.",
-"falta conectar el pago seguro. Mientras tanto, todas las Gemas se ganan jugando.": "secure payment isn't connected yet. Meanwhile, all Gems are earned by playing.",
 "Pronto": "Soon",
 "Bomba": "Bomb",
 "Cohete": "Rocket",
@@ -1803,17 +1620,8 @@ export const EXACT = {
 "¡Cuidado!": "Look out!",
 "Tu heroína": "Your heroine",
 "Equilibrada": "Balanced",
-"Tu personaje con el aspecto que elegiste. Sin puntos débiles.": "Your character with the look you chose. No weak points.",
 "Veloz": "Swift",
-"Corre un 15 % más rápido y esquiva más lejos.": "Runs 15% faster and dodges farther.",
-"Capitana del viento": "Wind captain",
-"Planea un 35 % más y su pulso de luz llega más lejos.": "Glides 35% longer and her light pulse reaches farther.",
 "Brazo fuerte": "Strong arm",
-"Sus golpes de bastón hacen 1 punto más de daño.": "Her staff hits do 1 more point of damage.",
-"Aguanta un 60 % más sin aire y nada más rápido.": "Holds 60% longer without air and swims faster.",
-"Dos corazones más y el fuego le hace menos daño.": "Two more hearts and fire hurts her less.",
-"Eco del abuelo": "Grandpa's echo",
-"Salta más alto, corre algo más y planea mejor.": "Jumps higher, runs a bit faster and glides better.",
 "Primer eco": "First echo",
 "Ojo atento": "Sharp eye",
 "Arqueóloga": "Archaeologist",
@@ -1875,16 +1683,21 @@ export const EXACT = {
 "Herrera del volcán: arregla todo a martillazos.": "Volcano blacksmith: fixes everything with a hammer.",
 "El abuelo más veloz del desguace.": "The fastest grandpa in the junkyard.",
 "La sombra que imita a los pilotos.": "The shadow that copies the drivers.",
-"No se pudieron cargar los personajes animados; se usan los de formas simples.": "Couldn't load the animated characters; using simple ones."
+"No se pudieron cargar los personajes animados; se usan los de formas simples.": "Couldn't load the animated characters; using simple ones.",
+"Ese nombre no está permitido. Prueba con otro.": "That name isn't allowed. Try another one.",
+"Ese nick no está permitido": "That nick isn't allowed",
+"Ese nombre no está permitido": "That name isn't allowed",
+"Ese lema no está permitido": "That motto isn't allowed",
+"Código copiado: pásaselo a tus amigos": "Code copied: send it to your friends",
+"🔒 Privacidad": "🔒 Privacy",
+"Privacidad": "Privacy",
+"⚠ Este navegador no deja guardar: tu progreso se perderá al cerrar el juego": "⚠ This browser can't save: your progress will be lost when you close the game",
+"Este navegador no deja guardar: tu progreso se perderá al cerrar el juego": "This browser can't save: your progress will be lost when you close the game"
 };
 export const TPL = [
 [
 "Este tramo se está resistiendo: ya perdiste todas tus vidas dos veces. ¿Quieres seguir en {x} en vez de {x}? Podrás seguir igual que ahora, solo será un poco más fácil.",
 "This stretch is putting up a fight: you've lost all your lives twice. Want to continue on {x} instead of {x}? You'll keep going just the same, only a bit easier."
-],
-[
-"Tienes {x} punto{x} de poder (piezas especiales + victorias en la Arena). Elige un hueco y luego el poder que quieres en él. Se lanzan con 1, 2 y 3{x}.",
-"You have {x} power point{x} (special pieces + Arena wins). Pick a slot and then the power you want in it. Cast them with 1, 2 and 3{x}."
 ],
 [
 "Rondas de 5 minutos para todos a la vez. Cada ronda suma tus destrozos al ranking de la semana (general y por zona). Termina en {x} d {x} h.",
@@ -1915,28 +1728,12 @@ export const TPL = [
 "The iPhone didn't allow sharing ({x}). Try again, or use «Open video» and Safari's Share button."
 ],
 [
-"✔ Todo tu progreso (aventura, taller, piezas, récords y trofeos) se guarda solo en el servidor.{x}",
-"✔ All your progress (adventure, garage, parts, records and trophies) is saved on the server automatically.{x}"
-],
-[
-"Todo tu progreso (aventura, taller, piezas, récords y trofeos) se guarda solo en el servidor.{x}",
-"All your progress (adventure, garage, parts, records and trophies) is saved on the server automatically.{x}"
-],
-[
-"¡El tiburón te vio! Apártate de la línea roja y, cuando quede cansado, dale una estocada [{x}]",
-"The shark saw you! Get off the red line and, when it's tired, stab it [{x}]"
-],
-[
 "Ponte delante de un pilar de cristal. Cuando embista, esquiva {x} y chocará contra el pilar.",
 "Stand in front of a crystal pillar. When it charges, dodge {x} and it will crash into the pillar."
 ],
 [
 "Nada hasta su cabeza y dale una estocada {x} justo después de que golpee. Esquiva la tinta.",
 "Swim to its head and stab it {x} right after it strikes. Dodge the ink."
-],
-[
-"Rompe su barrera: usa el pulso de luz {x} cerca de él, o devuélvele un orbe con el escudo {x}.",
-"Break its barrier: use the light pulse {x} near it, or reflect an orb with the shield {x}."
 ],
 [
 "Elige un nombre, un lema y diseña tu escudo. Cuesta ✧ {x} Monedas (unirse a una es gratis).",
@@ -1947,10 +1744,6 @@ export const TPL = [
 "🏁 Race: 1st {x} · 2nd {x} · 🏆 Cup: {x} · 💥 Destruction: 1st {x} · 2nd {x} · 🏅 Each new achievement: {x}"
 ],
 [
-"Cuando lance un orbe de hielo, mantén el escudo {x} mirando hacia él para devolvérselo.",
-"When it throws an ice orb, hold the shield {x} facing it to send it back."
-],
-[
 "Carrera: 1.º {x} · 2.º {x} · 🏆 Copa: {x} · 💥 Destrucción: 1.º {x} · 2.º {x} · 🏅 Cada logro nuevo: {x}",
 "Race: 1st {x} · 2nd {x} · 🏆 Cup: {x} · 💥 Destruction: 1st {x} · 2nd {x} · 🏅 Each new achievement: {x}"
 ],
@@ -1959,8 +1752,8 @@ export const TPL = [
 "({x}). Score points in the {x} races: your best attempt counts. Ends in {x} d {x} h."
 ],
 [
-"Cada héroe tiene su propia ventaja. Tienes {x} de {x} Piezas especiales.",
-"Each hero has their own perk. You have {x} of {x} Special Pieces."
+"¡Corre conmigo en Kart Destruction! Busca el juego y entra a la sala {x}",
+"Race me in Kart Destruction! Find the game and join room {x}"
 ],
 [
 "Se gana subiendo al podio de la {x} (cada podio es un trofeo nuevo).",
@@ -1981,14 +1774,6 @@ export const TPL = [
 [
 "Calidad gráfica ajustada a {x} para que el juego vaya más fluido",
 "Graphics quality set to {x} so the game runs smoother"
-],
-[
-"Llegaste a {x} m (sector {x}, {x}) y juntaste {x} chispas. Tu récord: {x} m.",
-"You reached {x} m (sector {x}, {x}) and collected {x} sparks. Your record: {x} m."
-],
-[
-"¡Se quedó atascado! Mira al anillo dorado y lanza el garfio {x}",
-"It got stuck! Look at the golden ring and throw the grapple {x}"
 ],
 [
 "🔧 Taller: blindaje {x}/3 · motor {x}/3 · embestida {x}/3 · pintura {x}",
@@ -2059,10 +1844,6 @@ export const TPL = [
 "of {x} · {x} pts · {x} wins · {x} podiums in {x} races"
 ],
 [
-"Tiempo de juego: {x} · Fragmentos: {x}/{x} · Logros: {x}/{x}",
-"Play time: {x} · Fragments: {x}/{x} · Achievements: {x}/{x}"
-],
-[
 "{x} · pintura {x} · blindaje {x} · motor {x} · embestida {x}",
 "{x} · paint {x} · armor {x} · engine {x} · ramming {x}"
 ],
@@ -2097,10 +1878,6 @@ export const TPL = [
 [
 "🚚 ¡Listo! Llegaron {x} {x}: tócala en «Continuar»",
 "🚚 Done! {x} {x} arrived: tap it in «Continue»"
-],
-[
-"¡Una raíz salió! Golpea su nudo brillante {x}",
-"A root came out! Hit its glowing knot {x}"
 ],
 [
 "🔒 Cómpralo primero (✧ {x} Monedas o 💎 {x} Gemas)",
@@ -2141,10 +1918,6 @@ export const TPL = [
 [
 "🎲 Perdiste el desafío: {x} se lleva tu {x}.",
 "🎲 You lost the challenge: {x} takes your {x}."
-],
-[
-"Grandes fragmentos: {x}/5 · Corazones: {x}",
-"Big fragments: {x}/5 · Hearts: {x}"
 ],
 [
 "¡Golpea el núcleo azul de su pecho! {x}",
@@ -2259,10 +2032,6 @@ export const TPL = [
 "Wreck {x} with the special attack"
 ],
 [
-"Fragmentos de Muelle Nublado: {x}/{x}",
-"Cloud Docks fragments: {x}/{x}"
-],
-[
 "{x} Pista: {x} · kart: {x} · premio: ✧ {x}.",
 "{x} Track: {x} · kart: {x} · prize: ✧ {x}."
 ],
@@ -2277,10 +2046,6 @@ export const TPL = [
 [
 "¿Reemplazar «{x}»? Pulsa otra vez",
 "Replace «{x}»? Press again"
-],
-[
-"🔒 Reúne {x} Piezas especiales ({x}/{x})",
-"🔒 Collect {x} Special Pieces ({x}/{x})"
 ],
 [
 "Necesitas {x} puntos de poder ({x}/{x})",
@@ -2323,10 +2088,6 @@ export const TPL = [
 "Finish {x} races on the podium"
 ],
 [
-"Reúne {x} Piezas especiales ({x}/{x})",
-"Collect {x} Special Pieces ({x}/{x})"
-],
-[
 "Tu mejor resultado: {x}.º lugar",
 "Your best result: {x} place"
 ],
@@ -2351,10 +2112,6 @@ export const TPL = [
 "Play {x} rounds of Destruction"
 ],
 [
-"Vuelve con Vera: {x} os espera",
-"Go back to Vera: {x} awaits"
-],
-[
 "{x} +{x} {x} del evento «{x}» · llevas {x}",
 "{x} +{x} {x} from the «{x}» event · you have {x}"
 ],
@@ -2377,10 +2134,6 @@ export const TPL = [
 [
 "¡{x} derribó a El Triturador!",
 "{x} took down The Shredder!"
-],
-[
-"Fragmentos encontrados: {x}/{x}",
-"Fragments found: {x}/{x}"
 ],
 [
 "· {x}.º en {x} · llevas 💥 {x} en {x} {x}",
@@ -2443,10 +2196,6 @@ export const TPL = [
 "{x} in {x} · you have 💥 {x} in {x} {x}"
 ],
 [
-"{x} de {x} Piezas especiales",
-"{x} of {x} Special Pieces"
-],
-[
 "{x} m · ✦ {x} · Récord {x} m · {x}",
 "{x} m · ✦ {x} · Record {x} m · {x}"
 ],
@@ -2473,10 +2222,6 @@ export const TPL = [
 [
 "¡{x} se une a tu equipo!",
 "{x} joins your team!"
-],
-[
-"¡Gracias por jugar, {x}!",
-"Thanks for playing, {x}!"
 ],
 [
 "¡Rayo láser! Sáltalo {x}",
@@ -2509,14 +2254,6 @@ export const TPL = [
 [
 "{x} se fue de la carrera",
 "{x} left the race"
-],
-[
-"Energía {x} · espera {x} s",
-"Energy {x} · cooldown {x} s"
-],
-[
-"Mi héroe: {x} · cambiar",
-"My hero: {x} · change"
 ],
 [
 "{x} para la Destrucción",
@@ -2575,10 +2312,6 @@ export const TPL = [
 "Relic ({x}/{x}) · +{x} ✧"
 ],
 [
-"Finales vistos: {x}/2",
-"Endings seen: {x}/2"
-],
-[
 "{x} · Premio: 1 pieza",
 "{x} · Prize: 1 piece"
 ],
@@ -2609,14 +2342,6 @@ export const TPL = [
 [
 "¡Meta! Llegaste {x}.º",
 "Finish! You came {x}"
-],
-[
-"Tiempo de juego: {x}",
-"Play time: {x}"
-],
-[
-"Fragmentos de {x}: {x}/{x}",
-"{x} fragments: {x}/{x}"
 ],
 [
 "Desafío {x} superado",
@@ -2775,10 +2500,6 @@ export const TPL = [
 "Win {x} races"
 ],
 [
-"Nuevo héroe: {x}",
-"New hero: {x}"
-],
-[
 "{x} para empezar",
 "{x} to start"
 ],
@@ -2935,10 +2656,6 @@ export const TPL = [
 "Stay on {x}"
 ],
 [
-"{x} como Lila",
-"{x} as Lila"
-],
-[
 "· récord: {x}",
 "· record: {x}"
 ],
@@ -3043,10 +2760,6 @@ export const TPL = [
 "+{x} damage"
 ],
 [
-"+{x} corazón{x}",
-"+{x} heart{x}"
-],
-[
 "{x} carreras",
 "{x} races"
 ],
@@ -3065,10 +2778,6 @@ export const TPL = [
 [
 "{x}.º lugar {x}",
 "{x} place {x}"
-],
-[
-"{x} Paquetes",
-"{x} Packs"
 ],
 [
 "Recoger {x} {x}",
@@ -3113,10 +2822,6 @@ export const TPL = [
 [
 "{x} de daño",
 "{x} damage"
-],
-[
-"{x} corazón{x}",
-"{x} heart{x}"
 ],
 [
 "Adquirir{x}",
@@ -3229,10 +2934,6 @@ export const TPL = [
 [
 "{x} se fue",
 "{x} left"
-],
-[
-"{x} {x} Gemas",
-"{x} {x} Gems"
 ],
 [
 "estela {x}",

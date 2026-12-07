@@ -5,21 +5,21 @@
 import { storeOf } from './logros.js';
 
 export const ZONE_PIECES = {
-  puerto_bruma: 'Pieza de la Bruma', bosque_colgante: 'Pieza de Raíz', ruinas_vidrio: 'Pieza de Vidrio',
-  ciudad_engranajes: 'Pieza de Engranaje', glaciar_eco: 'Pieza de Escarcha', ciudadela_orden: 'Pieza del Orden',
-  eco_olvidado: 'Pieza del Eco', forja_ignis: 'Pieza de Chispa', abismo_mareth: 'Pieza de Coral',
+  puerto_bruma: '', bosque_colgante: '', ruinas_vidrio: '',
+  ciudad_engranajes: '', glaciar_eco: '', ciudadela_orden: '',
+  eco_olvidado: '', forja_ignis: '', abismo_mareth: '',
 };
 
 const n = (sv, k) => { const v = storeOf(sv).n[k]; return Array.isArray(v) ? v.length : (v || 0); };
 export const MISIONES = [
-  { id: 'm_cazador', icon: '⚔', title: 'Cazadora de sombras', desc: 'Derrota 25 enemigos.', goal: 25, prog: sv => n(sv, 'enemigos') },
+  { id: 'm_cazador', icon: '⚔', title: '', desc: 'Derrota 25 enemigos.', goal: 25, prog: sv => n(sv, 'enemigos') },
   { id: 'm_rompe', icon: '⚱', title: 'Manos inquietas', desc: 'Rompe 15 vasijas o geodas.', goal: 15, prog: sv => n(sv, 'rotos') },
-  { id: 'm_frag', icon: '◆', title: 'Buscadora de ecos', desc: 'Reúne 15 fragmentos.', goal: 15, prog: sv => (sv.fragments || []).length },
-  { id: 'm_heroes', icon: '☺', title: 'Muchas caras', desc: 'Juega con 3 héroes distintos.', goal: 3, prog: sv => n(sv, 'heroes') },
-  { id: 'm_duelo', icon: '⚡', title: 'Gladiadora', desc: 'Gana 3 duelos en la Arena.', goal: 3, prog: sv => n(sv, 'duelos') },
-  { id: 'm_oleada', icon: '⛨', title: 'Muro', desc: 'Supera 5 oleadas en el modo cooperativo.', goal: 5, prog: sv => n(sv, 'oleadaMax') },
-  { id: 'm_infinito', icon: '∞', title: 'Sin fin', desc: 'Llega a 600 m sin fin.', goal: 600, prog: sv => n(sv, 'infinitoMax') },
-  { id: 'm_carrera', icon: '✦', title: 'Más rápida que el viento', desc: 'Gana 2 carreras de piezas.', goal: 2, prog: sv => n(sv, 'carreras') },
+  { id: 'm_frag', icon: '◆', title: '', desc: '', goal: 15, prog: sv => (sv.fragments || []).length },
+  { id: 'm_heroes', icon: '☺', title: 'Muchas caras', desc: '', goal: 3, prog: sv => n(sv, 'heroes') },
+  { id: 'm_duelo', icon: '⚡', title: 'Gladiadora', desc: '', goal: 3, prog: sv => n(sv, 'duelos') },
+  { id: 'm_oleada', icon: '⛨', title: 'Muro', desc: '', goal: 5, prog: sv => n(sv, 'oleadaMax') },
+  { id: 'm_infinito', icon: '∞', title: '', desc: '', goal: 600, prog: sv => n(sv, 'infinitoMax') },
+  { id: 'm_carrera', icon: '✦', title: '', desc: '', goal: 2, prog: sv => n(sv, 'carreras') },
 ];
 export const PIECE_TOTAL = Object.keys(ZONE_PIECES).length + MISIONES.length;
 export const piecesOf = sv => (sv && sv.piezas) || [];

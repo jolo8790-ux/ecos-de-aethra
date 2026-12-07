@@ -11,8 +11,8 @@ import { auraOf, titleOf } from './characters.js';
 
 export const ARENA_MODES = {
   duelo: { name: 'Duelo', icon: '⚔', desc: 'Todos contra todos. Gana quien consiga 3 KO.', goal: 3 },
-  coop: { name: 'Cooperativo', icon: '⛨', desc: 'Juntos contra oleadas de enemigos y jefes. El equipo tiene 6 vidas.', goal: 0 },
-  carrera: { name: 'Carrera de piezas', icon: '✦', desc: 'Atrapa piezas de luz antes que nadie. Gana quien junte 8.', goal: 8 },
+  coop: { name: 'Cooperativo', icon: '⛨', desc: '', goal: 0 },
+  carrera: { name: '', icon: '✦', desc: '', goal: 8 },
 };
 
 export const ARENA_ZONE = {
@@ -150,7 +150,7 @@ function spawnAt(i) {
 }
 const hex = n => '#' + n.toString(16).padStart(6, '0');
 const BAD = /\b(put[ao]s?|mierda|pendej[oa]s?|idiota|est[uú]pid[oa]|imb[eé]cil|boludo|pelotudo|cabr[oó]n|co[nñ]o|joder|verga|culiao|maric[oó]n|forro|hdp|fuck|shit|bitch)\b/gi;
-const QUICK = ['¡Hola! 👋', '¡Buena jugada!', '¡GG!', '¡Vamos equipo!', '¡Ayuda!', '¡Revancha!', '😂', '🔥'];
+const QUICK = ['', '', '¡GG!', '', '¡Ayuda!', '¡Revancha!', '😂', '🔥'];
 const MUTE = { play() {}, unlock() {} };
 
 export class Arena {
@@ -315,7 +315,7 @@ export class Arena {
     if (boss) { // jefe: un brote gigante; el de sombra lleva un aura que solo el pulso de luz deshace
       const e = add(n >= 10 ? 'automata' : 'sombra', 0, 0, -10);
       e.group.scale.setScalar(2); e.radius = 1.3; e.hp = e.maxHp = Math.round((10 + n * 2) * (1 + 0.5 * (Math.min(np, 12) - 1))); e.boss = true;
-      C.toast(`¡Oleada ${n}: llega un jefe!`); C.audio.play('roar'); C.audio.play('horn'); C.combat.shake(0.4, 1);
+      C.toast(`${n}`); C.audio.play('roar'); C.audio.play('horn'); C.combat.shake(0.4, 1);
     } else { C.toast(`Oleada ${n}`); C.audio.play('horn'); }
     for (let i = 0; i < count; i++) {
       const t = types[Math.floor(R() * types.length)], s = spots[Math.floor(R() * spots.length)];
@@ -432,7 +432,7 @@ export class Arena {
     C.fx.sparkle(f.player.pos.clone().setY(f.player.pos.y + 1), 30, 0xff8a6a); C.audio.play('ko', f.player.pos);
     f.player.mesh.visible = false; f.player.shadow.visible = false; f.player.koed = true;
     this._report(f, { t: 'ko', by: f.lastByT > 0 ? f.lastBy : null });
-    this.flash(`${f.name}: ¡KO!`, f.color);
+    this.flash(`${f.name}`, f.color);
   }
   _respawn(f, i) {
     const s = spawnAt(i ?? this.fighters.indexOf(f));
@@ -447,14 +447,14 @@ export class Arena {
   _syncRemotes(dt) {
     const C = this.ctx, peers = this.net.others().filter(p => p.pres && p.pres.s === 'arena');
     const ids = new Set(peers.map(p => p.id));
-    for (const f of [...this.fighters]) if (f.kind === 'remote' && !ids.has(f.id)) { if (f.plate) f.player.mesh.remove(f.plate); C.scene.remove(f.player.mesh); C.scene.remove(f.player.shadow); this.fighters.splice(this.fighters.indexOf(f), 1); C.toast(`${f.name} salió de la Arena`); this._chatAdd('', '', `${f.name} salió de la Arena`, true); }
+    for (const f of [...this.fighters]) if (f.kind === 'remote' && !ids.has(f.id)) { if (f.plate) f.player.mesh.remove(f.plate); C.scene.remove(f.player.mesh); C.scene.remove(f.player.shadow); this.fighters.splice(this.fighters.indexOf(f), 1); C.toast(`${f.name}`); this._chatAdd('', '', `${f.name}`, true); }
     for (const p of peers) {
       let f = this.fighters.find(x => x.id === p.id);
       const P = p.pres;
       if (!f) {
         const sp = C.audio.spatial(null), pl = new Player(C.scene, C.physics, sp, C.fx); sp.src = pl.pos; pl.remote = true; pl.damage = () => false; pl.blocks = () => false;
         f = this._fighter({ id: p.id, kind: 'remote', name: String(P.n || 'Jugador').slice(0, 16), player: pl, color: COLORS[(this.fighters.length) % COLORS.length], hero: null });
-        this.fighters.push(f); C.toast(`${f.name} entró en la Arena`); this._chatAdd('', '', `${f.name} entró en la Arena`, true);
+        this.fighters.push(f); C.toast(`${f.name}`); this._chatAdd('', '', `${f.name}`, true);
       }
       const pl = f.player;
       if (P.h !== f.hero && C.charLib()) { f.hero = P.h; pl.useModel(C.charLib(), heroLook(P.h, P.c || {})); pl.setFight(true); this._plate(f); }
@@ -541,7 +541,7 @@ export class Arena {
         if (ev.type === 'pulse') { C.pulseFx(ev.pos, ev.radius); C.combat.pulse(ev.pos, ev.radius); f.puSeq = (f.puSeq || 0) + 1; }
         if (ev.type === 'power' && playing) {
           const ok = C.powers.cast(pl, ev.id, () => this._powerFoes(f));
-          if (ok === 'none' && f.kind === 'p1') C.toast('Nadie al alcance de la telequinesis');
+          if (ok === 'none' && f.kind === 'p1') C.toast('');
           if (ok === true && this.net && f.kind === 'p1') {
             const tgt = ev.id === 'telequinesis' ? C.powers.lastTarget : null;
             const a = C.powers.lastAim;
@@ -587,11 +587,11 @@ export class Arena {
     const m = this.m, M = ARENA_MODES[this.mode];
     $('arenaMode').textContent = `${M.icon} ${M.name}${this.net ? ` · Sala ${this.opts.code || ''}` : ''}`;
     let info = '';
-    if (!m) info = this.net ? 'Conectando con la sala…' : '';
+    if (!m) info = this.net ? '' : '';
     else if (m.s === 'count') info = `${Math.ceil(m.t)}`;
-    else if (this.mode === 'coop') info = m.w ? `Oleada ${m.w} · Vidas del equipo ${'♥'.repeat(m.lv)}` : '¡Preparaos!';
-    else if (this.mode === 'duelo') info = `Primero en lograr ${(m && m.goal) || M.goal} KO · ${this.fighters.length} jugador${this.fighters.length === 1 ? '' : 'es'}`;
-    else info = `Primero en juntar ${M.goal} piezas`;
+    else if (this.mode === 'coop') info = m.w ? `${m.w}${'♥'.repeat(m.lv)}` : '¡Preparaos!';
+    else if (this.mode === 'duelo') info = `${(m && m.goal) || M.goal}${this.fighters.length}${this.fighters.length === 1 ? '' : 'es'}`;
+    else info = `${M.goal}`;
     $('arenaInfo').textContent = info;
     if (m && m.s === 'count') { const n = Math.ceil(m.t); if (n !== this._lastCount) { this._lastCount = n; this.flash(n > 0 ? String(n) : '¡Ya!', '#ffd27a'); this.ctx.audio.play(n > 0 ? 'beep' : 'go'); } }
     if (m && m.s === 'play' && this._lastCount !== 0) { this._lastCount = 0; this.flash('¡Ya!', '#ffd27a'); }
@@ -616,17 +616,17 @@ export class Arena {
     let rewards = [];
     if (this.mode === 'coop') {
       const cleared = Math.max(0, (m.w || 1) - 1);
-      title = cleared >= 5 ? '¡Gran defensa!' : 'Fin de la defensa';
+      title = cleared >= 5 ? '' : '';
       sub = `Superasteis ${cleared} oleada${cleared === 1 ? '' : 's'}.`;
-      if (sv) { const best = C.bumpMax('oleadaMax', cleared); rewards.push(`Mejor marca: ${best} oleadas (misión «Muro»: ${Math.min(best, 5)}/5)`); }
+      if (sv) { const best = C.bumpMax('oleadaMax', cleared); rewards.push(`${best}${Math.min(best, 5)}`); }
     } else {
       const won = m.win === myId;
       title = won ? '¡Victoria!' : `Gana ${esc(nameOf(m.win))}`;
       sub = this.mode === 'duelo' ? 'Duelo terminado.' : 'Carrera terminada.';
       if (won && sv) {
         const k = this.mode === 'duelo' ? 'duelos' : 'carreras', goal = this.mode === 'duelo' ? 3 : 2, v = C.bump(k);
-        if (C.addEcos) { C.addEcos(20); rewards.push('✧ +20 Monedas para la Armería'); }
-        rewards.push(this.mode === 'duelo' ? `Duelos ganados: ${v} (misión «Gladiadora»: ${Math.min(v, goal)}/${goal})` : `Carreras ganadas: ${v} (misión «Más rápida que el viento»: ${Math.min(v, goal)}/${goal})`);
+        if (C.addEcos) { C.addEcos(20); rewards.push(''); }
+        rewards.push(this.mode === 'duelo' ? `${v}${Math.min(v, goal)}${goal}` : `${v}${Math.min(v, goal)}${goal}`);
       }
       C.audio.play(won ? 'unlock' : 'hurt');
       if (won) C.music.stinger('victoria');
@@ -646,7 +646,7 @@ export class Arena {
   togglePause() {
     const box = $('arenaPauseBox'); const open = box.classList.contains('hidden');
     box.classList.toggle('hidden', !open); this.paused = open && !this.net;
-    $('arenaPauseNote').textContent = this.net ? 'La partida online sigue mientras tanto.' : '';
+    $('arenaPauseNote').textContent = this.net ? '' : '';
   }
 }
 const $ = id => document.getElementById(id);

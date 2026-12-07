@@ -1,3 +1,4 @@
+import { isBad } from './badwords.js';
 // Cuenta del jugador en el servidor: guarda sus trofeos, sus logros (la partida) y resuelve los desafíos.
 // No hay contraseña: cada navegador tiene una llave secreta de 16 letras, que también es el «código de jugador»
 // para recuperar la cuenta en otro dispositivo. Si el servidor no responde, el juego sigue con lo guardado aquí.
@@ -81,7 +82,7 @@ export const apuestaEstado = ep => withTok('/apuesta/estado', { ep });
 // los trofeos del servidor, en el formato de la partida
 export const fromServer = L => (L || []).map(t => ({ u: t.u, k: t.k, m: t.m, d: t.d, ...(t.f ? { f: t.f } : {}), ...(t.estado ? { e: t.estado } : {}), srv: 1 }));
 // ---------- amigos ----------
-export const setNick = nick => withTok('/cuenta/nick', { nick });
+export const setNick = nick => isBad(nick) ? Promise.resolve({ ok: false, error: 'Ese nick no está permitido' }) : withTok('/cuenta/nick', { nick });
 export const amigosLista = () => Cuenta.ok ? withTok('/amigos/lista') : Promise.resolve({ ok: false, error: 'sin cuenta' });
 export const amigosPedir = a => withTok('/amigos/pedir', { a });
 export const amigosResponder = (codigo, si) => withTok('/amigos/responder', { codigo, si });
@@ -98,9 +99,9 @@ export const generalResultado = (puesto, corredores) => withTok('/general/result
 export const generalTabla = (n = 20) => post('/general/tabla', { tok: Cuenta.ok ? Cuenta.tok : undefined, n });
 // ---------- comunidades ----------
 export const comMia = () => Cuenta.ok ? withTok('/comunidad/mia') : Promise.resolve({ ok: false, error: 'sin cuenta' });
-export const comCrear = (nombre, lema, escudo) => withTok('/comunidad/crear', { nombre, lema, escudo });
+export const comCrear = (nombre, lema, escudo) => isBad(nombre) || isBad(lema) ? Promise.resolve({ ok: false, error: 'Ese nombre no está permitido' }) : withTok('/comunidad/crear', { nombre, lema, escudo });
 export const comUnirse = codigo => withTok('/comunidad/unirse', { codigo });
 export const comSalir = () => withTok('/comunidad/salir');
-export const comEditar = (lema, escudo) => withTok('/comunidad/editar', { lema, escudo });
+export const comEditar = (lema, escudo) => isBad(lema) ? Promise.resolve({ ok: false, error: 'Ese lema no está permitido' }) : withTok('/comunidad/editar', { lema, escudo });
 export const comExpulsar = k => withTok('/comunidad/expulsar', { k });
 export const comLista = (q = '') => post('/comunidad/lista', { q });

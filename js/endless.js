@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 
 export const ENDLESS_ZONE = {
-  id: 'infinito', endless: true, title: 'Kart Destruction sin fin', subtitle: 'Llega tan lejos como puedas', seed: 9,
+  id: 'infinito', endless: true, title: '', subtitle: 'Llega tan lejos como puedas', seed: 9,
   sky: { top: 0x5aa8f0, bottom: 0xd8f0ff, fog: 0xcfe8ff, fogNear: 45, fogFar: 175 },
   light: { hemiSky: 0xe8f4ff, hemiGround: 0x5c6a50, sun: 0xfff1d6 },
   palette: { top: 0x7cc35a, side: 0x7a5a3c },
@@ -16,10 +16,10 @@ export const ENDLESS_ZONE = {
 };
 const BIOMES = [
   { name: 'Pradera flotante', surface: 'grass', music: 'infinito', top: 0x7cc35a, side: 0x7a5a3c, sky: [0x5aa8f0, 0xd8f0ff, 0xcfe8ff], deco: 'tree', crystal: 0x9ff0ff, foes: ['brote', 'avispa'] },
-  { name: 'Dunas del cielo', surface: 'sand', music: 'puerto', top: 0xe3c27a, side: 0xb07a4a, sky: [0x6ab0e8, 0xffe8c0, 0xf3dcb0], deco: 'rock', crystal: 0xffd27a, foes: ['brote', 'espora'] },
+  { name: '', surface: 'sand', music: 'puerto', top: 0xe3c27a, side: 0xb07a4a, sky: [0x6ab0e8, 0xffe8c0, 0xf3dcb0], deco: 'rock', crystal: 0xffd27a, foes: ['brote', 'espora'] },
   { name: 'Glaciar eterno', surface: 'snow', music: 'glaciar', top: 0xeef6ff, side: 0x8aa6c8, sky: [0x7aa8d8, 0xe8f4ff, 0xdde8f4], deco: 'pine', crystal: 0xbff4ff, foes: ['brote_hielo', 'avispa'] },
   { name: 'Forjas ardientes', surface: 'stone', music: 'forja', top: 0x6a4a40, side: 0x3a2a2a, sky: [0x2a1018, 0xff7a3a, 0x8a3a2a], deco: 'rock', crystal: 0xff8a3a, foes: ['automata', 'espora'], jets: true },
-  { name: 'Ruinas de cristal', surface: 'stone', music: 'ruinas', top: 0xb8a8d8, side: 0x6a5a8a, sky: [0x10183a, 0x6a4aa8, 0x3a3a6a], deco: 'crystal', crystal: 0xc8a8ff, foes: ['sombra', 'avispa', 'brote'] },
+  { name: '', surface: 'stone', music: 'ruinas', top: 0xb8a8d8, side: 0x6a5a8a, sky: [0x10183a, 0x6a4aa8, 0x3a3a6a], deco: 'crystal', crystal: 0xc8a8ff, foes: ['sombra', 'avispa', 'brote'] },
 ];
 const SECTOR_SEGS = 6;
 function rng(seed) { let s = (Math.floor(seed) * 9301 + 49297) % 233280 || 1; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
@@ -247,7 +247,7 @@ export class Endless {
         o.m.rotation.y += dt * 2; o.m.position.y = o.base + Math.sin(t * 3 + o.base) * 0.12;
         if (Math.abs(o.m.position.x - pl.pos.x) < 1 && Math.abs(o.m.position.z - pl.pos.z) < 1 && Math.abs(o.m.position.y - 1 - pl.pos.y) < 1.4) {
           o.taken = true; o.m.visible = false; this.chispas++; C.audio.play('crystal'); C.fx.sparkle(o.m.position, 10, 0xffffff);
-          if (this.chispas % 40 === 0) { pl.heal(1); C.toast(`✦ ${this.chispas} chispas: ¡un corazón!`); C.audio.play('heal'); }
+          if (this.chispas % 40 === 0) { pl.heal(1); C.toast(`${this.chispas}`); C.audio.play('heal'); }
         }
       }
       for (const f of s.flags) {
@@ -256,7 +256,7 @@ export class Endless {
           f.lit = true; f.cloth.material.color.setHex(0xffd27a); f.cloth.material.emissive.setHex(0x8a5a10);
           this.spawn = { x: f.pos.x, y: f.pos.y + 0.05, z: f.pos.z, f: f.h };
           C.audio.play('checkpoint'); C.fx.sparkle(f.f.position.clone().setY(f.f.position.y + 2.5), 20, 0xffd27a);
-          C.toast(`Bandera del sector ${f.id + 1} · ${Math.round(this.dist)} m`);
+          C.toast(`${f.id + 1}${Math.round(this.dist)}`);
         }
       }
     }

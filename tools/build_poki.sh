@@ -23,5 +23,9 @@ s=s.replace('<head>','<head>\n<script>window.__POKI_BUILD = 1;</script>',1)
 open(p,'w').write(s)
 P
 grep -q "cdn.jsdelivr" "$OUT/index.html" && echo "OJO: quedó un enlace al CDN" || true
+# JS sin comentarios ni espacios (más liviano; los nombres se conservan para no romper nada)
+E=$(mktemp -d); (cd "$E" && npm i esbuild@0.24.0 >/dev/null 2>&1)
+for f in "$OUT"/js/*.js "$OUT"/js/zones/*.js; do "$E/node_modules/.bin/esbuild" "$f" --minify-whitespace --minify-syntax --legal-comments=none --charset=utf8 --log-level=error --outfile="$f.min" && mv "$f.min" "$f"; done
+rm -rf "$E" "$OUT/tools" "$OUT/README.md"
 (cd "$OUT" && zip -qr -9 "$ZIP" .)
 ls -lh "$ZIP"

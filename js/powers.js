@@ -6,13 +6,13 @@ import { storeOf } from './logros.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const POWERS = [
-  { id: 'fuego', icon: '🔥', name: 'Ráfaga de fuego', desc: 'Un chorro de llamas en abanico que quema a todos los que tengas delante.', cost: 25, cd: 1.6, need: 0 },
-  { id: 'furia', icon: '✊', name: 'Furia de golpes', desc: 'Seis golpes seguidos a toda velocidad mientras avanzas.', cost: 30, cd: 3, need: 0 },
-  { id: 'hielo', icon: '❄', name: 'Ráfaga de hielo', desc: 'Un proyectil helado que congela a quien toca durante un rato.', cost: 30, cd: 3, need: 1 },
-  { id: 'levitar', icon: '🪶', name: 'Levitación', desc: 'Flotas en el aire unos segundos: sube con salto y baja con esquivar.', cost: 30, cd: 7, need: 2 },
-  { id: 'telequinesis', icon: '✋', name: 'Telequinesis', desc: 'Levantas al rival con la mente, lo dejas flotando indefenso y lo estrellas contra el suelo.', cost: 40, cd: 6, need: 4 },
-  { id: 'rayo', icon: '👁', name: 'Rayo de los ojos', desc: 'Dos rayos de luz salen de tus ojos y queman lo que miras.', cost: 45, cd: 6, need: 6 },
-  { id: 'flechas', icon: '🏹', name: 'Lluvia de flechas', desc: 'Miles de flechas caen del cielo sobre tus enemigos.', cost: 60, cd: 10, need: 8 },
+  { id: 'fuego', icon: '🔥', name: '', desc: '', cost: 25, cd: 1.6, need: 0 },
+  { id: 'furia', icon: '✊', name: '', desc: 'Seis golpes seguidos a toda velocidad mientras avanzas.', cost: 30, cd: 3, need: 0 },
+  { id: 'hielo', icon: '❄', name: '', desc: '', cost: 30, cd: 3, need: 1 },
+  { id: 'levitar', icon: '🪶', name: 'Levitación', desc: '', cost: 30, cd: 7, need: 2 },
+  { id: 'telequinesis', icon: '✋', name: 'Telequinesis', desc: '', cost: 40, cd: 6, need: 4 },
+  { id: 'rayo', icon: '👁', name: '', desc: '', cost: 45, cd: 6, need: 6 },
+  { id: 'flechas', icon: '🏹', name: '', desc: '', cost: 60, cd: 10, need: 8 },
 ];
 export const powerById = id => POWERS.find(p => p.id === id);
 export const ENERGY_MAX = 100;

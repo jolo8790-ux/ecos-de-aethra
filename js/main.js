@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { LANG, setLang } from './i18n.js';
-import { portal } from './portal.js'; // Poki (anuncios y avisos de juego); fuera del portal no hace nada // inglés / español (traduce lo que se ve; ver i18n.js)
+import { portal } from './portal.js';
+import { isBad } from './badwords.js'; // Poki (anuncios y avisos de juego); fuera del portal no hace nada // inglés / español (traduce lo que se ve; ver i18n.js)
 import { Input } from './input.js';
 import { trophyUrl } from './assetver.js';
 import { RaceBackdrop } from './racebg.js';
@@ -76,7 +77,7 @@ const $ = id => document.getElementById(id) || GHOST.get(id) || (GHOST.set(id, O
 // partidas vacías sin nombre (la escena de fondo del título que una versión guardó por error): se borran solas
 for (const { n, s: sv } of listSaves()) if (typeof sv.name !== 'string' && !(sv.playTime > 0) && !(sv.fragments || []).length && !Object.keys(sv.flags || {}).length) deleteSave(n);
 // ---------- mudanza: llegan las partidas desde la dirección vieja (#traspaso=CÓDIGO) ----------
-const NEW_HOME = 'https://ecos-de-aethra.rocketrip-jolo8790.workers.dev/';
+const NEW_HOME = 'https://kart-destruction.rocketrip-jolo8790.workers.dev/';
 addEventListener('hashchange', () => { if (/traspaso=/i.test(location.hash)) location.reload(); }); // si la pestaña ya estaba abierta, el enlace solo cambia el #: se recarga para traer la partida
 { const m = (location.hash + ' ' + location.search).match(/traspaso=([A-Z0-9]{10})/i);
   if (m) {
@@ -505,7 +506,7 @@ combat.onBreak = B => {
   // a veces, dentro de una vasija hay un Portal de rescate (uno, y con suerte dos)
   if (!challenge && save && !isAutoMode() && !B.loot && Math.random() < 0.13) {
     const n = Math.random() < 0.2 ? 2 : 1; items().portal = (items().portal || 0) + n; writeSave(save);
-    audio.play('unlock'); fx.sparkle(B.pos.clone().setY(B.pos.y + 0.6), 24, 0x9a7aff); toast(`🌀 ¡Encontraste ${n === 2 ? 'dos Portales' : 'un Portal'} de rescate! Úsalo cuando caigas (${input.isTouch ? 'botón 🌀' : input.usingGamepad ? 'salto sin saltos restantes' : 'tecla B'})`); updatePortalHUD();
+    audio.play('unlock'); fx.sparkle(B.pos.clone().setY(B.pos.y + 0.6), 24, 0x9a7aff); toast(`🌀 ¡Encontraste ${n === 2 ? 'dos Portales' : ''} de rescate! Úsalo cuando caigas (${input.isTouch ? 'botón 🌀' : input.usingGamepad ? 'salto sin saltos restantes' : 'tecla B'})`); updatePortalHUD();
   }
   const pid = zone && 'pz_' + zone.id;
   if (B.id === pieceBk && save && !piecesOf(save).includes(pid)) { world.spawnPieza(pid, B.pos.clone().setY(B.pos.y - 0.45)); fx.sparkle(B.pos, 30, 0xffe08a); toast('¡Algo dorado brilla entre los pedazos!'); }
@@ -528,7 +529,7 @@ function announcePiece(name) {
   const extra = [];
   const h = HEROES.find(x => x.need === n); if (h) extra.push(`¡${h.name} se une a tu equipo!`);
   toast(`⚙ ${name} (${n}/${PIECE_TOTAL})${extra.length ? ' · ' + extra.join(' ') : ''}`);
-  if (h) achvQ.push({ icon: '☺', title: `Nuevo héroe: ${h.name}`, desc: `${h.perk}. Cámbialo con H o desde la pausa.`, kicker: 'Héroe desbloqueado' });
+  if (h) achvQ.push({ icon: '☺', title: `${h.name}`, desc: `${h.perk}. Cámbialo con H o desde la pausa.`, kicker: '' });
 }
 // misiones cumplidas: cada una da una pieza
 function checkMissions() {
@@ -550,7 +551,7 @@ function collectRelic(it) {
   const n = save.relics.length, before = player.maxHp;
   applyAbilities(); if (player.maxHp > before) player.hp = player.maxHp;
   logro('primera_reliquia'); if (n >= RELIC_TOTAL) logro('todas_reliquias');
-  toast(n === RELIC_TOTAL ? '¡Encontraste todas las Reliquias!' : `Reliquia (${n}/${RELIC_TOTAL}) · +${ECO_REWARD.reliquia} ✧`);
+  toast(n === RELIC_TOTAL ? '' : `Reliquia (${n}/${RELIC_TOTAL}) · +${ECO_REWARD.reliquia} ✧`);
   writeSave(save);
 }
 
@@ -562,7 +563,7 @@ function collectFragment(it) {
   audio.play('fragment');
   updateHUD();
   const total = zone.fragments.length, got = zone.fragments.filter(f => save.fragments.includes(f.id)).length;
-  toast(got === total ? '¡Encontraste todos los fragmentos de esta zona!' : `Fragmento encontrado (${got}/${total})`);
+  toast(got === total ? '' : `Fragmento encontrado (${got}/${total})`);
   logro('primer_fragmento'); if (got === total) logro('zona_completa');
   if (STORY_FRAGS.every(f => save.fragments.includes(f))) logro('todos_fragmentos');
   writeSave(save);
@@ -614,9 +615,9 @@ const HERO_SWAP = {
   kael: { name: 'Max', labels: ['Max'], male: true },
   marta: { name: 'Vera', labels: ['Capitana Vera'], cap: true },
   tomas: { name: 'Bruno', labels: ['Bruno'], male: true },
-  nerea: { name: 'Marina', labels: ['Marina, la buzo'] },
-  brasa: { name: 'Chispa', labels: ['Chispa, la herrera'] },
-  ilan: { name: 'Tito', labels: ['Abuelo Tito', 'Eco de Tito'], male: true },
+  nerea: { name: 'Marina', labels: [''] },
+  brasa: { name: 'Chispa', labels: [''] },
+  ilan: { name: 'Tito', labels: ['Abuelo Tito', ''], male: true },
 };
 function adaptLine(l) {
   const H = save && save.hero && HERO_SWAP[save.hero]; if (!H || !l || typeof l.text !== 'string') return l;
@@ -640,52 +641,52 @@ function adaptLine(l) {
 // Cada personaje habla a su manera: una muletilla al empezar a hablar y frases propias al llegar a una isla,
 // antes y después de cada jefe y al tocar un Sello.
 const PERSONA = {
-  kael: { inter: ['Hmph.', 'Vale.', 'Sin prisa, pero sin pausa.', 'Ya veo.'],
-    intro: ['Silencioso... demasiado silencioso. Me gusta.', 'Nadie me verá llegar. Así es como trabajo.', 'Rápido y sin ruido: entro, encuentro el fragmento y salgo.'],
-    boss: ['Grande y lento. Justo como me gustan.', 'Tú pegas fuerte; yo soy más rápido.', 'No me alcanzarás ni una vez.'],
-    win: ['Demasiado fácil.', 'Ni un rasguño. Bueno... casi.', 'Siguiente.'],
-    sello: ['Ni las trampas me frenan.'] },
-  marta: { inter: ['¡Por todos los vientos!', '¡Rumbo firme!', 'Escucha a tu capitana.', '¡Ja!'],
-    intro: ['¡Tierra a la vista! Mi dirigible nunca falla.', 'Treinta años surcando cielos y esta isla aún me sorprende.', 'Tripulación de uno: yo. ¡Adelante!'],
-    boss: ['¡He capeado tormentas peores que tú!', '¡A sus puestos! Esto va a ser movido.', 'Ninguna bestia detiene a esta capitana.'],
-    win: ['¡Victoria! Esto lo apunto en el cuaderno de bitácora.', '¡Ja! ¡Así se navega!', 'Otra historia para contar en el puerto.'],
-    sello: ['¡Viento a favor! Ese Sello era mío.'] },
-  tomas: { inter: ['¡Uau!', '¡Ala!', '¡Qué pasada!', 'Eh... ¿vale?'],
-    intro: ['¡Esto es enorme! Cuando se lo cuente a todos no se lo van a creer.', '¡Huele raro! ¡Me encanta!', 'Mi bastón pega fuerte, ya verás.'],
-    boss: ['¡E-es gigante! ...¡Pero no tengo miedo! Bueno, un poquito.', '¡Ven aquí, grandullón!', '¡Mi bastón y yo contra ti!'],
-    win: ['¡LO HE HECHO! ¡¿Lo habéis visto?!', '¡Toma ya! ¡Soy un héroe de verdad!', '¡Choca esos cinco! ...Ah, que estoy solo.'],
-    sello: ['¡Ha sido como el mejor juego del mundo!'] },
-  nerea: { inter: ['Tranquila...', 'Respira hondo.', 'Mmm.', 'Como las mareas.'],
-    intro: ['Aquí arriba el aire pesa distinto que bajo el mar.', 'Las corrientes de esta isla cuentan historias. Hay que saber escucharlas.', 'Sin agua alrededor me siento rara... pero vamos.'],
-    boss: ['He visto criaturas más grandes en las fosas de los Arrecifes.', 'Calma. Cada ola tiene su ritmo; la tuya también.', 'Contengo la respiración... y voy.'],
-    win: ['Como una ola que rompe y se va.', 'Ya está. Que el mar te acoja.', 'Respira. Lo hemos conseguido.'],
-    sello: ['Fluir, no forzar. Así se pasa cualquier sendero.'] },
-  brasa: { inter: ['¡Por el yunque!', '¡Ja!', '¡A martillazos!', '¡Fuego!'],
-    intro: ['Esta isla necesita más calor. Y yo lo traigo.', 'Huelo a metal viejo. Aquí hay cosas que forjar.', '¡Que tiemble la isla, que llega la herrera!'],
-    boss: ['¡Te voy a dejar más plano que una herradura!', 'He doblado acero más duro que tu caparazón.', '¡A la forja contigo!'],
-    win: ['¡Bien templado! Esa pelea tenía buen acero.', '¡Ja! Ni sudé. Bueno, sí: soy herrera.', 'Esto lo funde todo.'],
-    sello: ['¡Caliente, caliente! Ese Sello ya es mío.'] },
-  ilan: { inter: ['Ah...', 'Lo recuerdo bien.', 'Ay, ay, ay.', 'Paciencia.'],
-    intro: ['Hacía tanto que no pisaba esta isla... sigue igual de hermosa.', 'Cuando era joven crucé estos caminos con tu abuela. ¡Qué tiempos!', 'Los ecos me reconocen. Me están esperando.'],
-    boss: ['Te sellé una vez. Puedo volver a hacerlo.', 'Viejo, sí. Lento, nunca.', 'Muchos años de aventuras me miran desde estos huesos.'],
-    win: ['Ya descansa, criatura.', 'Ah, todavía me queda fuerza en el bastón.', 'Igual que en los viejos tiempos.'],
-    sello: ['Las rodillas me crujen... pero el sendero es mío.'] },
+  kael: { inter: ['Hmph.', 'Vale.', '', ''],
+    intro: ['Silencioso... demasiado silencioso. Me gusta.', '', ''],
+    boss: ['', '', ''],
+    win: ['', '', 'Siguiente.'],
+    sello: [''] },
+  marta: { inter: ['', '', '', '¡Ja!'],
+    intro: ['', '', ''],
+    boss: ['', '', 'Ninguna bestia detiene a esta capitana.'],
+    win: ['', '', ''],
+    sello: [''] },
+  tomas: { inter: ['¡Uau!', '¡Ala!', '', ''],
+    intro: ['', '', ''],
+    boss: ['', '', ''],
+    win: ['', '', ''],
+    sello: [''] },
+  nerea: { inter: ['Tranquila...', 'Respira hondo.', 'Mmm.', ''],
+    intro: ['', '', ''],
+    boss: ['', '', ''],
+    win: ['', '', ''],
+    sello: [''] },
+  brasa: { inter: ['', '¡Ja!', '', '¡Fuego!'],
+    intro: ['', '', ''],
+    boss: ['', '', ''],
+    win: ['', '', ''],
+    sello: [''] },
+  ilan: { inter: ['Ah...', '', 'Ay, ay, ay.', 'Paciencia.'],
+    intro: ['', '', ''],
+    boss: ['', '', ''],
+    win: ['', '', ''],
+    sello: [''] },
   // estilos de tu heroína
-  encapuchado: { inter: ['Shh...', 'Mmm.', 'En silencio.', 'Bien.'],
-    intro: ['Entre sombras se ve lo que otros no ven.', 'Nadie sabe quién soy. Mejor así.', 'La capucha bien puesta. Vamos.'],
-    boss: ['No me verás venir.', 'Las sombras están de mi lado.', 'Un golpe certero basta.'],
-    win: ['Desaparece como una sombra al mediodía.', 'Silencio otra vez. Perfecto.', 'Hecho. Nadie lo sabrá.'],
-    sello: ['Ni una trampa me ha rozado.'] },
-  maga: { inter: ['Interesante...', 'Según mis libros...', 'Fascinante.', '¡Oh!'],
-    intro: ['Siento la magia del Eco latiendo en esta isla.', 'Tomaré notas. Esta isla merece un capítulo entero.', 'Las runas de aquí son antiquísimas... ¡qué maravilla!'],
-    boss: ['Conozco el hechizo perfecto para ti.', 'Teoría aprendida. Ahora, la práctica.', '¡Por la luz del Eco!'],
-    win: ['Exactamente como predijeron mis cálculos.', 'La magia nunca falla si se estudia.', 'Un experimento muy exitoso.'],
-    sello: ['Una secuencia de saltos perfectamente calculada.'] },
-  caballero: { inter: ['¡Por Kart Destruction!', 'Con honor.', 'Firme.', '¡A la carga!'],
-    intro: ['Mi armadura brilla y mi juramento también: protegeré esta isla.', 'Ninguna amenaza quedará en pie mientras yo esté aquí.', 'Caballero, a su servicio.'],
-    boss: ['¡En guardia, bestia!', '¡Por mi honor, caerás!', 'Mi escudo no retrocede.'],
-    win: ['¡Victoria con honor!', 'Una batalla digna de canciones.', 'Descansa, criatura. Has luchado bien.'],
-    sello: ['Un sendero digno de un caballero.'] },
+  encapuchado: { inter: ['Shh...', 'Mmm.', '', 'Bien.'],
+    intro: ['', '', ''],
+    boss: ['', '', ''],
+    win: ['', 'Silencio otra vez. Perfecto.', ''],
+    sello: [''] },
+  maga: { inter: ['Interesante...', '', 'Fascinante.', '¡Oh!'],
+    intro: ['', '', ''],
+    boss: ['', '', ''],
+    win: ['', '', ''],
+    sello: [''] },
+  caballero: { inter: ['', '', 'Firme.', ''],
+    intro: ['', '', ''],
+    boss: ['', '', ''],
+    win: ['', '', 'Descansa, criatura. Has luchado bien.'],
+    sello: [''] },
 };
 const STYLE_PERSONA = { kael: 'encapuchado', marta: 'maga', tomas: 'caballero' };
 function heroPersona() {
@@ -797,7 +798,7 @@ function updateGoal(dt) {
   if (g0 && /^(Prólogo|Capítulo)[^.]*completado\.\s*/i.test(g0.text)) {
     const nx = zone.chapterEnd && zone.chapterEnd.next && ZONES[zone.chapterEnd.next.zone];
     const rest = g0.text.replace(/^(Prólogo|Capítulo)[^.]*completado\.\s*/i, '');
-    const t = zone.id === 'puerto_bruma' ? 'Habla con Vera para zarpar hacia el Árboles Gigantes' : nx ? `Vuelve con Vera: ${nx.title} os espera` : (rest.charAt(0).toUpperCase() + rest.slice(1));
+    const t = zone.id === 'puerto_bruma' ? '' : nx ? `${nx.title}` : (rest.charAt(0).toUpperCase() + rest.slice(1));
     g = { ...g0, text: t };
   }
   $('objective').classList.toggle('hidden', state === 'title');
@@ -886,9 +887,9 @@ function showFinaleCard(c, F, all, other) {
   {
     showEndCard({
       kicker: 'Final', title: F.title,
-      stats: `Tiempo de juego: ${fmtTime(save.playTime)}<br>Fragmentos encontrados: ${save.fragments.length}/${all}<br>Finales vistos: ${['a', 'b'].filter(x => save.flags['final_' + x]).length}/2`,
-      sub: (save.flags['final_' + other] ? 'Viste los dos finales. ' : 'Hay otro final: vuelve al altar y elige el otro camino. ') + 'Gracias por jugar Kart Destruction.',
-      next: { label: 'Capítulo extra: El Eco Olvidado', zone: 'eco_olvidado', cp: 'llegada' },
+      stats: `${fmtTime(save.playTime)}${save.fragments.length}${all}${['a', 'b'].filter(x => save.flags['final_' + x]).length}`,
+      sub: (save.flags['final_' + other] ? '' : '') + 'Gracias por jugar Kart Destruction.',
+      next: { label: '', zone: 'eco_olvidado', cp: 'llegada' },
     });
     $('fade').style.opacity = 0;
   }
@@ -920,21 +921,7 @@ function playCredits(sv, then) {
   const nick = escapeHtml(slotName(sv, getSlot()));
   const got = Object.keys(storeOf(sv).got).length;
   let all = 0; for (const z of Object.values(ZONES_BASE)) all += z.fragments.length;
-  $('creditsRoll').innerHTML = `
-    <h3>Think Animation Studio presenta</h3>
-    <p class="big">Kart Destruction</p>
-    <h3>Producción ejecutiva</h3><p>Jorge Chaparro</p><p class="small">CEO de Think Animation Studio</p>
-    <h3>Una producción de</h3><p>Think Animation Studio</p>
-    <h3>Protagonista</h3><p>${nick} como Lila</p>
-    <h3>Reparto</h3><p>Lila</p><p>Capitana Vera</p><p>Max</p><p>Bruno</p><p>Tito, el eco del abuelo</p><p>Chispa, la herrera del Volcán</p><p>Marina, la buzo de los Arrecifes</p><p>Barón Negro y el Sombra Oscura</p>
-    <h3>Historia, diseño, programación y música</h3><p>Creados con Claude (Anthropic)</p>
-    <h3>Personajes y animaciones</h3><p>KayKit Adventurers</p><p class="small">Kay Lousberg (CC0)</p>
-    <h3>Jefes, enemigos y decorados</h3><p>Hunyuan3D 2.1 (Tencent)</p><p class="small">a partir de imágenes de SDXL</p>
-    <h3>Motor 3D</h3><p>three.js</p>
-    <h3>Tipografía</h3><p>Fredoka</p>
-    <h3>Tu aventura</h3><p class="small">Tiempo de juego: ${fmtTime(sv.playTime || 0)} · Fragmentos: ${sv.fragments.length}/${all} · Logros: ${got}/${LOGROS.length}</p>
-    <h3>&nbsp;</h3><p class="big" style="font-size:clamp(26px,4vw,40px)">¡Gracias por jugar, ${nick}!</p>
-    <p class="small">© Think Animation Studio</p>`;
+  $('creditsRoll').innerHTML = `${nick}${fmtTime(sv.playTime || 0)}${sv.fragments.length}${all}${got}${LOGROS.length}${nick}`;
   const prev = state; state = 'credits';
   $('credits').classList.remove('hidden'); $('bCreditsSkip').classList.add('hidden');
   setTimeout(() => $('bCreditsSkip').classList.remove('hidden'), 2500);
@@ -985,8 +972,8 @@ function updateCutscene(dt) {
     const total = zone.fragments.length;
     showEndCard({
       kicker: 'Fin del prólogo', title: 'Rumbo al Árboles Gigantes', sub: '',
-      stats: `Tiempo de juego: ${fmtTime(save.playTime)}<br>Fragmentos de Muelle Nublado: ${S.frags()}/${total}<br>Max: ${S.has('kael_visto') ? 'lo conociste en los islotes' : 'no lo encontraste'}`,
-      next: { label: 'Continuar: Capítulo 1', zone: 'bosque_colgante', cp: 'llegada' },
+      stats: `${fmtTime(save.playTime)}${S.frags()}${total}${S.has('kael_visto') ? 'lo conociste en los islotes' : 'no lo encontraste'}`,
+      next: { label: '', zone: 'bosque_colgante', cp: 'llegada' },
     });
     $('fade').style.opacity = 0;
   }
@@ -994,12 +981,12 @@ function updateCutscene(dt) {
 // viaje al siguiente destino: un fundido con el nombre de la isla y la historia continúa allí
 function voyage(next) {
   const Z = ZONES[next.zone]; if (!Z) return;
-  const done = zone && zone.fragments ? `Fragmentos de ${zone.title.replace(/^(El|La|Las|Los) /, '')}: ${S.frags()}/${zone.fragments.length}` : '';
+  const done = zone && zone.fragments ? `${zone.title.replace(/^(El|La|Las|Los) /, '')}${S.frags()}${zone.fragments.length}` : '';
   state = 'voyage'; player.frozen = true; document.body.classList.add('cine');
   music.stinger('capitulo'); audio.play('glide');
   $('fade').style.opacity = 1;
   setTimeout(() => {
-    $('voyageKicker').textContent = next.zone === 'abismo_mareth' ? 'El submarino de Vera se sumerge' : 'El dirigible de Vera zarpa rumbo a';
+    $('voyageKicker').textContent = next.zone === 'abismo_mareth' ? '' : '';
     $('voyageTitle').textContent = Z.title; $('voyageSub').textContent = done;
     const v = $('voyage'); v.classList.add('hidden'); void v.offsetWidth; v.classList.remove('hidden');
   }, 500);
@@ -1028,8 +1015,8 @@ function showChapterEnd() {
   const total = zone.fragments.length, ce = zone.chapterEnd || {};
   const big = ['gran_fragmento_1', 'gran_fragmento_2', 'gran_fragmento_3', 'gran_fragmento_4', 'gran_fragmento_5'].filter(f => save.flags[f]).length;
   showEndCard({
-    kicker: ce.kicker || 'Fin del capítulo', title: ce.title || zone.title,
-    stats: `Tiempo de juego: ${fmtTime(save.playTime)}<br>Fragmentos de ${zone.title.replace(/^(El|La|Las|Los) /, '')}: ${S.frags()}/${total}<br>Grandes fragmentos: ${big}/5 · Corazones: ${player.maxHp}`,
+    kicker: ce.kicker || '', title: ce.title || zone.title,
+    stats: `${fmtTime(save.playTime)}${zone.title.replace(/^(El|La|Las|Los) /, '')}${S.frags()}${total}${big}${player.maxHp}`,
     sub: ce.sub || '', next: ce.next,
   });
 }
@@ -1088,7 +1075,7 @@ function handleHazards(dt) {
 function handlePlayerEvents() {
   for (const ev of player.events) {
     if (ev.type === 'gustWarn') { fx.wind(player.pos, ev.dir.x, ev.dir.z); audio.play('glide'); input.rumble(120, 0.25); }
-    if (ev.type === 'tired') toast('¡El planeador se cansó! Aterriza o busca una corriente de aire');
+    if (ev.type === 'tired') toast('');
     if (ev.type === 'hurt') { if (bossActive) bossHurt = true; combat.shake(0.25, 0.25); input.rumble(220, 0.7); $('hudHearts').classList.remove('hit'); void $('hudHearts').offsetWidth; $('hudHearts').classList.add('hit'); }
     if (ev.type === 'dead') startDeath();
     if (ev.type === 'pulse') doPulse(ev.pos, ev.radius);
@@ -1127,13 +1114,13 @@ function seaAfter(dt) {
   if (state === 'play') {
     const got = player.inSub ? 0 : sea.takeBubble(p);
     if (got) { player.air = Math.min(1, player.air + got); audio.play('bubble'); if (!isAutoMode() && bump('burbujas') >= 15) logro('pulmones'); fx.sparkle(p.clone().setY(p.y + 1), 10, 0xcff6ff); }
-    for (const h of sea.update(dt, player, camera, !!player.inSub)) if (player.damage(1, h.from)) { player.vel.copy(h.push); audio.play('fire'); toast('¡Una medusa! Su picadura quema'); }
+    for (const h of sea.update(dt, player, camera, !!player.inSub)) if (player.damage(1, h.from)) { player.vel.copy(h.push); audio.play('fire'); toast(''); }
     // criaturas: tiburones, pulpos, erizos y medusas eléctricas
-    const HIT_MSG = { shark: '¡Un tiburón! Cuando agite la cola, apártate de su línea roja', octo: '¡Un tentáculo! Si brilla, aléjate de ese lado', urchin: '¡Erizo! Sus púas no se tocan', zap: '¡Descarga! Cuando la medusa amarilla parpadee, aléjate' };
-    { const K = sea.foes.king(); if (K && !kingCardShown && !isAutoMode() && K.pos.distanceTo(player.pos) < 13) { kingCardShown = true; sea.foes.hold = true; showBossCard('pulpo', 'el Pulpo Rey', () => { sea.foes.hold = false; }); } }
+    const HIT_MSG = { shark: '', octo: '¡Un tentáculo! Si brilla, aléjate de ese lado', urchin: '¡Erizo! Sus púas no se tocan', zap: '' };
+    { const K = sea.foes.king(); if (K && !kingCardShown && !isAutoMode() && K.pos.distanceTo(player.pos) < 13) { kingCardShown = true; sea.foes.hold = true; showBossCard('pulpo', '', () => { sea.foes.hold = false; }); } }
     for (const h of sea.foes.update(dt, player, { inDome: !!sea.inDome(p), auto: isAutoMode(), surface: sea.surface })) if (player.damage(1, h.from)) { player.vel.copy(h.push); audio.play(h.kind === 'zap' ? 'zap' : h.kind === 'urchin' ? 'fire' : 'hitHeavy'); combat.shake(0.2, 0.25); onceToast('mr_' + h.kind, HIT_MSG[h.kind]); }
     for (const ev of sea.foes.events.splice(0)) {
-      if (ev.type === 'sharkAim') { audio.play('growl', ev.pos); onceToast('mr_shark_aim', `¡El tiburón te vio! Apártate de la línea roja y, cuando quede cansado, dale una estocada [${keyOf('attack')}]`); }
+      if (ev.type === 'sharkAim') { audio.play('growl', ev.pos); onceToast('mr_shark_aim', `${keyOf('attack')}`); }
       else if (ev.type === 'sharkCharge') { audio.play('roar', ev.pos); input.rumble(160, 0.5); }
       else if (ev.type === 'octoWind') audio.play('windup', ev.pos);
       else if (ev.type === 'octoSlam') { audio.play('stomp', ev.pos); combat.shake(0.15, 0.2); }
@@ -1144,7 +1131,7 @@ function seaAfter(dt) {
       else if (ev.type === 'foeDie') {
         audio.play('enemyDie', ev.pos); fx.sparkle(ev.pos, 24, 0xbff4ff); if (vfx) vfx.burst(ev.pos, 0x9fe8ff, 30, 1.4, 0.2);
         if (!isAutoMode()) addEcos(ev.kind === 'king' ? 10 : ev.kind === 'shark' ? 4 : 3, ev.pos);
-        if (ev.kind === 'king') { S.set(ev.flag || 'mr_pulpo'); music.stinger('hallazgo'); toast('¡El Pulpo Rey huye a su grieta! La hélice queda libre'); world.refreshItems && world.refreshItems(); }
+        if (ev.kind === 'king') { S.set(ev.flag || 'mr_pulpo'); music.stinger('hallazgo'); toast(''); world.refreshItems && world.refreshItems(); }
       }
     }
     if (player.events.some(e => e.type === 'swimdash')) { fx._spawn(player.pos.clone().setY(player.pos.y + 1), new THREE.Vector3(0, 0.6, 0), { life: 0.6, size: 0.3, grow: 1.5, color: 0xe8fbff, opacity: 0.5, grav: 0 }); }
@@ -1203,7 +1190,7 @@ function drownDeath() {
   player.hp -= 1; $('hudHearts').classList.remove('hit'); void $('hudHearts').offsetWidth; $('hudHearts').classList.add('hit');
   if (player.hp <= 0) { player.hp = 0; startDeath(); return; }
   setSub(false, true); respawn(save.checkpoint); player.air = 1; player.vel.set(0, 0, 0);
-  toast('Te quedaste sin aire: vuelves al último farol con un corazón menos');
+  toast('');
 }
 function restartSeaLevel() {
   const pre = zone.flagPrefix || 'mr_';
@@ -1212,7 +1199,7 @@ function restartSeaLevel() {
   setSub(false, true); clearSeaFx(); writeSave(save);
   $('fade').style.opacity = 0; state = 'play';
   enterZone(zone.id, zone.start.id);
-  toast('Sin corazones: el nivel empieza de nuevo');
+  toast('');
 }
 function setSub(on, silent) {
   const sea = world.sea; if (!sea) { player.inSub = false; return; }
@@ -1227,7 +1214,7 @@ function setSub(on, silent) {
 // el viento del Sello: fundido, aparecer junto al farol de vuelta y guardar allí
 function warpTo(cp) {
   $('fade').style.opacity = 1; player.frozen = true; fx.rainbow(player.pos.clone().setY(player.pos.y + 1), 30);
-  setTimeout(() => { save.checkpoint = cp; respawn(cp); writeSave(save); player.frozen = false; $('fade').style.opacity = 0; toast('El viento del Sello te devolvió al camino'); fx.sparkle(player.pos.clone().setY(player.pos.y + 1), 30, 0xbff4ff); if (vfx) { vfx.circle(player.pos, 0xbff4ff, 2.6, 1.6); vfx.ascend(player.pos, 0xbff4ff, 1.4, 1); } }, 700);
+  setTimeout(() => { save.checkpoint = cp; respawn(cp); writeSave(save); player.frozen = false; $('fade').style.opacity = 0; toast(''); fx.sparkle(player.pos.clone().setY(player.pos.y + 1), 30, 0xbff4ff); if (vfx) { vfx.circle(player.pos, 0xbff4ff, 2.6, 1.6); vfx.ascend(player.pos, 0xbff4ff, 1.4, 1); } }, 700);
 }
 function startDeath() {
   if (state === 'dead') return;
@@ -1246,7 +1233,7 @@ function updateDeath(dt) {
     player.hp = player.maxHp; player.invuln = 1.5;
     respawn(save.checkpoint);
     $('fade').style.opacity = 0; state = 'play';
-    toast('Lila se levanta junto al farol');
+    toast('');
     if (!challenge && !isAutoMode() && ++lossStreak >= 2) offerLowerDifficulty();
   }
 }
@@ -1297,7 +1284,7 @@ combat.onBossDefeated = () => {
   bossActive = false;
   setTimeout(() => { startDialog(zone.story.bossDefeated, '', null, () => { zone.story.onBossDefeated && zone.story.onBossDefeated(S); player.gesture('Cheer', { speed: 1.2 }); }, 'win'); }, 300);
 };
-combat.onBossClang = () => { if (!hintClang) { hintClang = true; toast({ bosque_colgante: 'El tronco es demasiado duro. ¡Golpea los nudos brillantes de las raíces!', ruinas_vidrio: 'Su caparazón es irrompible. Haz que choque contra un pilar.', ciudad_engranajes: 'El latón es demasiado duro. Espera a que se atasque tras el puñetazo.', glaciar_eco: 'Está demasiado alto. Devuélvele un orbe de hielo con el escudo (mantén V).', ciudadela_orden: 'La barrera de sombra lo protege. Rómpela con el pulso de luz (Z) o devolviéndole un orbe con el escudo.' }[zone.id] || 'Demasiado duro'); } };
+combat.onBossClang = () => { if (!hintClang) { hintClang = true; toast({ bosque_colgante: '', ruinas_vidrio: 'Su caparazón es irrompible. Haz que choque contra un pilar.', ciudad_engranajes: 'El latón es demasiado duro. Espera a que se atasque tras el puñetazo.', glaciar_eco: '', ciudadela_orden: '' }[zone.id] || 'Demasiado duro'); } };
 combat.onKill = e => {
   if (arena.active) { arena.onKill(e); return; }
   if (!isAutoMode() && !challenge) { bump('enemigos'); addEcos(ECO_REWARD.enemigo, e.pos); }
@@ -1312,11 +1299,11 @@ combat.onWeaponHit = (e, pl) => {
   }
   if (W.fx === 'freeze' && e.alive && Math.random() < 0.25) enemyTarget(e).hit(0, 'ice', player.pos, { t: 1.5 });
 };
-combat.onBossPhase = b => toast((b && b.phaseMsg) || '¡El guardián está furioso!');
+combat.onBossPhase = b => toast((b && b.phaseMsg) || '');
 combat.onLockHit = L => { world.openLock(L); if (L.flag) S.set(L.flag); audio.play('unlock'); fx.sparkle(L.pos, 30, 0xbff4ff); toast('¡La cerradura de hielo se rompe!'); };
-combat.onAuraClang = () => { if (!hintAura) { hintAura = true; toast(player.canPulse ? 'Un aura de sombra lo protege. ¡Usa el pulso de luz (Z)!' : 'Un aura de sombra lo protege.'); } };
+combat.onAuraClang = () => { if (!hintAura) { hintAura = true; toast(player.canPulse ? '' : 'Un aura de sombra lo protege.'); } };
 combat.onBonus = pos => { if (!isAutoMode() && !challenge && save) addEcos(1, pos); };
-combat.onBossStun = () => { if (!hintStun) { hintStun = true; toast({ ruinas_vidrio: '¡Está aturdido! Golpea el cristal de su cola', ciudad_engranajes: '¡Se quedó atascado! Lanza el garfio al anillo de su pecho', glaciar_eco: '¡Cayó al suelo! Golpea el cuerno de cristal', ciudadela_orden: '¡Su barrera se rompió! Golpéalo ahora' }[zone.id] || '¡Ahora!'); } };
+combat.onBossStun = () => { if (!hintStun) { hintStun = true; toast({ ruinas_vidrio: '¡Está aturdido! Golpea el cristal de su cola', ciudad_engranajes: '', glaciar_eco: '¡Cayó al suelo! Golpea el cuerno de cristal', ciudadela_orden: '¡Su barrera se rompió! Golpéalo ahora' }[zone.id] || '¡Ahora!'); } };
 // Guía del jefe: qué hacer en cada momento + una flecha sobre lo que hay que golpear o alcanzar
 const keyOf = a => input.usingGamepad ? input.padIcon(a) : input.isTouch ? { attack: 'GOLPE', dodge: 'ESQUIVA', jump: 'SALTO', grapple: 'GARFIO', shield: 'ESCUDO', pulse: 'PULSO' }[a] : { attack: 'J / clic', dodge: 'K', jump: 'Espacio', grapple: 'G', shield: 'V (mantén)', pulse: 'Z' }[a];
 let guideArrow = null;
@@ -1330,8 +1317,8 @@ function bossGuide(b) {
   if (st === 'intro' || st === 'dying' || st === 'dead') return null;
   if (type === 'raiz') {
     const r = (b.roots || []).find(x => x.hittable);
-    return r ? { now: true, text: `¡Una raíz salió! Golpea su nudo brillante ${K('attack')}`, at: r.pos.clone().setY(r.pos.y + 1.2) }
-      : { text: 'Aléjate de los círculos rojos: de ahí salen raíces. Cuando salga una, golpea su nudo naranja.' };
+    return r ? { now: true, text: `${K('attack')}`, at: r.pos.clone().setY(r.pos.y + 1.2) }
+      : { text: '' };
   }
   if (type === 'escorpion') {
     if (st === 'stunned') return { now: true, text: `¡Está aturdido! Corre a su cola y golpea el cristal ${K('attack')}`, at: b.weak.pos.clone() };
@@ -1344,38 +1331,38 @@ function bossGuide(b) {
     if (st === 'stuck') {
       const onTop = player.pos.y - b.pos.y > 4;
       return onTop ? { now: true, text: `¡Golpea el núcleo azul de su pecho! ${K('attack')}`, at: b.weak.pos.clone() }
-        : { now: true, text: `¡Se quedó atascado! Mira al anillo dorado y lanza el garfio ${K('grapple')}`, at: b.gp.pos.clone() };
+        : { now: true, text: `${K('grapple')}`, at: b.gp.pos.clone() };
     }
     if (st === 'stomp') return { text: `¡Ondas de choque! Sáltalas ${K('jump')} cuando lleguen.` };
     if (st === 'raise' || st === 'slam') return { now: true, text: `¡Va a dar un puñetazo! Sal del círculo rojo ${K('dodge')}` };
-    return { text: 'Su armadura es irrompible. Espera su puñetazo: se le quedará el brazo atascado en el suelo.' };
+    return { text: '' };
   }
   if (type === 'sierpe') {
     if (st === 'downed') return { now: true, text: `¡Cayó! Golpea el cuerno de cristal ${K('attack')}`, at: b.weak.pos.clone() };
-    return { text: `Cuando lance un orbe de hielo, mantén el escudo ${K('shield')} mirando hacia él para devolvérselo.` };
+    return { text: `${K('shield')}` };
   }
   if (type === 'vaelor' || type === 'eco') {
     if (st === 'exposed') return { now: true, text: `¡Sin barrera! Golpéalo ahora ${K('attack')}`, at: b.pos.clone().setY(b.pos.y + 2.6) };
-    return { text: `Rompe su barrera: usa el pulso de luz ${K('pulse')} cerca de él, o devuélvele un orbe con el escudo ${K('shield')}.` };
+    return { text: `${K('pulse')}${K('shield')}` };
   }
   return null;
 }
 // Tarjeta «Cómo vencerlo»: sale ANTES de la pelea, con el jefe quieto; al tocar (o a los 15 s) desaparece y empieza el combate
 const BOSS_HOW = {
-  raiz: ['Aléjate de los círculos rojos del suelo: de ahí salen raíces.', 'Cuando salga una raíz, golpea su nudo naranja {attack}.', 'Cada nudo roto le quita vida a la Raíz Madre.'],
-  escorpion: ['Ponte delante de un pilar de cristal.', 'Cuando embista, esquívalo {dodge}: chocará contra el pilar y quedará aturdido.', 'Corre a su cola y golpea el cristal {attack}.', 'Si lanza un rayo a ras de suelo, sáltalo {jump}.'],
-  coloso: ['Esquiva su puñetazo (el círculo rojo) {dodge}: se le quedará el brazo atascado.', 'Mira al anillo dorado de su pecho y lanza el garfio {grapple}.', 'Ya arriba, golpea dos veces su núcleo azul {attack}.', 'Salta sus ondas de choque {jump}.'],
-  sierpe: ['Cuando lance un orbe de hielo, mantén el escudo {shield} mirando hacia él: se lo devolverás.', 'Cuando caiga al suelo, golpea su cuerno de cristal {attack}.'],
-  vaelor: ['Rompe su barrera con el pulso de luz {pulse} cerca de él, o devolviéndole un orbe con el escudo {shield}.', 'Sin barrera, golpéalo {attack}.'],
-  eco: ['Rompe su barrera con el pulso de luz {pulse} cerca de él, o devolviéndole un orbe con el escudo {shield}.', 'Sin barrera, golpéalo {attack}.'],
-  pulpo: ['Cuando un tentáculo se levante brillando, apártate de ese lado.', 'Justo después del golpe, nada hasta su cabeza y dale una estocada {attack}.', 'Esquiva las nubes de tinta: te dejan casi a ciegas.'],
+  raiz: ['', '', ''],
+  escorpion: ['', '', '', ''],
+  coloso: ['', '', '', ''],
+  sierpe: ['', ''],
+  vaelor: ['', ''],
+  eco: ['', ''],
+  pulpo: ['', '', ''],
 };
 let bossCardCb = null, bossCardT = 0;
 function showBossCard(type, name, done) {
   const steps = BOSS_HOW[type]; if (!steps || isAutoMode() || window.__aethraNoCard) { done(); return; }
   let el = $('bossCard');
   if (!el) { el = document.createElement('div'); el.id = 'bossCard'; document.body.appendChild(el); el.addEventListener('pointerdown', () => closeBossCard()); }
-  el.innerHTML = `<b>CÓMO VENCER ${name ? 'A ' + name.toUpperCase() : 'AL JEFE'}</b><ol>${steps.map(t => `<li>${t.replace(/\{(\w+)\}/g, (m, a) => `<span class="k">${keyOf(a)}</span>`)}</li>`).join('')}</ol><small>${input.isTouch ? 'Toca' : 'Pulsa cualquier botón'} para empezar</small>`;
+  el.innerHTML = `<b>CÓMO VENCER ${name ? 'A ' + name.toUpperCase() : ''}</b><ol>${steps.map(t => `<li>${t.replace(/\{(\w+)\}/g, (m, a) => `<span class="k">${keyOf(a)}</span>`)}</li>`).join('')}</ol><small>${input.isTouch ? 'Toca' : 'Pulsa cualquier botón'} para empezar</small>`;
   el.classList.add('on'); bossCardCb = done; bossCardT = 0; player.frozen = true; audio.play('open');
 }
 function closeBossCard() {
@@ -1444,7 +1431,7 @@ const items = () => (save.items = save.items || {});
 let lastGround = null, portalFx = null;
 function updatePortalHUD() {
   let c = $('hudPortal');
-  if (!c) { c = document.createElement('div'); c.className = 'chip'; c.id = 'hudPortal'; c.title = 'Portales de rescate'; $('hud').appendChild(c); }
+  if (!c) { c = document.createElement('div'); c.className = 'chip'; c.id = 'hudPortal'; c.title = ''; $('hud').appendChild(c); }
   const n = save ? (items().portal || 0) : 0; c.textContent = `🌀 ${n}`; c.style.display = n ? '' : 'none';
 }
 function falling() {
@@ -1485,7 +1472,7 @@ function portalRing(pos, color) {
 }
 function usePortal() {
   if (portalFx || !save || (items().portal || 0) <= 0 || !falling()) return false;
-  const dest = portalSafePoint(); if (!dest) { toast('No hay un lugar seguro cerca para el portal'); return false; }
+  const dest = portalSafePoint(); if (!dest) { toast(''); return false; }
   items().portal--; writeSave(save); updatePortalHUD(); bump('portales');
   const inP = portalRing(player.pos.clone().setY(player.pos.y - 0.6), 0x9a6aff);
   portalFx = { t: 0, inP, outP: null, dest, phase: 'in', s0: player.mesh.scale.x };
@@ -1567,10 +1554,10 @@ function showPausePanel(p) {
 
 // ---------- pantalla de título: Continuar / Nueva partida ----------
 const DIFF_INFO = [
-  ['facil', 'Cuento', 'Jefes más débiles, más tiempo para reponerte entre golpes y un planeador que dura más.', '☁'],
-  ['normal', 'Aventura', 'La experiencia pensada para el juego.', '⚔'],
-  ['dificil', 'Leyenda', 'Los enemigos pegan el doble y los jefes aguantan más.', '♜'],
-  ['auto', 'Automático', 'Lila juega sola y tú miras. No cuenta para logros ni récords.', '★'],
+  ['facil', 'Cuento', '', '☁'],
+  ['normal', 'Aventura', '', '⚔'],
+  ['dificil', 'Leyenda', '', '♜'],
+  ['auto', 'Automático', '', '★'],
 ];
 const diffName = k => (DIFF_INFO.find(d => d[0] === k) || DIFF_INFO[1])[1];
 const lookColor = sv => { const look = { ...DEFAULT_CUSTOM, ...((sv && sv.custom) || {}) }; return '#' + ((CUSTOM.ropa.find(o => o[0] === look.ropa) || CUSTOM.ropa[0])[3]).toString(16).padStart(6, '0'); };
@@ -1626,6 +1613,7 @@ $('nickInput').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') $(
 $('bNameOk').onclick = () => {
   const name = $('nickInput').value.trim().replace(/\s+/g, ' ');
   if (!name && !input.usingGamepad) { $('nameMsg').textContent = 'Escribe un nombre para tu partida.'; return; }
+  if (isBad(name)) { $('nameMsg').textContent = 'Ese nombre no está permitido. Prueba con otro.'; return; }
   nueva.name = (name || `Jugador ${freeSlot() || 1}`).slice(0, 16); // con mando no se puede escribir: nombre por defecto
   nueva.slot = freeSlot();
   if (nueva.quick && nueva.slot) { const mode = nueva.quick; nueva.quick = null;
@@ -1681,13 +1669,13 @@ function openHub() {
   $('bHubDelete').textContent = 'Borrar partida'; delete $('bHubDelete').dataset.ok;
   const ex = $('hubExtras'); ex.innerHTML = '';
   if (sv.flags.juego_completado) {
-    for (const [id, label] of [['eco_olvidado', 'Extra: El Eco Olvidado'], ['forja_ignis', 'Extra: Las Forjas del Volcán'], ['abismo_mareth', 'Extra: Las Profundidades de los Arrecifes']]) {
+    for (const [id, label] of [['eco_olvidado', ''], ['forja_ignis', ''], ['abismo_mareth', '']]) {
       const b = document.createElement('button'); b.className = 'btn alt small'; b.textContent = label;
       b.onclick = () => { audio.unlock(); music.init(); goFull(); save = sv; applyPartida(); showOverlay(null); enterZone(id); };
       ex.appendChild(b);
     }
   }
-  if (sv.flags.creditos) { const b = document.createElement('button'); b.className = 'btn alt small'; b.textContent = 'Ver créditos'; b.onclick = () => playCredits(sv, () => { showOverlay('title'); openHub(); }); ex.appendChild(b); }
+  if (sv.flags.creditos) { const b = document.createElement('button'); b.className = 'btn alt small'; b.textContent = ''; b.onclick = () => playCredits(sv, () => { showOverlay('title'); openHub(); }); ex.appendChild(b); }
   ex.classList.toggle('hidden', !ex.children.length);
   titlePanel('hubPanel');
 }
@@ -1805,7 +1793,7 @@ function autoPilot(dt) {
   const ax = player.pos.x - Math.sin(want) * 1.2, az = player.pos.z - Math.cos(want) * 1.2;
   const ground = physics.raycast(ax, player.pos.y + 0.5, az, 0, -1, 0, 3);
   const noGround = player.grounded && ground > 2.5 && dh > 2;
-  if (player.grounded && auto.noPathT > 2.5 && (auto.stuckT > 1.2 || up > 1.3 || noGround)) startAutoFly(T, want, 'sin camino');
+  if (player.grounded && auto.noPathT > 2.5 && (auto.stuckT > 1.2 || up > 1.3 || noGround)) startAutoFly(T, want, '');
   if (noGround) input.move.x = input.move.y = 0;
 }
 function seaSwimPilot(T, dt) {
@@ -1888,7 +1876,7 @@ function autoNavStep(dt, T, key) {
   if (nav.key !== key || !nav.path) {
     if (!player.grounded) return nav.path != null; // planifica con los pies en el suelo
     nav.key = key; nav.path = navAI.plan(physics, player.pos, T, caps, extras); nav.i = 0; nav.phase = 'go'; nav.t = 0; nav.run = false;
-    navLog.push(`PLAN a ${T.x.toFixed(0)},${T.y.toFixed(0)},${T.z.toFixed(0)}: ${nav.path ? nav.path.map(e => e.kind + nd(e.to)).join(' ') : 'SIN CAMINO'}`);
+    navLog.push(`PLAN a ${T.x.toFixed(0)},${T.y.toFixed(0)},${T.z.toFixed(0)}: ${nav.path ? nav.path.map(e => e.kind + nd(e.to)).join(' ') : ''}`);
     if (!nav.path) { nav.path = null; return false; }
   }
   const P = nav.path;
@@ -2132,7 +2120,7 @@ function updateChallenge(dt) {
   const got = zone.fragments.filter(f => save.fragments.includes(f.id)).length, all = got === zone.fragments.length;
   { const el = $('chTimer'); let tv = el.querySelector('.tv'); if (!tv) { el.innerHTML = icon('reloj') + ' <span class="tv"></span>'; tv = el.querySelector('.tv'); } tv.textContent = fmtT(C.t); }
   const P = world.portal; if (!P) return;
-  if (all && !P.open) { P.setOpen(true); audio.play('unlock'); toast('¡El portal se abrió! Crúzalo'); }
+  if (all && !P.open) { P.setOpen(true); audio.play('unlock'); toast(''); }
   if (P.open && Math.hypot(player.pos.x - P.pos.x, player.pos.z - P.pos.z) < 1.3 && Math.abs(player.pos.y - P.pos.y) < 2) finishChallenge();
 }
 function finishChallenge() {
@@ -2150,7 +2138,7 @@ function finishChallenge() {
   showEndCard({
     kicker: `Desafío ${C.i + 1} superado`, title: C.L.title,
     stats: `Tiempo: <b>${fmtT(C.t)}</b>${isAuto ? ' · modo automático (no cuenta como récord)' : best ? ' · ¡nuevo récord!' : prev && prev.t != null ? ` · récord: ${fmtT(prev.t)}` : ''}<br>${m ? MEDAL[m] : 'Sin medalla'} · oro ${o} s · plata ${p} s · bronce ${b} s`,
-    sub: next ? (C.i + 1 === BASE_DESAFIOS ? '¡Y esto no termina! Desde aquí cada desafío es nuevo, más largo y más difícil.' : '') : 'Superaste los 100 desafíos. ¡Leyenda! Prueba Kart Destruction sin fin.',
+    sub: next ? (C.i + 1 === BASE_DESAFIOS ? '¡Y esto no termina! Desde aquí cada desafío es nuevo, más largo y más difícil.' : '') : '',
     next: { label: next ? `Siguiente: ${next.title}` : 'Repetir este desafío', fn: () => startChallenge(next ? C.i + 1 : C.i) },
   });
   $('bKeepExploring').classList.add('hidden');
@@ -2315,7 +2303,7 @@ const FS = (() => {
   let prompt = null;
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; show(); }); // Chrome, Edge, Android
   addEventListener('appinstalled', () => { B.classList.add('hidden'); H.classList.add('hidden'); toast('📲 ¡App instalada! Ábrela desde su ícono'); });
-  const where = !real ? `Para instalarla, abre el juego en la página pública: <b>ecos-de-aethra.rocketrip-jolo8790.workers.dev</b>` : '';
+  const where = !real ? `Para instalarla, abre el juego en la página pública: <b>kart-destruction.rocketrip-jolo8790.workers.dev</b>` : '';
   if (ios || !real) show(); // en iPhone se instala a mano; dentro de Claude, se explica dónde
   B.onclick = async () => {
     audio.play('uiMove');
@@ -2556,7 +2544,7 @@ function simulate(dt) {
     if (flyover) flyoverTick(dt);
     world.updateFade(camera.position, cam.target, dt);
     const floor = world.sea ? -75 : world.water ? world.water.y + 0.3 : -20;
-    const fallMsg = () => world.water && world.water.lava ? '¡Caíste a la lava!' : zone.id === 'puerto_bruma' ? 'Caíste al mar de nubes' : 'Caíste al vacío';
+    const fallMsg = () => world.water && world.water.lava ? '¡Caíste a la lava!' : zone.id === 'puerto_bruma' ? '' : 'Caíste al vacío';
     if (player.pos.y < floor && player.hp > 0) {
       audio.play(world.water && world.water.lava ? 'fire' : 'splash');
       if (player.diff && !player.diff.fallHurts) { toast(fallMsg()); respawn(save.checkpoint); return; }
@@ -2660,12 +2648,12 @@ function buildHeroGrid() {
   const sv = heroUI.sv, n = pieceCount(sv), grid = $('heroGrid'); grid.innerHTML = '';
   const cur = heroById(sv.hero);
   heroUI.pv.set(heroLook(cur.id, sv.custom));
-  $('heroSub').textContent = `Cada héroe tiene su propia ventaja. Tienes ${n} de ${PIECE_TOTAL} Piezas especiales.`;
+  $('heroSub').textContent = `${n}${PIECE_TOTAL}`;
   for (const h of HEROES) {
     const ok = heroUnlocked(h, n), b = document.createElement('button');
     b.className = 'heroCard' + (h.id === cur.id ? ' sel' : '') + (ok ? '' : ' locked');
     const col = '#' + h.color.toString(16).padStart(6, '0');
-    b.innerHTML = `<span class="em" style="background:${col}">${h.id === 'lia' ? '★' : h.name[0]}</span><span><b>${h.id === 'lia' ? escapeHtml(sv.name || h.name) : h.name}</b><span class="perk">${h.perk}</span><small>${ok ? h.desc : `🔒 Reúne ${h.need} Piezas especiales (${n}/${h.need})`}</small></span>${h.id === cur.id ? '<span class="tag">En juego</span>' : ''}`;
+    b.innerHTML = `<span class="em" style="background:${col}">${h.id === 'lia' ? '★' : h.name[0]}</span><span><b>${h.id === 'lia' ? escapeHtml(sv.name || h.name) : h.name}</b><span class="perk">${h.perk}</span><small>${ok ? h.desc : `${h.need}${n}${h.need}`}</small></span>${h.id === cur.id ? '<span class="tag">En juego</span>' : ''}`;
     b.onmouseenter = b.onfocus = () => heroUI.pv.set(heroLook(h.id, sv.custom));
     b.onmouseleave = () => heroUI.pv.set(heroLook(heroById(sv.hero).id, sv.custom));
     b.onclick = () => {
@@ -2687,7 +2675,7 @@ function closeHeroes() {
   if (heroUI.from === 'arenaMenu') refreshArenaMenu();
 }
 $('bHeroesBack').onclick = closeHeroes;
-$('bHeroesPause').onclick = () => { if (challenge) { toast('En los desafíos no se cambia de héroe'); return; } openHeroes('pause'); };
+$('bHeroesPause').onclick = () => { if (challenge) { toast(''); return; } openHeroes('pause'); };
 $('bHubHeroes').onclick = () => openHeroes('title');
 
 // ---------- misiones y piezas ----------
@@ -2696,7 +2684,7 @@ function openMisiones(from) {
   const sv = from === 'title' ? loadSave() : save; if (!sv) return;
   misUI.from = from;
   const got = new Set(piecesOf(sv)), n = got.size;
-  $('misCount').textContent = `${n} de ${PIECE_TOTAL} Piezas especiales`;
+  $('misCount').textContent = `${n}${PIECE_TOTAL}`;
   const perks = HEROES.filter(h => h.need).map(h => `${n >= h.need ? '✓' : '🔒'} ${h.name} con ${h.need} piezas`);
   $('misPerks').innerHTML = perks.map(t => `<span class="${t.startsWith('✓') ? 'on' : ''}">${t}</span>`).join('');
   $('misList').innerHTML = MISIONES.map(M => {
@@ -2722,8 +2710,8 @@ function openArmeria(from) {
 function shopItems(sv) {
   const inv = (sv.items = sv.items || {}), xh = sv.extraHearts || 0;
   return [
-    { id: 'portal', icon: '🌀', name: 'Portal de rescate', desc: 'Al caer al vacío, te lleva por un portal al siguiente lugar seguro. También aparecen dentro de algunas vasijas.', have: `Tienes ${inv.portal || 0}`, cost: 30, can: true },
-    { id: 'corazon', icon: '❤', name: 'Corazón extra', desc: 'Un corazón más para siempre (empiezas con 5).', have: `Tienes ${xh} de 5 extra`, cost: 100 + 60 * xh, can: xh < 5 },
+    { id: 'portal', icon: '🌀', name: '', desc: '', have: `Tienes ${inv.portal || 0}`, cost: 30, can: true },
+    { id: 'corazon', icon: '❤', name: '', desc: '', have: `Tienes ${xh} de 5 extra`, cost: 100 + 60 * xh, can: xh < 5 },
   ];
 }
 function buildArmeria() {
@@ -2747,7 +2735,7 @@ let sp = null;
 function shopStats(kind, it) {
   const m = it.mods || {}, out = [];
   if (m.dmg) out.push(`+${m.dmg} de daño`);
-  if (m.hp) out.push(`+${m.hp} corazón${m.hp > 1 ? 'es' : ''}`);
+  if (m.hp) out.push(`${m.hp}${m.hp > 1 ? 'es' : ''}`);
   if (m.air) out.push('Más aire bajo el agua');
   if (m.glide) out.push(`Planeo +${Math.round((m.glide - 1) * 100)} %`);
   if (m.speed) out.push(`Velocidad +${Math.round((m.speed - 1) * 100)} %`);
@@ -2881,14 +2869,14 @@ function openPoderes(from) {
 function buildPoderes() {
   const sv = powUI.sv, pts = powerPoints(sv), slots = loadout(sv);
   sv.poderes = slots;
-  $('powSub').textContent = `Tienes ${pts} punto${pts === 1 ? '' : 's'} de poder (piezas especiales + victorias en la Arena). Elige un hueco y luego el poder que quieres en él. Se lanzan con 1, 2 y 3${sv.flags && sv.flags.baston ? '' : ' (en la historia, desde que consigues el bastón; en la Arena, siempre)'}.`;
+  $('powSub').textContent = `${pts}${pts === 1 ? '' : 's'}${sv.flags && sv.flags.baston ? '' : ''}`;
   $('powSlots').innerHTML = [0, 1, 2].map(i => { const P = powerById(slots[i]); return `<button class="${powUI.slot === i ? 'sel' : ''}" data-i="${i}"><b>${P ? P.icon : '·'}</b><small>Tecla ${i + 1}: ${P ? P.name : 'vacío'}</small></button>`; }).join('');
   $('powSlots').querySelectorAll('button').forEach(b => b.onclick = () => { powUI.slot = +b.dataset.i; buildPoderes(); });
   const grid = $('powGrid'); grid.innerHTML = '';
   for (const P of POWERS) {
     const ok = powerUnlocked(P, sv), at = slots.indexOf(P.id), b = document.createElement('button');
     b.className = 'powCard' + (ok ? '' : ' locked') + (at >= 0 ? ' on' : '');
-    b.innerHTML = `<span class="ic">${P.icon}</span><b>${P.name}</b><small>${P.desc}</small><em>${ok ? `Energía ${P.cost} · espera ${P.cd} s` : `🔒 Necesitas ${P.need} puntos de poder (${pts}/${P.need})`}</em>${at >= 0 ? `<span class="slotTag">Tecla ${at + 1}</span>` : ''}`;
+    b.innerHTML = `<span class="ic">${P.icon}</span><b>${P.name}</b><small>${P.desc}</small><em>${ok ? `${P.cost}${P.cd}` : `🔒 Necesitas ${P.need} puntos de poder (${pts}/${P.need})`}</em>${at >= 0 ? `<span class="slotTag">Tecla ${at + 1}</span>` : ''}`;
     b.onclick = () => {
       if (!ok) { audio.play('hurt'); return; }
       const cur = loadout(sv); const j = cur.indexOf(P.id);
@@ -2963,7 +2951,7 @@ function continueArchTick(dt, g) {
     const veil = new THREE.Mesh(new THREE.CircleGeometry(1.55, 32, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0xffe6a0, transparent: true, opacity: 0.25, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     veil.position.y = 0.1; G.add(veil);
     cArch = { g: G, veil, t: 0, ex, ey, ez, h: Math.atan2(-ux, -uz) };
-    toast('Al borde de la isla brilla un arco dorado: ¡el camino sigue más allá!');
+    toast('');
   }
   cArch.t += dt; cArch.veil.material.opacity = 0.2 + Math.sin(cArch.t * 3) * 0.1;
   if (Math.random() < 0.25) fx.sparkle(cArch.g.position.clone().setY(cArch.ey + 0.5 + Math.random() * 1.5), 1, 0xffd27a);
@@ -2982,7 +2970,7 @@ function startEndlessInZone(A) {
   player.powerSlots = loadout(save); powerHudSig = '';
   endless.start(inZoneOpts);
   $('endlessHud').classList.remove('hidden');
-  banner('El camino continúa', B.name); audio.play('unlock'); music.stinger && music.stinger('hallazgo');
+  banner('', B.name); audio.play('unlock'); music.stinger && music.stinger('hallazgo');
 }
 function restoreZoneSky() {
   skyT.on = false;
@@ -2992,7 +2980,7 @@ function restoreZoneSky() {
 function stopEndlessInZone(quiet = false) {
   endless.stop(); $('endlessHud').classList.add('hidden'); $('endlessEnd').classList.add('hidden');
   restoreZoneSky(); applyAbilities();
-  if (!quiet) toast('Volviste a la isla');
+  if (!quiet) toast('');
 }
 function placeReturnWind(g) {
   const f = new THREE.Vector3(-Math.sin(player.facing), 0, -Math.cos(player.facing));
@@ -3007,7 +2995,7 @@ function placeReturnWind(g) {
     const col = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.5, 3.2, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0x9fe3ff, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     col.position.y = 1.6; G.add(col);
     rWind = { g: G, rings, text: g.text, t: 0 };
-    toast('Una corriente de viento puede llevarte de vuelta con Vera: entra en ella');
+    toast('');
     audio.play('glide', G.position);
   }
   rWind.g.position.set(x, gr.y, z);
@@ -3117,7 +3105,7 @@ function endlessOver() {
   const best = isAutoMode() ? prev : bumpMaxL(save, 'infinitoMax', m);
   if (!isAutoMode()) { addEcos(endless.chispas * ECO_REWARD.chispa); storeOf(save).n.chispas = (storeOf(save).n.chispas || 0) + endless.chispas; checkMissions(); writeSave(save); }
   $('endlessEndTitle').textContent = m > prev && !isAutoMode() ? '¡Nuevo récord!' : 'Fin del viaje';
-  $('endlessEndSub').textContent = `Llegaste a ${m} m (sector ${endless.sectorNow + 1}, ${endless.biomeOf(endless.sectorNow).name}) y juntaste ${endless.chispas} chispas. Tu récord: ${best} m.`;
+  $('endlessEndSub').textContent = `${m}${endless.sectorNow + 1}${endless.biomeOf(endless.sectorNow).name}${endless.chispas}${best}`;
   music.stinger(m > prev ? 'victoria' : 'derrota');
   $('endlessEnd').classList.remove('hidden');
 }
@@ -3170,7 +3158,7 @@ function refreshArenaMenu() {
     row.appendChild(b);
   }
   const me = heroById(save.hero);
-  $('bArenaHero').textContent = `Mi héroe: ${me.id === 'lia' ? (save.name || 'tu heroína') : me.name} · cambiar`;
+  $('bArenaHero').textContent = `${me.id === 'lia' ? (save.name || 'tu heroína') : me.name}`;
 }
 $('bArenaHero').onclick = () => openHeroes('arenaMenu');
 $('bArenaPow').onclick = () => openPoderes('arenaMenu');
@@ -3598,7 +3586,7 @@ function buildTaller() {
   $('tallTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tallUI.tab = b.dataset.t; tallUI.driverView = null; tallUI.tryPart = tallUI.tryUp = tallUI.trySty = null; audio.play('uiMove'); buildTaller(); });
   const body = $('tallBody'); body.innerHTML = '';
   { const K = kartById(G.kart), Dn = DRIVERS.find(d => d.id === (G.driver || 'gato')) || DRIVERS[0], Pn = PAINTS.find(p => p.id === G.paint) || PAINTS[0], Tn = TRAILS.find(t => t.id === G.trail) || TRAILS[0];
-    $('tallSum').innerHTML = `Llevas: <b>${K.name}</b> · ${Dn.id === 'hero' ? (sv.name || 'tu héroe') : Dn.name} · pintura ${Pn.name.toLowerCase()} · estela ${Tn.name.toLowerCase()}`; }
+    $('tallSum').innerHTML = `Llevas: <b>${K.name}</b> · ${Dn.id === 'hero' ? (sv.name || '') : Dn.name} · pintura ${Pn.name.toLowerCase()} · estela ${Tn.name.toLowerCase()}`; }
   const bars = (base, up, pz = 0) => { let h = ''; const b0 = Math.max(0, base); for (let i = 0; i < 12; i++) { const v = i + 1; h += `<i class="${base < 0 && i < -base ? 'neg' : v <= b0 ? 'base' : v <= b0 + up ? 'up' : v <= b0 + up + pz ? 'pz' : ''}"></i>`; } return `<div class="bars">${h}</div>`; };
   const pzOf = id => { const o = { vel: 0, acc: 0, giro: 0, turbo: 0 }, pc = kartCfg(sv, id).parts; for (const c of Object.keys(PARTS)) { const P = PARTS[c].list.find(x => x.id === pc[c]); if (P) for (const [k, v] of Object.entries(P.add)) o[k] += v; } return o; };
   const barKey = '<div class="barKey"><span><i class="base"></i>Kart</span><span><i class="up"></i>Mejoras</span><span><i class="pz"></i>Piezas</span></div>';
@@ -3664,7 +3652,7 @@ function buildTaller() {
       b.onclick = () => {
         tallUI.driverView = Dr.id;
         if (!ok) { audio.play('powerFail'); toast(`🔒 ${why}`); buildTaller(); return; }
-        G.driver = Dr.id; audio.play('open'); save2(true, `Al volante: ${Dr.id === 'hero' ? (sv.name || 'tu héroe') : Dr.name}`);
+        G.driver = Dr.id; audio.play('open'); save2(true, `Al volante: ${Dr.id === 'hero' ? (sv.name || '') : Dr.name}`);
       };
       box.appendChild(b);
     }
@@ -3705,7 +3693,7 @@ function buildTallerDerby() {
   $('tallTabs').innerHTML = tabs.map(([id, ic, n]) => `<button class="${tallUI.tab === id ? 'sel' : ''}" data-t="${id}"><b>${ic}</b><small>${n}</small></button>`).join('');
   $('tallTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tallUI.tab = b.dataset.t; tallUI.driverView = null; tallUI.tryPart = tallUI.tryUp = null; audio.play('uiMove'); buildTaller(); });
   const Dn = DRIVERS.find(d => d.id === (G.driver || 'gato')) || DRIVERS[0];
-  $('tallSum').innerHTML = `Llevas: <b>${V.name}</b> · ${Dn.id === 'hero' ? (sv.name || 'tu héroe') : Dn.name} · pintura ${pt.name.toLowerCase()} · blindaje ${up[0]} · motor ${up[1]} · embestida ${up[2]}`;
+  $('tallSum').innerHTML = `Llevas: <b>${V.name}</b> · ${Dn.id === 'hero' ? (sv.name || '') : Dn.name} · pintura ${pt.name.toLowerCase()} · blindaje ${up[0]} · motor ${up[1]} · embestida ${up[2]}`;
   const body = $('tallBody'); body.innerHTML = '';
   function styleCard(box, k, P, icon) { // calcomanías, llantas, estelas y pinturas metalizadas: se prueban gratis y se compran con Ecos
     const cur = k === 'paint' ? DG.paint[V.id] : stOf()[k] || STYLE[k][0].id, on = cur === P.id, has = (!P.price && !P.season) || own.includes(k + ':' + P.id), trying = tallUI.trySty && tallUI.trySty[k] === P.id;
@@ -3756,7 +3744,7 @@ function buildTallerDerby() {
     for (const Dr of DRIVERS) { const ok = driverOk(sv, Dr), on = (G.driver || 'gato') === Dr.id, b = document.createElement('button'), why = Dr.lock ? RETOS[Dr.lock].text : '';
       b.className = 'partCard' + (on ? ' on' : '') + (ok ? '' : ' locked') + (Dr.villain ? ' villain' : '');
       b.innerHTML = ok ? `<b>${Dr.villain ? '😈 ' : ''}${Dr.id === 'hero' ? (sv.name || Dr.name) : Dr.name}</b><small>${Dr.desc}</small><em>${on ? '✔ Al volante' : 'Elegir'}</em>` : `<b>🔒 ${Dr.villain ? 'Villano' : 'Héroe'}</b><small>${why}</small>`;
-      b.onclick = () => { tallUI.driverView = Dr.id; if (!ok) { audio.play('powerFail'); toast(`🔒 ${why}`); buildTaller(); return; } G.driver = Dr.id; audio.play('open'); save2(`Al volante: ${Dr.id === 'hero' ? (sv.name || 'tu héroe') : Dr.name}`); };
+      b.onclick = () => { tallUI.driverView = Dr.id; if (!ok) { audio.play('powerFail'); toast(`🔒 ${why}`); buildTaller(); return; } G.driver = Dr.id; audio.play('open'); save2(`Al volante: ${Dr.id === 'hero' ? (sv.name || '') : Dr.name}`); };
       box.appendChild(b); }
   }
 }
@@ -3863,7 +3851,7 @@ function buildVitrina() {
   } else if (vitUI.tab === 'cuenta') {
     const esc3 = x => String(x || '').replace(/[<>&"]/g, '');
     body.innerHTML = `<div class="vitList"><div><b>☁ Tu partida en la nube</b></div>
-      <div>${Cuenta.ok ? `✔ Todo tu progreso (aventura, taller, piezas, récords y trofeos) se guarda solo en el servidor.${Cuenta.guardado ? ` Última copia: ${new Date(Cuenta.guardado).toLocaleString()}.` : ''}` : `✖ Sin conexión con el servidor${Cuenta.err ? ` (${esc3(Cuenta.err)})` : ''}. Se sigue guardando en este dispositivo y se sube cuando vuelva la conexión.`}</div></div>
+      <div>${Cuenta.ok ? `✔ Todo tu progreso (taller, piezas, récords y trofeos) se guarda solo en el servidor.${Cuenta.guardado ? ` Última copia: ${new Date(Cuenta.guardado).toLocaleString()}.` : ''}` : `✖ Sin conexión con el servidor${Cuenta.err ? ` (${esc3(Cuenta.err)})` : ''}. Se sigue guardando en este dispositivo y se sube cuando vuelva la conexión.`}</div></div>
       <div class="vitList"><div><b>🔑 Entrar desde otro teléfono o computadora</b></div>
       ${Cuenta.ok ? (Cuenta.nick ? `<div>Tu nick: <b>${esc3(Cuenta.nick)}</b>. ${Cuenta.tienePin ? '✔ Ya tienes PIN: en otro dispositivo toca <b>«🔑 Entrar con mi cuenta»</b> en la pantalla de inicio y escribe tu nick y tu PIN.' : 'Crea un PIN de 4 a 8 números para poder entrar con tu nick desde cualquier lado:'}</div>`
         : `<div>Primero elige un <b>nick</b> (tu nombre único en el juego):<br><input id="vitNick" maxlength="16" placeholder="Nick" autocomplete="off"></div>`)
@@ -4107,7 +4095,7 @@ function lobbyOptsFill() {
   const tCards = tracks.map(([id, T]) => `<button class="lsCard${id === hs.tr ? ' on' : ''}" data-tr="${id}"${iAmHost ? '' : ' disabled'}>${trackSvg(T, 'trkMini')}<small>${esc(T.icon + ' ' + (T.short || T.name))}</small></button>`).join('');
   const step = (k, lab, v, txt, min, max) => `<div class="lsStep"><span>${lab}</span>${iAmHost ? `<button data-st="${k}" data-d="-1"${v <= min ? ' disabled' : ''}>−</button>` : ''}<b>${txt}</b>${iAmHost ? `<button data-st="${k}" data-d="1"${v >= max ? ' disabled' : ''}>+</button>` : ''}</div>`;
   const karts = KARTS.filter(K => G.owned.includes(K.id)).map(K => `<button class="lsCard${K.id === G.kart ? ' on' : ''}" data-k="${K.id}"><img src="${K.img || ''}" alt="" loading="lazy"><small>${esc(K.name)}</small></button>`).join('');
-  const drv = DRIVERS.filter(D => driverOk(sv, D)).map((D, n) => { const nm = D.id === 'hero' ? (sv.name || 'Tu héroe') : D.name, on = D.id === (G.driver || 'gato');
+  const drv = DRIVERS.filter(D => driverOk(sv, D)).map((D, n) => { const nm = D.id === 'hero' ? (sv.name || '') : D.name, on = D.id === (G.driver || 'gato');
     const face = D.id === 'hero' ? `<img class="lsAv" src="${avatarSrc(sv.avatar)}" alt="" style="width:46px;height:46px;object-fit:cover">` : `<span class="lsAv" style="background:${DRV_COL[n % DRV_COL.length]}">${esc(nm.replace(/^(Capitana|Capitán|Abuelo|Reina)\s+/i, '')[0] || '?')}</span>`;
     return `<button class="lsCard${on ? ' on' : ''}" data-d="${D.id}" style="width:78px">${face}<small>${esc(nm)}</small></button>`; }).join('');
   $('lobbyOpts').innerHTML = `<div class="lsBox"><div class="lsHead"><b>🏁 La carrera</b><span class="lsTag">${iAmHost ? '👑 Tú eliges' : '👑 Elige el anfitrión'}</span></div>
@@ -4152,7 +4140,7 @@ function lobbyTick() {
   const known = lobby.known || (lobby.known = new Set()); const LP = lobby.lastPres || (lobby.lastPres = {}); for (const p of ps) if (!p.me && p.pres && p.pres.s === 'lobby') LP[p.id] = p.pres; /* se recuerda su kart y piloto para cuando esté en la pantalla final */
   for (const p of ps) if (!p.me && !known.has(p.id)) { known.add(p.id); lobbyChat('', `${(p.pres && p.pres.n) || 'Alguien'} entró a la sala`, true); }
   setH($('lobbyList'), ps.slice(0, 8).map(p => { const P = p.me ? myEntry() : p.pres || {}; const K = kartById(P.k); const D = DRIVERS.find(d => d.id === P.d) || DRIVERS[0];
-    const bt = p.me ? myBet : P.bet; return `<li class="${p.me ? 'me' : ''}"><img class="lobAv" src="${avatarSrc(P.av)}" alt="">${p.id === host ? '👑' : ''} <b>${String(P.n || 'Jugador').replace(/[<>&]/g, '')}</b><small>${K.name} · ${D.id === 'hero' ? 'su héroe' : D.name}${p.pres && p.pres.s === 'race' ? ' · corriendo' : ''}</small>${bt && TROPHIES.some(t => t.id === bt.k) ? `<em class="lobbyBetTag">🎲 apuesta ${trophyLabel(bt)}</em>` : ''}</li>`; }).join('')
+    const bt = p.me ? myBet : P.bet; return `<li class="${p.me ? 'me' : ''}"><img class="lobAv" src="${avatarSrc(P.av)}" alt="">${p.id === host ? '👑' : ''} <b>${String(P.n || 'Jugador').replace(/[<>&]/g, '')}</b><small>${K.name} · ${D.id === 'hero' ? '' : D.name}${p.pres && p.pres.s === 'race' ? ' · corriendo' : ''}</small>${bt && TROPHIES.some(t => t.id === bt.k) ? `<em class="lobbyBetTag">🎲 apuesta ${trophyLabel(bt)}</em>` : ''}</li>`; }).join('')
     + (ps.length > 8 ? `<li><small>+${ps.length - 8} esperando (máximo 8 por carrera)</small></li>` : ''));
   const hp = ps.find(p => p.id === host), hs = iAmHost ? { tr: raceUI.track, lp: raceUI.laps, cpu: raceUI.rivals } : (hp && hp.pres && hp.pres.hs) || null;
   // salida automática: el anfitrión cuenta; si ya están todos los corredores, sale enseguida; si alguien entra al final, se le dan unos segundos
@@ -4257,9 +4245,14 @@ async function lobbyGo(from, ev) {
   if (mineB && mineB.pid && Cuenta.ok) { const T = trophiesOf(save).find(t => t.u === mineB.u); if (T) T.e = 'A'; apuestaEntrar(betEp, mineB.u, bets.length).then(r => { if (!r.ok && T) delete T.e; }); }
   (derby.endPreview(), race).start({ track: ev.tr, laps: ev.lp, from: raceUI.from, online: true, net: N, isHost: from === N.me, ep: ev.ep, grid: ev.g, myId: N.me, bets, betEp });
 }
-const PUBLIC_URL = 'https://ecos-de-aethra.rocketrip-jolo8790.workers.dev/';
+const PUBLIC_URL = 'https://kart-destruction.rocketrip-jolo8790.workers.dev/';
 const inviteLink = code => PUBLIC_URL + '?sala=' + encodeURIComponent(code);
 $('bLobbyInvite').onclick = async () => {
+  if (portal.name) { // dentro de un portal no se comparten enlaces hacia afuera: solo el código de la sala
+    const text = `¡Corre conmigo en Kart Destruction! Busca el juego y entra a la sala ${raceUI.code}`;
+    try { if (navigator.share) { await navigator.share({ title: 'Kart Destruction', text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(text); toast('Código copiado: pásaselo a tus amigos'); } catch (e) { toast(text); } return;
+  }
   const url = inviteLink(raceUI.code), text = `¡Corre conmigo en Kart Destruction! Sala ${raceUI.code}`;
   try { if (navigator.share) { await navigator.share({ title: 'Kart Destruction', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text + ' → ' + url); toast('Enlace copiado: pégalo en WhatsApp o donde quieras'); } catch (e) { toast(url); }
@@ -4466,6 +4459,7 @@ function quickMode(mode) {
 function kdMenu() { titlePanel(null); quickMode(raceUI.mode === 'derby' ? 'derby' : 'race'); }
 $('bKdStart').onclick = () => { audio.unlock(); music.init(); music.play('title'); kdMenu(); if (charLib) addHDChars(charLib).catch(() => {}); /* pilotos HD: se bajan ya con el menú abierto */ };
 $('bKdLogin').onclick = openLogin;
+if (window.__kdNoSave) setTimeout(() => { toast('⚠ Este navegador no deja guardar: tu progreso se perderá al cerrar el juego'); toastT = 6; }, 1500);
 // portal (Poki): pausa publicitaria antes de cada carrera o ronda contra la CPU (en línea no: el semáforo es para todos)
 portal.init({ mute: on => { if (on) { audio.volume = 0; music.setVolume(0); } else applySettings(); } });
 for (const G of [race, derby]) { const st = G.start.bind(G); G.start = o => { if (!portal.name || (o && (o.online || o.net))) return st(o); portal.breakThen(() => st(o)); }; }
@@ -4474,9 +4468,16 @@ let kdSetFrom = null;
 function kdSettings(from) { kdSetFrom = from; $('pauseTitle').textContent = '⚙️ Ajustes'; $(from).classList.add('hidden'); $('pause').classList.remove('hidden'); showPausePanel('settings'); audio.play('open'); }
 $('bKdSet').onclick = () => { audio.unlock(); kdSettings('title'); };
 $('bRaceSet').onclick = () => kdSettings('raceMenu');
+// política de privacidad dentro del juego (la misma página que privacy.html, en el idioma elegido)
+$('bPrivacy').onclick = async () => {
+  audio.play('open'); const box = $('privacyBox'); box.textContent = '…'; $('privacyOv').classList.remove('hidden');
+  try { const html = await (await fetch('privacy.html')).text(), doc = new DOMParser().parseFromString(html, 'text/html'), parts = doc.getElementById('pp').innerHTML.split('<hr>');
+    box.innerHTML = LANG === 'es' ? parts[1] : parts[0]; box.scrollTop = 0; } catch (e) { box.textContent = 'Kart Destruction · Privacy Policy: privacy.html'; }
+};
+$('bPrivacyBack').onclick = () => $('privacyOv').classList.add('hidden');
 $('bKdLang').textContent = LANG === 'en' ? '🌐 Español' : '🌐 English'; $('bKdLang').onclick = () => setLang(LANG === 'en' ? 'es' : 'en');
 $('sLang').value = LANG; $('sLang').onchange = e => setLang(e.target.value);
-window.__kdHD = () => charLib && addHDChars(charLib); // pruebas
+if (!window.__POKI_BUILD) window.__kdHD = () => charLib && addHDChars(charLib); // pruebas
 $('bTRace').onclick = () => quickMode('race');
 $('bTDerby').onclick = () => quickMode('derby');
 $('bTArena').onclick = () => quickMode('arena');
@@ -4607,7 +4608,8 @@ function askPlayedBefore() {
 
 // gancho para pruebas automáticas
 // step(n): avanza n pasos de 1/60 s sin depender de la velocidad de dibujo (para pruebas en máquinas lentas)
-window.__aethra = { settleBets: R => settleBets(R), openVitrina: f => openVitrina(f),
+if (!window.__POKI_BUILD) window.__aethra = { // ganchos de prueba (no van en el build de Poki)
+ settleBets: R => settleBets(R), openVitrina: f => openVitrina(f),
   get worldNet() { return worldNet; },
   music, renderer, auto, navLog, nav, autoTarget: () => autoTarget(), get focus() { return focus; },
   player, cam, world, input, get state() { return state; }, get save() { return save; }, startGame, newSave, loadZone,

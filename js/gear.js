@@ -2,19 +2,19 @@ import * as THREE from 'three';
 
 // Armería: armas y armaduras que se compran con Ecos (✧) y se ven sobre el personaje.
 export const WEAPONS = [
-  { id: 'baston', name: 'Bastón del abuelo', icon: '🪄', cost: 0, desc: 'El bastón de siempre, con un cristal en la punta.', mods: {} },
-  { id: 'cristal', name: 'Espada de cristal', icon: '🗡', cost: 60, desc: '+1 de daño en cada golpe.', mods: { dmg: 1 } },
-  { id: 'brasa', name: 'Espada de brasa', icon: '🔥', cost: 120, desc: '+1 de daño y los golpes queman al enemigo.', mods: { dmg: 1 }, fx: 'burn' },
-  { id: 'escarcha', name: 'Espada de escarcha', icon: '❄', cost: 160, desc: '+1 de daño y a veces congela al enemigo.', mods: { dmg: 1 }, fx: 'freeze' },
-  { id: 'eco', name: 'Hoja del Eco', icon: '✦', cost: 300, desc: '+2 de daño; el tercer golpe del combo suelta una onda de luz.', mods: { dmg: 2 }, fx: 'wave' },
+  { id: 'baston', name: '', icon: '🪄', cost: 0, desc: '', mods: {} },
+  { id: 'cristal', name: '', icon: '🗡', cost: 60, desc: '', mods: { dmg: 1 } },
+  { id: 'brasa', name: '', icon: '🔥', cost: 120, desc: '', mods: { dmg: 1 }, fx: 'burn' },
+  { id: 'escarcha', name: '', icon: '❄', cost: 160, desc: '', mods: { dmg: 1 }, fx: 'freeze' },
+  { id: 'eco', name: '', icon: '✦', cost: 300, desc: '', mods: { dmg: 2 }, fx: 'wave' },
 ];
 export const ARMORS = [
-  { id: 'tunica', name: 'Túnica de viaje', icon: '👕', cost: 0, desc: 'Ligera y cómoda. Sin protección extra.', mods: {} },
-  { id: 'cuero', name: 'Peto de cuero', icon: '🛡', cost: 50, desc: '+1 corazón.', mods: { hp: 1 } },
-  { id: 'coral', name: 'Armadura de coral', icon: '🐚', cost: 110, desc: '+1 corazón y aguantas más bajo el agua.', mods: { hp: 1, air: 1.3 } },
-  { id: 'viento', name: 'Capa del viento', icon: '🪶', cost: 160, desc: '+1 corazón, planeas un 30 % más y corres un poco más rápido.', mods: { hp: 1, glide: 1.3, speed: 1.05 } },
-  { id: 'obsidiana', name: 'Coraza de obsidiana', icon: '🌋', cost: 180, desc: '+2 corazones.', mods: { hp: 2 } },
-  { id: 'aethra', name: 'Armadura', icon: '👑', cost: 350, desc: '+3 corazones y un brillo dorado.', mods: { hp: 3 } },
+  { id: 'tunica', name: '', icon: '👕', cost: 0, desc: '', mods: {} },
+  { id: 'cuero', name: '', icon: '🛡', cost: 50, desc: '', mods: { hp: 1 } },
+  { id: 'coral', name: '', icon: '🐚', cost: 110, desc: '', mods: { hp: 1, air: 1.3 } },
+  { id: 'viento', name: '', icon: '🪶', cost: 160, desc: '', mods: { hp: 1, glide: 1.3, speed: 1.05 } },
+  { id: 'obsidiana', name: '', icon: '🌋', cost: 180, desc: '+2 corazones.', mods: { hp: 2 } },
+  { id: 'aethra', name: 'Armadura', icon: '👑', cost: 350, desc: '', mods: { hp: 3 } },
 ];
 export const weaponById = id => WEAPONS.find(w => w.id === id) || WEAPONS[0];
 export const armorById = id => ARMORS.find(a => a.id === id) || ARMORS[0];

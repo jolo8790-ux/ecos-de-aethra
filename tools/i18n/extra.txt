@@ -60,3 +60,12 @@ Herrera del volcán: arregla todo a martillazos.	Volcano blacksmith: fixes every
 El abuelo más veloz del desguace.	The fastest grandpa in the junkyard.
 La sombra que imita a los pilotos.	The shadow that copies the drivers.
 No se pudieron cargar los personajes animados; se usan los de formas simples.	Couldn't load the animated characters; using simple ones.
+Ese nombre no está permitido. Prueba con otro.	That name isn't allowed. Try another one.
+Ese nick no está permitido	That nick isn't allowed
+Ese nombre no está permitido	That name isn't allowed
+Ese lema no está permitido	That motto isn't allowed
+Código copiado: pásaselo a tus amigos	Code copied: send it to your friends
+¡Corre conmigo en Kart Destruction! Busca el juego y entra a la sala {x}	Race me in Kart Destruction! Find the game and join room {x}
+🔒 Privacidad	🔒 Privacy
+Privacidad	Privacy
+⚠ Este navegador no deja guardar: tu progreso se perderá al cerrar el juego	⚠ This browser can't save: your progress will be lost when you close the game

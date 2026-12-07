@@ -9,7 +9,7 @@ import { nameplate } from './arena.js';
 
 const COLORS = ['#4cbcff', '#ff7a5a', '#8be36a', '#ffd24a', '#c98bff', '#ff8ad0', '#5ae0d0', '#f0f0f0'];
 const BAD = /\b(put[ao]s?|mierda|pendej[oa]s?|idiota|est[uú]pid[oa]|imb[eé]cil|boludo|pelotudo|cabr[oó]n|co[nñ]o|joder|verga|culiao|maric[oó]n|forro|hdp|fuck|shit|bitch)\b/gi;
-const QUICK = ['¡Hola! 👋', '¿Me ayudas?', '¡Sígueme!', '¡Lo logré!', '¡Gracias!', '¡Nos vemos!', '😂', '🔥'];
+const QUICK = ['', '', '¡Sígueme!', '', '¡Gracias!', '', '😂', '🔥'];
 const r2 = v => Math.round(v * 100) / 100;
 const ang = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const $ = id => document.getElementById(id);
@@ -40,7 +40,7 @@ export class WorldNet {
       this.net = n; this.active = true;
       n.onChat((from, text) => { const R = this.remotes.get(from); this._chatAdd(R ? R.name : 'Alguien', R ? R.color : '#ccc', text); });
       this._showBtn(); this._badge();
-    }).catch(e => { console.warn('Mundo compartido sin conexión', e); retry(); });
+    }).catch(e => { console.warn('', e); retry(); });
   }
   _close() {
     this.opening = null; clearTimeout(this._retryT);
@@ -56,7 +56,7 @@ export class WorldNet {
     if (!b) { b = document.createElement('div'); b.id = 'onlineBadge'; document.body.appendChild(b); }
     const n = this.remotes.size;
     b.style.display = this.zone ? '' : 'none';
-    b.textContent = !this.active ? '🌐 Conectando…' : n ? `🌐 ${n} ${n === 1 ? 'jugador' : 'jugadores'} más en esta isla` : '🌐 En línea · nadie más en esta isla';
+    b.textContent = !this.active ? '🌐 Conectando…' : n ? `${n}${n === 1 ? 'jugador' : 'jugadores'}` : '';
   }
   update(dt, show) {
     const C = this.ctx;
@@ -72,13 +72,13 @@ export class WorldNet {
     this.net.tick(dt);
     const peers = this.net.others().filter(p => p.pres && p.pres.s === 'mundo' && Array.isArray(p.pres.p));
     const ids = new Set(peers.map(p => p.id));
-    for (const [id, R] of [...this.remotes]) if (!ids.has(id)) { this._drop(R); this.remotes.delete(id); this._chatAdd('', '', `${R.name} se fue de la isla`, true); this._badge(); }
+    for (const [id, R] of [...this.remotes]) if (!ids.has(id)) { this._drop(R); this.remotes.delete(id); this._chatAdd('', '', `${R.name}`, true); this._badge(); }
     for (const p of peers) {
       const P = p.pres; let R = this.remotes.get(p.id);
       if (!R) {
         const sp = C.audio.spatial(null), np = new Player(C.scene, C.physics, sp, C.fx); sp.src = np.pos; np.remote = true; np.damage = () => false; np.blocks = () => false;
         R = { pl: np, name: String(P.n || 'Jugador').slice(0, 16).replace(BAD, w => '*'.repeat(w.length)), color: '#ccc', hero: null, net: null };
-        this.remotes.set(p.id, R); this._chatAdd('', '', `${R.name} llegó a la isla`, true); C.toast(`🌐 ${R.name} llegó a la isla`); this._badge();
+        this.remotes.set(p.id, R); this._chatAdd('', '', `${R.name}`, true); C.toast(`${R.name}`); this._badge();
       }
       const np = R.pl;
       if (typeof P.col === 'string' && /^#[0-9a-f]{6}$/i.test(P.col)) R.color = P.col;
@@ -120,7 +120,7 @@ export class WorldNet {
     if (m) { this._chatT = now; const sv = this.ctx.getSave(); this._chatAdd((sv && sv.name) || 'Yo', this.color, m); }
   }
   _chatOpen() {
-    if (!this.net) { this.ctx.toast('🌐 Conectando al chat… prueba en unos segundos'); return; }
+    if (!this.net) { this.ctx.toast(''); return; }
     const box = $('chatBox'); box.classList.add('open'); this.chatOpenNow = true;
     this.ctx.input.keys = {}; const inp = $('chatInput'); inp.value = ''; setTimeout(() => inp.focus(), 10);
     const q = $('chatQuick'); q.innerHTML = ''; for (const t of QUICK) { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { this.sendChat(t); this._chatClose(); }; q.appendChild(b); }

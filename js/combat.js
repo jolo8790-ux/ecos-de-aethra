@@ -400,7 +400,7 @@ class RaizMadre {
   constructor(c, x, y, z) {
     this.c = c; this.pos = new THREE.Vector3(x, y, z);
     this.maxHp = 8; this.hp = 8; this.state = 'sleep'; this.t = 0; this.cd = 2.5; this.phase = 1;
-    this.roots = []; this.flash = 0; this.summonCd = 8; this.name = 'Raíz Madre'; this.phaseMsg = '¡La Raíz Madre está furiosa!';
+    this.roots = []; this.flash = 0; this.summonCd = 8; this.name = ''; this.phaseMsg = '';
     const g = this.group = new THREE.Group(); g.position.copy(this.pos); c.root.add(g);
     const bark = mat(0x5a3f2b, { flatShading: true }), barkDark = mat(0x3f2b1d, { flatShading: true });
     this.trunk = mesh(new THREE.CylinderGeometry(2.2, 3.2, 5.5, 9, 3), bark, g, 0, 2.75, 0);
@@ -555,7 +555,7 @@ class Root {
 // y el cristal de su cola (punto débil) queda al alcance. También barre la arena con un láser bajo: hay que saltarlo.
 class Escorpion {
   constructor(c, x, y, z, B) {
-    this.c = c; this.pos = new THREE.Vector3(x, y, z); this.name = 'Escorpión Prisma'; this.phaseMsg = '¡El Escorpión Prisma está furioso!';
+    this.c = c; this.pos = new THREE.Vector3(x, y, z); this.name = ''; this.phaseMsg = '';
     this.maxHp = 6; this.hp = 6; this.state = 'sleep'; this.t = 0; this.st = 0; this.cycle = 0; this.phase = 1;
     this.facing = 0; this.arena = B.arena || [x, z + 8, 12]; this.radius = 2.2; this.curl = 0; this.flash = 0; this.stunHits = 0;
     const g = this.group = new THREE.Group(); c.root.add(g);
@@ -723,7 +723,7 @@ class Escorpion {
 // Tras el puñetazo queda atascado: aparece un anillo para el garfio que sube a su pecho, donde se golpea el núcleo.
 class Coloso {
   constructor(c, x, y, z, B) {
-    this.c = c; this.pos = new THREE.Vector3(x, y, z); this.name = 'Coloso de Engranajes'; this.phaseMsg = '¡El Coloso se sobrecalienta!';
+    this.c = c; this.pos = new THREE.Vector3(x, y, z); this.name = ''; this.phaseMsg = '';
     this.maxHp = 6; this.hp = 6; this.state = 'sleep'; this.t = 0; this.st = 0; this.cycle = 0; this.phase = 1;
     this.facing = B.facing ?? Math.PI; this.radius = 2.4; this.flash = 0; this.waves = []; this.stuckHits = 0;
     const g = this.group = new THREE.Group(); c.root.add(g);
@@ -907,7 +907,7 @@ class Coloso {
 class Sierpe {
   constructor(c, x, y, z, B) {
     this.c = c; this.pos = new THREE.Vector3(x, y, z); this.center = new THREE.Vector3(x, y, z);
-    this.name = 'Sierpe de Escarcha'; this.phaseMsg = '¡La Sierpe de Escarcha está furiosa!';
+    this.name = ''; this.phaseMsg = '';
     this.maxHp = 6; this.hp = 6; this.state = 'sleep'; this.t = 0; this.st = 0; this.phase = 1; this.flash = 0;
     this.R = B.orbit || 8.5; this.H = B.height || 6; this.ang = 0; this.radius = 1.6; this.downHits = 0; this.cycle = 0; this.icicles = [];
     this.head = new THREE.Vector3(x, y + 1.5, z); this.trail = [];
@@ -1090,7 +1090,7 @@ class Sierpe {
 class Vaelor {
   constructor(c, x, y, z, B) {
     this.c = c; this.pos = new THREE.Vector3(x, y, z); this.home = this.pos.clone(); this.arenaR = B.arenaR || 9;
-    this.name = B.name || 'Barón Negro, Gran Maestre'; this.phaseMsg = B.phaseMsg || 'Barón Negro: «¡Basta de juegos, niña!»';
+    this.name = B.name || ''; this.phaseMsg = B.phaseMsg || '';
     this.maxHp = this.hp = B.hp || 6; this.state = 'sleep'; this.t = 0; this.st = 0; this.phase = 1; this.flash = 0;
     this.facing = B.facing ?? 0; this.radius = 1.2; this.cycle = 0; this.barrier = true; this.exposedHits = 0; this.summoned = false;
     const g = this.group = new THREE.Group(); c.root.add(g);

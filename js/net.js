@@ -1,3 +1,6 @@
+import { clean } from './badwords.js';
+// lo que llega de otros jugadores: nombres y chat sin palabras ofensivas
+const tidy = p => { if (p && typeof p.n === 'string') p.n = clean(p.n); if (p && Array.isArray(p.cm)) p.cm = p.cm.map(c => c && typeof c.m === 'string' ? { ...c, m: clean(c.m) } : c); return p; };
 // Conexión para la Arena online.
 // Usa la sala en tiempo real de la página publicada (claude.use("room")): cada jugador comparte su estado
 // en «presence» (posición, animación, vida y una lista corta de sucesos con número de orden).
@@ -34,7 +37,7 @@ export class Net {
     // canal local entre pestañas
     n.kind = 'local'; n.me = 'p' + Math.random().toString(36).slice(2, 10);
     const bc = new BroadcastChannel('aethra-' + name); n.bc = bc; const seen = {};
-    bc.onmessage = e => { const d = e.data; if (!d || !d.peer) return; if (d.bye) delete seen[d.peer]; else { seen[d.peer] = { pres: d.pres, t: performance.now() }; n.seenAt[d.peer] = performance.now(); } };
+    bc.onmessage = e => { const d = e.data; if (!d || !d.peer) return; if (d.bye) delete seen[d.peer]; else { seen[d.peer] = { pres: tidy(d.pres || {}), t: performance.now() }; n.seenAt[d.peer] = performance.now(); } };
     n._local = () => {
       const now = performance.now();
       for (const k of Object.keys(seen)) if (now - seen[k].t > 3500) delete seen[k];
@@ -52,8 +55,8 @@ export class Net {
       const t = setTimeout(() => { try { ws.close(); } catch (e) {} fin(false); }, 9000); // generoso: al cargar una isla el teléfono puede estar ocupado unos segundos
       ws.onmessage = e => {
         let d; try { d = JSON.parse(e.data); } catch (er) { return; }
-        if (d.t === 'hi') { this._open = true; this.me = d.id; for (const p of d.peers || []) { others.set(p.id, p.p || {}); this.seenAt[p.id] = performance.now(); } clearTimeout(t); fin(true); }
-        else if (d.t === 'p') { others.set(d.id, d.p || {}); this.seenAt[d.id] = performance.now(); } // cuándo llegó su último dato (para saber si sigue activo)
+        if (d.t === 'hi') { this._open = true; this.me = d.id; for (const p of d.peers || []) { others.set(p.id, tidy(p.p || {})); this.seenAt[p.id] = performance.now(); } clearTimeout(t); fin(true); }
+        else if (d.t === 'p') { others.set(d.id, tidy(d.p || {})); this.seenAt[d.id] = performance.now(); } // cuándo llegó su último dato (para saber si sigue activo)
         else if (d.t === 'bye') others.delete(d.id);
         this.peersList = [{ id: this.me, me: true, pres: this.myPres }, ...[...others].map(([id, pres]) => ({ id, me: false, pres }))];
       };
