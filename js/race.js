@@ -1460,7 +1460,7 @@ export class Race {
   // clasificación general: esta carrera suma puntos según el puesto; se ve tu lugar en la semana y en el histórico
   _general(p) {
     const box = $('raceGeneral'), pts = GEN_PTS[p - 1] || 0, ord = n => n.toLocaleString('es') + '.º';
-    box.classList.remove('hidden');
+    box.classList.remove('hidden'); box.dataset.med = p; // la medalla del recuadro es la de tu puesto (oro, plata o bronce; ver el CSS)
     if (!Cuenta.ok) { box.innerHTML = `🏅 Esta carrera vale <b class="gp">+${pts} pts</b> para la clasificación general, pero estás sin conexión: conéctate para sumar.`; return; }
     box.innerHTML = `🏅 <b class="gp">+${pts} pts</b> para la clasificación general… sumando`;
     generalResultado(p, this.racers.length).then(r => {
@@ -1487,7 +1487,7 @@ export class Race {
     this.place();
     const p = this.me.place, rew = (this.opts.duel ? (p === 1 ? this.opts.duel.reward : 15) : (this.def.reward[p - 1] || 5) * (this.laps === 5 ? 2 : 1)) * (this.opts.event && this.opts.event.ecos2 ? 2 : 1);
     // primero la pantalla final (pase lo que pase con el guardado, siempre se puede salir)
-    $('raceEndTitle').innerHTML = p === 1 ? ICO.cup + '¡Primer lugar!' : p <= 3 ? ICO.medal + `¡Podio! ${p}.º lugar` : `${p}.º lugar`;
+    $('raceEndTitle').innerHTML = p === 1 ? ICO.cup + '¡Primer lugar!' : p <= 3 ? icon(p === 2 ? 'img:e_plata' : 'img:e_bronce', 'rankIco') + `¡Podio! ${p}.º lugar` : `${p}.º lugar`;
     $('raceEndSub').textContent = `${this.def.name} · ${this.laps} vueltas · +${rew} Monedas`;
     try { this._endList(); } catch (e) { console.warn('tabla final', e); }
     $('bRaceAgain').innerHTML = this.net ? ICO.globe + ' Volver a la sala' : ICO.rep + ' Repetir carrera';
