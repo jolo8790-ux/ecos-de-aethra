@@ -357,6 +357,9 @@ export function seatDriver(parent, lib, look, art = true) {
     const sit = ch.actions.Sit_Floor_Idle || ch.actions.Idle; sit.setEffectiveWeight(1); sit.time = ch.actions.Sit_Floor_Idle ? 0.35 : 0;
     ch.mixer.update(0);
     ch.root.position.set(0, art ? 0.2 : 0.36, art ? -0.32 : -0.42); ch.root.rotation.y = Math.PI; ch.root.scale.multiplyScalar(0.9); parent.add(ch.root);
+    if (look.tuck) { // mascotas cabezonas: las piernas quedan escondidas dentro del kart (si no, los pies asoman por debajo)
+      ch.model.traverse(b => { if (b.isBone && /^upperleg/i.test(b.name)) { b.scale.setScalar(0.08); b.userData.tuck = true; } });
+    }
     if (window.__xmasHats && ch.bones && ch.bones.head && !look.hat) try { /* Navidad: gorrito sobre la cabeza del piloto (sigue a la cabeza) */
       const hat = santaHat(THREE), T = window.__hatT || (ch.hd ? [0.46, 1.9, -0.12] : [0.76, 3.0, -0.12]); /* [alto, escala, inclinación] en el espacio del hueso de la cabeza */
       ch.bones.head.add(hat); hat.position.set(0, T[0], -0.02); hat.rotation.set(T[2], 0, 0); hat.scale.setScalar(T[1]); } catch (e) {}

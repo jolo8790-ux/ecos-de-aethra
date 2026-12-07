@@ -80,8 +80,8 @@ export const LOOKS = {
   marta: { model: 'marta', scale: 1.0, recolor: [{ from: [230, 320], to: 215, sat: 0.9, light: 0.9 }], hat: 'captain', recolorHD: [] }, // el modelo HD ya viste de azul
   tomas: { model: 'tomas', scale: 1.0 },
   // Kart Destruction: el gato, el perro y el robot del banner (modelos propios; mientras bajan se ve el de Lía)
-  gato: { model: 'gato', scale: 0.7, recolorHD: [], fallback: 'lia' },
-  perro: { model: 'perro', scale: 0.85, recolorHD: [], fallback: 'lia', hat: 'casco' }, // ya trae casco (sin gorrito navideño encima)
+  gato: { model: 'gato', scale: 0.7, recolorHD: [], fallback: 'lia', tuck: true },
+  perro: { model: 'perro', scale: 0.85, recolorHD: [], fallback: 'lia', hat: 'casco', tuck: true }, // ya trae casco (sin gorrito navideño encima)
   robot: { model: 'robot', scale: 0.85, recolorHD: [], fallback: 'tomas' },
   // Brasa, la herrera de Ignis: la túnica de Marta en rojo fuego, sin sombrero
   // Nerea, la buzo de Mareth: túnica turquesa
