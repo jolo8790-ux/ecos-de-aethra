@@ -3343,6 +3343,10 @@ export const TPL = [
 "{x} {x} Gems"
 ],
 [
+"estela {x}",
+"trail {x}"
+],
+[
 "Tecla {x}",
 "Key {x}"
 ],

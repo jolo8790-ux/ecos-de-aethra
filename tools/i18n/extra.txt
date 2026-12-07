@@ -37,3 +37,5 @@ GOLPE	HIT
 PULSO	PULSE
 Llevas:	Your ride:
 Llevas	Your ride
+estela {x}	trail {x}
+pintura {x}	paint {x}
