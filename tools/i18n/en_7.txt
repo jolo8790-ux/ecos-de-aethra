@@ -1,0 +1,104 @@
+2100	Flames
+2101	Number 8
+2102	Claw mark
+2103	=
+2104	Checkered flag
+2105	Crown
+2106	Steel
+2107	Matte black
+2108	Chrome
+2109	Amethyst
+2110	Blue plasma
+2111	Toxic
+2112	Lilac lightning
+2113	Polished gold
+2114	Chrome-plated
+2115	Pearl
+2116	=
+2117	=
+2118	Slug!
+2119	You got abducted!
+2120	A shadow!
+2121	Look out!
+2122	Your heroine
+2123	Balanced
+2124	Your character with the look you chose. No weak points.
+2125	Swift
+2126	Runs 15% faster and dodges farther.
+2127	Wind captain
+2128	Glides 35% longer and her light pulse reaches farther.
+2129	Strong arm
+2130	Her staff hits do 1 more point of damage.
+2131	Holds 60% longer without air and swims faster.
+2132	Two more hearts and fire hurts her less.
+2133	Grandpa's echo
+2134	Jumps higher, runs a bit faster and glides better.
+2135	First echo
+2136	Find your first fragment.
+2137	Sharp eye
+2138	Find all the fragments in a zone.
+2139	Aethra collector
+2140	Find all the fragments in the game.
+2141	Hidden treasure
+2142	Break an object and discover a Relic of Aethra.
+2143	Archaeologist
+2144	Collect all the Relics of Aethra.
+2145	Untouchable
+2146	Beat a guardian without taking damage.
+2147	Guardian of Aethra
+2148	Beat the five guardians of the story.
+2149	The Forgotten Echo
+2150	Beat the secret boss of the bonus chapter.
+2151	Reach an ending of the story.
+2152	Both paths
+2153	See both endings.
+2154	Living legend
+2155	Finish the story on Legend difficulty.
+2156	Bird of Aethra
+2157	Glide 12 seconds in a row without touching the ground.
+2158	Wasp hunter
+2159	Defeat 10 crystal wasps.
+2160	Gold medal
+2161	Get gold in a challenge.
+2162	Golden sky
+2163	Get gold in every challenge.
+2164	Heart of fire
+2165	Get the Heart of the Forge in The Forges of Ignis.
+2166	Heart of the sea
+2167	Get the Pearl of Mareth in the depths.
+2168	Lungs of steel
+2169	Collect 15 air bubbles.
+2170	Light feet
+2171	Step on 25 collapsing rocks.
+2172	Echo hunter
+2173	Collect 60 floating echoes on the Paths.
+2174	Not a scratch
+2175	Finish a Path without losing a heart.
+2176	Own style
+2177	Change your character's look.
+2178	Loading kart…
+2179	Room server unavailable
+2180	Room unavailable, using the local channel
+2181	=
+2182	The code isn't from this game.
+2183	The code is incomplete or damaged.
+2184	The code doesn't have a valid save.
+2185	=
+2186	=
+2187	=
+2188	=
+2189	=
+2190	=
+2191	=
+2192	=
+2193	=
+2194	3D part
+2195	=
+2196	=
+2197	=
+2198	=
+2199	=
+2200	=
+2201	=
+2202	=
+2203	=

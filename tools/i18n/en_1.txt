@@ -1,0 +1,300 @@
+300	Ha!
+301	Land ho! My airship never fails.
+302	Thirty years sailing the skies and this island still surprises me.
+303	Crew of one: me. Onward!
+304	I've weathered worse storms than you!
+305	To your posts! This is going to be bumpy.
+306	No beast stops this captain.
+307	Victory! I'm writing this in the logbook.
+308	Ha! That's how you sail!
+309	Another story to tell at the port.
+310	Fair winds! That Seal was mine.
+311	Wow!
+312	Whoa!
+313	Awesome!
+314	Uh... okay?
+315	This is huge! Nobody's going to believe me.
+316	It smells weird! I love it!
+317	My staff hits hard, you'll see.
+318	I-it's giant! ...But I'm not scared! Well, a little.
+319	Come here, big guy!
+320	My staff and me against you!
+321	I DID IT! Did you see that?!
+322	Yes! I'm a real hero!
+323	High five! ...Oh, I'm alone.
+324	That was like the best game in the world!
+325	Deep breath.
+326	Hmm.
+327	Like the tides.
+328	Up here the air feels different than under the sea.
+329	This island's currents tell stories. You have to know how to listen.
+330	Without water around I feel weird... but let's go.
+331	I've seen bigger creatures in the trenches of Mareth.
+332	Calm. Every wave has its rhythm; yours too.
+333	Holding my breath... here I go.
+334	Like a wave that breaks and goes.
+335	Done. May the sea take you.
+336	Breathe. We made it.
+337	Flow, don't force. That's how you cross any path.
+338	By the anvil!
+339	Hammer time!
+340	Fire!
+341	This island needs more heat. And I bring it.
+342	I smell old metal. There are things to forge here.
+343	Let the island shake, the blacksmith is here!
+344	I'll leave you flatter than a horseshoe!
+345	I've bent steel harder than your shell.
+346	Into the forge with you!
+347	Well tempered! That fight had good steel.
+348	Ha! Didn't even sweat. Well, yes: I'm a blacksmith.
+349	This melts everything.
+350	Hot, hot! That Seal is mine.
+351	I remember it well.
+352	Oh my, oh my.
+353	Patience.
+354	It's been so long since I set foot on this island... still as beautiful.
+355	When I was young I walked these paths with your grandmother. What times!
+356	The echoes recognize me. They're waiting for me.
+357	I sealed you once. I can do it again.
+358	Old, yes. Slow, never.
+359	Many years of adventures look at me from these bones.
+360	Rest now, creature.
+361	Ah, there's still strength in this staff.
+362	Just like the old days.
+363	My knees creak... but the path is mine.
+364	In silence.
+365	Good.
+366	In the shadows you see what others don't.
+367	Nobody knows who I am. Better that way.
+368	Hood on. Let's go.
+369	You won't see me coming.
+370	The shadows are on my side.
+371	One clean hit is enough.
+372	Vanish like a shadow at noon.
+373	Silence again. Perfect.
+374	Done. Nobody will know.
+375	Not a single trap touched me.
+376	According to my books...
+377	Fascinating.
+378	Oh!
+379	I feel the Echo's magic pulsing on this island.
+380	I'll take notes. This island deserves a whole chapter.
+381	The runes here are ancient... how wonderful!
+382	I know the perfect spell for you.
+383	Theory learned. Now, practice.
+384	By the light of the Echo!
+385	Exactly as my calculations predicted.
+386	Magic never fails if you study it.
+387	A very successful experiment.
+388	A perfectly calculated sequence of jumps.
+389	For Aethra!
+390	With honor.
+391	Steady.
+392	Charge!
+393	My armor shines and so does my oath: I will protect this island.
+394	No threat will remain standing while I'm here.
+395	Knight of Aethra, at your service.
+396	En garde, beast!
+397	By my honor, you will fall!
+398	My shield does not retreat.
+399	Victory with honor!
+400	A battle worthy of songs.
+401	Rest, creature. You fought well.
+402	A path worthy of a knight.
+403	tap an option
+404	choose with 1 / 2, or with the arrows and E
+405	E / click
+406	{x}/{x} · {x} to continue
+407	Talk to Marta to set sail to the Hanging Forest
+408	Go back to Marta: {x} awaits
+409	=
+410	Play time: {x}
+411	Fragments found: {x}/{x}
+412	Endings seen: {x}/2
+413	You saw both endings.
+414	There's another ending: go back to the altar and choose the other path.
+415	Thanks for playing Ecos de Aethra.
+416	Bonus chapter: The Forgotten Echo
+417	This stretch is putting up a fight: you've lost all your lives twice. Want to continue on {x} instead of {x}? You'll keep going just the same, only a bit easier.
+418	Lower to {x}
+419	Stay on {x}
+420	Difficulty: {x}
+421	Think Animation Studio presents
+422	Executive production
+423	=
+424	CEO of Think Animation Studio
+425	A production of
+426	=
+427	Main character
+428	{x} as Lía
+429	Cast
+430	Ilan, grandpa's echo
+431	Brasa, the blacksmith of Ignis
+432	Nerea, the diver of Mareth
+433	Vaelor and the Shadow Echo
+434	Story, design, programming and music
+435	Made with Claude (Anthropic)
+436	Characters and animations
+437	=
+438	=
+439	Bosses, enemies and scenery
+440	=
+441	from SDXL images
+442	3D engine
+443	Typeface
+444	=
+445	Your adventure
+446	Play time: {x} · Fragments: {x}/{x} · Achievements: {x}/{x}
+447	Thanks for playing, {x}!
+448	=
+449	=
+450	you met him on the islets
+451	Misty Port fragments: {x}/{x}
+452	=
+453	{x} fragments: {x}/{x}
+454	Marta's submarine dives
+455	Marta's airship sets sail to
+456	End of chapter
+457	Big fragments: {x}/5 · Hearts: {x}
+458	{x} min {x} s
+459	Fire! Wait for the jet to go out
+460	The spinning bar! Jump it just as it arrives
+461	Spikes! Go when they hide
+462	The glider is tired! Land or find an air current
+463	Nobody in reach
+464	The light crystal turns on!
+465	A jellyfish! Its sting burns
+466	A shark! When it shakes its tail, get off its red line
+467	A tentacle! If it glows, stay away from that side
+468	Sea urchin! Don't touch its spikes
+469	Shock! When the yellow jellyfish flashes, move away
+470	the Octopus King
+471	The shark saw you! Get off the red line and, when it's tired, stab it [{x}]
+472	Ink! You can't see for a moment: swim away
+473	The Octopus King flees to its crevice! The propeller is free
+474	Coral broken!
+475	=
+476	You ran out of air: back to the last lantern with one less heart
+477	No hearts left: the level starts over
+478	On board: move, Space to go up and K to go down. Ram the corals!
+479	The Seal's wind put you back on the path
+480	Lía gets up by the lantern
+481	=
+482	The trunk is too hard. Hit the glowing knots on the roots!
+483	Its shell is unbreakable. Make it crash into a pillar.
+484	The brass is too hard. Wait for it to get stuck after the punch.
+485	It's too high. Send an ice orb back with the shield (hold V).
+486	The shadow barrier protects it. Break it with the light pulse (Z) or by reflecting an orb with the shield.
+487	Too hard
+488	Wasp
+489	The guardian is furious!
+490	The ice lock breaks!
+491	A shadow aura protects it. Use the light pulse (Z)!
+492	A shadow aura protects it.
+493	It's stunned! Hit the crystal on its tail
+494	It got stuck! Throw the grapple at the ring on its chest
+495	It fell! Hit the crystal horn
+496	Its barrier broke! Hit it now
+497	Now!
+498	J / click
+499	V (hold)
+500	It raises a glowing tentacle! Move away from that side before it strikes.
+501	Swim to its head and stab it {x} right after it strikes. Dodge the ink.
+502	A root came out! Hit its glowing knot {x}
+503	Stay away from the red circles: roots come out of them. When one comes out, hit its orange knot.
+504	It's stunned! Run to its tail and hit the crystal {x}
+505	Laser beam! Jump it {x}
+506	Stand in front of a crystal pillar. When it charges, dodge {x} and it will crash into the pillar.
+507	Hit the blue core on its chest! {x}
+508	It got stuck! Look at the golden ring and throw the grapple {x}
+509	Shock waves! Jump them {x} when they come.
+510	It's going to punch! Get out of the red circle {x}
+511	Its armor is unbreakable. Wait for its punch: its arm will get stuck in the ground.
+512	It fell! Hit the crystal horn {x}
+513	When it throws an ice orb, hold the shield {x} facing it to send it back.
+514	No barrier! Hit it now {x}
+515	Break its barrier: use the light pulse {x} near it, or reflect an orb with the shield {x}.
+516	Stay away from the red circles on the ground: roots come out of them.
+517	When a root comes out, hit its orange knot {attack}.
+518	Each broken knot takes life from the Mother Root.
+519	Stand in front of a crystal pillar.
+520	When it charges, dodge it {dodge}: it will crash into the pillar and be stunned.
+521	Run to its tail and hit the crystal {attack}.
+522	If it fires a beam along the ground, jump it {jump}.
+523	Dodge its punch (the red circle) {dodge}: its arm will get stuck.
+524	Look at the golden ring on its chest and throw the grapple {grapple}.
+525	Once up there, hit its blue core twice {attack}.
+526	Jump its shock waves {jump}.
+527	When it throws an ice orb, hold the shield {shield} facing it: you'll send it back.
+528	When it falls, hit its crystal horn {attack}.
+529	Break its barrier with the light pulse {pulse} near it, or by reflecting an orb with the shield {shield}.
+530	With no barrier, hit it {attack}.
+531	When a tentacle rises glowing, move away from that side.
+532	Right after the strike, swim to its head and stab it {attack}.
+533	Dodge the ink clouds: they leave you almost blind.
+534	TO THE BOSS
+535	Tap
+536	HOW TO BEAT {x}
+537	{x} to start
+538	Rescue portals
+539	No safe spot nearby for the portal
+540	✧ +{x} Echoes
+541	Story
+542	Weaker bosses, more time to recover between hits and a glider that lasts longer.
+543	Adventure
+544	The experience the game was designed for.
+545	Legend
+546	Enemies hit twice as hard and bosses last longer.
+547	Automatic
+548	Lía plays by herself and you watch. Doesn't count for achievements or records.
+549	Save {x}
+550	=
+551	=
+552	=
+553	=
+554	=
+555	Playing as {x} · change it in «Continue»
+556	Races, Destruction and Arena: we only ask for your name to start
+557	Type a name for your save.
+558	Player {x}
+559	Replace «{x}»? Press again
+560	Recommended
+561	Bonus: The Forgotten Echo
+562	Bonus: The Forges of Ignis
+563	Bonus: The Depths of Mareth
+564	See credits
+565	⚠ Without a PIN it can't be recovered. Press again to delete it
+566	Sure? Press again to delete it
+567	Save deleted
+568	=
+569	=
+570	=
+571	=
+572	=
+573	=
+574	=
+575	=
+576	=
+577	🥇 Gold
+578	🥈 Silver
+579	🥉 Bronze
+580	The portal opened! Go through it
+581	Challenge {x} cleared
+582	· auto mode (doesn't count as a record)
+583	· new record!
+584	· record: {x}
+585	No medal
+586	{x} · gold {x} s · silver {x} s · bronze {x} s
+587	And it doesn't end! From here every challenge is new, longer and harder.
+588	You cleared the 100 challenges. Legend! Try Endless Aethra.
+589	Next: {x}
+590	Replay this challenge
+591	· grapple
+592	· glider
+593	=
+594	{x} of {x} challenges cleared · each one you clear opens a new one
+595	Let's play!
+596	Style
+597	Clothes
+598	Hair
+599	Skin

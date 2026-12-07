@@ -1,0 +1,300 @@
+900	Upgrades for the
+901	(each kart keeps its own)
+902	Maxed out
+903	{x} upgraded to level {x}
+904	Each kart has its own parts: what you buy and install is only for
+905	. The 🔒 ones are won with race challenges.
+906	👁 On the kart
+907	👁 Tap to see it
+908	✔ Equipped
+909	Yours · equip it
+910	👁 Trying it · tap to buy ✧ {x}
+911	✧ {x} · tap to try
+912	👁 See it on your kart · tap again to buy it
+913	Choose who drives your kart. Villains are won by racing.
+914	Collect more Special Pieces in the adventure
+915	✔ At the wheel
+916	Choose
+917	Villain
+918	Hero
+919	🔒 Secret {x}
+920	At the wheel: {x}
+921	The color of the fire that comes out of the exhaust with the boost.
+922	The body gets painted; the rest keeps its material.
+923	=
+924	Event
+925	Yours
+926	. You earn Echoes by wrecking in the arena and everywhere in the game.
+927	Arena vehicle
+928	· {x} · paint {x} · armor {x} · engine {x} · ramming {x}
+929	Use
+930	🎯 Season
+931	Buy ✧ {x}
+932	{x} to go
+933	Season prize: complete it in 🎯 Challenges
+934	Earned by leveling up the season in 🎯 Challenges
+935	{x} is yours
+936	{x} Each vehicle keeps its upgrades.
+937	👁 Preview:
+938	{x} level {x}
+939	Remove
+940	=
+941	=
+942	Level 3
+943	👁 Level {x}
+944	See it on the vehicle
+945	The metal gets painted; the rust and dents stay.
+946	Paint: {x}
+947	✦ Metallic paints: they shine in the arena sun.
+948	They only change how it looks: tap to see it on your vehicle and buy it with Echoes.
+949	Decals
+950	Wheels
+951	=
+952	Nitro trail
+953	The same driver drives your kart and your arena vehicle.
+954	☁ We brought your most recent save (you played it on another device)
+955	Win your first trophy
+956	Collect 5 gold trophies
+957	Have a trophy from every cup
+958	Win the Legend Cup
+959	Make the podium in the Weekly tournament
+960	Win an online trophy challenge
+961	Win 5 trophy challenges
+962	Beat the 4 villains in Missions
+963	Win an event prize
+964	Complete an event (10 tokens)
+965	Wreck 15 vehicles in the arena
+966	Wreck 100 vehicles in the arena
+967	Win 10 matches in the arena
+968	3D trophy case
+969	{x} {x} · {x} of {x} achievements · challenges won: {x}
+970	Trophies
+971	Friends
+972	Challenges
+973	Account
+974	Your best: {x} {x}
+975	You don't have it yet
+976	🔒 not won
+977	Earned by making the podium in the Weekly tournament.
+978	Earned by making the podium in the {x} (each podium is a new trophy).
+979	· 🎲 won from {x}
+980	You don't have any of these yet.
+981	=
+982	Last backup: {x}.
+983	✔ All your progress (adventure, garage, parts, records and trophies) is saved on the server automatically.{x}
+984	✖ No connection to the server{x}. It keeps saving on this device and uploads when the connection is back.
+985	✔ You already have a PIN: on another device tap
+986	«🔑 Sign in to my account»
+987	on the start screen and type your nick and your PIN.
+988	Create a PIN of 4 to 8 digits so you can sign in with your nick from anywhere:
+989	Your nick:
+990	First choose a
+991	(your unique name in the game):
+992	=
+993	New PIN
+994	PIN (4 to 8 digits)
+995	Change PIN
+996	Save PIN
+997	Connect to the internet to create your PIN.
+998	Your
+999	player code
+1000	(don't share it with anyone: it's like a key to your account):
+1001	Copy
+1002	☁ Your save in the cloud
+1003	🔑 Sign in from another phone or computer
+1004	Advanced options: player code
+1005	Do you have a code from another device? Type it to bring your trophies and your save:
+1006	Recover
+1007	✖ The PIN must have 4 to 8 digits
+1008	Saving your nick…
+1009	Couldn't save the nick
+1010	Saving your PIN…
+1011	Couldn't
+1012	🔑 Done: sign in from any device with «{x}» and your PIN
+1013	Code copied
+1014	Looking for your account…
+1015	✔ {x}'s account recovered. Loading your save…
+1016	✔ {x}'s account recovered ({x} trophies).
+1017	✔ You won
+1018	✖ You lost
+1019	You haven't played any challenge yet.
+1020	🎲 Trophy challenges
+1021	1. Go to
+1022	Races → Race → Online
+1023	and open a room with a code. Give it to your friends.
+1024	2. In the room, each player picks a trophy from their case in «Bet a trophy». At least two need to bet.
+1025	3. When the race ends, whoever finishes best among those who bet
+1026	takes all the trophies that were bet
+1027	. The others lose theirs.
+1028	Trophies won in challenges show up in your case with the name of whoever lost it. You can bet them again!
+1029	Your latest challenges
+1030	Create or load a save first
+1031	no account
+1032	Another community already has that name
+1033	The name needs at least 3 letters
+1034	There's no community with that code
+1035	That community already has 30 members
+1036	You're already in a community
+1037	Only the leader can do that
+1038	No connection to the server
+1039	Couldn't:
+1040	Shape
+1041	Pattern
+1042	Emblem
+1043	=
+1044	=
+1045	🎲 Random
+1046	=
+1047	Connecting to the server…
+1048	There's no connection to the server. Try again in a while.
+1049	For communities you need your online account: open it in Trophy case → Account.
+1050	Join
+1051	👥 {x}/30 · {x} pts this week
+1052	There are no communities yet. Found the first one!
+1053	of the communities
+1054	(you)
+1055	Kick
+1056	{x} pts this week · {x} total
+1057	✏ Change crest and motto
+1058	Invite code:
+1059	👥 {x}/30 members ·
+1060	pts this week{x}
+1061	Members (points from this week's overall standings)
+1062	Leave the community
+1063	🏆 Community ranking (week)
+1064	✔ Code copied
+1065	Are you sure you want to leave
+1066	You left the community
+1067	=
+1068	Motto
+1069	Save
+1070	✔ Crest saved
+1071	🛡 Found a community
+1072	Choose a name, a motto and design your crest. It costs ✧ {x} Echoes (joining one is free).
+1073	Community name
+1074	Motto (optional)
+1075	Found · ✧ {x} Echoes
+1076	👥 Join with a code
+1077	Ask someone in the community for the 6-letter code.
+1078	Code
+1079	🏆 Communities of the week
+1080	✔ Welcome to {x}!
+1081	=
+1082	✔ You founded {x}!
+1083	{x} Echoes
+1084	{x} Gems
+1085	🎯 Challenge complete: {x} · +{x} Echoes
+1086	all three of today's challenges!
+1087	⭐ Season level {x}: {x}
+1088	challenges
+1089	Today's challenges · {x} of 3
+1090	day
+1091	days
+1092	· {x} {x} streak 🔥
+1093	They change in {x} {x}. Complete all three to win 1 Gem{x}.
+1094	{x} / {x} · Prize: {x} Echoes and {x} season points
+1095	{x} · ends in {x} {x}
+1096	Season complete!
+1097	Level {x} · {x} / {x} points to level {x}
+1098	Level {x}
+1099	Gem
+1100	Gems
+1101	Connecting to your account… (friends need a connection)
+1102	✖ No connection to the server: try again later.
+1103	Loading your friends…
+1104	Couldn't load
+1105	online
+1106	· 🏁 in the room
+1107	{x} · 🏆 {x} · code {x}{x}
+1108	Close gallery
+1109	🖼 Change avatar
+1110	Change
+1111	Choose a unique nick so your friends can find you.
+1112	✔ Accept
+1113	📩 Requests received
+1114	Join
+1115	You haven't added any friends yet. Give them your nick or your code.
+1116	📤 Waiting for reply
+1117	👤 Your profile
+1118	Your friend code:
+1119	Add friend:
+1120	Nick or code
+1121	Send request
+1122	👥 Your friends ({x})
+1123	Your nick is now {x}
+1124	=
+1125	=
+1126	Friend code copied
+1127	=
+1128	=
+1129	Sure?
+1130	{x} is no longer on your list
+1131	=
+1132	← Friends
+1133	🏆 {x}'s trophy case
+1134	not won
+1135	=
+1136	of {x}
+1137	The tournament hasn't loaded yet
+1138	Getting parts ready…
+1139	Loading parts…
+1140	Loading karts…
+1141	Connecting to the room
+1142	Someone
+1143	{x} started the race
+1144	👑 You choose
+1145	👑 The host chooses
+1146	🔁 Laps
+1147	🏎 Racers
+1148	🏁 The race
+1149	🏎 Your team
+1150	Kart and driver
+1151	=
+1152	=
+1153	=
+1154	=
+1155	Hi! 👋
+1156	Ready!
+1157	Let's go!
+1158	One more?
+1159	Me
+1160	{x} joined the room
+1161	their hero
+1162	· racing
+1163	🎲 bets {x}
+1164	+{x} waiting (max 8 per race)
+1165	· {x} laps · {x} racers
+1166	Waiting for the host…
+1167	you're the host 👑: pick the track, laps and racers down here
+1168	the host 👑 picks the track
+1169	{x} {x} in the room · {x}
+1170	⚠ No connection to the room server: right now only other tabs in this same browser can find you. Check your internet and come back in.
+1171	⚠ You're connected through Claude's internal room: only people who also open the game from Claude will see you. To play safely, both open the «Invite» link.
+1172	The lights start on their own in {x} s.
+1173	the missing spot
+1174	the {x} missing spots
+1175	· the CPU fills {x}
+1176	· room full!
+1177	Waiting for the others…
+1178	Invite with «👥 Invite friends» or give them the code
+1179	🏁 Start now!
+1180	Trophy challenge:
+1181	{x} are betting. Whoever finishes best among them takes all the trophies; the others lose theirs.
+1182	🎲 There's a bet: someone else needs to bet a trophy for a challenge.
+1183	🎲 Bet a trophy from your case to set up a challenge: the best of those who bet takes the others' trophies.
+1184	No bet
+1185	(from
+1186	You don't have trophies yet (win them in the Cups)
+1187	🎲 The challenge couldn't be settled now: it'll settle by itself and you'll see the result in your case.
+1188	{x} of {x}
+1189	🎲 You won the challenge! You take {x}.
+1190	🎲 You lost the challenge: {x} takes your {x}.
+1191	🎲 The challenge was canceled (results didn't match or someone didn't finish): everyone keeps their trophy.
+1192	🎲 The challenge is still waiting for the others: you'll see the result in your case.
+1193	🎲 Trophy challenge: waiting for the others to finish…
+1194	Start requested! It begins in a moment for everyone
+1195	The race started without you (the room was full). Wait for the next one.
+1196	Loading the race karts…
+1197	Race me in Kart Destruction! Room {x}
+1198	Link copied: paste it in WhatsApp or wherever you want
+1199	=

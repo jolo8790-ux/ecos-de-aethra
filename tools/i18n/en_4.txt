@@ -1,0 +1,300 @@
+1200	👥 Invite to the room
+1201	To invite friends you need a connection and your account. Meanwhile, give them the code
+1202	Looking for your friends…
+1203	You haven't added any friends yet. Add them in
+1204	with their nick or code, or give them the code
+1205	=
+1206	● Online
+1207	Offline
+1208	· in a room
+1209	📨 Send invite
+1210	=
+1211	Check at least one friend
+1212	Sending…
+1213	✔ Invite sent to {x} {x}. It'll show up in their game.
+1214	Couldn't send. Try again.
+1215	=
+1216	a race
+1217	invites you to {x}
+1218	Room {x}
+1219	Finish your game and join with the code
+1220	Type the code your friend gave you (letters and numbers).
+1221	🤝 You were invited to the room
+1222	: tap «Join their room»
+1223	I lost my save. My name in the game was:
+1224	Bringing your save…
+1225	Type your nick and your PIN
+1226	Couldn't sign in
+1227	✖ You already have 5 saves on this device: delete one and sign in again.
+1228	✔ Hi, {x}! Your save is here
+1229	Tap below and your saves go with you.
+1230	Take my saves to the new address
+1231	Go to the new address
+1232	The game moved
+1233	to a new, faster address.{x}
+1234	Packing your saves…
+1235	✖ Couldn't (internet?). Tap to retry
+1236	🚚 Done! {x} {x} arrived: tap it in «Continue»
+1237	🚚 Your saves were already here
+1238	{x} 🥇 · {x} races
+1239	Nobody has scored points yet: be the first!
+1240	of {x} · {x} pts · {x} wins · {x} podiums in {x} races
+1241	Run a race to get on the standings.
+1242	Connect to the internet to show up in the standings.
+1243	The week resets in {x} (Monday).
+1244	Couldn't load (offline?).
+1245	(offline: it stays only on this device)
+1246	🏆 New trophy in your case: {x}{x}
+1247	🏆 Couldn't deliver the trophy
+1248	of the
+1249	🥇 {x} champion!
+1250	{x} {x} place {x}!
+1251	{x} place {x}
+1252	You made the podium!
+1253	{x} won.
+1254	· sending your result to the tournament…
+1255	🏆 Delivering your trophy…
+1256	{x}Prize: +{x} Echoes{x}{x}
+1257	{x} pts
+1258	✔ Finish
+1259	{x}Prize: +{x} Echoes ·
+1260	· new best result!
+1261	(your best is still the previous one)
+1262	{x} overall
+1263	couldn't send to the tournament (offline)
+1264	Finish or leave the challenge before going to Races
+1265	Just your name and let's play
+1266	=
+1267	=
+1268	=
+1269	=
+1270	=
+1271	=
+1272	This save has no PIN: if you delete it, it can't be recovered.
+1273	If the game gets deleted or you change phones, your nick and PIN bring everything back in seconds.
+1274	Choose your nick
+1275	🔒 Protect your progress
+1276	Write it down or ask an adult to keep it.
+1277	Not now
+1278	The PIN must have 4 to 8 digits
+1279	The nick must have at least 3 letters
+1280	That nick couldn't be used
+1281	. Try another one.
+1282	Couldn't save
+1283	✔ Progress protected!
+1284	To sign in somewhere else:
+1285	and your PIN.
+1286	Have you played before?
+1287	If you played on another phone or deleted the game, sign in with your
+1288	nick and PIN
+1289	to recover your save.
+1290	🔑 Yes, recover
+1291	No, it's my first time
+1292	=
+1293	Test
+1294	=
+1295	Misty Port Grand Prix
+1296	Misty Port
+1297	Plank docks over the sea of clouds, with the lighthouse and a climb to the high pier.
+1298	◆ MISTY PORT GRAND PRIX ◆
+1299	Hanging Forest Circuit
+1300	Hanging Forest
+1301	Giant branches between colossal trees, climbs, drops and tight turns among mushrooms.
+1302	◆ HANGING FOREST CIRCUIT ◆
+1303	Echo Glacier Track
+1304	Echo Glacier
+1305	Slippery ice among snowy pines: here you drift almost without trying.
+1306	◆ ECHO GLACIER TRACK ◆
+1307	Sunset Canyon
+1308	At dusk among red mesas: a rope bridge over the abyss, a tunnel in the rock and two ramps.
+1309	◆ SUNSET CANYON ◆
+1310	Misty Sewers
+1311	Inside a closed tube: drive on the floor, the walls or the ceiling. Ramps, a glass tube under the sea and spinning slugs.
+1312	◎ MISTY SEWERS ◎
+1313	Forge Volcano
+1314	Ignis Volcano
+1315	Over a sea of lava among smoking volcanoes: black rock with glowing cracks and sparks in the air.
+1316	◆ FORGE VOLCANO ◆
+1317	Glass Mirage
+1318	Among glass ruins reflecting the sunset: colorful spires, broken arches and a shining floor.
+1319	◆ GLASS MIRAGE ◆
+1320	City of Gears
+1321	Gear City
+1322	Among brass towers and giant gears that never stop turning, with steam rising from the chimneys.
+1323	◆ CITY OF GEARS ◆
+1324	Night of Lanterns
+1325	Lantern Night
+1326	At night, under the stars, among hundreds of lanterns floating and swaying over the dark sea.
+1327	◆ NIGHT OF LANTERNS ◆
+1328	Cloud Summit
+1329	Cloud Peak
+1330	The highest track in Aethra: white marble among giant clouds, a rainbow and climbs that touch the sky.
+1331	◆ CLOUD SUMMIT ◆
+1332	Great Circus of Aethra
+1333	Great Circus
+1334	Among striped tents, a spinning Ferris wheel and colorful balloons: watch out for the spinning bars and giant balls.
+1335	★ GREAT CIRCUS OF AETHRA ★
+1336	Kingdom of Shadows
+1337	Shadow Kingdom
+1338	A dark world of black spires and violet crystals, with giant eyes in the sky, specters and hands coming out of the ground.
+1339	◆ KINGDOM OF SHADOWS ◆
+1340	UFO Base
+1341	UFO Base
+1342	At night, under a ringed planet: flying saucers with tractor beams that abduct you and falling meteors.
+1343	◆ UFO BASE ◆
+1344	=
+1345	=
+1346	MAIN TUBE
+1347	OLD TUBE
+1348	GLASS TUBE
+1349	RUSTY TUBE
+1350	▲ JUMP ▲
+1351	⚠ DANGER
+1352	NITRO ▲ JUMP
+1353	You
+1354	=
+1355	💬 Chat (T)
+1356	OUT!
+1357	{x} place
+1358	camera
+1359	🌈 ULTRA BOOST!
+1360	🎟 Toll paid with your item
+1361	⚠ Dangerous shortcut!
+1362	Secret shortcut!
+1363	Into the mud!
+1364	🌉 Bridge raised! Wait or turn around
+1365	🗝 Key! The secret shortcut opens for you
+1366	Use nitro before the ramp!
+1367	Nitro ramp ahead
+1368	Hanging lane!
+1369	FINAL LAP!
+1370	Lap {x} / {x}
+1371	Race: failure in
+1372	🏅 This race is worth
+1373	=
+1374	for the overall standings, but you're offline: connect to add them.
+1375	for the overall standings… adding
+1376	🏅 Race too soon after the last one: this one doesn't count for the overall standings.
+1377	offline
+1378	🏅 Couldn't add to the overall standings ({x}).
+1379	· This week:
+1380	of {x} ({x} pts)
+1381	· All time:
+1382	📊 See the overall standings
+1383	YOU WIN!
+1384	Finish! You came {x}
+1385	First place!
+1386	Podium! {x} place
+1387	{x} · {x} laps · +{x} Echoes
+1388	Back to the room
+1389	Restart race
+1390	mission
+1391	challenge
+1392	standings
+1393	{x} +{x} {x} from the «{x}» event · you have {x}
+1394	{x}You unlocked {x}!
+1395	Couldn't save the race result
+1396	{x}You beat {x}!
+1397	{x} beat you
+1398	You beat them by
+1399	They beat you by
+1400	Prize: +{x} Echoes
+1401	Try again
+1402	Next mission
+1403	Replay mission
+1404	Rematch
+1405	{x} passed you!
+1406	You passed {x}!
+1407	{x}{x} · race {x} of {x}
+1408	{x} in {x} (+{x} points) · you're
+1409	overall
+1410	See the podium
+1411	Next race ({x}/{x})
+1412	=
+1413	=
+1414	left
+1415	racing…
+1416	{x} left the race
+1417	=
+1418	Good luck! 🍀
+1419	Here I go! 🏎
+1420	GG!
+1421	Rematch!
+1422	Auto-accelerates · stick: steer · DRIFT in turns · tap the item to use it (with BRAKE, backwards)
+1423	W/↑ accelerate · S/↓ brake · A/D steer · Space: drift · E/J: use item (with S, backwards) · C: look back
+1424	🎟 Toll: you need an item to get through (or nitro)
+1425	🗝 Closed: find the track's key (or break it with nitro)
+1426	🔀 This lap the other entrance is open (check the map)
+1427	🌿 The leader can't use the shortcut
+1428	🌿 Hedge closed: open it with nitro or on the last lap
+1429	🔀 The open shortcut changed!
+1430	🌿 The secret shortcut opened!
+1431	Lap {x}/{x}
+1432	🌈 ULTRA BOOST
+1433	🔥 SUPER BOOST
+1434	🔥 SUPER BOOST · hold it!
+1435	⚡ BOOST
+1436	drifting…
+1437	=
+1438	=
+1439	=
+1440	3D vehicle
+1441	Classic
+1442	Free for all · 3 minutes · whoever wrecks the most wins
+1443	The Shredder
+1444	A giant excavator enters the arena: everyone against it · whoever deals the most damage wins and the final blow gives 300 Echoes
+1445	Trap arena
+1446	Crushing presses, electromagnet cranes that lift cars and fire pits
+1447	King of the hill
+1448	Stay alone inside the circle to score points · the circle moves around
+1449	Last one standing
+1450	Everyone has 3 lives · without them you're out · the last one standing wins
+1451	The Junkyard
+1452	A desert of scrap with explosive barrels and a sand tornado that drags vehicles.
+1453	Destruction arena
+1454	🌪 Watch out for the tornado!
+1455	Broken Glacier
+1456	Slippery ice where everyone drifts, crystal spikes and giant icicles falling from the sky.
+1457	Frozen arena · the ice is slippery
+1458	🧊 Icicles falling! Dodge the circles
+1459	Lava Cauldron
+1460	Lava puddles that burn (push your rivals in) and a rain of lava rocks.
+1461	Volcanic arena · lava burns
+1462	☄ Lava rain! Dodge the circles
+1463	Ruined City
+1464	Collapsed buildings for cover, buses, barriers and missiles that hunt vehicles.
+1465	Urban arena · take cover behind buildings
+1466	🚀 Missiles! Don't stand still
+1467	Shipwreck Port
+1468	Docks in the storm: a stranded ship, cranes, water channels that slow you down and lightning.
+1469	Port arena · thunderstorm
+1470	⚡ Storm! Dodge the circles
+1471	Military Base
+1472	Hangars, an airstrip, trenches and tank traps, with bombing runs in a line.
+1473	Military arena · air strikes
+1474	✈ Bombing run! Get off the red line
+1475	Christmas Village
+1476	A snowy square with giant pines full of lights, huge presents, candy canes and snowmen. Icicles fall from the sky.
+1477	Christmas arena · only during the event
+1478	❄ Icicles falling! Dodge the circles
+1479	Scrap Rat
+1480	A light and nimble scrap buggy. Little armor.
+1481	Desert Monster
+1482	Giant wheels that crush and jump higher.
+1483	Wreck 10 vehicles in the arena
+1484	Armored Ram
+1485	Steel blade in front: its rams wreck everything.
+1486	Wreck 25 vehicles in the arena
+1487	Spike Scorpion
+1488	A racer with spikes on its wheels. The fastest and the most fragile.
+1489	Demolition Excavator
+1490	Tracks and a spiked blade: it flattens everything and neither crashes nor explosions move it.
+1491	Immovable
+1492	Wreck 80 vehicles in the arena
+1493	Fire Tanker
+1494	Longer flamethrowers and, when it's wrecked, its tank explodes and burns everyone around.
+1495	Explosive tank
+1496	Win 1 match in the arena
+1497	Scrap Tank
+1498	Its own cannon: with no box weapon, USE fires a cannon shot every 3 seconds.
+1499	Cannon

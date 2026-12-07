@@ -1,0 +1,300 @@
+600	Glider
+601	Power aura
+602	Arena title
+603	=
+604	⛶ Exit full screen
+605	On iPhone: open the game in Safari, tap Share → "Add to Home Screen" and launch it from that icon.
+606	Your browser doesn't allow full screen here: open the game in Chrome or Safari.
+607	📲 App installed! Open it from its icon
+608	To install it, open the game on the public page:
+609	Then in Safari:
+610	Share ⬆
+611	Add to Home Screen
+612	Then tap
+613	(or the ⊕ icon in the address bar).
+614	📲 On iPhone: tap
+615	(at the bottom in Safari) →
+616	Add
+617	. Then open the game from that icon: it plays in full screen.
+618	📲 In the address bar tap the icon
+619	⊕ Install
+620	(Chrome/Edge on PC) or the menu
+621	⋮ → Install app
+622	(Android).
+623	Trophy
+624	Medal
+625	Badge
+626	{x}'s achievements
+627	{x} of {x} unlocked
+628	Challenge
+629	Code copied.
+630	Couldn't copy automatically: select the text and copy it by hand.
+631	That save is from a zone this version doesn't have yet.
+632	Save loaded
+633	=
+634	No glow
+635	Graphics quality set to {x} so the game runs smoother
+636	· loaded
+637	Frame error
+638	Something went wrong in the race. We already got the report.
+639	Something went wrong; if it freezes, press Esc and load the save
+640	You fell into the lava!
+641	You fell into the sea of clouds
+642	You fell into the void
+643	=
+644	Each hero has their own perk. You have {x} of {x} Special Pieces.
+645	🔒 Collect {x} Special Pieces ({x}/{x})
+646	Playing
+647	your heroine
+648	Now you play as {x}: {x}
+649	You can't change hero in challenges
+650	{x} of {x} Special Pieces
+651	{x} {x} with {x} pieces
+652	{x} · Prize: 1 piece
+653	Rescue portal
+654	When you fall into the void, it takes you through a portal to the next safe spot. They also appear inside some jars.
+655	You have {x}
+656	Extra heart
+657	One more heart forever (you start with 5).
+658	You have {x} of 5 extra
+659	You have
+660	✧ {x} Echoes
+661	Weapons
+662	Armor
+663	Items
+664	Maximum reached
+665	Equipped
+666	Yours
+667	Free
+668	Equipped
+669	+{x} damage
+670	+{x} heart{x}
+671	More air underwater
+672	Glide +{x} %
+673	Speed +{x} %
+674	🔥 Burns
+675	❄ Freezes
+676	✦ Light wave
+677	Basic
+678	Item
+679	Weapon
+680	Armor
+681	You have ✧
+682	Echoes
+683	Already yours
+684	Equip
+685	You need {x} more Echoes
+686	🛒 Get{x}
+687	{x} bought!
+688	{x} is yours!
+689	(in the story, once you get the staff; in the Arena, always)
+690	You have {x} power point{x} (special pieces + Arena wins). Pick a slot and then the power you want in it. Cast them with 1, 2 and 3{x}.
+691	empty
+692	Key {x}: {x}
+693	Energy {x} · cooldown {x} s
+694	🔒 You need {x} power points ({x}/{x})
+695	Key {x}
+696	A golden arch shines at the edge of the island: the path goes on!
+697	Beyond {x}
+698	The path continues
+699	You're back on the island
+700	A wind current can take you back to Marta: step into it
+701	The wind brought you back
+702	📏 {x} m · ✦ {x} · Record {x} m · {x}
+703	New record!
+704	You reached {x} m (sector {x}, {x}) and collected {x} sparks. Your record: {x} m.
+705	Finish or leave the challenge first
+706	Against the CPU
+707	You against a hero controlled by the game.
+708	2 players here
+709	Split screen on this device: shared keyboard or controllers.
+710	=
+711	Each from their own device, in real time, seeing the others move.
+712	Explorer
+713	My hero: {x} · change
+714	Type a code of at least 3 letters or numbers.
+715	Connecting…
+716	Couldn't open the room. Try again.
+717	No connection to the server: local room between tabs of this browser.
+718	Finish or leave the challenge before going to the Arena
+719	Event prize
+720	{x} kart
+721	{x} driver
+722	{x} paint
+723	{x} trail
+724	{x} bonus Gems
+725	{x} for Destruction
+726	{x} for your trophy case
+727	less than 1 h
+728	{x} prize
+729	🏆 {x} for your trophy case!
+730	Won! It's in your garage now
+731	{x} tokens
+732	Special seasonal event
+733	Then: {x} {x}
+734	⏱ ends in {x}
+735	{x} Every race gives tokens: 1st place {x} · 2nd and 3rd {x} · the rest {x}. The prizes are exclusive: you can only win them while the event lasts.
+736	🎟 {x} / {x} tokens
+737	{x} Race the event
+738	Your kart:
+739	· 3 laps · 7 rivals
+740	Breeze Cup
+741	Abyss Cup
+742	Star Cup
+743	Crystal Cup
+744	Slightly faster rivals.
+745	Volcano Cup
+746	Faster rivals.
+747	Storm Cup
+748	Very fast rivals.
+749	Legend Cup
+750	Six races against the best drivers in Aethra.
+751	The Captain's barrels
+752	Captain Darkmist stole the port's winds. If he passes you, he fills the track with bombs.
+753	Ha! The wind always blows in Darkmist's favor.
+754	Arrr! You beat me… this time.
+755	The ice queen
+756	The Frost Queen drops ice bombs that freeze you. And she turns like nobody else.
+757	Your heart froze with envy.
+758	Impossible… nobody had ever caught me.
+759	Your own shadow
+760	The Shadow Echo copies every turn you make and drops shadow bombs.
+761	I'm you, but faster.
+762	The shadow… returns to the light.
+763	The dark knight
+764	Vaelor races the Chariot of Echoes. Bombs and backward rockets: the final duel.
+765	Kneel before the champion of the Citadel.
+766	You have the heart of a true hero.
+767	=
+768	Couldn't connect to the tournament. Check your connection.
+769	Player
+770	Weekly tournament
+771	Last week's champions
+772	· {x} in {x}
+773	Your best: {x} pts · {x} · rank {x} overall{x}
+774	You haven't raced this week yet
+775	My zone
+776	{x} pts · {x}
+777	Nobody has raced yet. Be the first!
+778	This week's race is the
+779	({x}). Score points in the {x} races: your best attempt counts. Ends in {x} d {x} h.
+780	🌐 Overall ({x})
+781	Create or load a save to race
+782	🌿 Hedge shortcut: break it with nitro or a star, or it opens on the last lap if you're not in first
+783	🗝 Key shortcut: find the key in the air (ramp or hanging lane) and it opens for you
+784	🎟 Toll shortcut: you get through by paying with the item you carry
+785	🌉 Drawbridge shortcut: cross when the light is green
+786	🔀 Double shortcut: each lap a different entrance opens (check the map)
+787	⚠ Dangerous shortcut: always open, but with no rails and with mud puddles
+788	track view
+789	🏁 Race
+790	🏆 Cups
+791	⚔ Missions
+792	🎟 Event
+793	🌐 Tournament
+794	💥 Destruction
+795	Pick the track, laps and rivals: against the CPU or with friends online.
+796	Several tracks in a row: score points in each race and take the trophy.
+797	One-on-one duels against the villains of Aethra.
+798	Limited time: win tokens and prizes that won't come back.
+799	The cup of the week: everyone races the same one and ranks on a leaderboard.
+800	Crash arenas: wreck your rivals with your vehicle and its weapons.
+801	🔧 Vehicle garage
+802	Beat the previous villain
+803	🔒 Beat the previous villain first
+804	once
+805	You beat them {x}
+806	One on one, 3 laps
+807	{x} Track: {x} · kart: {x} · prize: ✧ {x}.
+808	{x} races
+809	Finish on the podium in the {x}
+810	🔒 Finish on the podium in the {x}
+811	Your best result: {x} place
+812	No trophy in this cup yet
+813	{x}. {x}Points per race: 10, 8, 6, 5, 4, 3, 2, 1. The top three overall make the podium. Prizes: {x}.
+814	=
+815	{x} laps
+816	⚔ To the duel!
+817	🏆 Race the tournament
+818	🏆 Start the cup
+819	7 CPU rivals
+820	Your record: {x} · {x} place
+821	No record on this track yet
+822	🤖 Against the CPU
+823	🌐 Online
+824	Empty spots for the CPU (if you're the host)
+825	No CPU
+826	{x} rivals
+827	🌐 Join the room
+828	· paint {x}
+829	{x} · trail {x}
+830	=
+831	Couldn't load the ranking (offline).
+832	Weekly ranking
+833	You have 💥 {x} in {x} {x} · {x} overall · {x} in {x}
+834	You haven't played this week yet
+835	Nobody has played this week yet: be the first!
+836	Weekly Arena ranking
+837	5-minute rounds for everyone at once. Each round adds your wreckage to the weekly ranking (overall and by zone). Ends in {x} d {x} h.
+838	=
+839	🎄 Christmas only
+840	Can be bought from Tier 3
+841	First a Tier {x} vehicle
+842	✧ {x} Echoes or 💎 {x} Gems
+843	· 🔒 Costs ✧ {x} Echoes or 💎 {x} Gems
+844	Win
+845	· 🔒 {x} (you have {x}) · or 💎 {x} Gems in the shop
+846	Grab weapons from the boxes, ram and wreck: whoever wrecks the most in 3 minutes wins
+847	Armor
+848	Speed
+849	Ramming
+850	Turning
+851	=
+852	Elite vehicles can be bought once you have a Tier 3 (Heavy) vehicle
+853	First unlock a Tier {x} vehicle ({x})
+854	Buy · ✧ {x} Echoes
+855	✔ {x} is yours
+856	💎 {x} Gems
+857	🔧 Garage: armor {x}/3 · engine {x}/3 · ramming {x}/3 · paint {x}
+858	{x} Now:
+859	· then {x} {x}
+860	(changes every round)
+861	Arena (it's included in the code: your friends only type the code)
+862	Nobody has played this week yet: you can be the first!
+863	No connection to see the ranking right now.
+864	You:
+865	with 💥 {x}
+866	Earned by playing against real people in 🌐 Public arena
+867	Weekly world ranking
+868	🌐 See ranking and play
+869	🌐 Public arena
+870	🔒 With code
+871	💥 Let's wreck!
+872	🌐 Enter the arena
+873	{x} · 3 minutes
+874	All players in the same arena · 5-minute rounds · weekly ranking
+875	Share the code with your friends
+876	🔒 Buy it first (✧ {x} Echoes or 💎 {x} Gems)
+877	Couldn't connect to the arena
+878	Getting the arena ready…
+879	🔧 Junkyard Garage
+880	. You earn Echoes by making the podium in Races (double at 5 laps) and everywhere in the game.
+881	{x} of {x} · 🔒 Secret kart
+882	✔ In use
+883	{x} of {x} · {x}
+884	=
+885	Upgrades
+886	Parts
+887	Paint
+888	Trail
+889	Drivers
+890	your hero
+891	· {x} · paint {x} · trail {x}
+892	=
+893	Secret kart.
+894	To discover it:
+895	Secret kart unlocked!
+896	✔ It's your kart
+897	Use this kart
+898	✧ {x} Echoes (you need {x} more)
+899	Now you race with the {x}

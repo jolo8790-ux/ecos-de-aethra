@@ -1,0 +1,300 @@
+1800	Off-road
+1801	+2 acceleration. Mud, water and traps slow you down half as much. Golden sparks.
+1802	Ice studs
+1803	+2 turning and +1 acceleration. You don't slide on ice or glass. Frost sparks.
+1804	Storm wheels
+1805	Event: +2 turning and +2 acceleration. Drifting charges 20% faster. Electric sparks.
+1806	Golden wheels
+1807	+2 turning and +2 acceleration. Rails don't slow you and drifting charges 20% faster. Golden sparks.
+1808	Neon wheels
+1809	+3 turning and +1 acceleration. You never slide and drifting charges 25% faster. Pink sparks.
+1810	Dragon claws
+1811	+3 turning and +1 boost. Drifting charges 30% faster and rails don't slow you. Fire sparks.
+1812	The factory one.
+1813	Steam boiler
+1814	+2 speed. Gets speed back faster after a hit. Deep sound.
+1815	Lightning engine
+1816	+2 speed and +1 acceleration. Gets speed back much faster. High-pitched hum.
+1817	Lava heart
+1818	+3 speed. Items spin you for less time. Roars.
+1819	Engine of Echoes
+1820	+3 speed and +2 acceleration. Takes hits and recovers instantly. Sings.
+1821	Solar engine
+1822	+3 speed and +1 acceleration. Gets speed back very fast after a hit. Shines.
+1823	Quantum engine
+1824	+4 speed and +2 acceleration. Hits barely slow you and you recover instantly. Vibrates.
+1825	Spectral engine
+1826	Event: +2 acceleration, +1 speed and +1 turning. Traps barely slow you. Whispers.
+1827	Double exhaust
+1828	+2 boost. Boost pads launch you farther. Longer flames.
+1829	Crystal turbo
+1830	+3 boost. Much longer boost pads and boosts. Huge flames.
+1831	Infinite nitro
+1832	+4 boost and +1 speed. Every boost goes faster. A rocket.
+1833	Plasma turbo
+1834	+4 boost. Super long boost pads and every boost goes faster. Sky-blue flames.
+1835	Rainbow turbo
+1836	+5 boost and +1 speed. The most powerful turbo there is. Colorful flames.
+1837	Golden turbo
+1838	Event: +3 boost and +1 speed. Longer boost pads. Golden flames.
+1839	Cosmic turbo
+1840	Event: +4 boost and +1 acceleration. Every boost goes faster. Stardust.
+1841	Top speed
+1842	Acceleration
+1843	How fast it takes off
+1844	Tighter turns
+1845	Drifting charges sooner and the boost lasts longer
+1846	Red
+1847	Green
+1848	Gold
+1849	Violet
+1850	Pink
+1851	Turquoise
+1852	Blue
+1853	White
+1854	Premiere
+1855	Christmas
+1856	Neon
+1857	24k Gold
+1858	Ghost
+1859	=
+1860	Fire
+1861	Ice
+1862	Golden
+1863	Rainbow
+1864	Confetti
+1865	Snow
+1866	Electric
+1867	=
+1868	Comet
+1869	The one you play in the adventure.
+1870	Whiskers
+1871	Grumpy cat: doesn't smile even when he wins.
+1872	Happy dog with a helmet: races with his tongue out.
+1873	Nuts
+1874	Mechanic robot: fixes his kart mid-race.
+1875	The fastest in the port.
+1876	Nobody knows the wind like she does.
+1877	Strong as a rock.
+1878	Diver of Mareth.
+1879	Blacksmith of Ignis.
+1880	Grandpa's echo.
+1881	Neon Kael
+1882	Neon Night event: Kael dressed in light.
+1883	Storm Marta
+1884	Great Storm event: the lightning captain.
+1885	Golden Tomás
+1886	Fire Festival event: golden armor.
+1887	=
+1888	The dark knight of the Citadel.
+1889	Captain Darkmist
+1890	Sky pirate who steals the winds.
+1891	Frost Queen
+1892	Rules the ice of the Glacier.
+1893	Shadow Echo
+1894	The shadow that imitates the heroes.
+1895	the secret kart {x}
+1896	the driver {x}
+1897	the {x} paint
+1898	the {x} trail
+1899	the Echo Glacier track
+1900	the Sunset Canyon track
+1901	the Misty Sewers
+1902	the Forge Volcano
+1903	the Glass Mirage
+1904	the City of Gears
+1905	the Night of Lanterns
+1906	the Cloud Summit
+1907	the Great Circus of Aethra
+1908	the Kingdom of Shadows
+1909	the UFO Base
+1910	Gems · {x}
+1911	🎁 Free Gems
+1912	=
+1913	🛞 Parts
+1914	⚙ Upgrades
+1915	🎨 Style
+1916	✧ Echoes
+1917	{x} Packs
+1918	You need {x} more Gems
+1919	✔ Already yours
+1920	🎁 Daily prize
+1921	Come back every day in a row and it's worth more: {x} Gems. Streak:
+1922	✔ You already collected it today (come back tomorrow)
+1923	Collect {x} {x}
+1924	💎 +{x} Gems
+1925	=
+1926	More ways to earn Gems by playing (up to {x} per day):
+1927	🏁 Race: 1st {x} · 2nd {x} · 🏆 Cup: {x} · 💥 Destruction: 1st {x} · 2nd {x} · 🏅 Each new achievement: {x}
+1928	🎉 And special events give extra Gems. Today you have {x} of {x}.
+1929	Secret: {x}. With Gems you get it now.
+1930	Event karts can only be won while their event lasts.
+1931	Parts for your
+1932	(each kart has its own; switch karts in the Garage to buy for another).
+1933	· 🔒 {x} (with Gems you get it now)
+1934	{x} for the {x}
+1935	{x} {x} · level {x}/{x}
+1936	{x} to level {x}
+1937	🎨 Paints for your {x}
+1938	for your {x}
+1939	🔥 Boost trails
+1940	Works for all your karts.
+1941	· 🎄 Christmas edition
+1942	· 🔒 {x} (with Gems you get it now)
+1943	🔒 Elite vehicles can be bought once you have a Tier 3 vehicle
+1944	🔒 First unlock a Tier {x} vehicle
+1945	=
+1946	🔧 Upgrades for the chosen vehicle
+1947	{x} of the {x} to level {x}
+1948	For the Garage, the adventure shop and everything paid with Echoes.
+1949	+{x} Echoes
+1950	=
+1951	Buying directly with Gems goes further: 1 Gem is worth 50 Echoes in the shop, and exchanging it for Echoes gives you 40 to 45.
+1952	Gem packs for real money.
+1953	Not on sale yet
+1954	: secure payment isn't connected yet. Meanwhile, all Gems are earned by playing.
+1955	=
+1956	{x} {x} Gems
+1957	=
+1958	Soon
+1959	=
+1960	=
+1961	=
+1962	=
+1963	Triple nitro
+1964	Bomb
+1965	Rocket
+1966	Homing rocket
+1967	Shield bubble
+1968	Slow clock
+1969	Star
+1970	=
+1971	=
+1972	Golden box!
+1973	🌟 Star! Run over whoever you touch
+1974	⏳ Time is slow!
+1975	⏳ Everyone else is in slow motion!
+1976	⚡ Lightning for everyone!
+1977	=
+1978	🫧 The bubble protected you!
+1979	Box!
+1980	You hit {x}!
+1981	⚡ Lightning struck you!
+1982	Frozen!
+1983	Squashed!
+1984	Burned!
+1985	You got hit!
+1986	Gold with wind handles and sail wings.
+1987	Gears, chains and a violet crystal.
+1988	A big golden star with little stars in orbit.
+1989	Cut turquoise crystal with gold edges.
+1990	Obsidian with lava running down the sides.
+1991	A golden bolt coming out of a storm cloud.
+1992	The biggest: a royal crown, laurels and gems.
+1993	Launch Trophy
+1994	A golden rocket with a violet crystal. From the launch event.
+1995	Christmas Cup
+1996	Gold, holly and a pine tree with its star. From the Christmas event.
+1997	Tournament Trophy
+1998	A world of islands in a ring of laurels. From the weekly online tournament.
+1999	Gold
+2000	Silver
+2001	Bronze
+2002	3D trophy
+2003	=
+2004	Wreck {x} rivals in Destruction
+2005	Win a round of Destruction
+2006	Win {x} rounds of Destruction
+2007	Wreck {x} rivals by ramming them
+2008	Get a double destruction
+2009	Get {x} double destructions
+2010	Play {x} rounds of Destruction
+2011	a rival
+2012	Wreck {x} with the special attack
+2013	Pick up {x} ❓ boxes in the arena
+2014	Wreck {x} in a row without getting scrapped
+2015	Win {x} races
+2016	Finish {x} races on the podium
+2017	Crown decal
+2018	Amethyst wheels
+2019	Comet trail
+2020	Aurora paint
+2021	Storm
+2022	Embers
+2023	Volcano
+2024	=
+2025	Scrap
+2026	Lightning
+2027	Fog
+2028	Skull
+2029	{x} season
+2030	Hooded
+2031	Captain
+2032	Knight
+2033	Mage
+2034	Diver of Mareth
+2035	Blacksmith of Ignis
+2036	Grandpa Echo
+2037	Spirit fox
+2038	Sky whale
+2039	Golem
+2040	Pilot owl
+2041	Aviator cat
+2042	Mechanic robot
+2043	Sailboat
+2044	Fire helmet
+2045	Flag and wrench
+2046	Happy island
+2047	City of gears
+2048	Crystal
+2049	Monster
+2050	Spike buggy
+2051	Pirate captain
+2052	Shadow
+2053	Dark knight
+2054	Little dragon
+2055	Gold trophy
+2056	Tank
+2057	Visitor
+2058	Beat Captain Darkmist in Missions
+2059	Beat the Shadow Echo in Missions
+2060	Beat Vaelor in Missions
+2061	Win a trophy in the Cups
+2062	Wreck 40 vehicles in the arena
+2063	Win at the UFO Base
+2064	=
+2065	The code has 16 letters and numbers
+2066	Round
+2067	Banner
+2068	Hexagon
+2069	Plain
+2070	Split
+2071	Cut
+2072	Chevron
+2073	Band
+2074	Quartered
+2075	=
+2076	=
+2077	Something broke
+2078	Looks wrong
+2079	Controls
+2080	Online
+2081	Idea
+2082	Other
+2083	Report a problem
+2084	What happened? What were you doing?
+2085	Attach a screenshot
+2086	Cancel
+2087	We send your text, the screenshot and technical game data (browser model, screen, zone). Nothing personal.
+2088	=
+2089	=
+2090	Thanks! We got your report.
+2091	Couldn't send it now. Check your connection and try again.
+2092	{x} stars
+2093	What do you think of Kart Destruction?
+2094	What did you like? What would you improve? (optional)
+2095	=
+2096	Thanks for your feedback!
+2097	=
+2098	=
+2099	No decal

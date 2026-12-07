@@ -1,0 +1,300 @@
+1500	Wreck 45 vehicles in the arena
+1501	Lightning Buggy
+1502	Tube cage and a lightning antenna: the fastest and the highest jumper, but fragile.
+1503	Jumper
+1504	Inferno Racer
+1505	Muscle car with a giant engine: its nitro lasts much longer and its special wraps it in flames.
+1506	=
+1507	Play 3 matches in the arena
+1508	Glacial Snowplow
+1509	Giant blade and cold tanks: it doesn't slip on ice and its blizzard freezes rivals.
+1510	Ice grip
+1511	Win 3 matches in the arena
+1512	War Bus
+1513	Six wheels, armored windows and a rocket launcher on the roof. The toughest one.
+1514	Armored
+1515	Play 30 matches in the arena
+1516	Lava Giant
+1517	A volcanic rock monster with lava cracks: fire doesn't burn it and its special erupts.
+1518	Fireproof
+1519	Frost Mammoth
+1520	An ice monster truck with crystal spikes: it doesn't slip and its rams freeze.
+1521	Frozen ram
+1522	Wild Harvester
+1523	A roller of blades in front: it flattens whatever crosses its path. Slow but brutal.
+1524	Blades
+1525	Rolling Corsair
+1526	A pirate ship on giant wheels, with cannons on the sides. Its special is a broadside.
+1527	Broadside
+1528	Gingerbread Monster
+1529	A gingerbread cookie with frosting, gummies and a pine tree in the bed. A gift from the Christmas event.
+1530	Present rain
+1531	Santa's Sleigh
+1532	Santa himself and four galloping reindeer. Its special launches homing presents that explode in a rain of toys. Christmas only.
+1533	Homing presents
+1534	Tier 1 · Nimble
+1535	Nimble
+1536	Tier 2 · Brawlers
+1537	Brawlers
+1538	Tier 3 · Heavy
+1539	Heavy
+1540	Tier 4 · Titans
+1541	Titans
+1542	Elite · in the shop
+1543	Elite
+1544	Special edition
+1545	Specials
+1546	+12% health per level · riveted plates, armored grille and side skirts
+1547	Engine
+1548	+5% speed and acceleration · exhausts, stacks and supercharger
+1549	+15% crash damage · bumper, spikes and ram blade
+1550	Rust
+1551	Military
+1552	Night
+1553	Cobalt
+1554	Poison
+1555	Ruby
+1556	Machine gun
+1557	Rockets
+1558	Homing missile
+1559	Mines
+1560	Bombs
+1561	Flamethrower
+1562	Repair
+1563	Shield
+1564	=
+1565	Spinning saws
+1566	Giant magnet
+1567	Tesla coil
+1568	Pulse grenade
+1569	Special power
+1570	Double machine gun
+1571	4 s of continuous fire with two barrels
+1572	Monster crusher
+1573	Jumps very high and crushes everything when it lands
+1574	Unstoppable ram
+1575	5 s without taking damage and with brutal rams
+1576	Stinger swarm
+1577	4 homing missiles
+1578	Earthquake
+1579	A wave that shakes and damages everything around
+1580	Sea of fire
+1581	4 s surrounded by flames that burn everyone nearby
+1582	Barrage
+1583	5 cannon shots in a fan
+1584	Lightning storm
+1585	Lightning on the 3 closest rivals
+1586	Fire comet
+1587	4 s of boost wrapped in flames that burn whoever you touch
+1588	Blizzard
+1589	An icy wave that damages and slows nearby rivals
+1590	Rocket salvo
+1591	6 rockets from the roof in a fan
+1592	Eruption
+1593	A lava wave that damages all around and 4 s surrounded by fire
+1594	Ice blast
+1595	A huge icy wave that freezes and slows everyone nearby
+1596	Shredder
+1597	6 s with the blade roller spinning at full speed, plus boost
+1598	4 cannon shots from each side
+1599	Drops 5 present-bombs around that explode after 2 seconds
+1600	Ho, ho, ho! 5 presents that chase rivals and burst into a rain of toys
+1601	=
+1602	=
+1603	=
+1604	=
+1605	=
+1606	=
+1607	=
+1608	=
+1609	replay
+1610	LET'S WRECK!
+1611	=
+1612	Back in!
+1613	fall
+1614	recording
+1615	=
+1616	☠ {x} is out
+1617	You wrecked {x}!
+1618	=
+1619	You landed the final blow! +300 Echoes
+1620	{x} took down The Shredder!
+1621	The Shredder fell!
+1622	+{x} Echoes for your damage to the boss
+1623	{x} wrecked you!
+1624	You got turned into scrap!
+1625	=
+1626	CRUSHED!
+1627	The magnet caught you!
+1628	● REPLAY
+1629	=
+1630	=
+1631	=
+1632	=
+1633	KART DESTRUCTION
+1634	Junkyard · Destruction
+1635	=
+1636	BEST PLAY
+1637	Can you beat me?
+1638	Play free: search «Kart Destruction»
+1639	=
+1640	Your browser can't record video
+1641	Recording error:
+1642	kart_destruction_play.{x}
+1643	Couldn't record the video:
+1644	Tap «Share» and choose
+1645	Save video
+1646	(it goes to Photos) or the app where you want to post it: TikTok, YouTube, Instagram, WhatsApp…
+1647	Couldn't record the video on this device 😕
+1648	share ✓
+1649	share ✗
+1650	🎬 Your video is ready!
+1651	📲 Share / Save
+1652	=
+1653	The iPhone didn't allow sharing ({x}). Try again, or use «Open video» and Safari's Share button.
+1654	🎞 Open video
+1655	If the video opens: tap the
+1656	Share
+1657	button in Safari (box with an arrow ↑) and choose
+1658	Save to Files
+1659	Tap «Share / Save» to download the video.
+1660	👑 The hill moved!
+1661	THE SHREDDER
+1662	=
+1663	Everyone against The Shredder!
+1664	The Shredder is furious!
+1665	You took down The Shredder!
+1666	Exploding present
+1667	Rocket blast
+1668	Bomb blast
+1669	Special attack
+1670	Lightning
+1671	Mine
+1672	Bullet burst
+1673	Saw
+1674	Magnet
+1675	Pulse
+1676	{x} vs {x}
+1677	Double
+1678	Triple
+1679	Quadruple
+1680	{x} destruction!
+1681	You wrecked {x}
+1682	=
+1683	=
+1684	=
+1685	=
+1686	=
+1687	=
+1688	Nobody close for the lightning
+1689	{x} entered the arena
+1690	{x} left
+1691	a rival
+1692	Arena paused
+1693	Change track
+1694	Change vehicle
+1695	Leave the arena
+1696	Back in {x}…
+1697	🏆 King of the Junkyard!
+1698	you got scrapped 1 time
+1699	you got scrapped {x} times
+1700	{x} {x} · {x} · +{x} Echoes
+1701	↻ Another round
+1702	Destruction podium
+1703	▶ Watch my best play
+1704	🎬 Save as video
+1705	New round! {x} {x}
+1706	New round!
+1707	🏆 You won the round!
+1708	{x} in the round
+1709	Adding to the weekly ranking…
+1710	Play a longer round to add to the ranking
+1711	{x} {x} · +{x} Echoes
+1712	New round in a few seconds
+1713	Weekly ranking:
+1714	· {x} in {x} · you have 💥 {x} in {x} {x}
+1715	Couldn't send to the ranking
+1716	Harbor Sailer
+1717	The port kart: blue wood, a helm and a sail. Balanced in everything.
+1718	Kitty Hot Rod
+1719	Whiskers' blue hot rod: exposed engine and chrome exhausts. Flies on straights, struggles in turns.
+1720	Doggy Rocket
+1721	Turbo's red rocket. Its boost is the longest of all, but it's slow in turns.
+1722	Nuts Off-Roader
+1723	Nuts' yellow off-roader: launches instantly and turns tight, though its top speed is low.
+1724	Swift Root
+1725	Carved from living wood of the Hanging Forest. Quick off the line and turns very tight.
+1726	Turbo Gear
+1727	Copper and gears from the City. The fastest on straights with the best boost, but turns worse.
+1728	Ruins Crystal
+1729	Turquoise glass panels and sandstone from the Glass Ruins. Fast and nimble.
+1730	Glacier Sled
+1731	A motorized sled from the Echo Glacier. Its drifts on ice charge the boost in no time.
+1732	Mareth Shell
+1733	A sea shell with a propeller from the sunken city. The best accelerator.
+1734	Ignis Obsidian
+1735	Forged in the lava of the Forge. A bullet on straights, but heavy in turns.
+1736	Citadel Shadow
+1737	The kart of the villains of the Citadel of Order. Very good at everything.
+1738	Abyssal Angler
+1739	A deep-sea fish with its own little lantern. Turns like nobody and accelerates lightly.
+1740	Clockwork Wind-up
+1741	Brass, gears and a giant key: every drift winds up its boost.
+1742	Solar Chariot
+1743	Polished gold and sun fins: the most complete of the karts you can buy.
+1744	Ember Dragon
+1745	A little dragon on wheels. Breathes a huge boost.
+1746	Lighthouse Specter
+1747	The ghost of the old lighthouse keeper. Goes through turns as if they didn't exist.
+1748	Chariot of Echoes
+1749	The legend of Aethra: marble, gold and glowing runes. The best kart there is.
+1750	Golden Lightning
+1751	Gold Rush edition: gold-plated gears. Flies on straights and its boost never runs out.
+1752	Night Specter
+1753	Ghost Night edition: the lighthouse keeper turned violet. Turns like a ghost.
+1754	Silver Comet
+1755	Star Race edition: silver crystal that shines like a comet.
+1756	Present Sleigh
+1757	Christmas edition: candy cane, holly, jingle bells and presents in the back. Fast and with lots of boost.
+1758	Win a race
+1759	Win 3 races
+1760	Win 5 races
+1761	Make the podium 3 times
+1762	Make the podium 8 times
+1763	Finish 10 races
+1764	Win a 5-lap race
+1765	Make the podium in the Hanging Forest
+1766	Win at Echo Glacier
+1767	Win at Sunset Canyon
+1768	Win at the Misty Sewers
+1769	Win at the Forge Volcano
+1770	Win at the Glass Mirage
+1771	Win at the City of Gears
+1772	Win at the Night of Lanterns
+1773	Win at the Cloud Summit
+1774	Win at the Great Circus of Aethra
+1775	Win at the Kingdom of Shadows
+1776	Win on all three tracks
+1777	Hit your rivals with 10 items
+1778	Neon Night
+1779	Only nitros, rockets and stars come out.
+1780	Gold Rush
+1781	Every box is golden and Echoes are worth double.
+1782	Great Storm
+1783	Lightning rains down: it comes in many boxes. Save the bubble!
+1784	Ghost Night
+1785	Faster rivals and lots of clocks that slow time.
+1786	Fire Festival
+1787	Only bombs, rockets and stars come out.
+1788	Star Race
+1789	Stars come out of almost every box.
+1790	Grand Launch
+1791	We're celebrating the launch! Echoes are worth double and every race gives one extra token.
+1792	Christmas in Aethra
+1793	Present boxes with nitros and stars, snow on the tracks, and the Christmas Village opens in Destruction.
+1794	=
+1795	«{x}» event: get {x} tokens (only while the event lasts)
+1796	Standard
+1797	The factory ones.
+1798	Grip
+1799	+2 turning. Scraping the rails barely slows you. Green sparks.
