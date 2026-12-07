@@ -18,7 +18,7 @@ const RX = TPL.map(([es, en]) => {
   const parts = raw.map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   return [new RegExp('^' + parts.map((p, i) => i && ordi[i - 1] ? '\\.[ºª]' + p : p).join('([\\s\\S]*?)') + '$'), en, ordi];
 });
-const cache = new Map();
+const cache = new Map(), OUT = new Set(Object.values(EXACT).map(v => v.replace(/\s+/g, ' ').trim())); // lo ya traducido no se vuelve a traducir
 const ord0 = n => { const v = +n % 100; return n + (v > 10 && v < 14 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[v % 10] || 'th'); };
 const fix = s => s.replace(/^\.[ºª](?=\/)/, '').replace(/(\d+)\.º/g, (m, n) => ord(n)).replace(/(\d+)\.ª/g, (m, n) => ord(n));
 
@@ -35,7 +35,7 @@ function core(s, inner) {
   const lead = /^([^\wÁÉÍÓÚÑáéíóúñ¿¡«(]+)([\s\S]+)$/.exec(k); // emoji o símbolo delante
   if (lead) { const c = core(lead[2], true); if (c != null) return lead[1] + c; }
   for (const sep of [' → ', ' · ', ' | ']) if (k.includes(sep)) { const ps = k.split(sep).map(p => { const c = p.trim() ? core(p.trim(), true) : p; return c == null ? (SPANISH.test(p) ? null : p) : c; }); if (!ps.some(p => p == null)) return ps.join(sep); }
-  const tp = /^([\s\S]+?)([.,:;!]+)$/.exec(k); // con un punto o coma al final
+  const tp = /^([\s\S]+?)(\s*[.,:;!·]+)$/.exec(k); // con un punto o coma al final
   if (tp) { const c = core(tp[1], true); if (c != null) return c + tp[2]; }
   const ss = k.split(/(?<=[.!?)])\s+(?=[A-ZÁÉÍÓÚÑ¡¿(])/); // varias oraciones juntas
   if (ss.length > 1) { const ps = ss.map(p => core(p, true) ?? (SPANISH.test(p) ? null : p)); if (!ps.some(p => p == null)) return ps.join(' '); }
@@ -44,11 +44,12 @@ function core(s, inner) {
 export function t(s) {
   if (LANG !== 'en' || typeof s !== 'string' || !/[A-Za-zÁÉÍÓÚÑáéíóúñ¿¡º]/.test(s)) return s;
   let r = cache.get(s); if (r !== undefined) return r;
+  const nk = s.replace(/\s+/g, ' ').trim(); if (OUT.has(nk)) return s;
   const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s);
   const c = core(m[2]);
   r = c == null ? fix(s) : m[1] + fix(c) + m[3];
   if (cache.size > 5000) cache.clear();
-  cache.set(s, r); return r;
+  cache.set(s, r); if (r !== s) { OUT.add(r.replace(/\s+/g, ' ').trim()); cache.set(r, r); } return r;
 }
 
 if (LANG === 'en') {

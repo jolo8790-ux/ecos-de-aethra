@@ -1978,7 +1978,9 @@ export const EXACT = {
 "podios": "podiums",
 "veces": "times",
 "vez": "time",
-"Kart Destruction": "Kart Destruction"
+"Kart Destruction": "Kart Destruction",
+"Paquetes": "Packs",
+"META": "FINISH"
 };
 export const TPL = [
 [
