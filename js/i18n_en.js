@@ -1626,7 +1626,13 @@ export const EXACT = {
 "Puedes cambiar tu nombre en ⚙️ Ajustes": "You can change your name in ⚙️ Settings",
 "✏️ Tu nombre": "✏️ Your name",
 "✔ Guardado": "✔ Saved",
-"Guardado": "Saved"
+"Guardado": "Saved",
+"Rata Oxidada": "Rusty Rat",
+"Llamarada": "Blaze",
+"Crucero Menta": "Mint Cruiser",
+"Un hot rod viejo y oxidado con escapes laterales. Duro, arranca fuerte y nunca se rinde.": "An old rusty hot rod with side pipes. Tough, quick off the line and never gives up.",
+"Negro con llamas y seis escapes que escupen fuego. El más rápido en recta de todos.": "Black with flames and six pipes spitting fire. The fastest of all on the straights.",
+"Un clásico con aletas y dos escapes enormes atrás. Elegante, veloz y con turbo largo.": "A finned classic with two huge rear pipes. Stylish, fast and with a long turbo."
 };
 export const TPL = [
 [

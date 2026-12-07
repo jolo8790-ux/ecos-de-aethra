@@ -33,6 +33,13 @@ export const KARTS = [
     desc: 'Latón, engranajes y una llave gigante: cada derrape le da cuerda a su turbo.', stats: { vel: 1, acc: 1, giro: 1, turbo: 3 } },
   { id: 'solar', name: 'Carroza Solar', model: 'kart_solar', img: 'assets/karts/solar.jpg', cost: 3600, hue: [[18, 50]],
     desc: 'Oro pulido y aletas de sol: el más completo de los karts que se compran.', stats: { vel: 2, acc: 2, giro: 1, turbo: 2 } },
+  // hot rods especiales: motor a la vista y escapes de verdad
+  { id: 'oxido', name: 'Rata Oxidada', model: 'kart_hr_oxido', img: 'assets/karts/oxido.jpg', cost: 1500, hue: [[55, 110]],
+    desc: 'Un hot rod viejo y oxidado con escapes laterales. Duro, arranca fuerte y nunca se rinde.', stats: { vel: 1, acc: 2, giro: 0, turbo: 1 } },
+  { id: 'llamarada', name: 'Llamarada', model: 'kart_hr_llamas', img: 'assets/karts/llamarada.jpg', cost: 2000, hue: [[15, 48]],
+    desc: 'Negro con llamas y seis escapes que escupen fuego. El más rápido en recta de todos.', stats: { vel: 3, acc: 1, giro: -2, turbo: 1 } },
+  { id: 'menta', name: 'Crucero Menta', model: 'kart_hr_menta', img: 'assets/karts/menta.jpg', cost: 2500, hue: [[150, 190]],
+    desc: 'Un clásico con aletas y dos escapes enormes atrás. Elegante, veloz y con turbo largo.', stats: { vel: 2, acc: 0, giro: 1, turbo: 2 } },
   // secretos: se ven oscurecidos hasta cumplir su reto (luego se compran)
   { id: 'dragon', name: 'Dragón de Ascuas', model: 'kart_dragon', img: 'assets/karts/dragon.jpg', cost: 1600, hue: [[345, 360], [0, 15]], secret: 'wins5',
     desc: 'Un pequeño dragón con ruedas. Escupe un turbo enorme.', stats: { vel: 2, acc: 1, giro: 0, turbo: 3 } },

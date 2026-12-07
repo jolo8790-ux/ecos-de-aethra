@@ -25,6 +25,10 @@ const SPEC = {
   kart_espectro: { fx: 'magia', p: [[0.47, 0.6, -0.95, 0, 0.2, -1, 0.9]] },
   kart_ecos: { fx: 'jet', p: [[0.3, 0.6, -0.81, 0, 0, -1, 0.8]] },
   kart_navidad: { fx: 'magia', p: [[0.3, 0.45, -1.05, 0, 0, -1, 0.8]] },
+  // hot rods especiales
+  kart_hr_llamas: { fx: 'fuego', p: [[0.6, 0.65, 0.74, 1, 0.05, -0.35, 0.5], [0.6, 0.65, 0.56, 1, 0.05, -0.35, 0.5], [0.6, 0.65, 0.41, 1, 0.05, -0.35, 0.5]] },
+  kart_hr_oxido: { fx: 'fuego', p: [[0.62, 0.3, -0.3, 0.6, -0.1, -0.8, 0.75]] },
+  kart_hr_menta: { fx: 'fuego', p: [[0.3, 0.22, -1.1, 0, 0, -1, 1]] },
   _formas: { fx: 'fuego', p: [[0.3, 0.42, -1.62, 0, 0, -1, 1]] }, // el kart hecho con formas (sin modelo)
 };
 const V = a => new THREE.Vector3(a[0], a[1], a[2]);
