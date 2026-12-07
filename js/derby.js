@@ -4,6 +4,7 @@
 // Contra la CPU o en línea (sala pública o con código): cada uno decide sobre su vehículo; quien dispara avisa
 // del golpe y el dueño del vehículo golpeado se resta la vida.
 import * as THREE from 'three';
+import { t as i18t } from './i18n.js';
 import { seatDriver, driverLook } from './race.js';
 import { garageOf, DRIVERS, retoOk, currentEvent } from './garage.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -901,7 +902,7 @@ export class Derby {
   }
   _addBot(id, d, k) {
     const sv = this.ctx.getSave() || {};
-    const b = new Car(this, { id, name: d.name, cpu: true, drv: d.id, vid: (VV => VV[(k * 3 + Math.floor(Math.random() * VV.length)) % VV.length].id)(VEHICLES.filter(v => !v.season || xmasOn())), up: [0, 1, 2].map(() => Math.floor(Math.random() * 2.2)), paint: Math.random() < 0.5 ? DPAINTS[1 + Math.floor(Math.random() * (DPAINTS.length - 1))].c : null, sty: Math.random() < 0.45 ? { decal: STYLE.decal[1 + Math.floor(Math.random() * (STYLE.decal.length - 1))].id, rim: STYLE.rim[Math.floor(Math.random() * STYLE.rim.length)].id, trail: Math.random() < 0.5 ? STYLE.trail[1 + Math.floor(Math.random() * (STYLE.trail.length - 1))].id : 'fuego' } : null, look: driverLook(sv, d.id), skill: 0.82 + Math.random() * 0.15 });
+    const b = new Car(this, { id, name: i18t(d.name), cpu: true, drv: d.id, vid: (VV => VV[(k * 3 + Math.floor(Math.random() * VV.length)) % VV.length].id)(VEHICLES.filter(v => !v.season || xmasOn())), up: [0, 1, 2].map(() => Math.floor(Math.random() * 2.2)), paint: Math.random() < 0.5 ? DPAINTS[1 + Math.floor(Math.random() * (DPAINTS.length - 1))].c : null, sty: Math.random() < 0.45 ? { decal: STYLE.decal[1 + Math.floor(Math.random() * (STYLE.decal.length - 1))].id, rim: STYLE.rim[Math.floor(Math.random() * STYLE.rim.length)].id, trail: Math.random() < 0.5 ? STYLE.trail[1 + Math.floor(Math.random() * (STYLE.trail.length - 1))].id : 'fuego' } : null, look: driverLook(sv, d.id), skill: 0.82 + Math.random() * 0.15 });
     this.cars.push(b); return b;
   }
   _spawn(c, first = false) {

@@ -3,6 +3,7 @@ import { icon } from './icons.js';
 // Una pista cerrada de tablones sobre el mar de nubes, karts contra la CPU, 3 o 5 vueltas,
 // derrape con turbo, placas de impulso y podio con premio en Ecos.
 import * as THREE from 'three';
+import { t as i18t } from './i18n.js';
 import { santaHat } from './navidad.js';
 import { createCharacter, recolor } from './characters.js';
 import { HEROES, heroById, heroLook, heroUnlocked } from './heroes.js';
@@ -1130,10 +1131,10 @@ export class Race {
     const others0 = KARTS.filter(k => k.id !== G.kart && !k.secret), loaded = others0.filter(k => hasProp(k.model)), others = loaded.length >= 3 ? loaded : others0; // cada rival en un kart distinto (y de los modelos que ya están cargados)
     const cupR = opts.cup && opts.cup.roster;
     if (duel) { // misión: uno contra uno contra un villano con uno de los mejores karts
-      const D = DRIVERS.find(d => d.id === duel.villain), V = new Racer(this, { id: 'villano', name: D.name, color: COLORS[1], kartId: duel.kart, paint: duel.paint ?? null, trail: duel.trail || 'fuego', look: driverLook(sv, duel.villain), skill: level * duel.skill, lane: 0.3 });
+      const D = DRIVERS.find(d => d.id === duel.villain), V = new Racer(this, { id: 'villano', name: i18t(D.name), color: COLORS[1], kartId: duel.kart, paint: duel.paint ?? null, trail: duel.trail || 'fuego', look: driverLook(sv, duel.villain), skill: level * duel.skill, lane: 0.3 });
       V.mods = kartMods(KARTS.find(k => k.id === duel.kart).stats); V.duel = duel; V.bombT = 2.5; V.lead = false; grid.push(V);
     }
-    if (!opts.online && !duel) for (let k = 0; k < n; k++) { const h = cupR ? cupR[k % cupR.length] : pool[k % pool.length], D = DRIVERS.find(d => d.id === h); grid.push(new Racer(this, { id: 'cpu' + k, name: D.name, color: COLORS[(k + 1) % COLORS.length], kartId: ({ gato: 'gatuno', perro: 'cohete', robot: 'tuerca' })[h] && G.kart !== ({ gato: 'gatuno', perro: 'cohete', robot: 'tuerca' })[h] ? ({ gato: 'gatuno', perro: 'cohete', robot: 'tuerca' })[h] : others[k % others.length].id, paint: null, trail: ['fuego', 'hielo', 'veneno', 'dorada'][k % 4], look: driverLook(sv, h), skill: level * ((opts.cup && opts.cup.skill) || opts.cpuSkill || 1) * (0.94 + 0.08 * (k / Math.max(1, n - 1))), lane: ((k % 3) - 1) * 0.45 })); }
+    if (!opts.online && !duel) for (let k = 0; k < n; k++) { const h = cupR ? cupR[k % cupR.length] : pool[k % pool.length], D = DRIVERS.find(d => d.id === h); grid.push(new Racer(this, { id: 'cpu' + k, name: i18t(D.name), color: COLORS[(k + 1) % COLORS.length], kartId: ({ gato: 'gatuno', perro: 'cohete', robot: 'tuerca' })[h] && G.kart !== ({ gato: 'gatuno', perro: 'cohete', robot: 'tuerca' })[h] ? ({ gato: 'gatuno', perro: 'cohete', robot: 'tuerca' })[h] : others[k % others.length].id, paint: null, trail: ['fuego', 'hielo', 'veneno', 'dorada'][k % 4], look: driverLook(sv, h), skill: level * ((opts.cup && opts.cup.skill) || opts.cpuSkill || 1) * (0.94 + 0.08 * (k / Math.max(1, n - 1))), lane: ((k % 3) - 1) * 0.45 })); }
     // la jugadora sale desde el medio de la parrilla
     if (!opts.online) grid.splice(Math.min(grid.length, Math.floor(n * 0.6)), 0, me);
     // en la copa, desde la 2.ª carrera la parrilla va al revés de la clasificación (el líder sale el último)

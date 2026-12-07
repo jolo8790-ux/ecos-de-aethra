@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LANG, setLang } from './i18n.js'; // inglés / español (traduce lo que se ve; ver i18n.js)
 import { Input } from './input.js';
 import { trophyUrl } from './assetver.js';
 import { RaceBackdrop } from './racebg.js';
@@ -2098,7 +2099,7 @@ function menuNav() {
   }
   // ✕ (PlayStation) o A (Xbox) acepta
   if (input.pressed('jump') && el.tagName === 'BUTTON') el.click(); // el clic ya suena (una vez)
-  if (input.pressed('dodge')) { const back = items.find(b => /Volver|Listo|Continuar|Seguir|Mis partidas/.test(b.textContent) && b.tagName === 'BUTTON'); if (back && (state !== 'title' || /Volver/.test(back.textContent))) back.click(); else audio.press('back'); }
+  if (input.pressed('dodge')) { const back = items.find(b => /Volver|Listo|Continuar|Seguir|Mis partidas|Back|Done|Continue|Resume|My saves/.test(b.textContent) && b.tagName === 'BUTTON'); if (back && (state !== 'title' || /Volver|Back/.test(back.textContent))) back.click(); else audio.press('back'); }
 }
 
 // ---------- desafíos: Cristales del Cielo ----------
@@ -4461,6 +4462,8 @@ function quickMode(mode) {
 function kdMenu() { titlePanel(null); quickMode(raceUI.mode === 'derby' ? 'derby' : 'race'); }
 $('bKdStart').onclick = () => { audio.unlock(); music.init(); music.play('title'); kdMenu(); if (charLib) addHDChars(charLib).catch(() => {}); /* pilotos HD: se bajan ya con el menú abierto */ };
 $('bKdLogin').onclick = () => $('bLogin').click();
+$('bKdLang').textContent = LANG === 'en' ? '🌐 Español' : '🌐 English'; $('bKdLang').onclick = () => setLang(LANG === 'en' ? 'es' : 'en');
+$('sLang').value = LANG; $('sLang').onchange = e => setLang(e.target.value);
 window.__kdHD = () => charLib && addHDChars(charLib); // pruebas
 $('bTRace').onclick = () => quickMode('race');
 $('bTDerby').onclick = () => quickMode('derby');
