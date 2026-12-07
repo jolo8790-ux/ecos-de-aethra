@@ -2388,7 +2388,7 @@ function applySettings() {
 }
 $('sSens').oninput = e => { settings.sens = +e.target.value; writeSettings(settings); applySettings(); };
 $('sInv').onchange = e => { settings.invert = e.target.checked; writeSettings(settings); applySettings(); };
-$('sXmas').onchange = e => { settings.xmas = e.target.checked; writeSettings(settings); initNavidad(settings); };
+$('sXmas').onchange = e => { settings.xmas = e.target.checked; writeSettings(settings); initNavidad(settings); const sn = music.song && music.song.name; if (sn === 'title' || sn === 'navidad') music.play('title'); };
 $('sOnline').onchange = e => { settings.online = e.target.checked; writeSettings(settings); if (!settings.online) worldNet.setZone(null); };
 $('sVol').oninput = e => { settings.volume = +e.target.value; writeSettings(settings); applySettings(); };
 // ---------- calidad gráfica ----------
