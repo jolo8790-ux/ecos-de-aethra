@@ -10,6 +10,7 @@ const FILE_SONGS = { title: { url: 'assets/intro/tema.mp3', vol: 0.6 } };
   for (const n of ['puerto', 'bosque', 'ruinas', 'ciudad', 'glaciar', 'ciudadela', 'mareth', 'forja', 'eco', 'boss', 'vaelor', 'finale', 'arena', 'infinito', 'desafio', 'creditos', 'chatarra', 'carrera_brisa', 'carrera_hielo', 'carrera_fuego']) FILE_SONGS[n] = M(n);
   for (const n of ['boss_raiz', 'boss_escorpion', 'boss_coloso', 'boss_sierpe', 'boss_eco']) FILE_SONGS[n] = M('boss');
   FILE_SONGS.desafio_noche = M('desafio');
+  FILE_SONGS.navidad = M('navidad'); // temporada navideña: reemplaza al tema de los menús (ver navidad.js)
 }
 
 const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -75,6 +76,7 @@ export class Music {
   // ---------- canciones ----------
   // (FILE_SONGS: canciones que vienen de un archivo de audio en lugar de tocarse nota a nota)
   play(name, { fade = 1.6 } = {}) {
+    if (name === 'title' && window.__xmasHats) name = 'navidad'; // Navidad (temporal, se apaga en Ajustes)
     if (!this.ctx) { this.wanted = name; return; }
     if (this.song && this.song.name === name && !this.song.stopping) return;
     const old = this.song;
