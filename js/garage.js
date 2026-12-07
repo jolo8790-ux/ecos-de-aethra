@@ -86,7 +86,7 @@ export const RETOS = {
 export const EVENTS = [
   { id: 'neon', name: 'Noche de Neón', icon: '🌈', tracks: ['faroles', 'circo', 'ovni'], rule: 'Solo salen nitros, cohetes y estrellas.',
     items: { nitro: 1, nitro3: 1, cohete: 1, guiado: 1, estrella: 2 }, prizes: [[3, 'trail', 'neon'], [6, 'paint', 'neon'], [10, 'driver', 'kael_neon']] },
-  { id: 'oro', name: 'Fiebre del Oro', icon: '🪙', tracks: ['vidrio', 'canon', 'engranajes'], rule: 'Todas las cajas son doradas y los Monedas valen el doble.',
+  { id: 'oro', name: 'Fiebre del Oro', icon: '🪙', tracks: ['vidrio', 'canon', 'engranajes'], rule: 'Todas las cajas son doradas y las Monedas valen el doble.',
     allGold: true, ecos2: true, prizes: [[3, 'paint', 'oro24'], [6, 'part', 'turbo:dorado'], [10, 'kart', 'dorado']] },
   { id: 'tormenta', name: 'Gran Tormenta', icon: '⚡', tracks: ['puerto', 'cumbre', 'glaciar'], rule: 'Llueven rayos: salen en muchas cajas. ¡Guarda la burbuja!',
     items: { rayo: 4, nitro: 1, escudo: 1.5, bomba: 1, cohete: 1 }, prizes: [[3, 'trail', 'electrica'], [6, 'part', 'llantas:tormenta'], [10, 'driver', 'marta_tormenta']] },
@@ -142,7 +142,7 @@ export const PARTS = {
     { id: 'vapor', name: 'Caldera de vapor', desc: '+2 velocidad. Recupera la velocidad más rápido tras un golpe. Suena grave.', cost: 450, add: { vel: 2 }, perk: { push: 1.35 }, sound: 0.8 },
     { id: 'rayo', name: 'Motor de rayo', desc: '+2 velocidad y +1 aceleración. Recupera la velocidad mucho más rápido. Zumba agudo.', cost: 1100, add: { vel: 2, acc: 1 }, perk: { push: 1.6 }, sound: 1.35 },
     { id: 'lava', name: 'Corazón de lava', desc: '+3 velocidad. Los objetos te hacen girar menos tiempo. Ruge.', cost: 1500, add: { vel: 3 }, perk: { hit: 0.6, push: 1.3 }, sound: 0.65, lock: 'wins3' },
-    { id: 'eco', name: 'Motor de los Monedas', desc: '+3 velocidad y +2 aceleración. Aguanta los golpes y se recupera al instante. Canta.', cost: 2600, add: { vel: 3, acc: 2 }, perk: { hit: 0.6, push: 1.8 }, sound: 1.6, lock: 'alltracks' },
+    { id: 'eco', name: 'Motor del Tesoro', desc: '+3 velocidad y +2 aceleración. Aguanta los golpes y se recupera al instante. Canta.', cost: 2600, add: { vel: 3, acc: 2 }, perk: { hit: 0.6, push: 1.8 }, sound: 1.6, lock: 'alltracks' },
     { id: 'solar', name: 'Motor solar', desc: '+3 velocidad y +1 aceleración. Recupera la velocidad muy rápido tras un golpe. Brilla.', cost: 1900, add: { vel: 3, acc: 1 }, perk: { push: 1.6 }, sound: 1.2 },
     { id: 'cuantico', name: 'Motor cuántico', desc: '+4 velocidad y +2 aceleración. Los golpes casi no te frenan y te recuperas al instante. Vibra.', cost: 3200, add: { vel: 4, acc: 2 }, perk: { hit: 0.5, push: 2 }, sound: 1.75 },
     { id: 'espectral', name: 'Motor espectral', desc: 'Evento: +2 aceleración, +1 velocidad y +1 giro. Las trampas casi no te frenan. Susurra.', cost: 0, add: { acc: 2, vel: 1, giro: 1 }, perk: { trap: 0.4, push: 1.4 }, sound: 1.9, lock: 'ev_fantasma6' },

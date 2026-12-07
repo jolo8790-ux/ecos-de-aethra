@@ -12,7 +12,7 @@ import { preloadParts, partReady, PART_IDS, DERBY_PARTS } from './partmodels.js'
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[<>&]/g, '');
 const isEvent = lock => String(lock || '').startsWith('ev_');
-const GEM = '<img class="curI" src="assets/ui/gema_s.webp" alt="Gemas">', ECO = '<img class="curI" src="assets/ui/eco_s.webp" alt="Monedas">';
+const GEM = '<img class="curI" src="assets/ui/gema_s.webp" alt="Gemas">', ECO = '<img class="curI" src="assets/ui/moneda_s.webp" alt="Monedas">';
 
 // ---------- la economía ----------
 // Referencia: una carrera da ~40–110 Ecos según el puesto (el doble a 5 vueltas) → un jugador medio gana ~60 Ecos por carrera.

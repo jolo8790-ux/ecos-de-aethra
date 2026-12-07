@@ -1274,7 +1274,6 @@ export const EXACT = {
 "Noche de Neón": "Neon Night",
 "Solo salen nitros, cohetes y estrellas.": "Only nitros, rockets and stars come out.",
 "Fiebre del Oro": "Gold Rush",
-"Todas las cajas son doradas y los Monedas valen el doble.": "Every box is golden and Coins are worth double.",
 "Gran Tormenta": "Great Storm",
 "Llueven rayos: salen en muchas cajas. ¡Guarda la burbuja!": "Lightning rains down: it comes in many boxes. Save the bubble!",
 "Noche de Fantasmas": "Ghost Night",
@@ -1319,7 +1318,6 @@ export const EXACT = {
 "Corazón de lava": "Lava heart",
 "+3 velocidad. Los objetos te hacen girar menos tiempo. Ruge.": "+3 speed. Items spin you for less time. Roars.",
 "3 velocidad. Los objetos te hacen girar menos tiempo. Ruge.": "3 speed. Items spin you for less time. Roars.",
-"Motor de los Monedas": "Engine of Coins",
 "+3 velocidad y +2 aceleración. Aguanta los golpes y se recupera al instante. Canta.": "+3 speed and +2 acceleration. Takes hits and recovers instantly. Sings.",
 "3 velocidad y +2 aceleración. Aguanta los golpes y se recupera al instante. Canta.": "3 speed and +2 acceleration. Takes hits and recovers instantly. Sings.",
 "Motor solar": "Solar engine",
@@ -1632,7 +1630,9 @@ export const EXACT = {
 "Crucero Menta": "Mint Cruiser",
 "Un hot rod viejo y oxidado con escapes laterales. Duro, arranca fuerte y nunca se rinde.": "An old rusty hot rod with side pipes. Tough, quick off the line and never gives up.",
 "Negro con llamas y seis escapes que escupen fuego. El más rápido en recta de todos.": "Black with flames and six pipes spitting fire. The fastest of all on the straights.",
-"Un clásico con aletas y dos escapes enormes atrás. Elegante, veloz y con turbo largo.": "A finned classic with two huge rear pipes. Stylish, fast and with a long turbo."
+"Un clásico con aletas y dos escapes enormes atrás. Elegante, veloz y con turbo largo.": "A finned classic with two huge rear pipes. Stylish, fast and with a long turbo.",
+"Motor del Tesoro": "Treasure Engine",
+"Todas las cajas son doradas y las Monedas valen el doble.": "Every box is golden and Coins are worth double."
 };
 export const TPL = [
 [
