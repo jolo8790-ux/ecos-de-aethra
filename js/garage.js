@@ -5,6 +5,20 @@
 export const KARTS = [
   { id: 'velero', name: 'Velero del Puerto', model: 'kart', img: 'assets/karts/velero.jpg', cost: 0, hue: [[195, 260]],
     desc: 'El kart del puerto: madera azul, timón y vela. Equilibrado en todo.', stats: { vel: 0, acc: 0, giro: 0, turbo: 0 } },
+  // Kart Destruction: los tres del banner (gratis desde el inicio)
+  { id: 'gatuno', name: 'Bólido Gatuno', model: 'kart_gato', img: 'assets/karts/gato.jpg', cost: 0, hue: [[190, 245]],
+    desc: 'El hot rod azul de Bigotes: motor a la vista y escapes cromados. Vuela en recta, cuesta en las curvas.', stats: { vel: 2, acc: 0, giro: -1, turbo: -1 } },
+  { id: 'cohete', name: 'Cohete Perruno', model: 'kart_perro', img: 'assets/karts/perro.jpg', cost: 0, hue: [[345, 360], [0, 14]],
+    desc: 'El cohete rojo de Turbo. Su turbo es el más largo de todos, pero frena las curvas.', stats: { vel: 1, acc: -1, giro: -2, turbo: 2 } },
+  { id: 'tuerca', name: 'Todoterreno Tuerca', model: 'kart_robot', img: 'assets/karts/robot.jpg', cost: 0, hue: [[38, 62]],
+    desc: 'El todoterreno amarillo de Tuerca: arranca al instante y gira cerrado, aunque su punta es baja.', stats: { vel: -2, acc: 2, giro: 1, turbo: -1 } },
+  // Kart Destruction: los tres del banner (gratis desde el inicio)
+  { id: 'gatuno', name: 'Bólido Gatuno', model: 'kart_gato', img: 'assets/karts/gato.jpg', cost: 0, hue: [[190, 245]],
+    desc: 'El hot rod azul de Bigotes: motor a la vista y escapes cromados. Vuela en recta, cuesta en las curvas.', stats: { vel: 2, acc: 0, giro: -1, turbo: -1 } },
+  { id: 'cohete', name: 'Cohete Perruno', model: 'kart_perro', img: 'assets/karts/perro.jpg', cost: 0, hue: [[345, 360], [0, 14]],
+    desc: 'El cohete rojo de Turbo. Su turbo es el más largo de todos, pero frena las curvas.', stats: { vel: 1, acc: -1, giro: -2, turbo: 2 } },
+  { id: 'tuerca', name: 'Todoterreno Tuerca', model: 'kart_robot', img: 'assets/karts/robot.jpg', cost: 0, hue: [[38, 62]],
+    desc: 'El todoterreno amarillo de Tuerca: arranca al instante y gira cerrado, aunque su punta es baja.', stats: { vel: -2, acc: 2, giro: 1, turbo: -1 } },
   { id: 'raiz', name: 'Raíz Veloz', model: 'kart_bosque', img: 'assets/karts/raiz.jpg', cost: 600, hue: [[60, 170]],
     desc: 'Tallado en madera viva del Bosque Colgante. Arranca rápido y gira muy cerrado.', stats: { vel: -1, acc: 2, giro: 2, turbo: 0 } },
   { id: 'engranaje', name: 'Engranaje Turbo', model: 'kart_engranaje', img: 'assets/karts/engranaje.jpg', cost: 900, hue: [[340, 360], [0, 12]],
@@ -177,7 +191,8 @@ export const TRAILS = [
 
 export function garageOf(sv) {
   const g = sv.garage = sv.garage || {};
-  g.kart = g.kart || 'velero'; g.owned = g.owned || ['velero'];
+  g.kart = g.kart || 'gatuno'; g.driver = g.driver || 'gato'; g.owned = g.owned || ['velero']; // Kart Destruction: se empieza con Bigotes y su Bólido
+  for (const id of ['gatuno', 'cohete', 'tuerca']) if (!g.owned.includes(id)) g.owned.push(id); // Kart Destruction: los del banner vienen de regalo
   g.up = g.up || {}; for (const k of KARTS) g.up[k.id] = g.up[k.id] || { vel: 0, acc: 0, giro: 0, turbo: 0 };
   g.trail = g.trail || 'fuego'; g.trails = g.trails || ['fuego'];
   // cada kart tiene su ficha: piezas puestas, piezas compradas y pintura (lo que se le hace a uno no pasa a los demás)
@@ -227,6 +242,12 @@ export function kartPerks(sv, id) {
 // pilotos: tus héroes y los villanos (los villanos y algunos héroes se ganan corriendo)
 export const DRIVERS = [
   { id: 'hero', name: 'Tu héroe', look: 'mine', desc: 'Quien llevas en la aventura.' },
+  { id: 'gato', name: 'Bigotes', look: 'gato', desc: 'Gato gruñón: no sonríe ni cuando gana.' },
+  { id: 'perro', name: 'Turbo', look: 'perro', desc: 'Perro feliz con casco: corre con la lengua afuera.' },
+  { id: 'robot', name: 'Tuerca', look: 'robot', desc: 'Robot mecánico: arregla su kart en plena carrera.' },
+  { id: 'gato', name: 'Bigotes', look: 'gato', desc: 'Gato gruñón: no sonríe ni cuando gana.' },
+  { id: 'perro', name: 'Turbo', look: 'perro', desc: 'Perro feliz con casco: corre con la lengua afuera.' },
+  { id: 'robot', name: 'Tuerca', look: 'robot', desc: 'Robot mecánico: arregla su kart en plena carrera.' },
   { id: 'kael', name: 'Kael', look: 'kael', desc: 'El más rápido del puerto.', hero: true },
   { id: 'marta', name: 'Capitana Marta', look: 'marta', desc: 'Nadie conoce el viento como ella.', hero: true },
   { id: 'tomas', name: 'Tomás', look: 'tomas', desc: 'Fuerte como una roca.', hero: true },

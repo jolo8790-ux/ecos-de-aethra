@@ -1107,6 +1107,7 @@ export class Race {
     // rivales: héroes y villanos (nunca el mismo piloto que llevas tú)
     const G0 = garageOf(sv), myDriver = G0.driver || 'hero';
     const pool = DRIVERS.filter(d => d.id !== 'hero' && !String(d.lock || '').startsWith('ev_') && d.id !== myDriver && !(myDriver === 'hero' && d.look === mine)).map(d => d.id).sort(() => Math.random() - 0.5);
+    for (const id of ['robot', 'perro', 'gato']) { const i = pool.indexOf(id); if (i > 0) { pool.splice(i, 1); pool.unshift(id); } } // Kart Destruction: el gato, el perro y el robot siempre corren
     const level = LEVEL[sv.difficulty || 'normal'] || LEVEL.normal;
     const duel = opts.duel || null, n = duel ? 1 : clamp(opts.rivals ?? 5, 1, 7);
     this.racers = [];
@@ -1132,7 +1133,7 @@ export class Race {
       const D = DRIVERS.find(d => d.id === duel.villain), V = new Racer(this, { id: 'villano', name: D.name, color: COLORS[1], kartId: duel.kart, paint: duel.paint ?? null, trail: duel.trail || 'fuego', look: driverLook(sv, duel.villain), skill: level * duel.skill, lane: 0.3 });
       V.mods = kartMods(KARTS.find(k => k.id === duel.kart).stats); V.duel = duel; V.bombT = 2.5; V.lead = false; grid.push(V);
     }
-    if (!opts.online && !duel) for (let k = 0; k < n; k++) { const h = cupR ? cupR[k % cupR.length] : pool[k % pool.length], D = DRIVERS.find(d => d.id === h); grid.push(new Racer(this, { id: 'cpu' + k, name: D.name, color: COLORS[(k + 1) % COLORS.length], kartId: others[k % others.length].id, paint: null, trail: ['fuego', 'hielo', 'veneno', 'dorada'][k % 4], look: driverLook(sv, h), skill: level * ((opts.cup && opts.cup.skill) || opts.cpuSkill || 1) * (0.94 + 0.08 * (k / Math.max(1, n - 1))), lane: ((k % 3) - 1) * 0.45 })); }
+    if (!opts.online && !duel) for (let k = 0; k < n; k++) { const h = cupR ? cupR[k % cupR.length] : pool[k % pool.length], D = DRIVERS.find(d => d.id === h); grid.push(new Racer(this, { id: 'cpu' + k, name: D.name, color: COLORS[(k + 1) % COLORS.length], kartId: ({ gato: 'gatuno', perro: 'cohete', robot: 'tuerca' })[h] && G.kart !== ({ gato: 'gatuno', perro: 'cohete', robot: 'tuerca' })[h] ? ({ gato: 'gatuno', perro: 'cohete', robot: 'tuerca' })[h] : others[k % others.length].id, paint: null, trail: ['fuego', 'hielo', 'veneno', 'dorada'][k % 4], look: driverLook(sv, h), skill: level * ((opts.cup && opts.cup.skill) || opts.cpuSkill || 1) * (0.94 + 0.08 * (k / Math.max(1, n - 1))), lane: ((k % 3) - 1) * 0.45 })); }
     // la jugadora sale desde el medio de la parrilla
     if (!opts.online) grid.splice(Math.min(grid.length, Math.floor(n * 0.6)), 0, me);
     // en la copa, desde la 2.ª carrera la parrilla va al revés de la clasificación (el líder sale el último)

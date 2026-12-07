@@ -34,11 +34,11 @@ export async function addHDChars(lib) {
   if (!HD.on || lib.hdDone) return; lib.hdDone = true;
   const loader = new GLTFLoader();
   setSkeletonClone(SkeletonUtils.clone);
-  for (const C of HD_CHARS) {
+  for (const C of [...HD_CHARS].sort((a, b) => !!b.F - !!a.F)) { // primero los pilotos de Kart Destruction
     try {
       const g = await loader.parseAsync(await glbBuffer(new URL(`../assets/props/${C.id}.glb.js`, import.meta.url)), '');
       if (LOW_MEM) shrinkTextures(g.scene, 1024);
-      const m = rigGenerated(g.scene, lib.models[C.rig || C.replaces] || lib.models.lia, C.id === 'heroina' ? 'Heroina' : C.id);
+      const m = rigGenerated(g.scene, lib.models[C.rig || C.replaces] || lib.models.lia, C.id === 'heroina' ? 'Heroina' : C.id, C.F);
       lib.models[C.id] = m; lib.genClips[C.id] = genClips(lib.clips, m.userData.hipsY); lib.swap[C.replaces] = C.id;
     } catch (e) { console.warn('personaje HD', C.id, e); }
   }
@@ -79,6 +79,10 @@ export const LOOKS = {
     recolorHD: [{ from: [120, 205], minSat: 0.08, to: 275, sat: 0.9, light: 0.9 }] }, // el modelo HD viste turquesa
   marta: { model: 'marta', scale: 1.0, recolor: [{ from: [230, 320], to: 215, sat: 0.9, light: 0.9 }], hat: 'captain', recolorHD: [] }, // el modelo HD ya viste de azul
   tomas: { model: 'tomas', scale: 1.0 },
+  // Kart Destruction: el gato, el perro y el robot del banner (modelos propios; mientras bajan se ve el de Lía)
+  gato: { model: 'gato', scale: 0.95, recolorHD: [], fallback: 'lia' },
+  perro: { model: 'perro', scale: 0.95, recolorHD: [], fallback: 'lia', hat: 'casco' }, // ya trae casco (sin gorrito navideño encima)
+  robot: { model: 'robot', scale: 0.95, recolorHD: [], fallback: 'tomas' },
   // Brasa, la herrera de Ignis: la túnica de Marta en rojo fuego, sin sombrero
   // Nerea, la buzo de Mareth: túnica turquesa
   nerea: { model: 'marta', scale: 1.0, recolor: [{ from: [230, 320], to: 178, sat: 0.95, light: 1.05 }], recolorHD: [{ from: [195, 240], minSat: 0.35, to: 178, sat: 0.95, light: 1.1 }] },
@@ -193,7 +197,8 @@ export function createCharacter(lib, lookName) {
   texCache = new WeakMap(); // texturas teñidas compartidas entre las partes de este personaje
   const look = typeof lookName === 'object' ? lookName : (LOOKS[lookName] || LOOKS.lia);
   // en la versión HD, los modelos que ya tienen versión generada con Artlist se reemplazan (con todas sus variantes de color)
-  const modelId = (lib.swap && lib.swap[look.model] && !look.noSwap) ? lib.swap[look.model] : look.model;
+  let modelId = (lib.swap && lib.swap[look.model] && !look.noSwap) ? lib.swap[look.model] : look.model;
+  if (!lib.models[modelId] && look.fallback) modelId = (lib.swap && lib.swap[look.fallback]) || look.fallback; // su modelo todavía no bajó
   const model = SkeletonUtils.clone(lib.models[modelId]);
   const recol = (modelId !== look.model && look.recolorHD !== undefined) ? look.recolorHD : look.recolor; // la textura HD tiene otra paleta
   model.traverse(o => {

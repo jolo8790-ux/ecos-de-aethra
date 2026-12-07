@@ -4459,8 +4459,9 @@ function quickMode(mode) {
 }
 // Kart Destruction: START abre el menú de carreras/destrucción; al terminar una carrera se vuelve a ese menú
 function kdMenu() { titlePanel(null); quickMode(raceUI.mode === 'derby' ? 'derby' : 'race'); }
-$('bKdStart').onclick = () => { audio.unlock(); music.init(); music.play('title'); kdMenu(); if (charLib) setTimeout(() => addHDChars(charLib).catch(() => {}), 2500); /* pilotos HD: se bajan ya con el menú abierto */ };
+$('bKdStart').onclick = () => { audio.unlock(); music.init(); music.play('title'); kdMenu(); if (charLib) addHDChars(charLib).catch(() => {}); /* pilotos HD: se bajan ya con el menú abierto */ };
 $('bKdLogin').onclick = () => $('bLogin').click();
+window.__kdHD = () => charLib && addHDChars(charLib); // pruebas
 $('bTRace').onclick = () => quickMode('race');
 $('bTDerby').onclick = () => quickMode('derby');
 $('bTArena').onclick = () => quickMode('arena');

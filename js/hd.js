@@ -626,13 +626,18 @@ export const HD_CHARS = [
   { id: 'kael_hd', replaces: 'kael' },     // Kael, el Eco Sombrío y el estilo «Encapuchado»
   { id: 'marta_hd', replaces: 'marta' },   // Marta, Nerea, Brasa y el estilo «Maga»
   { id: 'tomas_hd', replaces: 'tomas' },   // Tomás, Ilan, Vaelor y el estilo «Caballero»
+  // pilotos de Kart Destruction (los del banner): cabezones, con sus propias proporciones
+  { id: 'gato', replaces: 'gato', rig: 'lia', F: { head: 0.59, chest: 0.5, spine: 0.43, hips: 0.36, upleg: 0.3, knee: 0.17, foot: 0.05 } },
+  { id: 'perro', replaces: 'perro', rig: 'lia', F: { head: 0.555, chest: 0.49, spine: 0.42, hips: 0.35, upleg: 0.29, knee: 0.16, foot: 0.05 } },
+  { id: 'robot', replaces: 'robot', rig: 'lia', F: { head: 0.63, chest: 0.55, spine: 0.46, hips: 0.38, upleg: 0.32, knee: 0.18, foot: 0.05 } },
   // Guardados para más adelante: Kael y Tomás ya crecidos (su evolución). Para usarlos, agregar
   // { id: 'kael_m', replaces: 'kaelEvo', rig: 'kael' } y { id: 'tomas_m', replaces: 'tomasEvo', rig: 'tomas' }.
 ];
 // Mide las articulaciones sobre la malla (personaje en cruz, pies en y=0, alto 1.9, mira a +z):
 // hombro = donde el torso se angosta y empieza el brazo; codo, muñeca y mano en proporción del brazo;
 // cadera, rodilla y tobillo en proporción del alto (medidas sobre la protagonista y comprobadas en la malla).
-export function measureJoints(geo) {
+export function measureJoints(geo, F) {
+  F = Object.assign({ hips: 0.405, spine: 0.484, chest: 0.558, head: 0.7, upleg: 0.326, knee: 0.216, foot: 0.068 }, F || {}); // proporciones (las mascotas cabezonas traen las suyas)
   const P = geo.attributes.position, n = P.count;
   let maxX = 0; for (let i = 0; i < n; i++) maxX = Math.max(maxX, Math.abs(P.getX(i)));
   const ys = [], zs = [];
@@ -650,9 +655,9 @@ export function measureJoints(geo) {
   let lx = 0, lc = 0, lz = 0; for (let i = 0; i < n; i++) { const x = P.getX(i), y = P.getY(i); if (x > 0.02 && y > 0.36 * H * 0.5 && y < 0.25 * H) { lx += x; lz += P.getZ(i); lc++; } }
   const legX = lc ? lx / lc : 0.11, legZ = lc ? lz / lc : 0.06;
   return {
-    hips: [0, 0.405 * H, 0], spine: [0, 0.484 * H, 0], chest: [0, 0.558 * H, 0], head: [0, 0.7 * H, 0],
+    hips: [0, F.hips * H, 0], spine: [0, F.spine * H, 0], chest: [0, F.chest * H, 0], head: [0, F.head * H, 0],
     upperarm: [shoulder, armY, armZ], lowerarm: [shoulder + 0.29 * L, armY, armZ], wrist: [shoulder + 0.5 * L, armY, armZ], hand: [shoulder + 0.63 * L, armY - 0.005, armZ], handslot: [shoulder + 0.72 * L, armY - 0.05, armZ],
-    upperleg: [legX, 0.326 * H, legZ], lowerleg: [legX, 0.216 * H, legZ + 0.005], foot: [legX + 0.005, 0.068 * H, legZ - 0.01], toes: [legX + 0.01, 0.016 * H, legZ + 0.11],
+    upperleg: [legX, F.upleg * H, legZ], lowerleg: [legX, F.knee * H, legZ + 0.005], foot: [legX + 0.005, F.foot * H, legZ - 0.01], toes: [legX + 0.01, 0.016 * H, legZ + 0.11],
   };
 }
 function jointTarget(J, name) {
@@ -661,7 +666,7 @@ function jointTarget(J, name) {
   if (J[name]) return new THREE.Vector3(...J[name]);
   return null;
 }
-export function rigGenerated(staticScene, kayModel, name = 'Generado') {
+export function rigGenerated(staticScene, kayModel, name = 'Generado', F = null) {
   // 1) malla: centrada, pies en y=0, alto 1.9
   let mesh = null; staticScene.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
   staticScene.updateMatrixWorld(true);
@@ -669,7 +674,7 @@ export function rigGenerated(staticScene, kayModel, name = 'Generado') {
   geo.computeBoundingBox(); const bb = geo.boundingBox;
   geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
   const Hs = bb.max.y - bb.min.y; geo.scale(1.9 / Hs, 1.9 / Hs, 1.9 / Hs);
-  const J = measureJoints(geo);
+  const J = measureJoints(geo, F);
   // 2) esqueleto: copia del de KayKit en reposo, con los huesos movidos a las articulaciones medidas
   const src = SkeletonUtilsClone(kayModel);
   let srcSk = null; src.traverse(o => { if (o.isSkinnedMesh && !srcSk) srcSk = o; });
