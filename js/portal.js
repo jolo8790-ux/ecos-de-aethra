@@ -2,7 +2,7 @@
 // - Poki se detecta por la dirección (poki.com / poki-gdn.com) o con ?poki=1 para probar.
 // - Avisa cuándo terminó la carga, cuándo se está jugando y cuándo no, y pide una pausa publicitaria
 //   antes de cada carrera o ronda (Poki decide si de verdad muestra un anuncio).
-const onPoki = /(^|\.)poki(-gdn)?\.(com|io|net)$/i.test(location.hostname) || /[?&]poki=1\b/.test(location.search) ||
+const onPoki = !!window.__POKI_BUILD || /(^|\.)poki(-gdn)?\.(com|io|net)$/i.test(location.hostname) || /[?&]poki=1\b/.test(location.search) ||
   (() => { try { return /poki/i.test(document.referrer); } catch (e) { return false; } })();
 let sdk = null, ready = null, playing = false, inAd = false, mute = null;
 
