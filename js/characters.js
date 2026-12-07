@@ -233,7 +233,7 @@ export function createCharacter(lib, lookName) {
     a.enabled = true; a.setEffectiveWeight(0);
     actions[name] = a;
   }
-  return { root, pivot, model, mixer, actions, bones, scale: look.scale, HIP };
+  return { root, pivot, model, mixer, actions, bones, scale: look.scale, HIP, hd: !!(lib.genClips && lib.genClips[modelId]) };
 }
 
 function captainHat() {

@@ -39,7 +39,9 @@ function stars() {
 function build() {
   if (root) root.remove();
   root = document.createElement('div'); root.id = 'xmas'; root.setAttribute('aria-hidden', 'true');
-  root.innerHTML = garland(Math.max(innerWidth, 400) + 40) + `<div class="xStars">${stars()}</div>`;
+  let snow = ''; for (let i = 0; i < 34; i++) { const sz = 2 + (i * 7 % 5), x = (i * 37 % 100), d = 7 + (i * 13 % 9), dl = (i * 1.7) % d, dx = ((i % 5) - 2) * 14;
+    snow += `<i class="xf" style="left:${x}%;width:${sz}px;height:${sz}px;--dx:${dx}px;animation-duration:${d}s;animation-delay:-${dl.toFixed(1)}s;opacity:${(0.45 + (i % 4) * 0.15).toFixed(2)}"></i>`; }
+  root.innerHTML = `<div class="xSnow">${snow}</div>` + garland(Math.max(innerWidth, 400) + 40) + `<div class="xStars">${stars()}</div>`;
   document.body.appendChild(root);
 }
 
@@ -56,6 +58,9 @@ const CSS = `
 @keyframes xSt{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(.45);opacity:.25}}
 #xmas .xBig{position:absolute;right:2.5%;top:17%;width:56px;height:84px;animation:xBg 4s ease-in-out infinite;filter:drop-shadow(0 0 10px rgba(255,210,94,.6))}
 @keyframes xBg{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.08) rotate(4deg)}}
+#xmas .xSnow{position:absolute;inset:0}
+#xmas .xf{position:absolute;top:-10px;border-radius:50%;background:#fff;box-shadow:0 0 4px rgba(255,255,255,.7);animation:xFall linear infinite}
+@keyframes xFall{0%{transform:translate3d(0,-10px,0)}50%{transform:translate3d(var(--dx),52vh,0)}100%{transform:translate3d(0,105vh,0)}}
 body.racing #xmas, body.inGame #xmas{display:none}
 @media (max-height:430px){#xmas .xGar{transform:scale(.8);transform-origin:0 0}#xmas .xBig{width:40px;height:60px;top:14%}}
 @media (prefers-reduced-motion:reduce){#xmas *{animation:none!important}}
@@ -63,10 +68,22 @@ body.racing #xmas, body.inGame #xmas{display:none}
 
 // on: se prenden si es temporada y el jugador no los apagó · se llama de nuevo al cambiar el ajuste
 export function initNavidad(settings) {
+  window.__xmasHats = xmasSeason() && settings.xmas !== false; // gorritos de Papá Noel para los pilotos (karts y Destrucción)
   let st = document.getElementById('xmasCss');
   const want = xmasSeason() && settings.xmas !== false;
   if (!want) { if (root) { root.remove(); root = null; } return; }
   if (!st) { st = document.createElement('style'); st.id = 'xmasCss'; st.textContent = CSS; document.head.appendChild(st); }
   build();
   if (!initNavidad.r) { initNavidad.r = 1; let t = 0; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (root) build(); }, 300); }); }
+}
+
+// gorrito de Papá Noel: cono rojo un poco caído, borde y pompón blancos
+export function santaHat(THREE) {
+  const g = new THREE.Group(), red = new THREE.MeshStandardMaterial({ color: 0xd42430, roughness: 0.8 }), white = new THREE.MeshStandardMaterial({ color: 0xf6f6f2, roughness: 1 });
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.3, 14, 1, true), red); cone.position.set(0, 0.14, -0.03); cone.rotation.x = -0.45; g.add(cone);
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(0.15, 14), red); cap.rotation.x = Math.PI / 2; g.add(cap);
+  const brim = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.045, 8, 18), white); brim.rotation.x = Math.PI / 2; g.add(brim);
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), white); pom.position.set(0, 0.25, -0.13); g.add(pom);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); g.name = 'gorroNavidad';
+  return g;
 }
