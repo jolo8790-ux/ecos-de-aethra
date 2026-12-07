@@ -17,7 +17,7 @@
 1816	+2 speed and +1 acceleration. Gets speed back much faster. High-pitched hum.
 1817	Lava heart
 1818	+3 speed. Items spin you for less time. Roars.
-1819	Engine of Echoes
+1819	Engine of Coins
 1820	+3 speed and +2 acceleration. Takes hits and recovers instantly. Sings.
 1821	Solar engine
 1822	+3 speed and +1 acceleration. Gets speed back very fast after a hit. Shines.
@@ -76,36 +76,36 @@
 1875	The fastest in the port.
 1876	Nobody knows the wind like she does.
 1877	Strong as a rock.
-1878	Diver of Mareth.
-1879	Blacksmith of Ignis.
+1878	Diver of the Reefs.
+1879	Blacksmith of the Volcano.
 1880	Grandpa's echo.
-1881	Neon Kael
-1882	Neon Night event: Kael dressed in light.
-1883	Storm Marta
+1881	Neon Max
+1882	Neon Night event: Max dressed in light.
+1883	Storm Vera
 1884	Great Storm event: the lightning captain.
-1885	Golden Tomás
+1885	Golden Bruno
 1886	Fire Festival event: golden armor.
 1887	=
-1888	The dark knight of the Citadel.
-1889	Captain Darkmist
+1888	The dark knight of the Fortress.
+1889	Captain Fog
 1890	Sky pirate who steals the winds.
 1891	Frost Queen
 1892	Rules the ice of the Glacier.
-1893	Shadow Echo
+1893	Dark Shadow
 1894	The shadow that imitates the heroes.
 1895	the secret kart {x}
 1896	the driver {x}
 1897	the {x} paint
 1898	the {x} trail
-1899	the Echo Glacier track
+1899	the Frozen Glacier track
 1900	the Sunset Canyon track
-1901	the Misty Sewers
+1901	the Foggy Sewers
 1902	the Forge Volcano
 1903	the Glass Mirage
-1904	the City of Gears
+1904	the Gear Factory
 1905	the Night of Lanterns
 1906	the Cloud Summit
-1907	the Great Circus of Aethra
+1907	the Great Circus
 1908	the Kingdom of Shadows
 1909	the UFO Base
 1910	Gems · {x}
@@ -114,7 +114,7 @@
 1913	🛞 Parts
 1914	⚙ Upgrades
 1915	🎨 Style
-1916	✧ Echoes
+1916	✧ Coins
 1917	{x} Packs
 1918	You need {x} more Gems
 1919	✔ Already yours
@@ -146,10 +146,10 @@
 1945	=
 1946	🔧 Upgrades for the chosen vehicle
 1947	{x} of the {x} to level {x}
-1948	For the Garage, the adventure shop and everything paid with Echoes.
-1949	+{x} Echoes
+1948	For the Garage, the adventure shop and everything paid with Coins.
+1949	+{x} Coins
 1950	=
-1951	Buying directly with Gems goes further: 1 Gem is worth 50 Echoes in the shop, and exchanging it for Echoes gives you 40 to 45.
+1951	Buying directly with Gems goes further: 1 Gem is worth 50 Coins in the shop, and exchanging it for Coins gives you 40 to 45.
 1952	Gem packs for real money.
 1953	Not on sale yet
 1954	: secure payment isn't connected yet. Meanwhile, all Gems are earned by playing.
@@ -232,8 +232,8 @@
 2031	Captain
 2032	Knight
 2033	Mage
-2034	Diver of Mareth
-2035	Blacksmith of Ignis
+2034	Diver of the Reefs
+2035	Blacksmith of the Volcano
 2036	Grandpa Echo
 2037	Spirit fox
 2038	Sky whale
@@ -256,9 +256,9 @@
 2055	Gold trophy
 2056	Tank
 2057	Visitor
-2058	Beat Captain Darkmist in Missions
-2059	Beat the Shadow Echo in Missions
-2060	Beat Vaelor in Missions
+2058	Beat Captain Fog in Missions
+2059	Beat the Dark Shadow in Missions
+2060	Beat Black Baron in Missions
 2061	Win a trophy in the Cups
 2062	Wreck 40 vehicles in the arena
 2063	Win at the UFO Base

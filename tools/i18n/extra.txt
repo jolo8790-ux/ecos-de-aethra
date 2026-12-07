@@ -20,7 +20,7 @@ victorias	wins
 podios	podiums
 veces	times
 vez	time
-Ecos	Echoes
+Monedas	Coins
 Gemas	Gems
 Kart Destruction	Kart Destruction
 Paquetes	Packs
@@ -39,3 +39,24 @@ Llevas:	Your ride:
 Llevas	Your ride
 estela {x}	trail {x}
 pintura {x}	paint {x}
+Chispa	Sparky
+Capitán Niebla	Captain Fog
+Barón Negro	Black Baron
+Sombra Oscura	Dark Shadow
+Abuelo Tito	Grandpa Tito
+Capitana Vera	Captain Vera
+Monedas	Coins
+Muelle Nublado	Cloud Docks
+Árboles Gigantes	Giant Trees
+Glaciar Helado	Frozen Glacier
+Fábrica de Engranajes	Gear Factory
+Cloacas Neblinosas	Foggy Sewers
+Gran Circo	Great Circus
+Carro Legendario	Legendary Chariot
+Fortaleza Oscura	Dark Fortress
+Navidad en el Desguace	Christmas at the Junkyard
+Buceadora de los arrecifes: nada como corre.	Reef diver: swims as fast as she drives.
+Herrera del volcán: arregla todo a martillazos.	Volcano blacksmith: fixes everything with a hammer.
+El abuelo más veloz del desguace.	The fastest grandpa in the junkyard.
+La sombra que imita a los pilotos.	The shadow that copies the drivers.
+No se pudieron cargar los personajes animados; se usan los de formas simples.	Couldn't load the animated characters; using simple ones.

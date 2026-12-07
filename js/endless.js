@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 
 export const ENDLESS_ZONE = {
-  id: 'infinito', endless: true, title: 'Aethra sin fin', subtitle: 'Llega tan lejos como puedas', seed: 9,
+  id: 'infinito', endless: true, title: 'Kart Destruction sin fin', subtitle: 'Llega tan lejos como puedas', seed: 9,
   sky: { top: 0x5aa8f0, bottom: 0xd8f0ff, fog: 0xcfe8ff, fogNear: 45, fogFar: 175 },
   light: { hemiSky: 0xe8f4ff, hemiGround: 0x5c6a50, sun: 0xfff1d6 },
   palette: { top: 0x7cc35a, side: 0x7a5a3c },

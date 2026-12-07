@@ -14,7 +14,7 @@ export const ARMORS = [
   { id: 'coral', name: 'Armadura de coral', icon: '🐚', cost: 110, desc: '+1 corazón y aguantas más bajo el agua.', mods: { hp: 1, air: 1.3 } },
   { id: 'viento', name: 'Capa del viento', icon: '🪶', cost: 160, desc: '+1 corazón, planeas un 30 % más y corres un poco más rápido.', mods: { hp: 1, glide: 1.3, speed: 1.05 } },
   { id: 'obsidiana', name: 'Coraza de obsidiana', icon: '🌋', cost: 180, desc: '+2 corazones.', mods: { hp: 2 } },
-  { id: 'aethra', name: 'Armadura de Aethra', icon: '👑', cost: 350, desc: '+3 corazones y un brillo dorado.', mods: { hp: 3 } },
+  { id: 'aethra', name: 'Armadura', icon: '👑', cost: 350, desc: '+3 corazones y un brillo dorado.', mods: { hp: 3 } },
 ];
 export const weaponById = id => WEAPONS.find(w => w.id === id) || WEAPONS[0];
 export const armorById = id => ARMORS.find(a => a.id === id) || ARMORS[0];

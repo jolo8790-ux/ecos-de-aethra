@@ -71,7 +71,8 @@ const ZONES_BASE = { puerto_bruma: puertoBruma, bosque_colgante: bosqueColgante,
 applySenderos(ZONES_BASE); // cada zona de la historia gana su Sendero
 const ZONES = { ...ZONES_BASE }; for (const L of DESAFIOS) ZONES[L.id] = L;
 ZONES.infinito = ENDLESS_ZONE;
-const $ = id => document.getElementById(id);
+const GHOST = new Map(); // Kart Destruction: los botones y paneles de la aventura ya no existen; quien los busque recibe uno suelto, invisible
+const $ = id => document.getElementById(id) || GHOST.get(id) || (GHOST.set(id, Object.assign(document.createElement('div'), { id: '_' + id })), GHOST.get(id));
 // partidas vacías sin nombre (la escena de fondo del título que una versión guardó por error): se borran solas
 for (const { n, s: sv } of listSaves()) if (typeof sv.name !== 'string' && !(sv.playTime > 0) && !(sv.fragments || []).length && !Object.keys(sv.flags || {}).length) deleteSave(n);
 // ---------- mudanza: llegan las partidas desde la dirección vieja (#traspaso=CÓDIGO) ----------
@@ -549,7 +550,7 @@ function collectRelic(it) {
   const n = save.relics.length, before = player.maxHp;
   applyAbilities(); if (player.maxHp > before) player.hp = player.maxHp;
   logro('primera_reliquia'); if (n >= RELIC_TOTAL) logro('todas_reliquias');
-  toast(n === RELIC_TOTAL ? '¡Encontraste todas las Reliquias de Aethra!' : `Reliquia de Aethra (${n}/${RELIC_TOTAL}) · +${ECO_REWARD.reliquia} ✧`);
+  toast(n === RELIC_TOTAL ? '¡Encontraste todas las Reliquias!' : `Reliquia (${n}/${RELIC_TOTAL}) · +${ECO_REWARD.reliquia} ✧`);
   writeSave(save);
 }
 
@@ -610,12 +611,12 @@ function openDialog(it) {
 // La historia está escrita para Lía. Si juegas con otro héroe, ese héroe ocupa su lugar en los diálogos y Lía pasa a
 // ocupar el suyo (si su personaje aparece en la escena); también se ajustan las palabras de género.
 const HERO_SWAP = {
-  kael: { name: 'Kael', labels: ['Kael'], male: true },
-  marta: { name: 'Marta', labels: ['Capitana Marta'], cap: true },
-  tomas: { name: 'Tomás', labels: ['Tomás'], male: true },
-  nerea: { name: 'Nerea', labels: ['Nerea, la buzo'] },
-  brasa: { name: 'Brasa', labels: ['Brasa, la herrera'] },
-  ilan: { name: 'Ilan', labels: ['Abuelo Ilan', 'Eco de Ilan'], male: true },
+  kael: { name: 'Max', labels: ['Max'], male: true },
+  marta: { name: 'Vera', labels: ['Capitana Vera'], cap: true },
+  tomas: { name: 'Bruno', labels: ['Bruno'], male: true },
+  nerea: { name: 'Marina', labels: ['Marina, la buzo'] },
+  brasa: { name: 'Chispa', labels: ['Chispa, la herrera'] },
+  ilan: { name: 'Tito', labels: ['Abuelo Tito', 'Eco de Tito'], male: true },
 };
 function adaptLine(l) {
   const H = save && save.hero && HERO_SWAP[save.hero]; if (!H || !l || typeof l.text !== 'string') return l;
@@ -626,7 +627,7 @@ function adaptLine(l) {
     str = str.replace(/Lía/g, NAME);
     for (const lab of H.labels) str = str.split(lab).join(LIA);
     str = str.replace(new RegExp('\\b' + H.name + '\\b', 'g'), LIA);
-    return str.split(NAME).join(H.name).split(LIA).join('Lía');
+    return str.split(NAME).join(H.name).split(LIA).join('Lila');
   };
   who = swapIn(who); text = swapIn(text);
   // títulos y parentescos que eran de Lía
@@ -656,7 +657,7 @@ const PERSONA = {
     sello: ['¡Ha sido como el mejor juego del mundo!'] },
   nerea: { inter: ['Tranquila...', 'Respira hondo.', 'Mmm.', 'Como las mareas.'],
     intro: ['Aquí arriba el aire pesa distinto que bajo el mar.', 'Las corrientes de esta isla cuentan historias. Hay que saber escucharlas.', 'Sin agua alrededor me siento rara... pero vamos.'],
-    boss: ['He visto criaturas más grandes en las fosas de Mareth.', 'Calma. Cada ola tiene su ritmo; la tuya también.', 'Contengo la respiración... y voy.'],
+    boss: ['He visto criaturas más grandes en las fosas de los Arrecifes.', 'Calma. Cada ola tiene su ritmo; la tuya también.', 'Contengo la respiración... y voy.'],
     win: ['Como una ola que rompe y se va.', 'Ya está. Que el mar te acoja.', 'Respira. Lo hemos conseguido.'],
     sello: ['Fluir, no forzar. Así se pasa cualquier sendero.'] },
   brasa: { inter: ['¡Por el yunque!', '¡Ja!', '¡A martillazos!', '¡Fuego!'],
@@ -680,8 +681,8 @@ const PERSONA = {
     boss: ['Conozco el hechizo perfecto para ti.', 'Teoría aprendida. Ahora, la práctica.', '¡Por la luz del Eco!'],
     win: ['Exactamente como predijeron mis cálculos.', 'La magia nunca falla si se estudia.', 'Un experimento muy exitoso.'],
     sello: ['Una secuencia de saltos perfectamente calculada.'] },
-  caballero: { inter: ['¡Por Aethra!', 'Con honor.', 'Firme.', '¡A la carga!'],
-    intro: ['Mi armadura brilla y mi juramento también: protegeré esta isla.', 'Ninguna amenaza quedará en pie mientras yo esté aquí.', 'Caballero de Aethra, a su servicio.'],
+  caballero: { inter: ['¡Por Kart Destruction!', 'Con honor.', 'Firme.', '¡A la carga!'],
+    intro: ['Mi armadura brilla y mi juramento también: protegeré esta isla.', 'Ninguna amenaza quedará en pie mientras yo esté aquí.', 'Caballero, a su servicio.'],
     boss: ['¡En guardia, bestia!', '¡Por mi honor, caerás!', 'Mi escudo no retrocede.'],
     win: ['¡Victoria con honor!', 'Una batalla digna de canciones.', 'Descansa, criatura. Has luchado bien.'],
     sello: ['Un sendero digno de un caballero.'] },
@@ -689,9 +690,9 @@ const PERSONA = {
 const STYLE_PERSONA = { kael: 'encapuchado', marta: 'maga', tomas: 'caballero' };
 function heroPersona() {
   if (!save) return null;
-  if (save.hero && save.hero !== 'lia') return PERSONA[save.hero] ? { p: PERSONA[save.hero], name: HERO_SWAP[save.hero] ? HERO_SWAP[save.hero].name : 'Lía' } : null;
+  if (save.hero && save.hero !== 'lia') return PERSONA[save.hero] ? { p: PERSONA[save.hero], name: HERO_SWAP[save.hero] ? HERO_SWAP[save.hero].name : 'Lila' } : null;
   const st = save.custom && save.custom.estilo, k = STYLE_PERSONA[st];
-  return k ? { p: PERSONA[k], name: 'Lía' } : null;
+  return k ? { p: PERSONA[k], name: 'Lila' } : null;
 }
 const hashStr = str => { let h = 7; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return Math.abs(h); };
 function flavorDialog(norm, ctx) {
@@ -796,7 +797,7 @@ function updateGoal(dt) {
   if (g0 && /^(Prólogo|Capítulo)[^.]*completado\.\s*/i.test(g0.text)) {
     const nx = zone.chapterEnd && zone.chapterEnd.next && ZONES[zone.chapterEnd.next.zone];
     const rest = g0.text.replace(/^(Prólogo|Capítulo)[^.]*completado\.\s*/i, '');
-    const t = zone.id === 'puerto_bruma' ? 'Habla con Marta para zarpar hacia el Bosque Colgante' : nx ? `Vuelve con Marta: ${nx.title} os espera` : (rest.charAt(0).toUpperCase() + rest.slice(1));
+    const t = zone.id === 'puerto_bruma' ? 'Habla con Vera para zarpar hacia el Árboles Gigantes' : nx ? `Vuelve con Vera: ${nx.title} os espera` : (rest.charAt(0).toUpperCase() + rest.slice(1));
     g = { ...g0, text: t };
   }
   $('objective').classList.toggle('hidden', state === 'title');
@@ -886,7 +887,7 @@ function showFinaleCard(c, F, all, other) {
     showEndCard({
       kicker: 'Final', title: F.title,
       stats: `Tiempo de juego: ${fmtTime(save.playTime)}<br>Fragmentos encontrados: ${save.fragments.length}/${all}<br>Finales vistos: ${['a', 'b'].filter(x => save.flags['final_' + x]).length}/2`,
-      sub: (save.flags['final_' + other] ? 'Viste los dos finales. ' : 'Hay otro final: vuelve al altar y elige el otro camino. ') + 'Gracias por jugar Ecos de Aethra.',
+      sub: (save.flags['final_' + other] ? 'Viste los dos finales. ' : 'Hay otro final: vuelve al altar y elige el otro camino. ') + 'Gracias por jugar Kart Destruction.',
       next: { label: 'Capítulo extra: El Eco Olvidado', zone: 'eco_olvidado', cp: 'llegada' },
     });
     $('fade').style.opacity = 0;
@@ -921,11 +922,11 @@ function playCredits(sv, then) {
   let all = 0; for (const z of Object.values(ZONES_BASE)) all += z.fragments.length;
   $('creditsRoll').innerHTML = `
     <h3>Think Animation Studio presenta</h3>
-    <p class="big">Ecos de Aethra</p>
+    <p class="big">Kart Destruction</p>
     <h3>Producción ejecutiva</h3><p>Jorge Chaparro</p><p class="small">CEO de Think Animation Studio</p>
     <h3>Una producción de</h3><p>Think Animation Studio</p>
-    <h3>Protagonista</h3><p>${nick} como Lía</p>
-    <h3>Reparto</h3><p>Lía</p><p>Capitana Marta</p><p>Kael</p><p>Tomás</p><p>Ilan, el eco del abuelo</p><p>Brasa, la herrera de Ignis</p><p>Nerea, la buzo de Mareth</p><p>Vaelor y el Eco Sombrío</p>
+    <h3>Protagonista</h3><p>${nick} como Lila</p>
+    <h3>Reparto</h3><p>Lila</p><p>Capitana Vera</p><p>Max</p><p>Bruno</p><p>Tito, el eco del abuelo</p><p>Chispa, la herrera del Volcán</p><p>Marina, la buzo de los Arrecifes</p><p>Barón Negro y el Sombra Oscura</p>
     <h3>Historia, diseño, programación y música</h3><p>Creados con Claude (Anthropic)</p>
     <h3>Personajes y animaciones</h3><p>KayKit Adventurers</p><p class="small">Kay Lousberg (CC0)</p>
     <h3>Jefes, enemigos y decorados</h3><p>Hunyuan3D 2.1 (Tencent)</p><p class="small">a partir de imágenes de SDXL</p>
@@ -983,8 +984,8 @@ function updateCutscene(dt) {
   if (false) {
     const total = zone.fragments.length;
     showEndCard({
-      kicker: 'Fin del prólogo', title: 'Rumbo al Bosque Colgante', sub: '',
-      stats: `Tiempo de juego: ${fmtTime(save.playTime)}<br>Fragmentos de Puerto Bruma: ${S.frags()}/${total}<br>Kael: ${S.has('kael_visto') ? 'lo conociste en los islotes' : 'no lo encontraste'}`,
+      kicker: 'Fin del prólogo', title: 'Rumbo al Árboles Gigantes', sub: '',
+      stats: `Tiempo de juego: ${fmtTime(save.playTime)}<br>Fragmentos de Muelle Nublado: ${S.frags()}/${total}<br>Max: ${S.has('kael_visto') ? 'lo conociste en los islotes' : 'no lo encontraste'}`,
       next: { label: 'Continuar: Capítulo 1', zone: 'bosque_colgante', cp: 'llegada' },
     });
     $('fade').style.opacity = 0;
@@ -998,7 +999,7 @@ function voyage(next) {
   music.stinger('capitulo'); audio.play('glide');
   $('fade').style.opacity = 1;
   setTimeout(() => {
-    $('voyageKicker').textContent = next.zone === 'abismo_mareth' ? 'El submarino de Marta se sumerge' : 'El dirigible de Marta zarpa rumbo a';
+    $('voyageKicker').textContent = next.zone === 'abismo_mareth' ? 'El submarino de Vera se sumerge' : 'El dirigible de Vera zarpa rumbo a';
     $('voyageTitle').textContent = Z.title; $('voyageSub').textContent = done;
     const v = $('voyage'); v.classList.add('hidden'); void v.offsetWidth; v.classList.remove('hidden');
   }, 500);
@@ -1245,7 +1246,7 @@ function updateDeath(dt) {
     player.hp = player.maxHp; player.invuln = 1.5;
     respawn(save.checkpoint);
     $('fade').style.opacity = 0; state = 'play';
-    toast('Lía se levanta junto al farol');
+    toast('Lila se levanta junto al farol');
     if (!challenge && !isAutoMode() && ++lossStreak >= 2) offerLowerDifficulty();
   }
 }
@@ -1521,7 +1522,7 @@ function addEcos(n, pos) {
   save.ecos = (save.ecos || 0) + n;
   const el = $('hudEcos'); el.textContent = `✧ ${save.ecos}`; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
   if (pos && n >= 3) fx.sparkle(pos.clone().setY(pos.y + 1), Math.min(16, 4 + n), 0xffe9a8);
-  if (n >= 10) toast(`✧ +${n} Ecos`);
+  if (n >= 10) toast(`✧ +${n} Monedas`);
 }
 let toastT = 0;
 function toast(msg) { $('toast').textContent = msg; $('toast').style.opacity = 1; toastT = 2.4; }
@@ -1569,7 +1570,7 @@ const DIFF_INFO = [
   ['facil', 'Cuento', 'Jefes más débiles, más tiempo para reponerte entre golpes y un planeador que dura más.', '☁'],
   ['normal', 'Aventura', 'La experiencia pensada para el juego.', '⚔'],
   ['dificil', 'Leyenda', 'Los enemigos pegan el doble y los jefes aguantan más.', '♜'],
-  ['auto', 'Automático', 'Lía juega sola y tú miras. No cuenta para logros ni récords.', '★'],
+  ['auto', 'Automático', 'Lila juega sola y tú miras. No cuenta para logros ni récords.', '★'],
 ];
 const diffName = k => (DIFF_INFO.find(d => d[0] === k) || DIFF_INFO[1])[1];
 const lookColor = sv => { const look = { ...DEFAULT_CUSTOM, ...((sv && sv.custom) || {}) }; return '#' + ((CUSTOM.ropa.find(o => o[0] === look.ropa) || CUSTOM.ropa[0])[3]).toString(16).padStart(6, '0'); };
@@ -1680,7 +1681,7 @@ function openHub() {
   $('bHubDelete').textContent = 'Borrar partida'; delete $('bHubDelete').dataset.ok;
   const ex = $('hubExtras'); ex.innerHTML = '';
   if (sv.flags.juego_completado) {
-    for (const [id, label] of [['eco_olvidado', 'Extra: El Eco Olvidado'], ['forja_ignis', 'Extra: Las Forjas de Ignis'], ['abismo_mareth', 'Extra: Las Profundidades de Mareth']]) {
+    for (const [id, label] of [['eco_olvidado', 'Extra: El Eco Olvidado'], ['forja_ignis', 'Extra: Las Forjas del Volcán'], ['abismo_mareth', 'Extra: Las Profundidades de los Arrecifes']]) {
       const b = document.createElement('button'); b.className = 'btn alt small'; b.textContent = label;
       b.onclick = () => { audio.unlock(); music.init(); goFull(); save = sv; applyPartida(); showOverlay(null); enterZone(id); };
       ex.appendChild(b);
@@ -2149,7 +2150,7 @@ function finishChallenge() {
   showEndCard({
     kicker: `Desafío ${C.i + 1} superado`, title: C.L.title,
     stats: `Tiempo: <b>${fmtT(C.t)}</b>${isAuto ? ' · modo automático (no cuenta como récord)' : best ? ' · ¡nuevo récord!' : prev && prev.t != null ? ` · récord: ${fmtT(prev.t)}` : ''}<br>${m ? MEDAL[m] : 'Sin medalla'} · oro ${o} s · plata ${p} s · bronce ${b} s`,
-    sub: next ? (C.i + 1 === BASE_DESAFIOS ? '¡Y esto no termina! Desde aquí cada desafío es nuevo, más largo y más difícil.' : '') : 'Superaste los 100 desafíos. ¡Leyenda! Prueba Aethra sin fin.',
+    sub: next ? (C.i + 1 === BASE_DESAFIOS ? '¡Y esto no termina! Desde aquí cada desafío es nuevo, más largo y más difícil.' : '') : 'Superaste los 100 desafíos. ¡Leyenda! Prueba Kart Destruction sin fin.',
     next: { label: next ? `Siguiente: ${next.title}` : 'Repetir este desafío', fn: () => startChallenge(next ? C.i + 1 : C.i) },
   });
   $('bKeepExploring').classList.add('hidden');
@@ -2321,7 +2322,7 @@ const FS = (() => {
     if (prompt) { prompt.prompt(); try { await prompt.userChoice; } catch (e) {} prompt = null; return; }
     H.classList.toggle('hidden');
     H.innerHTML = where ? where + (ios ? '<br>Luego en Safari: <b>Compartir ⬆</b> → <b>Agregar a inicio</b>.' : '<br>Luego toca <b>📲 Instalar app</b> (o el ícono ⊕ de la barra de direcciones).')
-      : ios ? '📲 En iPhone: toca <b>Compartir ⬆</b> (abajo en Safari) → <b>Agregar a inicio</b> → <b>Agregar</b>. Después abre Aethra desde ese ícono: se juega a pantalla completa.'
+      : ios ? '📲 En iPhone: toca <b>Compartir ⬆</b> (abajo en Safari) → <b>Agregar a inicio</b> → <b>Agregar</b>. Después abre Kart Destruction desde ese ícono: se juega a pantalla completa.'
       : '📲 En la barra de direcciones toca el ícono <b>⊕ Instalar</b> (Chrome/Edge en la PC) o el menú <b>⋮ → Instalar app</b> (Android).';
   };
 })();
@@ -2727,7 +2728,7 @@ function shopItems(sv) {
 }
 function buildArmeria() {
   const sv = armUI.sv, g = gearOf(sv), ecos = sv.ecos || 0;
-  $('armSub').innerHTML = `Tienes <b class="ecoTag">✧ ${ecos} Ecos</b>`;
+  $('armSub').innerHTML = `Tienes <b class="ecoTag">✧ ${ecos} Monedas</b>`;
   $('armTabs').innerHTML = `<button class="${armUI.tab === 'arma' ? 'sel' : ''}" data-t="arma"><b>🗡</b><small>Armas</small></button><button class="${armUI.tab === 'armadura' ? 'sel' : ''}" data-t="armadura"><b>🛡</b><small>Armaduras</small></button><button class="${armUI.tab === 'objetos' ? 'sel' : ''}" data-t="objetos"><b>🌀</b><small>Objetos</small></button>`;
   $('armTabs').querySelectorAll('button').forEach(b => b.onclick = () => { armUI.tab = b.dataset.t; audio.play('uiMove'); buildArmeria(); });
   const grid = $('armGrid'); grid.innerHTML = '';
@@ -2735,7 +2736,7 @@ function buildArmeria() {
   for (const it of list) {
     const objeto = armUI.tab === 'objetos', own = !objeto && g.owned.includes(it.id), on = !objeto && g[armUI.tab] === it.id, b = document.createElement('button');
     b.className = 'powCard' + (on ? ' on' : '');
-    const tag = objeto ? (it.can ? `✧ ${it.cost} Ecos` : 'Máximo alcanzado') : on ? 'Equipado' : own ? 'Tuyo' : it.cost ? `✧ ${it.cost} Ecos` : 'Gratis';
+    const tag = objeto ? (it.can ? `✧ ${it.cost} Monedas` : 'Máximo alcanzado') : on ? 'Equipado' : own ? 'Tuyo' : it.cost ? `✧ ${it.cost} Monedas` : 'Gratis';
     b.innerHTML = `<span class="ic">${it.icon}</span><b>${it.name}</b><small>${objeto ? it.have : it.desc}</small><em>${tag}</em>${on ? '<span class="slotTag">Puesto</span>' : ''}`;
     b.onclick = () => { audio.play('open'); openShopDetail(armUI.tab, it.id); };
     grid.appendChild(b);
@@ -2765,13 +2766,13 @@ function fillShopDetail() {
   $('adKind').textContent = objeto ? 'Objeto' : kind === 'arma' ? 'Arma' : 'Armadura';
   $('adName').textContent = it.name; $('adDesc').textContent = it.desc;
   $('adStats').innerHTML = [...shopStats(kind, it), ...(objeto ? [it.have] : [])].map(t => `<span>${t}</span>`).join('');
-  const left = `<small class="adLeft">Tienes ✧ <b id="adEcos">${ecos}</b> Ecos</small>`;
-  $('adPrice').innerHTML = (on ? 'Equipado' : own ? 'Ya es tuyo' : objeto && !it.can ? 'Máximo alcanzado' : it.cost ? `✧ ${it.cost} Ecos` : 'Gratis') + left;
+  const left = `<small class="adLeft">Tienes ✧ <b id="adEcos">${ecos}</b> Monedas</small>`;
+  $('adPrice').innerHTML = (on ? 'Equipado' : own ? 'Ya es tuyo' : objeto && !it.can ? 'Máximo alcanzado' : it.cost ? `✧ ${it.cost} Monedas` : 'Gratis') + left;
   const bt = $('adBuy');
   if (on) { bt.textContent = 'Equipado'; bt.disabled = true; }
   else if (own) { bt.textContent = 'Equipar'; bt.disabled = false; }
   else if (objeto && !it.can) { bt.textContent = 'Máximo alcanzado'; bt.disabled = true; }
-  else if (!afford) { bt.textContent = `Te faltan ${it.cost - ecos} Ecos`; bt.disabled = true; }
+  else if (!afford) { bt.textContent = `Te faltan ${it.cost - ecos} Monedas`; bt.disabled = true; }
   else { bt.innerHTML = `🛒 Adquirir${it.cost ? ` · ✧ ${it.cost}` : ''}`; bt.disabled = false; }
   bt.onclick = () => {
     if (bt.disabled) return;
@@ -2786,7 +2787,7 @@ function fillShopDetail() {
       if (sp) sp.burst = 1;
     }
     const after = sv.ecos || 0;
-    $('armSub').innerHTML = `Tienes <b class="ecoTag">✧ <span id="armEcos">${ecos}</span> Ecos</b>`;
+    $('armSub').innerHTML = `Tienes <b class="ecoTag">✧ <span id="armEcos">${ecos}</span> Monedas</b>`;
     fillShopDetail();
     if (after !== ecos) countEcos(ecos, after);
   };
@@ -3006,7 +3007,7 @@ function placeReturnWind(g) {
     const col = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.5, 3.2, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0x9fe3ff, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     col.position.y = 1.6; G.add(col);
     rWind = { g: G, rings, text: g.text, t: 0 };
-    toast('Una corriente de viento puede llevarte de vuelta con Marta: entra en ella');
+    toast('Una corriente de viento puede llevarte de vuelta con Vera: entra en ella');
     audio.play('glide', G.position);
   }
   rWind.g.position.set(x, gr.y, z);
@@ -3289,23 +3290,23 @@ const CUPS = [
   { id: 'cristal', name: 'Copa Cristal', icon: '💎', tracks: ['glaciar', 'vidrio', 'cumbre', 'faroles'], reward: [720, 430, 260], lock: 'estrella', skill: 1.03, note: 'Rivales un poco más rápidos.' },
   { id: 'volcan', name: 'Copa Volcán', icon: '🌋', tracks: ['forja', 'canon', 'cloaca', 'circo', 'engranajes'], reward: [850, 510, 310], lock: 'cristal', skill: 1.05, note: 'Rivales más rápidos.' },
   { id: 'tormenta', name: 'Copa Tormenta', icon: '⚡', tracks: ['puerto', 'ovni', 'sombras', 'bosque', 'glaciar'], reward: [1000, 600, 360], lock: 'volcan', skill: 1.07, note: 'Rivales muy rápidos.' },
-  { id: 'leyenda', name: 'Copa Leyenda', icon: '👑', tracks: ['cumbre', 'ovni', 'sombras', 'forja', 'vidrio', 'engranajes'], reward: [1400, 840, 500], lock: 'tormenta', skill: 1.1, note: 'Seis carreras contra los mejores pilotos de Aethra.' },
+  { id: 'leyenda', name: 'Copa Leyenda', icon: '👑', tracks: ['cumbre', 'ovni', 'sombras', 'forja', 'vidrio', 'engranajes'], reward: [1400, 840, 500], lock: 'tormenta', skill: 1.1, note: 'Seis carreras contra los mejores pilotos del mundo.' },
 ];
 // ---------- Misiones: duelos uno contra uno contra un villano ----------
 // El villano lleva uno de los mejores karts, no necesita cajas y, cuando te adelanta, siembra bombas.
 const DUELS = [
   { id: 'brumanegra', villain: 'brumanegra', icon: '💣', track: 'puerto', kart: 'dragon', skill: 1.06, rate: 1.9, fx: null, reward: 250, next: 'escarcha',
-    title: 'Los barriles del Capitán', desc: 'El Capitán Brumanegra robó los vientos del puerto. Si te pasa, llena la pista de bombas.',
-    win: '¡Ja! El viento siempre sopla a favor de Brumanegra.', lose: '¡Arrr! Me ganaste… esta vez.' },
+    title: 'Los barriles del Capitán', desc: 'El Capitán Niebla robó los vientos del puerto. Si te pasa, llena la pista de bombas.',
+    win: '¡Ja! El viento siempre sopla a favor de Niebla.', lose: '¡Arrr! Me ganaste… esta vez.' },
   { id: 'escarcha', villain: 'escarcha', icon: '❄', track: 'glaciar', kart: 'espectro', skill: 1.09, rate: 1.7, fx: 'congela', reward: 350, next: 'sombra', lock: 'brumanegra',
     title: 'La reina del hielo', desc: 'La Reina Escarcha deja bombas de hielo que te congelan. Y gira como nadie.',
     win: 'Tu corazón se quedó helado de envidia.', lose: 'Imposible… nadie me había alcanzado.' },
   { id: 'sombra', villain: 'sombra', icon: '👻', track: 'sombras', kart: 'sombra', skill: 1.11, rate: 1.5, fx: 'oscura', reward: 450, next: 'vaelor', lock: 'escarcha',
-    title: 'Tu propia sombra', desc: 'El Eco Sombrío copia cada curva tuya y siembra bombas de sombra.',
+    title: 'Tu propia sombra', desc: 'El Sombra Oscura copia cada curva tuya y siembra bombas de sombra.',
     win: 'Soy tú, pero más rápido.', lose: 'La sombra… vuelve a la luz.' },
   { id: 'vaelor', villain: 'vaelor', icon: '⚔', track: 'forja', kart: 'ecos', skill: 1.13, rate: 1.4, fx: null, rocket: true, reward: 700, lock: 'sombra',
-    title: 'El caballero oscuro', desc: 'Vaelor corre con el Carro de los Ecos. Bombas y cohetes hacia atrás: el duelo final.',
-    win: 'Arrodíllate ante el campeón de la Ciudadela.', lose: 'Tienes el corazón de un verdadero héroe.' },
+    title: 'El caballero oscuro', desc: 'Barón Negro corre con el Carro Legendario. Bombas y cohetes hacia atrás: el duelo final.',
+    win: 'Arrodíllate ante el campeón de la Fortaleza.', lose: 'Tienes el corazón de un verdadero héroe.' },
 ];
 const duelOk = (sv, D) => !D.lock || !!(((sv.race || {}).duels || {})[D.lock]);
 function startDuel(D) { raceUI.duelId = D.id; (derby.endPreview(), race).start({ track: D.track, laps: 3, rivals: 1, from: raceUI.from, duel: D }); }
@@ -3314,7 +3315,7 @@ const cupMedal = (sv, id) => { const a = ((sv.race || {}).cups || {})[id]; let m
 const cupOk = (sv, C) => !C.lock || cupMedal(sv, C.lock) <= 3;
 const medalOf = p => p === 1 ? 'oro' : p === 2 ? 'plata' : p === 3 ? 'bronce' : '';
 function newCup(C, event = null) {
-  const pool = DRIVERS.filter(d => d.id !== 'hero' && !String(d.lock || '').startsWith('ev_') && d.id !== (garageOf(save).driver || 'hero')).map(d => d.id).sort(() => Math.random() - 0.5);
+  const pool = DRIVERS.filter(d => d.id !== 'hero' && !String(d.lock || '').startsWith('ev_') && d.id !== (garageOf(save).driver || 'gato')).map(d => d.id).sort(() => Math.random() - 0.5);
   return { id: C.id, name: event ? event.name : C.name, tracks: C.tracks, reward: C.reward, skill: C.skill || 1, roster: pool.slice(0, 7), round: 0, pts: {}, time: {}, names: {}, colors: {}, last: {}, hist: [], event };
 }
 // ---------- Torneo semanal: todos juegan la misma copa y se clasifican en una tabla general y por zonas ----------
@@ -3398,7 +3399,7 @@ function refreshRaceMenu() { try { desDot(); } catch (e) {} $('raceDModeLbl').cl
   $('raceMode').innerHTML = [['suelta', '🏁 Carrera'], ['copa', '🏆 Copas'], ['mision', '⚔ Misiones'], ['evento', '🎟 Evento'], ['torneo', '🌐 Torneo'], ['derby', '💥 Destrucción']].map(([m, t]) => `<button class="btn alt small${raceUI.mode === m ? ' sel' : ''}" data-m="${m}">${t}</button>`).join('');
   $('raceMode').querySelectorAll('button').forEach(b => b.onclick = () => { raceUI.mode = b.dataset.m; audio.play('uiMove'); refreshRaceMenu(); });
   document.body.classList.toggle('raceCupMode', raceUI.mode !== 'suelta');
-  $('raceModeSub').textContent = ({ suelta: 'Elige pista, vueltas y rivales: contra la CPU o con amigos en línea.', copa: 'Varias pistas seguidas: suma puntos en cada carrera y llévate el trofeo.', mision: 'Duelos uno contra uno contra los villanos de Aethra.', evento: 'Por tiempo limitado: gana fichas y premios que no vuelven.', torneo: 'La copa de la semana: todos corren la misma y se clasifican en una tabla.', derby: 'Arenas de choques: destroza a los rivales con tu vehículo y sus armas.' })[raceUI.mode] || '';
+  $('raceModeSub').textContent = ({ suelta: 'Elige pista, vueltas y rivales: contra la CPU o con amigos en línea.', copa: 'Varias pistas seguidas: suma puntos en cada carrera y llévate el trofeo.', mision: 'Duelos uno contra uno contra los villanos.', evento: 'Por tiempo limitado: gana fichas y premios que no vuelven.', torneo: 'La copa de la semana: todos corren la misma y se clasifican en una tabla.', derby: 'Arenas de choques: destroza a los rivales con tu vehículo y sus armas.' })[raceUI.mode] || '';
   $('taller') && ($('bRaceTaller').innerHTML = raceUI.mode === 'derby' ? '🔧 Taller de vehículos' : '🔧 Taller de karts');
   $('raceLapsLbl').textContent = 'Vueltas';  $('raceLapsLbl').classList.toggle('hidden', raceUI.mode === 'derby'); $('raceCpuNote').classList.toggle('hidden', raceUI.mode === 'derby');
   if (raceUI.mode !== 'suelta') {
@@ -3496,16 +3497,16 @@ function derbyMenu(sv) {
   for (const V of [...VEHICLES].sort((a, b) => (a.tier || 9) - (b.tier || 9))) { if (!vehicleShown(sv, V)) continue;
     if (V.tier !== lastTier) { lastTier = V.tier; const h = document.createElement('div'); h.className = 'vTierHead t' + V.tier; h.innerHTML = `<b>${V.tier <= 4 ? V.tier : V.tier === 5 ? '★' : '✦'}</b><span>${TIERS[V.tier].short}</span>`; row.appendChild(h); }
     const ok = vehicleOk(sv, V), b = document.createElement('button'); b.className = 'trackCard' + (raceUI.vehicle === V.id ? ' sel' : '') + (ok ? '' : ' locked');
-    b.innerHTML = `<img class="vThumb" src="assets/vehicles/${V.id}.webp" alt=""><b>${ok ? '' : '🔒 '}${V.name}</b>${V.season ? '<small class="vSeason">🎄 Solo en Navidad</small>' : ''}${ok ? '' : `<small>${!tierOpen(sv, V) ? (V.tier === 5 ? 'Se compra desde el Nivel 3' : `Primero un vehículo de Nivel ${V.tier - 1}`) : V.price ? `✧ ${V.price} Ecos o 💎 ${V.gems} Gemas` : vLockText(V)}</small>`}`; b.onclick = () => { raceUI.vehicle = V.id; raceUI.vPicked = true; audio.play('uiMove'); refreshRaceMenu(); }; row.appendChild(b); }
+    b.innerHTML = `<img class="vThumb" src="assets/vehicles/${V.id}.webp" alt=""><b>${ok ? '' : '🔒 '}${V.name}</b>${V.season ? '<small class="vSeason">🎄 Solo en Navidad</small>' : ''}${ok ? '' : `<small>${!tierOpen(sv, V) ? (V.tier === 5 ? 'Se compra desde el Nivel 3' : `Primero un vehículo de Nivel ${V.tier - 1}`) : V.price ? `✧ ${V.price} Monedas o 💎 ${V.gems} Gemas` : vLockText(V)}</small>`}`; b.onclick = () => { raceUI.vehicle = V.id; raceUI.vPicked = true; audio.play('uiMove'); refreshRaceMenu(); }; row.appendChild(b); }
   const V = VEHICLES.find(v => v.id === raceUI.vehicle) || VEHICLES[0], d = (sv.derby || {});
   tb.insertAdjacentHTML('beforeend', `<div class="raceCard"><span class="ic">💥</span><div><b>${V.name}</b><small>${V.desc}</small>
-    <div class="dStats"><span>Blindaje</span>${bar(V.hp, 200)}<span>Velocidad</span>${bar(V.spd, 34)}<span>Embestida</span>${bar(V.ram, 2.4)}<span>Giro</span>${bar(V.turn, 2.6)}</div>${V.perk ? `<div class="dPerk">★ ${V.perk}${vehicleOk(sv, V) ? '' : V.price ? ` · 🔒 Cuesta ✧ ${V.price} Ecos o 💎 ${V.gems} Gemas` : V.reto ? ` · 🔒 ${vLockText(V)}` : ` · 🔒 ${V.lock.text} (llevas ${V.lock.text.includes('Gana') ? (d.wins || 0) : (d.kills || 0)}) · o 💎 ${V.gems || 45} Gemas en la tienda`}</div>` : ''}
+    <div class="dStats"><span>Blindaje</span>${bar(V.hp, 200)}<span>Velocidad</span>${bar(V.spd, 34)}<span>Embestida</span>${bar(V.ram, 2.4)}<span>Giro</span>${bar(V.turn, 2.6)}</div>${V.perk ? `<div class="dPerk">★ ${V.perk}${vehicleOk(sv, V) ? '' : V.price ? ` · 🔒 Cuesta ✧ ${V.price} Monedas o 💎 ${V.gems} Gemas` : V.reto ? ` · 🔒 ${vLockText(V)}` : ` · 🔒 ${V.lock.text} (llevas ${V.lock.text.includes('Gana') ? (d.wins || 0) : (d.kills || 0)}) · o 💎 ${V.gems || 45} Gemas en la tienda`}</div>` : ''}
     <em>${d.games ? `${d.games} ${d.games === 1 ? 'partida' : 'partidas'} · ${d.kills || 0} ${d.kills === 1 ? 'destrozado' : 'destrozados'} · ${d.wins || 0} ${d.wins === 1 ? 'victoria' : 'victorias'}` : 'Arma de las cajas, embiste y destroza: gana quien destroce más en 3 minutos'}</em></div></div>
 `);
   if (!vehicleOk(sv, V) && !tierOpen(sv, V)) { const em = tb.querySelector('.raceCard em'); em.insertAdjacentHTML('afterend', `<div class="dBuy"><small>🔒 ${V.tier === 5 ? 'La élite se compra cuando tengas un vehículo de Nivel 3 (Pesados)' : `Desbloquea primero un vehículo de Nivel ${V.tier - 1} (${TIERS[V.tier - 1].short})`}</small></div>`); }
   else if (!vehicleOk(sv, V)) { const em = tb.querySelector('.raceCard em'), row2 = document.createElement('div'); row2.className = 'dBuy';
-    if (V.price) { const b = document.createElement('button'); b.className = 'btn small' + ((sv.ecos || 0) >= V.price ? '' : ' alt'); b.textContent = `Comprar · ✧ ${V.price} Ecos`;
-      b.onclick = () => { if ((save.ecos || 0) < V.price) { audio.play('powerFail'); toast(`Te faltan ${V.price - (save.ecos || 0)} Ecos`); return; } save.ecos -= V.price; const dg = derbyGarage(save); (dg.owned = dg.owned || []).push(V.id); audio.play('unlock'); writeSave(save); toast(`✔ ${V.name} es tuyo`); refreshRaceMenu(); }; row2.appendChild(b); }
+    if (V.price) { const b = document.createElement('button'); b.className = 'btn small' + ((sv.ecos || 0) >= V.price ? '' : ' alt'); b.textContent = `Comprar · ✧ ${V.price} Monedas`;
+      b.onclick = () => { if ((save.ecos || 0) < V.price) { audio.play('powerFail'); toast(`Te faltan ${V.price - (save.ecos || 0)} Monedas`); return; } save.ecos -= V.price; const dg = derbyGarage(save); (dg.owned = dg.owned || []).push(V.id); audio.play('unlock'); writeSave(save); toast(`✔ ${V.name} es tuyo`); refreshRaceMenu(); }; row2.appendChild(b); }
     if (V.reto) { em.after(row2); } else { const g = document.createElement('button'); g.className = 'btn small alt'; g.textContent = `💎 ${V.gems || 45} Gemas`; g.onclick = () => openTienda('raceMenu', 'destruccion'); row2.appendChild(g); em.after(row2); } }
   { const up = upOf(save || {}, V.id), pt = (derbyGarage(save || {}).paint[V.id]) || 'orig'; tb.querySelector('.raceCard em').insertAdjacentHTML('afterend', `<div class="dPerk" style="color:#9fd8ff">🔧 Taller: blindaje ${up[0]}/3 · motor ${up[1]}/3 · embestida ${up[2]}/3 · pintura ${(DPAINTS.find(p => p.id === pt) || DPAINTS[0]).name.toLowerCase()}</div>`); }
   const opts = (box, list, key, label) => { box.innerHTML = ''; for (const v of list) { const b = document.createElement('button'); b.className = 'btn alt small' + (raceUI[key] === v ? ' sel' : ''); b.textContent = label(v); b.onclick = () => { raceUI[key] = v; audio.play('uiMove'); refreshRaceMenu(); }; box.appendChild(b); } };
@@ -3538,7 +3539,7 @@ function derbyMenu(sv) {
 }
 async function startDerby() {
   const V = raceUI.vehicle; let net = null, code = '';
-  { const VV = VEHICLES.find(v => v.id === V); if (VV && !vehicleOk(save, VV)) { audio.play('powerFail'); toast(VV.price ? `🔒 Cómpralo primero (✧ ${VV.price} Ecos o 💎 ${VV.gems} Gemas)` : `🔒 ${vLockText(VV)}`); return; } }
+  { const VV = VEHICLES.find(v => v.id === V); if (VV && !vehicleOk(save, VV)) { audio.play('powerFail'); toast(VV.price ? `🔒 Cómpralo primero (✧ ${VV.price} Monedas o 💎 ${VV.gems} Gemas)` : `🔒 ${vLockText(VV)}`); return; } }
   if (raceUI.dWho !== 'cpu') {
     code = raceUI.dWho === 'publica' ? 'publica' : (($('raceCode').value || raceUI.code || '').trim().toLowerCase() || randomCode());
     $('bRaceGo').textContent = 'Conectando…'; $('bRaceGo').disabled = true;
@@ -3580,12 +3581,12 @@ function buildTaller() {
   if (tallUI.tab !== 'karts') tallUI.view = G.kart;
   const V = kartById(tallUI.view || G.kart), own = G.owned.includes(V.id), mine = V.id === G.kart;
   const secretLocked = V.secret && !retoOk(sv, V.secret);
-  $('tallSub').innerHTML = `Tienes <b class="ecoTag">✧ ${ecos} Ecos</b><span class="long">. Ganas Ecos subiendo al podio en las Carreras (el doble a 5 vueltas) y en todo el juego.</span>`;
+  $('tallSub').innerHTML = `Tienes <b class="ecoTag">✧ ${ecos} Monedas</b><span class="long">. Ganas Monedas subiendo al podio en las Carreras (el doble a 5 vueltas) y en todo el juego.</span>`;
   const idx = KARTS.indexOf(V);
-  $('tallName').innerHTML = secretLocked ? `??? <small>${idx + 1} de ${KARTS.length} · 🔒 Kart secreto</small>` : `${V.secret ? '★ ' : ''}${V.name}<small>${idx + 1} de ${KARTS.length} · ${mine ? '✔ En uso' : own ? 'Tuyo' : `✧ ${V.cost} Ecos`}</small>`;
+  $('tallName').innerHTML = secretLocked ? `??? <small>${idx + 1} de ${KARTS.length} · 🔒 Kart secreto</small>` : `${V.secret ? '★ ' : ''}${V.name}<small>${idx + 1} de ${KARTS.length} · ${mine ? '✔ En uso' : own ? 'Tuyo' : `✧ ${V.cost} Monedas`}</small>`;
   $('tallPrev').style.visibility = $('tallNext').style.visibility = tallUI.tab === 'karts' ? 'visible' : 'hidden';
   // piloto en la vitrina: el elegido (o el que se está mirando en la pestaña Pilotos)
-  const dId = tallUI.tab === 'pilotos' && tallUI.driverView ? tallUI.driverView : (G.driver || 'hero');
+  const dId = tallUI.tab === 'pilotos' && tallUI.driverView ? tallUI.driverView : (G.driver || 'gato');
   const D = DRIVERS.find(d => d.id === dId) || DRIVERS[0];
   const ready = hasProp(V.model);
   if (!ready) loadKartNow(V.id).then(() => { if (!$('taller').classList.contains('hidden') && showroom) { showroom.key = ''; buildTaller(); } });
@@ -3596,13 +3597,13 @@ function buildTaller() {
   $('tallTabs').innerHTML = tabs.map(([id, ic, n]) => `<button class="${tallUI.tab === id ? 'sel' : ''}" data-t="${id}"><b>${ic}</b><small>${n}</small></button>`).join('');
   $('tallTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tallUI.tab = b.dataset.t; tallUI.driverView = null; tallUI.tryPart = tallUI.tryUp = tallUI.trySty = null; audio.play('uiMove'); buildTaller(); });
   const body = $('tallBody'); body.innerHTML = '';
-  { const K = kartById(G.kart), Dn = DRIVERS.find(d => d.id === (G.driver || 'hero')) || DRIVERS[0], Pn = PAINTS.find(p => p.id === G.paint) || PAINTS[0], Tn = TRAILS.find(t => t.id === G.trail) || TRAILS[0];
+  { const K = kartById(G.kart), Dn = DRIVERS.find(d => d.id === (G.driver || 'gato')) || DRIVERS[0], Pn = PAINTS.find(p => p.id === G.paint) || PAINTS[0], Tn = TRAILS.find(t => t.id === G.trail) || TRAILS[0];
     $('tallSum').innerHTML = `Llevas: <b>${K.name}</b> · ${Dn.id === 'hero' ? (sv.name || 'tu héroe') : Dn.name} · pintura ${Pn.name.toLowerCase()} · estela ${Tn.name.toLowerCase()}`; }
   const bars = (base, up, pz = 0) => { let h = ''; const b0 = Math.max(0, base); for (let i = 0; i < 12; i++) { const v = i + 1; h += `<i class="${base < 0 && i < -base ? 'neg' : v <= b0 ? 'base' : v <= b0 + up ? 'up' : v <= b0 + up + pz ? 'pz' : ''}"></i>`; } return `<div class="bars">${h}</div>`; };
   const pzOf = id => { const o = { vel: 0, acc: 0, giro: 0, turbo: 0 }, pc = kartCfg(sv, id).parts; for (const c of Object.keys(PARTS)) { const P = PARTS[c].list.find(x => x.id === pc[c]); if (P) for (const [k, v] of Object.entries(P.add)) o[k] += v; } return o; };
   const barKey = '<div class="barKey"><span><i class="base"></i>Kart</span><span><i class="up"></i>Mejoras</span><span><i class="pz"></i>Piezas</span></div>';
   const save2 = (fx, msg) => { writeSave(save); buildTaller(); refreshRaceMenu(); if (fx && showroom) showroom.celebrate(); if (msg) toast('✔ ' + msg); };
-  const buy = (cost, then) => { if (ecos < cost) { audio.play('powerFail'); toast(`Te faltan ${cost - ecos} Ecos`); return false; } sv.ecos = ecos - cost; audio.play('unlock'); then(); return true; };
+  const buy = (cost, then) => { if (ecos < cost) { audio.play('powerFail'); toast(`Te faltan ${cost - ecos} Monedas`); return false; } sv.ecos = ecos - cost; audio.play('unlock'); then(); return true; };
   if (tallUI.tab === 'karts') {
     const u = G.up[V.id], box = document.createElement('div'); box.className = 'kartInfo';
     if (secretLocked) {
@@ -3612,7 +3613,7 @@ function buildTaller() {
       box.innerHTML = `<p>${V.secret ? '★ <b>¡Kart secreto desbloqueado!</b> ' : ''}${V.desc}</p>` + STATS.map(S => `<div class="statRow"><div><b>${S.icon} ${S.name}</b></div>${bars(V.stats[S.id], u[S.id] || 0, own ? pzOf(V.id)[S.id] : 0)}<span></span></div>`).join('') + (own ? barKey : '');
       const b = document.createElement('button'), can = ecos >= V.cost;
       b.className = 'btn' + (mine ? ' alt' : !own && !can ? ' alt' : '');
-      b.textContent = mine ? '✔ Es tu kart' : own ? 'Usar este kart' : can ? `Comprar · ✧ ${V.cost} Ecos` : `✧ ${V.cost} Ecos (te faltan ${V.cost - ecos})`;
+      b.textContent = mine ? '✔ Es tu kart' : own ? 'Usar este kart' : can ? `Comprar · ✧ ${V.cost} Monedas` : `✧ ${V.cost} Monedas (te faltan ${V.cost - ecos})`;
       b.onclick = () => {
         if (mine) return;
         if (!own) { if (!buy(V.cost, () => G.owned.push(V.id))) return; music.stinger('hallazgo'); } else audio.play('open');
@@ -3656,8 +3657,8 @@ function buildTaller() {
     body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:0 0 4px">Elige quién maneja tu kart. Los villanos se ganan corriendo.</div>`);
     const box = document.createElement('div'); box.className = 'partGrid'; body.appendChild(box);
     for (const Dr of DRIVERS) {
-      const ok = driverOk(sv, Dr), on = (G.driver || 'hero') === Dr.id, b = document.createElement('button');
-      const why = Dr.lock ? RETOS[Dr.lock].text : 'Reúne más Piezas especiales en la aventura';
+      const ok = driverOk(sv, Dr), on = (G.driver || 'gato') === Dr.id, b = document.createElement('button');
+      const why = Dr.lock ? RETOS[Dr.lock].text : '';
       b.className = 'partCard' + (on ? ' on' : '') + (ok ? '' : ' locked') + (Dr.villain ? ' villain' : '');
       b.innerHTML = ok ? `<b>${Dr.villain ? '😈 ' : ''}${Dr.id === 'hero' ? (sv.name || Dr.name) : Dr.name}</b><small>${Dr.desc}</small><em>${on ? '✔ Al volante' : 'Elegir'}</em>` : `<b>🔒 ${Dr.villain ? 'Villano' : 'Héroe'} secreto</b><small>${why}</small>`;
       b.onclick = () => {
@@ -3695,15 +3696,15 @@ function buildTallerDerby() {
   const pt = DPAINTS.find(p => p.id === (DG.paint[V.id] || 'orig')) || STYLE.paint.find(p => p.id === DG.paint[V.id]) || DPAINTS[0];
   const own = DG.cos = DG.cos || [], stOf = () => (DG.style = DG.style || {})[V.id] = DG.style[V.id] || {}, myStyle = { ...stOf(), paint: DG.paint[V.id] };
   const shownStyle = tallUI.trySty ? { ...myStyle, ...tallUI.trySty } : myStyle, shownPaint = tallUI.trySty && tallUI.trySty.paint ? (STYLE.paint.find(p => p.id === tallUI.trySty.paint) || pt).c : pt.c;
-  $('tallSub').innerHTML = `Tienes <b class="ecoTag">✧ ${ecos} Ecos</b><span class="long">. Ganas Ecos destrozando en la arena y en todo el juego.</span>`;
+  $('tallSub').innerHTML = `Tienes <b class="ecoTag">✧ ${ecos} Monedas</b><span class="long">. Ganas Monedas destrozando en la arena y en todo el juego.</span>`;
   $('tallName').innerHTML = `${V.name}<small>${V.perk ? '★ ' + V.perk : 'Vehículo de la arena'}</small>`;
   $('tallPrev').style.visibility = $('tallNext').style.visibility = 'hidden';
-  const dId = tallUI.tab === 'pilotos' && tallUI.driverView ? tallUI.driverView : (G.driver || 'hero'), D = DRIVERS.find(d => d.id === dId) || DRIVERS[0];
+  const dId = tallUI.tab === 'pilotos' && tallUI.driverView ? tallUI.driverView : (G.driver || 'gato'), D = DRIVERS.find(d => d.id === dId) || DRIVERS[0];
   if (showroom) { const ready = loadVehicleModelsDone(); showroom.showVehicle(V.id, shownPaint, { up: tallUI.tryUp || up, sty: shownStyle, loading: !ready, lib: charLib, look: driverLook(sv, D.id), lookKey: D.id }); }
   const tabs = [['mejoras', '⚙', 'Mejoras'], ['pintura', '🎨', 'Pintura'], ['estilo', '✦', 'Estilo'], ['pilotos', '🧑‍✈️', 'Pilotos']];
   $('tallTabs').innerHTML = tabs.map(([id, ic, n]) => `<button class="${tallUI.tab === id ? 'sel' : ''}" data-t="${id}"><b>${ic}</b><small>${n}</small></button>`).join('');
   $('tallTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tallUI.tab = b.dataset.t; tallUI.driverView = null; tallUI.tryPart = tallUI.tryUp = null; audio.play('uiMove'); buildTaller(); });
-  const Dn = DRIVERS.find(d => d.id === (G.driver || 'hero')) || DRIVERS[0];
+  const Dn = DRIVERS.find(d => d.id === (G.driver || 'gato')) || DRIVERS[0];
   $('tallSum').innerHTML = `Llevas: <b>${V.name}</b> · ${Dn.id === 'hero' ? (sv.name || 'tu héroe') : Dn.name} · pintura ${pt.name.toLowerCase()} · blindaje ${up[0]} · motor ${up[1]} · embestida ${up[2]}`;
   const body = $('tallBody'); body.innerHTML = '';
   function styleCard(box, k, P, icon) { // calcomanías, llantas, estelas y pinturas metalizadas: se prueban gratis y se compran con Ecos
@@ -3714,7 +3715,7 @@ function buildTallerDerby() {
       if (has) { if (k === 'paint') DG.paint[V.id] = P.id; else stOf()[k] = P.id; tallUI.trySty = null; audio.play('open'); save2(P.name); return; }
       if (!trying) { tallUI.trySty = { [k]: P.id }; audio.play('uiMove'); buildTaller(); if (P.season) toast('Premio de la temporada: cúmplelo en 🎯 Desafíos'); return; } // primer toque: se prueba
       if (P.season) { audio.play('powerFail'); toast('Se gana subiendo de nivel la temporada en 🎯 Desafíos'); return; }
-      if (ecos < P.price) { audio.play('powerFail'); toast(`Te faltan ${P.price - ecos} Ecos`); return; }
+      if (ecos < P.price) { audio.play('powerFail'); toast(`Te faltan ${P.price - ecos} Monedas`); return; }
       sv.ecos = ecos - P.price; own.push(k + ':' + P.id); if (k === 'paint') DG.paint[V.id] = P.id; else stOf()[k] = P.id; tallUI.trySty = null; audio.play('unlock'); save2(`${P.name} es tuyo`);
     };
     box.appendChild(b);
@@ -3731,7 +3732,7 @@ function buildTallerDerby() {
       if (ready) thumbInto(row.querySelector('img'), 'dv:' + V.id + ':' + pt.c + ':' + ua.join('') + ':' + DERBY_PARTS.every(partReady), () => buildVehicle(V, pt.c, ua).root, VIEW[k]);
       row.querySelector('.upThumb').onclick = () => { tallUI.tryUp = on || lv >= 3 && !tallUI.tryUp ? null : ua; if (lv >= 3) tallUI.tryUp = null; audio.play('uiMove'); buildTaller(); };
       const b = document.createElement('button'); b.className = 'btn small' + (cost != null && ecos >= cost ? '' : ' alt'); b.textContent = lv >= 3 ? 'Al máximo' : `✧ ${cost}`; b.disabled = lv >= 3;
-      b.onclick = () => { if (ecos < cost) { audio.play('powerFail'); toast(`Te faltan ${cost - ecos} Ecos`); return; } sv.ecos = ecos - cost; audio.play('unlock'); const u = DG.up[V.id] = DG.up[V.id] || {}; u[U.id] = lv + 1; tallUI.tryUp = null; save2(`${U.name} nivel ${lv + 1}`); };
+      b.onclick = () => { if (ecos < cost) { audio.play('powerFail'); toast(`Te faltan ${cost - ecos} Monedas`); return; } sv.ecos = ecos - cost; audio.play('unlock'); const u = DG.up[V.id] = DG.up[V.id] || {}; u[U.id] = lv + 1; tallUI.tryUp = null; save2(`${U.name} nivel ${lv + 1}`); };
       row.appendChild(b); body.appendChild(row); });
   } else if (tallUI.tab === 'pintura') {
     body.insertAdjacentHTML('beforeend', '<div class="sub" style="font-size:13px;margin:0 0 6px">Se pinta la chapa; el óxido y los golpes se quedan.</div>');
@@ -3743,7 +3744,7 @@ function buildTallerDerby() {
     const box2 = document.createElement('div'); box2.className = 'swatches'; body.appendChild(box2);
     for (const P of STYLE.paint) styleCard(box2, 'paint', P, `<i style="background:radial-gradient(circle at 35% 30%,#fff 0,#${P.c.toString(16).padStart(6, '0')} 45%,#111 120%)"></i>`);
   } else if (tallUI.tab === 'estilo') {
-    body.insertAdjacentHTML('beforeend', '<div class="sub" style="font-size:13px;margin:0 0 4px">Solo cambian cómo se ve: tócalo para verlo en tu vehículo y cómpralo con Ecos.</div>');
+    body.insertAdjacentHTML('beforeend', '<div class="sub" style="font-size:13px;margin:0 0 4px">Solo cambian cómo se ve: tócalo para verlo en tu vehículo y cómpralo con Monedas.</div>');
     const sec = (title, k, icon) => { body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:8px 0 4px;font-weight:800">${title}</div>`); const box = document.createElement('div'); box.className = 'swatches'; body.appendChild(box); for (const P of STYLE[k]) styleCard(box, k, P, icon(P)); };
     sec('Calcomanías', 'decal', P => P.id === 'nada' ? '<i style="background:#333"></i>' : `<i class="decalPrev" data-d="${P.id}"></i>`);
     sec('Llantas', 'rim', P => `<i style="background:radial-gradient(circle,#${P.c.toString(16).padStart(6, '0')} 0 38%,#1a1a1a 40% 62%,#2a2826 64%)${P.e ? ';box-shadow:0 0 10px #' + P.e.toString(16).padStart(6, '0') : ''}"></i>`);
@@ -3752,7 +3753,7 @@ function buildTallerDerby() {
   } else {
     body.insertAdjacentHTML('beforeend', '<div class="sub" style="font-size:13px;margin:0 0 4px">El mismo piloto maneja tu kart y tu vehículo de la arena.</div>');
     const box = document.createElement('div'); box.className = 'partGrid'; body.appendChild(box);
-    for (const Dr of DRIVERS) { const ok = driverOk(sv, Dr), on = (G.driver || 'hero') === Dr.id, b = document.createElement('button'), why = Dr.lock ? RETOS[Dr.lock].text : 'Reúne más Piezas especiales en la aventura';
+    for (const Dr of DRIVERS) { const ok = driverOk(sv, Dr), on = (G.driver || 'gato') === Dr.id, b = document.createElement('button'), why = Dr.lock ? RETOS[Dr.lock].text : '';
       b.className = 'partCard' + (on ? ' on' : '') + (ok ? '' : ' locked') + (Dr.villain ? ' villain' : '');
       b.innerHTML = ok ? `<b>${Dr.villain ? '😈 ' : ''}${Dr.id === 'hero' ? (sv.name || Dr.name) : Dr.name}</b><small>${Dr.desc}</small><em>${on ? '✔ Al volante' : 'Elegir'}</em>` : `<b>🔒 ${Dr.villain ? 'Villano' : 'Héroe'}</b><small>${why}</small>`;
       b.onclick = () => { tallUI.driverView = Dr.id; if (!ok) { audio.play('powerFail'); toast(`🔒 ${why}`); buildTaller(); return; } G.driver = Dr.id; audio.play('open'); save2(`Al volante: ${Dr.id === 'hero' ? (sv.name || 'tu héroe') : Dr.name}`); };
@@ -3935,9 +3936,9 @@ function renderComunidad() {
   }
   // sin comunidad: fundar una o unirse
   const e = comUI.esc || (comUI.esc = randomEscudo());
-  body.innerHTML = `<div class="comTwo"><div class="raceCard comCard"><h3>🛡 Fundar una comunidad</h3><small>Elige un nombre, un lema y diseña tu escudo. Cuesta ✧ ${COM_COST} Ecos (unirse a una es gratis).</small>
+  body.innerHTML = `<div class="comTwo"><div class="raceCard comCard"><h3>🛡 Fundar una comunidad</h3><small>Elige un nombre, un lema y diseña tu escudo. Cuesta ✧ ${COM_COST} Monedas (unirse a una es gratis).</small>
     <input id="comNombre" maxlength="22" placeholder="Nombre de la comunidad"><input id="comLema2" maxlength="60" placeholder="Lema (opcional)"><div id="comEsc"></div>
-    <button class="btn" id="bComCreate">Fundar · ✧ ${COM_COST} Ecos</button></div>
+    <button class="btn" id="bComCreate">Fundar · ✧ ${COM_COST} Monedas</button></div>
     <div class="raceCard comCard"><h3>👥 Unirme con un código</h3><small>Pídele el código de 6 letras a alguien de la comunidad.</small><input id="comCod" maxlength="6" placeholder="Código" style="text-transform:uppercase"><button class="btn" id="bComJoin">Unirme</button></div></div>
     <h3 class="shopH">🏆 Comunidades de la semana</h3><div id="comList">${listaHTML(comUI.lista, true)}</div>`;
   escEditor($('comEsc'), e);
@@ -3946,7 +3947,7 @@ function renderComunidad() {
   body.querySelectorAll('[data-join]').forEach(b => b.onclick = () => join(b.dataset.join));
   $('bComCreate').onclick = async () => {
     const n = $('comNombre').value.trim(); if (n.length < 3) return toast('El nombre necesita al menos 3 letras');
-    if ((save.ecos || 0) < COM_COST) { audio.play('powerFail'); return toast(`Te faltan ${COM_COST - (save.ecos || 0)} Ecos`); }
+    if ((save.ecos || 0) < COM_COST) { audio.play('powerFail'); return toast(`Te faltan ${COM_COST - (save.ecos || 0)} Monedas`); }
     const r = await comCrear(n, $('comLema2').value, e); if (!r.ok) return toast(comErr(r.error));
     save.ecos -= COM_COST; writeSave(save); comUI.com = r.com; audio.play('unlock'); toast(`✔ ¡Fundaste ${r.com.nombre}!`); const l = await comLista(); comUI.lista = l.ok ? l.lista : []; renderComunidad(); };
 }
@@ -3965,11 +3966,11 @@ $('bHubTienda').onclick = () => { if (!save) { const sv = loadSave(); if (sv) { 
 $('bTiendaPause').onclick = () => openTienda('pause');
 // Gemas ganadas jugando
 // ---------- Desafíos del día y temporada ----------
-const tierInfo = T => T.type === 'ecos' ? { ic: '✧', t: `${T.n} Ecos` } : T.type === 'gems' ? { ic: '💎', t: `${T.n} Gemas` } : { ic: { decal: '🏷', rim: '⚙', trail: '☄', paint: '🎨' }[T.type], t: T.name, ex: true };
+const tierInfo = T => T.type === 'ecos' ? { ic: '✧', t: `${T.n} Monedas` } : T.type === 'gems' ? { ic: '💎', t: `${T.n} Gemas` } : { ic: { decal: '🏷', rim: '⚙', trail: '☄', paint: '🎨' }[T.type], t: T.name, ex: true };
 function trackStat(ev, n = 1) {
   if (!save || isAutoMode()) return;
   try { const done = trackDaily(save, ev, n); if (!done.length) return;
-    let k = 0; for (const c of done) { const I = infoOf(c); setTimeout(() => { addEcos(I.reward); toast(`🎯 Desafío cumplido: ${I.text} · +${I.reward} Ecos`); audio.play('unlock'); }, 2200 + k++ * 2600); }
+    let k = 0; for (const c of done) { const I = infoOf(c); setTimeout(() => { addEcos(I.reward); toast(`🎯 Desafío cumplido: ${I.text} · +${I.reward} Monedas`); audio.play('unlock'); }, 2200 + k++ * 2600); }
     if (done.allDone) setTimeout(() => { addGems(1, '¡los tres desafíos de hoy!', true); }, 2200 + k * 2600);
     for (const t of pendingTiers(save)) { const T = SEASON_TIERS[t]; save.season.got.push(t); const I = tierInfo(T);
       if (T.type === 'ecos') addEcos(T.n); else if (T.type === 'gems') setTimeout(() => addGems(T.n, 'temporada', true), 400); else { const DG = derbyGarage(save); (DG.cos = DG.cos || []).push(T.type + ':' + T.id); }
@@ -3983,7 +3984,7 @@ function openDesafios(from) {
   const left = Math.max(0, Math.ceil((S.ends - Date.now()) / 864e5)), hrs = Math.max(0, Math.ceil((new Date(new Date().setHours(24, 0, 0, 0)) - Date.now()) / 36e5));
   $('desHead').textContent = `Desafíos de hoy · ${D.list.filter(c => c.done).length} de 3`;
   $('desSub').textContent = `Cambian en ${hrs} ${hrs === 1 ? 'hora' : 'horas'}. Cumple los tres para ganar 1 Gema${D.streak ? ` · racha de ${D.streak} ${D.streak === 1 ? 'día' : 'días'} 🔥` : ''}.`;
-  $('desList').innerHTML = D.list.map(c => { const I = infoOf(c); return `<div class="mis${c.done ? ' done' : ''}"><span class="ic">${c.done ? '✓' : I.ic}</span><b>${I.text}</b><small>${c.v} / ${c.goal} · Premio: ${I.reward} Ecos y ${I.pts} puntos de temporada</small><span class="bar"><i style="width:${c.v / c.goal * 100}%"></i></span></div>`; }).join('');
+  $('desList').innerHTML = D.list.map(c => { const I = infoOf(c); return `<div class="mis${c.done ? ' done' : ''}"><span class="ic">${c.done ? '✓' : I.ic}</span><b>${I.text}</b><small>${c.v} / ${c.goal} · Premio: ${I.reward} Monedas y ${I.pts} puntos de temporada</small><span class="bar"><i style="width:${c.v / c.goal * 100}%"></i></span></div>`; }).join('');
   $('desSeason').textContent = `${S.name} · termina en ${left} ${left === 1 ? 'día' : 'días'}`;
   const max = SEASON_TIERS.length, into = L >= max ? SEASON_STEP : pts % SEASON_STEP;
   $('desBarFill').style.width = (L >= max ? 100 : into / SEASON_STEP * 100) + '%'; $('desBarTxt').textContent = L >= max ? '¡Temporada completa!' : `Nivel ${L} · ${into} / ${SEASON_STEP} puntos para el nivel ${L + 1}`;
@@ -4106,7 +4107,7 @@ function lobbyOptsFill() {
   const tCards = tracks.map(([id, T]) => `<button class="lsCard${id === hs.tr ? ' on' : ''}" data-tr="${id}"${iAmHost ? '' : ' disabled'}>${trackSvg(T, 'trkMini')}<small>${esc(T.icon + ' ' + (T.short || T.name))}</small></button>`).join('');
   const step = (k, lab, v, txt, min, max) => `<div class="lsStep"><span>${lab}</span>${iAmHost ? `<button data-st="${k}" data-d="-1"${v <= min ? ' disabled' : ''}>−</button>` : ''}<b>${txt}</b>${iAmHost ? `<button data-st="${k}" data-d="1"${v >= max ? ' disabled' : ''}>+</button>` : ''}</div>`;
   const karts = KARTS.filter(K => G.owned.includes(K.id)).map(K => `<button class="lsCard${K.id === G.kart ? ' on' : ''}" data-k="${K.id}"><img src="${K.img || ''}" alt="" loading="lazy"><small>${esc(K.name)}</small></button>`).join('');
-  const drv = DRIVERS.filter(D => driverOk(sv, D)).map((D, n) => { const nm = D.id === 'hero' ? (sv.name || 'Tu héroe') : D.name, on = D.id === (G.driver || 'hero');
+  const drv = DRIVERS.filter(D => driverOk(sv, D)).map((D, n) => { const nm = D.id === 'hero' ? (sv.name || 'Tu héroe') : D.name, on = D.id === (G.driver || 'gato');
     const face = D.id === 'hero' ? `<img class="lsAv" src="${avatarSrc(sv.avatar)}" alt="" style="width:46px;height:46px;object-fit:cover">` : `<span class="lsAv" style="background:${DRV_COL[n % DRV_COL.length]}">${esc(nm.replace(/^(Capitana|Capitán|Abuelo|Reina)\s+/i, '')[0] || '?')}</span>`;
     return `<button class="lsCard${on ? ' on' : ''}" data-d="${D.id}" style="width:78px">${face}<small>${esc(nm)}</small></button>`; }).join('');
   $('lobbyOpts').innerHTML = `<div class="lsBox"><div class="lsHead"><b>🏁 La carrera</b><span class="lsTag">${iAmHost ? '👑 Tú eliges' : '👑 Elige el anfitrión'}</span></div>
@@ -4259,8 +4260,8 @@ async function lobbyGo(from, ev) {
 const PUBLIC_URL = 'https://ecos-de-aethra.rocketrip-jolo8790.workers.dev/';
 const inviteLink = code => PUBLIC_URL + '?sala=' + encodeURIComponent(code);
 $('bLobbyInvite').onclick = async () => {
-  const url = inviteLink(raceUI.code), text = `¡Corre conmigo en Ecos de Aethra! Sala ${raceUI.code}`;
-  try { if (navigator.share) { await navigator.share({ title: 'Ecos de Aethra', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const url = inviteLink(raceUI.code), text = `¡Corre conmigo en Kart Destruction! Sala ${raceUI.code}`;
+  try { if (navigator.share) { await navigator.share({ title: 'Kart Destruction', text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(text + ' → ' + url); toast('Enlace copiado: pégalo en WhatsApp o donde quieras'); } catch (e) { toast(url); }
 };
 // invitar amigos a la sala: lista de amigos (los conectados primero) y se marca a quién mandarle el código
@@ -4330,7 +4331,8 @@ $('titleJoinCode').oninput = e => { const c = cleanCode(e.target.value); if (e.t
   if (q.length >= 3) { $('titleJoinCode').value = q; $('titleJoin').classList.add('invited'); $('titleJoinHint').innerHTML = `🤝 Te invitaron a la sala <b>${q}</b>: toca «Entrar a su sala»`; } }
 // ---------- entrar con nick + PIN (otro dispositivo) ----------
 $('bLoginHelp').onclick = () => { audio.unlock(); try { openReport(); setTimeout(() => { const t = document.querySelector('#rbTxt'); if (t && !t.value) t.value = 'Perdí mi partida. Mi nombre en el juego era: '; }, 50); } catch (e) {} };
-$('bLogin').onclick = () => { audio.unlock(); $('loginMsg').textContent = ''; $('loginPin').value = ''; titlePanel('loginPanel'); };
+function openLogin() { audio.unlock(); $('loginMsg').textContent = ''; $('loginPin').value = ''; titlePanel('loginPanel'); }
+$('bLogin').onclick = openLogin;
 $('bLoginBack').onclick = () => titlePanel(null);
 for (const id of ['loginNick', 'loginPin']) { $(id).onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') $('bLoginOk').click(); }; $(id).onkeyup = e => e.stopPropagation(); }
 $('bLoginOk').onclick = async () => {
@@ -4352,7 +4354,7 @@ $('hubPin').onclick = () => { audio.unlock(); openSocial('title', 'cuenta'); };
 // ---------- dirección vieja (GitHub): aviso de mudanza que lleva todas las partidas ----------
 if (/github\.io$/.test(location.hostname)) {
   const box = $('moveBox'), has = listSaves().length > 0; box.classList.remove('hidden');
-  box.innerHTML = `🚚 <b>Ecos de Aethra se mudó</b> a una dirección nueva, más rápida.${has ? ' Toca abajo y tus partidas se van contigo.' : ''}<button class="btn small" id="bMove">${has ? 'Llevar mis partidas a la nueva dirección' : 'Ir a la nueva dirección'}</button>`;
+  box.innerHTML = `🚚 <b>Kart Destruction se mudó</b> a una dirección nueva, más rápida.${has ? ' Toca abajo y tus partidas se van contigo.' : ''}<button class="btn small" id="bMove">${has ? 'Llevar mis partidas a la nueva dirección' : 'Ir a la nueva dirección'}</button>`;
   $('bMove').onclick = async () => {
     audio.unlock(); if (!has) { location.href = NEW_HOME; return; }
     $('bMove').disabled = true; $('bMove').textContent = 'Empacando tus partidas…';
@@ -4427,12 +4429,12 @@ function cupFinish(cup) {
   if (newT) awardCup(cup, cup.event ? 'torneo' : cup.id, place).then(T => { const el = document.getElementById('cupTro'); if (el) el.innerHTML = T ? `🏆 Nuevo trofeo en tu vitrina: ${trophyLabel(T)}${T.l ? ' (sin conexión: queda solo en este dispositivo)' : ''}` : '🏆 No se pudo entregar el trofeo'; });
   const champ = st[0], dl = cup.event ? 'del ' + cup.event.name.replace(/[<>&]/g, '') : 'de la ' + cup.name;
   $('raceEndTitle').innerHTML = place === 1 ? `🥇 ¡Campeón ${dl}!` : place <= 3 ? `${place === 2 ? '🥈' : '🥉'} ¡${place}.º lugar ${dl}!` : `${place}.º lugar ${dl}`;
-  $('raceEndSub').innerHTML = `${place <= 3 ? '¡Subiste al podio! ' : `Ganó ${champ.name.replace(/[<>&]/g, '')}. `}Premio: +${rew} Ecos${cup.event ? ' · enviando tu resultado al torneo…' : ''}${newT ? '<div class="raceUnl" id="cupTro">🏆 Entregando tu trofeo…</div>' : ''}`;
+  $('raceEndSub').innerHTML = `${place <= 3 ? '¡Subiste al podio! ' : `Ganó ${champ.name.replace(/[<>&]/g, '')}. `}Premio: +${rew} Monedas${cup.event ? ' · enviando tu resultado al torneo…' : ''}${newT ? '<div class="raceUnl" id="cupTro">🏆 Entregando tu trofeo…</div>' : ''}`;
   $('raceEndList').innerHTML = st.map((x, k) => `<li class="${x.id === 'me' ? 'me' : ''}"><b>${k < 3 ? ['🥇', '🥈', '🥉'][k] : (k + 1) + '.º'}</b> <span>${x.name.replace(/[<>&]/g, '')}</span> <em>${x.pts} pts</em></li>`).join('');
   $('bRaceAgain').innerHTML = '✔ Terminar';
   setTimeout(() => $('raceEnd').classList.remove('hidden'), 4500); setTimeout(() => maybeAskOpinion('copa'), 16000);
   if (cup.event) torSubmit(cup, place).then(res => {
-    $('raceEndSub').innerHTML = `${place <= 3 ? '¡Subiste al podio! ' : ''}Premio: +${rew} Ecos · ` + (res && res.ok ? `Torneo: <b>${res.rank}.º general</b>${res.rankZona ? ` · ${res.rankZona}.º en ${String(res.zonaNombre || '').replace(/[<>&]/g, '')}` : ''}${res.mejor ? ' · ¡nuevo mejor resultado!' : ' (tu mejor sigue siendo el anterior)'}` : 'no se pudo enviar al torneo (sin conexión)');
+    $('raceEndSub').innerHTML = `${place <= 3 ? '¡Subiste al podio! ' : ''}Premio: +${rew} Monedas · ` + (res && res.ok ? `Torneo: <b>${res.rank}.º general</b>${res.rankZona ? ` · ${res.rankZona}.º en ${String(res.zonaNombre || '').replace(/[<>&]/g, '')}` : ''}${res.mejor ? ' · ¡nuevo mejor resultado!' : ' (tu mejor sigue siendo el anterior)'}` : 'no se pudo enviar al torneo (sin conexión)');
   });
 }
 $('bRaceRestart').onclick = () => { if (derby.active) { derby.again(); return; } race.paused = false; race.again(); };
@@ -4463,7 +4465,7 @@ function quickMode(mode) {
 // Kart Destruction: START abre el menú de carreras/destrucción; al terminar una carrera se vuelve a ese menú
 function kdMenu() { titlePanel(null); quickMode(raceUI.mode === 'derby' ? 'derby' : 'race'); }
 $('bKdStart').onclick = () => { audio.unlock(); music.init(); music.play('title'); kdMenu(); if (charLib) addHDChars(charLib).catch(() => {}); /* pilotos HD: se bajan ya con el menú abierto */ };
-$('bKdLogin').onclick = () => $('bLogin').click();
+$('bKdLogin').onclick = openLogin;
 // portal (Poki): pausa publicitaria antes de cada carrera o ronda contra la CPU (en línea no: el semáforo es para todos)
 portal.init({ mute: on => { if (on) { audio.volume = 0; music.setVolume(0); } else applySettings(); } });
 for (const G of [race, derby]) { const st = G.start.bind(G); G.start = o => { if (!portal.name || (o && (o.online || o.net))) return st(o); portal.breakThen(() => st(o)); }; }
@@ -4599,7 +4601,7 @@ function askPlayedBefore() {
     <b style="font-size:20px">¿Ya jugaste antes?</b><div style="margin:8px 0 12px">Si jugaste en otro teléfono o borraste el juego, entra con tu <b>nick y PIN</b> para recuperar tu partida.</div>
     <div class="row2"><button class="btn small" id="abYes">🔑 Sí, recuperar</button><button class="btn alt small" id="abNo">No, es mi primera vez</button></div></div>`;
   d.style.cssText = 'position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(6,9,26,.6);padding:12px';
-  $('abYes').onclick = () => { d.remove(); $('bLogin').click(); };
+  $('abYes').onclick = () => { d.remove(); openLogin(); };
   $('abNo').onclick = () => { d.remove(); $('bNew').dataset.asked = '1'; $('bNew').click(); };
 }
 

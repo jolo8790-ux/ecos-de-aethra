@@ -125,7 +125,7 @@ export const CUSTOM = {
   piel: [['clara', 'Clara', 1, 0xf6c09c], ['media', 'Media', 0.86, 0xd8a07a], ['morena', 'Morena', 0.7, 0xb0784e], ['oscura', 'Oscura', 0.52, 0x7a4a2c]],
   // aura: color del nombre en la Arena y del brillo de los poderes; título: se ve bajo el nombre
   aura: [['dorado', 'Dorada', 0xffd27a], ['azul', 'Azul', 0x6ac8ff], ['violeta', 'Violeta', 0xb07aff], ['rojo', 'Roja', 0xff5a5a], ['verde', 'Verde', 0x6aff9a], ['rosa', 'Rosa', 0xff8ad0], ['blanco', 'Blanca', 0xf0f4ff]],
-  titulo: [['ninguno', 'Sin título'], ['aventurera', 'Aventurera'], ['eco', 'Maestra del Eco'], ['viento', 'Domadora del Viento'], ['sombras', 'Cazadora de Sombras'], ['guardiana', 'Guardiana de Aethra'], ['fuego', 'Señora del Fuego'], ['hielo', 'Reina del Hielo'], ['arena', 'Leyenda de la Arena']],
+  titulo: [['ninguno', 'Sin título'], ['aventurera', 'Aventurera'], ['eco', 'Maestra del Eco'], ['viento', 'Domadora del Viento'], ['sombras', 'Cazadora de Sombras'], ['guardiana', 'Guardiana'], ['fuego', 'Señora del Fuego'], ['hielo', 'Reina del Hielo'], ['arena', 'Leyenda de la Arena']],
   planeador: [['teal', 'Turquesa', 0x2f9fae], ['dorado', 'Dorado', 0xd8a83a], ['rojo', 'Rojo', 0xc8404a], ['violeta', 'Violeta', 0x8a5ad8], ['blanco', 'Blanco', 0xe8eef2]],
 };
 export const DEFAULT_CUSTOM = { estilo: 'lia', ropa: 'verde', pelo: 'natural', piel: 'clara', planeador: 'teal', aura: 'dorado', titulo: 'ninguno' };

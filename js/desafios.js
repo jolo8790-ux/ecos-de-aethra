@@ -21,7 +21,7 @@ export const SEASON_TIERS = [
   { type: 'rim', id: 'amatista', name: 'Llantas Amatista' }, { type: 'gems', n: 3 }, { type: 'trail', id: 'cometa', name: 'Estela Cometa' }, { type: 'ecos', n: 400 },
   { type: 'paint', id: 'metal_aurora', name: 'Pintura Aurora' }, { type: 'gems', n: 5 },
 ];
-const MONTHS = ['Hielo', 'Tormenta', 'Brasas', 'Óxido', 'Volcán', 'Tornado', 'Chatarra', 'Relámpago', 'Arena', 'Niebla', 'Calavera', 'Nieve'];
+const MONTHS = ['Hielo', 'Tormenta', 'Chispas', 'Óxido', 'Volcán', 'Tornado', 'Chatarra', 'Relámpago', 'Arena', 'Niebla', 'Calavera', 'Nieve'];
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 export const seasonOf = (d = new Date()) => ({ id: `${d.getFullYear()}-${d.getMonth() + 1}`, name: `Temporada de ${MONTHS[d.getMonth()]}`, ends: new Date(d.getFullYear(), d.getMonth() + 1, 1) });
 function rng(seed) { let s = 0; for (const ch of seed) s = (s * 31 + ch.charCodeAt(0)) >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }

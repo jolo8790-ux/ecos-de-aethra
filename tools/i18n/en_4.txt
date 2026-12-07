@@ -54,10 +54,10 @@
 1253	{x} won.
 1254	· sending your result to the tournament…
 1255	🏆 Delivering your trophy…
-1256	{x}Prize: +{x} Echoes{x}{x}
+1256	{x}Prize: +{x} Coins{x}{x}
 1257	{x} pts
 1258	✔ Finish
-1259	{x}Prize: +{x} Echoes ·
+1259	{x}Prize: +{x} Coins ·
 1260	· new best result!
 1261	(your best is still the previous one)
 1262	{x} overall
@@ -93,47 +93,47 @@
 1292	=
 1293	Test
 1294	=
-1295	Misty Port Grand Prix
-1296	Misty Port
+1295	Cloud Docks Grand Prix
+1296	Cloud Docks
 1297	Plank docks over the sea of clouds, with the lighthouse and a climb to the high pier.
-1298	◆ MISTY PORT GRAND PRIX ◆
-1299	Hanging Forest Circuit
-1300	Hanging Forest
+1298	◆ CLOUD DOCKS GRAND PRIX ◆
+1299	Giant Trees Circuit
+1300	Giant Trees
 1301	Giant branches between colossal trees, climbs, drops and tight turns among mushrooms.
-1302	◆ HANGING FOREST CIRCUIT ◆
-1303	Echo Glacier Track
-1304	Echo Glacier
+1302	◆ GIANT TREES CIRCUIT ◆
+1303	Glacier Track
+1304	Frozen Glacier
 1305	Slippery ice among snowy pines: here you drift almost without trying.
-1306	◆ ECHO GLACIER TRACK ◆
+1306	◆ GLACIER TRACK ◆
 1307	Sunset Canyon
 1308	At dusk among red mesas: a rope bridge over the abyss, a tunnel in the rock and two ramps.
 1309	◆ SUNSET CANYON ◆
-1310	Misty Sewers
+1310	Foggy Sewers
 1311	Inside a closed tube: drive on the floor, the walls or the ceiling. Ramps, a glass tube under the sea and spinning slugs.
-1312	◎ MISTY SEWERS ◎
+1312	◎ FOGGY SEWERS ◎
 1313	Forge Volcano
-1314	Ignis Volcano
+1314	Lava Volcano
 1315	Over a sea of lava among smoking volcanoes: black rock with glowing cracks and sparks in the air.
 1316	◆ FORGE VOLCANO ◆
 1317	Glass Mirage
 1318	Among glass ruins reflecting the sunset: colorful spires, broken arches and a shining floor.
 1319	◆ GLASS MIRAGE ◆
-1320	City of Gears
-1321	Gear City
+1320	Gear Factory
+1321	Gear Factory
 1322	Among brass towers and giant gears that never stop turning, with steam rising from the chimneys.
-1323	◆ CITY OF GEARS ◆
+1323	◆ GEAR FACTORY ◆
 1324	Night of Lanterns
 1325	Lantern Night
 1326	At night, under the stars, among hundreds of lanterns floating and swaying over the dark sea.
 1327	◆ NIGHT OF LANTERNS ◆
 1328	Cloud Summit
 1329	Cloud Peak
-1330	The highest track in Aethra: white marble among giant clouds, a rainbow and climbs that touch the sky.
+1330	The highest track in the world: white marble among giant clouds, a rainbow and climbs that touch the sky.
 1331	◆ CLOUD SUMMIT ◆
-1332	Great Circus of Aethra
+1332	Great Circus
 1333	Great Circus
 1334	Among striped tents, a spinning Ferris wheel and colorful balloons: watch out for the spinning bars and giant balls.
-1335	★ GREAT CIRCUS OF AETHRA ★
+1335	★ GREAT CIRCUS ★
 1336	Kingdom of Shadows
 1337	Shadow Kingdom
 1338	A dark world of black spires and violet crystals, with giant eyes in the sky, specters and hands coming out of the ground.
@@ -185,7 +185,7 @@
 1384	Finish! You came {x}
 1385	First place!
 1386	Podium! {x} place
-1387	{x} · {x} laps · +{x} Echoes
+1387	{x} · {x} laps · +{x} Coins
 1388	Back to the room
 1389	Restart race
 1390	mission
@@ -198,7 +198,7 @@
 1397	{x} beat you
 1398	You beat them by
 1399	They beat you by
-1400	Prize: +{x} Echoes
+1400	Prize: +{x} Coins
 1401	Try again
 1402	Next mission
 1403	Replay mission
@@ -242,7 +242,7 @@
 1441	Classic
 1442	Free for all · 3 minutes · whoever wrecks the most wins
 1443	The Shredder
-1444	A giant excavator enters the arena: everyone against it · whoever deals the most damage wins and the final blow gives 300 Echoes
+1444	A giant excavator enters the arena: everyone against it · whoever deals the most damage wins and the final blow gives 300 Coins
 1445	Trap arena
 1446	Crushing presses, electromagnet cranes that lift cars and fire pits
 1447	King of the hill

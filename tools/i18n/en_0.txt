@@ -3,10 +3,10 @@
 2	The graphics card restarted. Recovering the picture…
 3	Reload from the last save point
 4	Special Pieces
-5	Echoes for the Armory
+5	Coins for the Armory
 6	HOW TO BEAT IT
 7	Objective
-8	Marta's airship sets sail
+8	Vera's airship sets sail
 9	Achievement unlocked
 10	Type and press Enter
 11	Send
@@ -91,7 +91,7 @@
 90	Fights with friends, online or on the same screen
 91	Sky Crystals
 92	Time trial challenges
-93	Endless Aethra
+93	Endless Kart Destruction
 94	A map that never ends
 95	👥 Friends
 96	🏆 Trophy case
@@ -139,7 +139,7 @@
 138	🏆 Trophy case
 139	📊 Standings
 140	Let's race!
-141	Aethra Arena
+141	Kart Destruction Arena
 142	Real-time battles. Winning duels, races and waves completes missions that give Special Pieces.
 143	Player 2's hero
 144	Player 1:
@@ -181,7 +181,7 @@
 180	🧩 Missions and pieces
 181	🏁 Races
 182	=
-183	♾️ Endless Aethra
+183	♾️ Endless Kart Destruction
 184	Options
 185	⚙️ Settings
 186	🎮 Controls
@@ -226,7 +226,7 @@
 225	To load a save, paste its code here:
 226	Load save
 227	End of the prologue
-228	Off to the Hanging Forest
+228	Off to the Giant Trees
 229	Continue: Chapter 1
 230	Keep exploring
 231	Back to title
@@ -259,22 +259,22 @@
 258	+1 Special Piece
 259	Mission complete
 260	Mission «{x}»
-261	You found all the Relics of Aethra!
-262	Relic of Aethra ({x}/{x}) · +{x} ✧
+261	You found all the Relics!
+262	Relic ({x}/{x}) · +{x} ✧
 263	You found all the fragments in this zone!
 264	Fragment found ({x}/{x})
 265	=
 266	=
 267	=
-268	Captain Marta
+268	Captain Vera
 269	=
 270	=
-271	Nerea, the diver
+271	Marina, the diver
 272	=
-273	Brasa, the blacksmith
+273	Sparky, the blacksmith
 274	=
-275	Grandpa Ilan
-276	Echo of Ilan
+275	Grandpa Tito
+276	Echo of Tito
 277	=
 278	The
 279	The

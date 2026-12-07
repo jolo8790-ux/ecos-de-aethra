@@ -117,10 +117,10 @@
 1616	☠ {x} is out
 1617	You wrecked {x}!
 1618	=
-1619	You landed the final blow! +300 Echoes
+1619	You landed the final blow! +300 Coins
 1620	{x} took down The Shredder!
 1621	The Shredder fell!
-1622	+{x} Echoes for your damage to the boss
+1622	+{x} Coins for your damage to the boss
 1623	{x} wrecked you!
 1624	You got turned into scrap!
 1625	=
@@ -198,7 +198,7 @@
 1697	🏆 King of the Junkyard!
 1698	you got scrapped 1 time
 1699	you got scrapped {x} times
-1700	{x} {x} · {x} · +{x} Echoes
+1700	{x} {x} · {x} · +{x} Coins
 1701	↻ Another round
 1702	Destruction podium
 1703	▶ Watch my best play
@@ -209,7 +209,7 @@
 1708	{x} in the round
 1709	Adding to the weekly ranking…
 1710	Play a longer round to add to the ranking
-1711	{x} {x} · +{x} Echoes
+1711	{x} {x} · +{x} Coins
 1712	New round in a few seconds
 1713	Weekly ranking:
 1714	· {x} in {x} · you have 💥 {x} in {x} {x}
@@ -223,19 +223,19 @@
 1722	Nuts Off-Roader
 1723	Nuts' yellow off-roader: launches instantly and turns tight, though its top speed is low.
 1724	Swift Root
-1725	Carved from living wood of the Hanging Forest. Quick off the line and turns very tight.
+1725	Carved from living wood of the Giant Trees. Quick off the line and turns very tight.
 1726	Turbo Gear
 1727	Copper and gears from the City. The fastest on straights with the best boost, but turns worse.
 1728	Ruins Crystal
-1729	Turquoise glass panels and sandstone from the Glass Ruins. Fast and nimble.
+1729	Turquoise glass panels and sandstone from the Crystal Ruins. Fast and nimble.
 1730	Glacier Sled
-1731	A motorized sled from the Echo Glacier. Its drifts on ice charge the boost in no time.
-1732	Mareth Shell
+1731	A motorized sled from the Frozen Glacier. Its drifts on ice charge the boost in no time.
+1732	Reef Shell
 1733	A sea shell with a propeller from the sunken city. The best accelerator.
-1734	Ignis Obsidian
+1734	Volcano Obsidian
 1735	Forged in the lava of the Forge. A bullet on straights, but heavy in turns.
-1736	Citadel Shadow
-1737	The kart of the villains of the Citadel of Order. Very good at everything.
+1736	Fortress Shadow
+1737	The kart of the villains of the Dark Fortress. Very good at everything.
 1738	Abyssal Angler
 1739	A deep-sea fish with its own little lantern. Turns like nobody and accelerates lightly.
 1740	Clockwork Wind-up
@@ -246,8 +246,8 @@
 1745	A little dragon on wheels. Breathes a huge boost.
 1746	Lighthouse Specter
 1747	The ghost of the old lighthouse keeper. Goes through turns as if they didn't exist.
-1748	Chariot of Echoes
-1749	The legend of Aethra: marble, gold and glowing runes. The best kart there is.
+1748	Legendary Chariot
+1749	The legend: marble, gold and glowing runes. The best kart there is.
 1750	Golden Lightning
 1751	Gold Rush edition: gold-plated gears. Flies on straights and its boost never runs out.
 1752	Night Specter
@@ -263,23 +263,23 @@
 1762	Make the podium 8 times
 1763	Finish 10 races
 1764	Win a 5-lap race
-1765	Make the podium in the Hanging Forest
-1766	Win at Echo Glacier
+1765	Make the podium in the Giant Trees
+1766	Win at Frozen Glacier
 1767	Win at Sunset Canyon
-1768	Win at the Misty Sewers
+1768	Win at the Foggy Sewers
 1769	Win at the Forge Volcano
 1770	Win at the Glass Mirage
-1771	Win at the City of Gears
+1771	Win at the Gear Factory
 1772	Win at the Night of Lanterns
 1773	Win at the Cloud Summit
-1774	Win at the Great Circus of Aethra
+1774	Win at the Great Circus
 1775	Win at the Kingdom of Shadows
 1776	Win on all three tracks
 1777	Hit your rivals with 10 items
 1778	Neon Night
 1779	Only nitros, rockets and stars come out.
 1780	Gold Rush
-1781	Every box is golden and Echoes are worth double.
+1781	Every box is golden and Coins are worth double.
 1782	Great Storm
 1783	Lightning rains down: it comes in many boxes. Save the bubble!
 1784	Ghost Night
@@ -289,8 +289,8 @@
 1788	Star Race
 1789	Stars come out of almost every box.
 1790	Grand Launch
-1791	We're celebrating the launch! Echoes are worth double and every race gives one extra token.
-1792	Christmas in Aethra
+1791	We're celebrating the launch! Coins are worth double and every race gives one extra token.
+1792	Christmas at the Junkyard
 1793	Present boxes with nitros and stars, snow on the tracks, and the Christmas Village opens in Destruction.
 1794	=
 1795	«{x}» event: get {x} tokens (only while the event lasts)

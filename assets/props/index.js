@@ -1,2 +1,2 @@
-// Generado por tools/gen3d/pack.py
-export default ["arbol", "barco", "arco_ancho", "automata", "barril", "brote", "caja", "carpa", "casa", "coloso_cuerpo", "columna_alta", "cristales", "engranaje_plano", "escorpion_cuerpo", "espora", "obelisco", "pino_nevado", "puesto", "raiz_madre", "roca", "seta", "sierpe_cabeza", "sombra", "torre_alta", "coral", "pez", "tortuga", "manta", "tiburon", "pulpo", "erizo", "medusa"];
+// Generado por tools/gen3d/pack.py (Kart Destruction: solo karts, pilotos y objetos de pista)
+export default ["barril", "caja", "cristales", "gato", "heroina", "kael_hd", "kael_m", "kart", "kart_abisal", "kart_bosque", "kart_ciudadela", "kart_dragon", "kart_ecos", "kart_engranaje", "kart_espectro", "kart_forja", "kart_gato", "kart_glaciar", "kart_mareth", "kart_navidad", "kart_perro", "kart_reloj", "kart_robot", "kart_ruinas", "kart_solar", "marta_hd", "perro", "robot", "roca", "seta", "tomas_hd", "tomas_m"];

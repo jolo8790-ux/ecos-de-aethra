@@ -12,7 +12,7 @@ import { preloadParts, partReady, PART_IDS, DERBY_PARTS } from './partmodels.js'
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[<>&]/g, '');
 const isEvent = lock => String(lock || '').startsWith('ev_');
-const GEM = '<img class="curI" src="assets/ui/gema_s.webp" alt="Gemas">', ECO = '<img class="curI" src="assets/ui/eco_s.webp" alt="Ecos">';
+const GEM = '<img class="curI" src="assets/ui/gema_s.webp" alt="Gemas">', ECO = '<img class="curI" src="assets/ui/eco_s.webp" alt="Monedas">';
 
 // ---------- la economía ----------
 // Referencia: una carrera da ~40–110 Ecos según el puesto (el doble a 5 vueltas) → un jugador medio gana ~60 Ecos por carrera.
@@ -47,8 +47,8 @@ export function claimDaily(sv) {
 
 export function renderTienda(ctx) {
   const sv = ctx.save(); if (!sv) return; const G = garageOf(sv), body = $('tiendaBody'), gems = gemsOf(sv);
-  $('tiendaGems').innerHTML = `${GEM} <b>${gems}</b> Gemas · ${ECO} <b>${sv.ecos || 0}</b> Ecos`;
-  const TABS = [['gratis', '🎁 Gemas gratis'], ['karts', '🏎 Karts'], ['piezas', '🛞 Piezas'], ['mejoras', '⚙ Mejoras'], ['estilo', '🎨 Estilo'], ['destruccion', '💥 Destrucción'], ['ecos', '✧ Ecos'], ['paquetes', `${GEM} Paquetes`]];
+  $('tiendaGems').innerHTML = `${GEM} <b>${gems}</b> Gemas · ${ECO} <b>${sv.ecos || 0}</b> Monedas`;
+  const TABS = [['gratis', '🎁 Gemas gratis'], ['karts', '🏎 Karts'], ['piezas', '🛞 Piezas'], ['mejoras', '⚙ Mejoras'], ['estilo', '🎨 Estilo'], ['destruccion', '💥 Destrucción'], ['ecos', '✧ Monedas'], ['paquetes', `${GEM} Paquetes`]];
   $('tiendaTabs').innerHTML = TABS.map(([k, t]) => `<button class="btn alt small${ui.tab === k ? ' sel' : ''}" data-k="${k}">${t}</button>`).join('');
   $('tiendaTabs').querySelectorAll('button').forEach(b => b.onclick = () => { ui.tab = b.dataset.k; renderTienda(ctx); });
   const buy = (price, what, then) => {
@@ -118,8 +118,8 @@ export function renderTienda(ctx) {
   }
   else if (ui.tab === 'ecos') {
     const g = grid();
-    ECO_PACKS.forEach((P, i) => g.appendChild(card(`${P.e.toLocaleString('es')} Ecos`, 'Para el Taller, la tienda de la aventura y todo lo que se paga con Ecos.', P.g, false, () => buy(P.g, `+${P.e} Ecos`, () => { sv.ecos = (sv.ecos || 0) + P.e; }), '', { src: `assets/ui/ecos_${i + 1}.webp` })));
-    note('Comprar directo con Gemas rinde más: 1 Gema vale 50 Ecos en la tienda, y al cambiarla por Ecos te da 40 a 45.');
+    ECO_PACKS.forEach((P, i) => g.appendChild(card(`${P.e.toLocaleString('es')} Monedas`, 'Para el Taller, la tienda de la aventura y todo lo que se paga con Monedas.', P.g, false, () => buy(P.g, `+${P.e} Monedas`, () => { sv.ecos = (sv.ecos || 0) + P.e; }), '', { src: `assets/ui/ecos_${i + 1}.webp` })));
+    note('Comprar directo con Gemas rinde más: 1 Gema vale 50 Monedas en la tienda, y al cambiarla por Monedas te da 40 a 45.');
   }
   else if (ui.tab === 'paquetes') {
     note('Paquetes de Gemas con dinero real. <b>Todavía no están a la venta</b>: falta conectar el pago seguro. Mientras tanto, todas las Gemas se ganan jugando.');

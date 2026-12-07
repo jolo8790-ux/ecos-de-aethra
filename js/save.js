@@ -38,7 +38,7 @@ export function exportCode(s) {
 }
 export function importCode(code) {
   code = (code || '').trim();
-  if (!code.startsWith(PREFIX)) throw new Error('El código no es de Ecos de Aethra.');
+  if (!code.startsWith(PREFIX)) throw new Error('El código no es de Kart Destruction.');
   let s;
   try { s = JSON.parse(decodeURIComponent(escape(atob(code.slice(PREFIX.length))))); } catch (e) { throw new Error('El código está incompleto o dañado.'); }
   if (!s || s.v !== 1 || typeof s.zone !== 'string' || !Array.isArray(s.fragments)) throw new Error('El código no tiene una partida válida.');

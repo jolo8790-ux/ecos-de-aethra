@@ -62,7 +62,7 @@ const esc = s => String(s).replace(/[<>&]/g, '');
 
 export const DMODES = [ // modos de Destrucción (contra la CPU)
   { id: 'clasico', icon: '💥', name: 'Clásico', desc: 'Todos contra todos · 3 minutos · gana quien destroce más' },
-  { id: 'jefe', icon: '👹', name: 'El Triturador', desc: 'Una excavadora gigante entra a la arena: todos contra ella · gana quien más daño le haga y el golpe final da 300 Ecos' },
+  { id: 'jefe', icon: '👹', name: 'El Triturador', desc: 'Una excavadora gigante entra a la arena: todos contra ella · gana quien más daño le haga y el golpe final da 300 Monedas' },
   { id: 'trampas', icon: '⚙', name: 'Arena de trampas', desc: 'Prensas que aplastan, grúas con electroimán que levantan autos y pozos de fuego' },
   { id: 'rey', icon: '👑', name: 'Rey de la colina', desc: 'Quédate solo dentro del círculo para sumar puntos · el círculo cambia de lugar' },
   { id: 'ultimo', icon: '☠', name: 'Último en pie', desc: 'Cada uno tiene 3 vidas · sin ellas quedas fuera · gana el último que siga en pie' },
@@ -1172,10 +1172,10 @@ export class Derby {
       for (let k = 0; k < 5; k++) setTimeout(() => this.active && this._explode(c.x + rnd(-5, 5), 1 + rnd(0, 3), c.z + rnd(-5, 5), 2.2), 120 + k * 160);
       this._slowmo(c, 1.6); $('bossBar') && $('bossBar').classList.add('hidden');
       const mine = Math.round(c.dmgBy[this.me.id] || 0), share = Math.min(150, Math.round(mine / c.V.hp * 300));
-      if (by && by.you) { this._say('jefe_ko', 'CRUSHER DESTROYED!', '#ffd700', 6); this._flash('¡Le diste el golpe final! +300 Ecos', '#ffd700'); try { this.ctx.addEcos(300); if (this.ctx.track) this.ctx.track('boss'); } catch (e) {} }
+      if (by && by.you) { this._say('jefe_ko', 'CRUSHER DESTROYED!', '#ffd700', 6); this._flash('¡Le diste el golpe final! +300 Monedas', '#ffd700'); try { this.ctx.addEcos(300); if (this.ctx.track) this.ctx.track('boss'); } catch (e) {} }
       else { this._flash(by ? `¡${by.name} derribó a El Triturador!` : '¡El Triturador cayó!', '#ffd27a'); this._say('jefe_ko', null, null, 5); }
       if (this.mode === 'jefe') setTimeout(() => this.active && !this.over && this._end(), 5000);
-      if (share > 0) setTimeout(() => { try { this.ctx.addEcos(share); this._flash(`+${share} Ecos por tu daño al jefe`, '#7affa0'); } catch (e) {} }, 2200);
+      if (share > 0) setTimeout(() => { try { this.ctx.addEcos(share); this._flash(`+${share} Monedas por tu daño al jefe`, '#7affa0'); } catch (e) {} }, 2200);
     }
     if (c.you) { this._flash(by ? `¡${by.name} te destrozó!` : '¡Quedaste hecho chatarra!', '#ff8a7a'); this.ctx.input.rumble(500, 1); c.streak = 0; c.nemesis = by && by !== c ? by.id : null; this._say('chatarra', null, null, 1); this._slowmo(c, 1.0); }
     else if (by && by.you) { if (this.net) { this.shake = Math.max(this.shake || 0, 0.8); this._punchT = 0.35; } else this._slowmo(c, 1.1); } // en línea el tiempo no se puede frenar para todos: golpe de cámara y sigues manejando
@@ -1278,13 +1278,13 @@ export class Derby {
       const short = lab.length > 40 ? lab.slice(0, 39) + '…' : lab; g.font = `900 42px ${FONT}`; const labSz = Math.max(28, Math.min(42, Math.floor(42 * (W - 72) / Math.max(1, g.measureText(short).width)))); /* el nombre de la jugada se achica para caber */
       /* estilo B: la acción a pantalla completa (recorte vertical del centro), marca discreta arriba y la jugada abajo sobre sombra suave */
       const frame = () => { const sw = src.width, sh = src.height, cw = Math.min(sw, sh * W / H), ch = cw * H / W; g.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, W, H);
-        shade(0, 260, true); shade(920, H, false); LG(26, 26, 116); txt('ECOS DE AETHRA', 156, 70, 42, '#ffd27a'); txt('Junkyard · Destrucción', 158, 116, 26, '#cfe2ff', 700);
+        shade(0, 260, true); shade(920, H, false); LG(26, 26, 116); txt('KART DESTRUCTION', 156, 70, 42, '#ffd27a'); txt('Junkyard · Destrucción', 158, 116, 26, '#cfe2ff', 700);
         g.font = `800 24px ${FONT}`; const pw = g.measureText('MEJOR JUGADA').width + 64; g.fillStyle = 'rgba(230,40,50,.92)'; g.beginPath(); g.roundRect ? g.roundRect(34, 1046, pw, 46, 23) : g.rect(34, 1046, pw, 46); g.fill();
         g.fillStyle = '#fff'; g.beginPath(); g.arc(58, 1069, 8, 0, 6.29); g.fill(); g.font = `800 24px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('MEJOR JUGADA', 76, 1070);
         txt(short, 34, 1140, labSz); kTxt(34, 1206, 36); };
       const orig = gl.render; gl.render = function (...a) { orig.apply(this, a); try { frame(); } catch (e) {} }; this._recUnhook = () => { gl.render = orig; };
       const endCard = () => { const gr = g.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, 800); gr.addColorStop(0, '#2a3470'); gr.addColorStop(1, '#070a18'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-        LG(W / 2 - 190, 150, 380); txt('ECOS DE AETHRA', W / 2, 610, 72, '#ffd27a', 900, 'center'); kTxt(0, 710, 52, 'center'); txt('¿Me superas?', W / 2, 790, 52, '#9fd0ff', 900, 'center'); txt('Juega gratis: busca «Ecos de Aethra»', W / 2, 880, 30, '#c8d4ff', 700, 'center'); };
+        LG(W / 2 - 190, 150, 380); txt('KART DESTRUCTION', W / 2, 610, 72, '#ffd27a', 900, 'center'); kTxt(0, 710, 52, 'center'); txt('¿Me superas?', W / 2, 790, 52, '#9fd0ff', 900, 'center'); txt('Juega gratis: busca «Kart Destruction»', W / 2, 880, 30, '#c8d4ff', 700, 'center'); };
       const st = cv.captureStream(30);
       if (ac && ac.__bus && ac.createMediaStreamDestination) { const md = ac.createMediaStreamDestination(); ac.__bus.connect(md); for (const tr of md.stream.getAudioTracks()) st.addTrack(tr); this._recBus = md; } /* el sonido del juego también */
       const types = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'], type = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
@@ -1981,7 +1981,7 @@ export class Derby {
     const sorted = this._rank(), place = sorted.indexOf(this.me) + 1;
     const rew = [180, 120, 80][place - 1] || 40 + this.me.kills * 10;
     $('raceEndTitle').innerHTML = place === 1 ? '🏆 ¡Rey de la Chatarrería!' : `${place}.º lugar`;
-    const k = this.me.kills, dd = this.me.deaths; $('raceEndSub').textContent = `${k} ${k === 1 ? 'destrozado' : 'destrozados'} · ${dd === 0 ? 'nunca te hicieron chatarra' : dd === 1 ? 'te hicieron chatarra 1 vez' : `te hicieron chatarra ${dd} veces`} · +${rew} Ecos`;
+    const k = this.me.kills, dd = this.me.deaths; $('raceEndSub').textContent = `${k} ${k === 1 ? 'destrozado' : 'destrozados'} · ${dd === 0 ? 'nunca te hicieron chatarra' : dd === 1 ? 'te hicieron chatarra 1 vez' : `te hicieron chatarra ${dd} veces`} · +${rew} Monedas`;
     $('raceEndList').innerHTML = sorted.map((c, k) => `<li class="${c.you ? 'me' : ''}"><b>${k < 3 ? ['🥇', '🥈', '🥉'][k] : (k + 1) + '.º'}</b> <span>${esc(c.name)}</span> <em>${this.mode === 'clasico' ? `💥 ${c.kills} · ✖ ${c.deaths}` : `${this._score(c)} · 💥 ${c.kills}`}</em></li>`).join('');
     $('bRaceAgain').innerHTML = this.net ? '↻ Otra ronda' : '↻ Otra ronda';
     $('raceEnd').classList.remove('hidden'); document.body.classList.add('raceover'); C.audio.play(place <= 3 ? 'unlock' : 'checkpoint'); if (place === 1) setTimeout(() => this._say('campeon', null, null, 5), 600); if (C.track) { C.track('dgame'); if (place === 1) C.track('dwin'); }
@@ -2010,7 +2010,7 @@ export class Derby {
     const sorted = [...this.cars].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths), place = sorted.indexOf(me) + 1;
     const rew = me.kills > 0 ? ([150, 100, 70][place - 1] || 30) + me.kills * 8 : 10;
     $('raceEndTitle').innerHTML = place === 1 && me.kills > 0 ? '🏆 ¡Ganaste la ronda!' : `${place}.º en la ronda`;
-    $('raceEndSub').innerHTML = `${me.kills} ${me.kills === 1 ? 'destrozado' : 'destrozados'} · +${rew} Ecos<br><span id="derbyRank">${this.played > 45 ? 'Sumando al ranking semanal…' : 'Juega una ronda más larga para sumar al ranking'}</span><br>Ronda nueva en unos segundos`;
+    $('raceEndSub').innerHTML = `${me.kills} ${me.kills === 1 ? 'destrozado' : 'destrozados'} · +${rew} Monedas<br><span id="derbyRank">${this.played > 45 ? 'Sumando al ranking semanal…' : 'Juega una ronda más larga para sumar al ranking'}</span><br>Ronda nueva en unos segundos`;
     $('raceEndList').innerHTML = sorted.slice(0, 10).map((c, k) => `<li class="${c.you ? 'me' : ''}"><b>${k < 3 ? ['🥇', '🥈', '🥉'][k] : (k + 1) + '.º'}</b> <span>${esc(c.name)}</span> <em>💥 ${c.kills} · ✖ ${c.deaths}</em></li>`).join('');
     $('bRaceAgain').classList.add('hidden');
     $('raceEnd').classList.remove('hidden'); document.body.classList.add('raceover'); C.audio.play(place <= 3 ? 'unlock' : 'checkpoint'); if (place === 1) setTimeout(() => this._say('campeon', null, null, 5), 600);

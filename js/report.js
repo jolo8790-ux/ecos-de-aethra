@@ -93,7 +93,7 @@ export function maybeAskOpinion(reason) {
 function showOpinion(reason, st) {
   if (!opBox) {
     opBox = document.createElement('div'); opBox.id = 'opBox'; opBox.className = 'hidden';
-    opBox.innerHTML = `<div class="opIn"><b>¿Qué te parece Ecos de Aethra?</b>
+    opBox.innerHTML = `<div class="opIn"><b>¿Qué te parece Kart Destruction?</b>
       <div class="opStars">${[1, 2, 3, 4, 5].map(n => `<button data-n="${n}" aria-label="${n} estrellas">★</button>`).join('')}</div>
       <textarea id="opTxt" maxlength="800" placeholder="¿Qué te gustó? ¿Qué mejorarías? (opcional)"></textarea>
       <div class="row2"><button class="btn small" id="opSend" disabled>Enviar</button><button class="btn alt small" id="opLater">Ahora no</button></div></div>`;

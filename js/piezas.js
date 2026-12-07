@@ -7,7 +7,7 @@ import { storeOf } from './logros.js';
 export const ZONE_PIECES = {
   puerto_bruma: 'Pieza de la Bruma', bosque_colgante: 'Pieza de Raíz', ruinas_vidrio: 'Pieza de Vidrio',
   ciudad_engranajes: 'Pieza de Engranaje', glaciar_eco: 'Pieza de Escarcha', ciudadela_orden: 'Pieza del Orden',
-  eco_olvidado: 'Pieza del Eco', forja_ignis: 'Pieza de Brasa', abismo_mareth: 'Pieza de Coral',
+  eco_olvidado: 'Pieza del Eco', forja_ignis: 'Pieza de Chispa', abismo_mareth: 'Pieza de Coral',
 };
 
 const n = (sv, k) => { const v = storeOf(sv).n[k]; return Array.isArray(v) ? v.length : (v || 0); };
@@ -17,8 +17,8 @@ export const MISIONES = [
   { id: 'm_frag', icon: '◆', title: 'Buscadora de ecos', desc: 'Reúne 15 fragmentos.', goal: 15, prog: sv => (sv.fragments || []).length },
   { id: 'm_heroes', icon: '☺', title: 'Muchas caras', desc: 'Juega con 3 héroes distintos.', goal: 3, prog: sv => n(sv, 'heroes') },
   { id: 'm_duelo', icon: '⚡', title: 'Gladiadora', desc: 'Gana 3 duelos en la Arena.', goal: 3, prog: sv => n(sv, 'duelos') },
-  { id: 'm_oleada', icon: '⛨', title: 'Muro de Aethra', desc: 'Supera 5 oleadas en el modo cooperativo.', goal: 5, prog: sv => n(sv, 'oleadaMax') },
-  { id: 'm_infinito', icon: '∞', title: 'Sin fin', desc: 'Llega a 600 m en Aethra sin fin.', goal: 600, prog: sv => n(sv, 'infinitoMax') },
+  { id: 'm_oleada', icon: '⛨', title: 'Muro', desc: 'Supera 5 oleadas en el modo cooperativo.', goal: 5, prog: sv => n(sv, 'oleadaMax') },
+  { id: 'm_infinito', icon: '∞', title: 'Sin fin', desc: 'Llega a 600 m sin fin.', goal: 600, prog: sv => n(sv, 'infinitoMax') },
   { id: 'm_carrera', icon: '✦', title: 'Más rápida que el viento', desc: 'Gana 2 carreras de piezas.', goal: 2, prog: sv => n(sv, 'carreras') },
 ];
 export const PIECE_TOTAL = Object.keys(ZONE_PIECES).length + MISIONES.length;

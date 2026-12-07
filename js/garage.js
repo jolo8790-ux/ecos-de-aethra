@@ -13,19 +13,19 @@ export const KARTS = [
   { id: 'tuerca', name: 'Todoterreno Tuerca', model: 'kart_robot', img: 'assets/karts/robot.jpg', cost: 0, hue: [[38, 62]],
     desc: 'El todoterreno amarillo de Tuerca: arranca al instante y gira cerrado, aunque su punta es baja.', stats: { vel: -2, acc: 2, giro: 1, turbo: -1 } },
   { id: 'raiz', name: 'Raíz Veloz', model: 'kart_bosque', img: 'assets/karts/raiz.jpg', cost: 600, hue: [[60, 170]],
-    desc: 'Tallado en madera viva del Bosque Colgante. Arranca rápido y gira muy cerrado.', stats: { vel: -1, acc: 2, giro: 2, turbo: 0 } },
+    desc: 'Tallado en madera viva del Árboles Gigantes. Arranca rápido y gira muy cerrado.', stats: { vel: -1, acc: 2, giro: 2, turbo: 0 } },
   { id: 'engranaje', name: 'Engranaje Turbo', model: 'kart_engranaje', img: 'assets/karts/engranaje.jpg', cost: 900, hue: [[340, 360], [0, 12]],
     desc: 'Cobre y engranajes de la Ciudad. El más rápido en recta y con el mejor turbo, pero gira peor.', stats: { vel: 2, acc: -1, giro: -1, turbo: 2 } },
   { id: 'cristal', name: 'Cristal de las Ruinas', model: 'kart_ruinas', img: 'assets/karts/cristal.jpg', cost: 1200, hue: [[160, 205]],
-    desc: 'Paneles de cristal turquesa y arenisca de las Ruinas de Vidrio. Rápido y ágil.', stats: { vel: 1, acc: 1, giro: 1, turbo: -1 } },
+    desc: 'Paneles de cristal turquesa y arenisca de las Ruinas Cristalinas. Rápido y ágil.', stats: { vel: 1, acc: 1, giro: 1, turbo: -1 } },
   { id: 'trineo', name: 'Trineo del Glaciar', model: 'kart_glaciar', img: 'assets/karts/trineo.jpg', cost: 1300, hue: [[185, 230]],
-    desc: 'Un trineo con motor del Glaciar del Eco. Sus derrapes sobre hielo cargan el turbo volando.', stats: { vel: 0, acc: 1, giro: 0, turbo: 3 } },
-  { id: 'concha', name: 'Concha de Mareth', model: 'kart_mareth', img: 'assets/karts/concha.jpg', cost: 1400, hue: [[160, 200], [320, 355]],
+    desc: 'Un trineo con motor del Glaciar Helado. Sus derrapes sobre hielo cargan el turbo volando.', stats: { vel: 0, acc: 1, giro: 0, turbo: 3 } },
+  { id: 'concha', name: 'Concha de los Arrecifes', model: 'kart_mareth', img: 'assets/karts/concha.jpg', cost: 1400, hue: [[160, 200], [320, 355]],
     desc: 'Caparazón marino con hélice de la ciudad sumergida. El que mejor acelera.', stats: { vel: 0, acc: 3, giro: 1, turbo: -1 } },
-  { id: 'obsidiana', name: 'Obsidiana de Ignis', model: 'kart_forja', img: 'assets/karts/obsidiana.jpg', cost: 1800, hue: [[12, 42]],
+  { id: 'obsidiana', name: 'Obsidiana del Volcán', model: 'kart_forja', img: 'assets/karts/obsidiana.jpg', cost: 1800, hue: [[12, 42]],
     desc: 'Forjado en la lava de la Forja. Una bala en recta, pero pesado en las curvas.', stats: { vel: 3, acc: -1, giro: -2, turbo: 1 } },
-  { id: 'sombra', name: 'Sombra de la Ciudadela', model: 'kart_ciudadela', img: 'assets/karts/sombra.jpg', cost: 2400, hue: [[255, 300]],
-    desc: 'El kart de los villanos de la Ciudadela del Orden. Muy bueno en todo.', stats: { vel: 2, acc: 1, giro: 1, turbo: 1 } },
+  { id: 'sombra', name: 'Sombra de la Fortaleza', model: 'kart_ciudadela', img: 'assets/karts/sombra.jpg', cost: 2400, hue: [[255, 300]],
+    desc: 'El kart de los villanos de la Fortaleza Oscura. Muy bueno en todo.', stats: { vel: 2, acc: 1, giro: 1, turbo: 1 } },
   // nuevos (modelos de Artlist): con Ecos o con Gemas en la tienda
   { id: 'abisal', name: 'Rape Abisal', model: 'kart_abisal', img: 'assets/karts/abisal.jpg', cost: 2800, hue: [[170, 215]],
     desc: 'Pez de las profundidades con farolito propio. Gira como nadie y acelera ligero.', stats: { vel: 0, acc: 2, giro: 3, turbo: 1 } },
@@ -38,8 +38,8 @@ export const KARTS = [
     desc: 'Un pequeño dragón con ruedas. Escupe un turbo enorme.', stats: { vel: 2, acc: 1, giro: 0, turbo: 3 } },
   { id: 'espectro', name: 'Espectro del Faro', model: 'kart_espectro', img: 'assets/karts/espectro.jpg', cost: 1600, hue: [[150, 200]], secret: 'five',
     desc: 'El fantasma del viejo farero. Atraviesa las curvas como si no existieran.', stats: { vel: 1, acc: 2, giro: 3, turbo: 0 } },
-  { id: 'ecos', name: 'Carro de los Ecos', model: 'kart_ecos', img: 'assets/karts/ecos.jpg', cost: 3000, hue: [[175, 200]], secret: 'alltracks',
-    desc: 'La leyenda de Aethra: mármol, oro y runas que brillan. El mejor kart que existe.', stats: { vel: 3, acc: 2, giro: 2, turbo: 2 } },
+  { id: 'ecos', name: 'Carro Legendario', model: 'kart_ecos', img: 'assets/karts/ecos.jpg', cost: 3000, hue: [[175, 200]], secret: 'alltracks',
+    desc: 'La leyenda: mármol, oro y runas que brillan. El mejor kart que existe.', stats: { vel: 3, acc: 2, giro: 2, turbo: 2 } },
   // de los eventos por tiempo limitado: solo se ganan mientras dura su evento (y después quedan para siempre)
   { id: 'dorado', name: 'Relámpago Dorado', model: 'kart_engranaje', img: 'assets/karts/engranaje.jpg', cost: 0, hue: [[340, 360], [0, 12]], secret: 'ev_oro10', tint: 0xffc83a, event: 'oro',
     desc: 'Edición de la Fiebre del Oro: engranajes bañados en oro. Vuela en recta y su turbo no se acaba.', stats: { vel: 3, acc: 1, giro: 1, turbo: 3 } },
@@ -59,16 +59,16 @@ export const RETOS = {
   podium8: { text: 'Sube 8 veces al podio', ok: r => (r.podiums || 0) >= 8 },
   races10: { text: 'Termina 10 carreras', ok: r => (r.races || 0) >= 10 },
   five: { text: 'Gana una carrera a 5 vueltas', ok: r => (r.won5 || 0) >= 1 },
-  bosque: { text: 'Sube al podio en el Bosque Colgante', ok: r => !!(r.podiumAt || {}).bosque },
-  glaciar: { text: 'Gana en el Glaciar del Eco', ok: r => !!(r.wonAt || {}).glaciar },
+  bosque: { text: 'Sube al podio en el Árboles Gigantes', ok: r => !!(r.podiumAt || {}).bosque },
+  glaciar: { text: 'Gana en el Glaciar Helado', ok: r => !!(r.wonAt || {}).glaciar },
   canon: { text: 'Gana en el Cañón del Ocaso', ok: r => !!(r.wonAt || {}).canon },
-  cloaca: { text: 'Gana en las Cloacas de Bruma', ok: r => !!(r.wonAt || {}).cloaca },
+  cloaca: { text: 'Gana en las Cloacas Neblinosas', ok: r => !!(r.wonAt || {}).cloaca },
   forja: { text: 'Gana en el Volcán de las Forjas', ok: r => !!(r.wonAt || {}).forja },
   vidrio: { text: 'Gana en el Espejismo de Vidrio', ok: r => !!(r.wonAt || {}).vidrio },
-  engranajes: { text: 'Gana en la Ciudad de los Engranajes', ok: r => !!(r.wonAt || {}).engranajes },
+  engranajes: { text: 'Gana en la Fábrica de Engranajes', ok: r => !!(r.wonAt || {}).engranajes },
   faroles: { text: 'Gana en la Noche de los Faroles', ok: r => !!(r.wonAt || {}).faroles },
   cumbre: { text: 'Gana en la Cumbre de las Nubes', ok: r => !!(r.wonAt || {}).cumbre },
-  circo: { text: 'Gana en el Gran Circo de Aethra', ok: r => !!(r.wonAt || {}).circo },
+  circo: { text: 'Gana en el Gran Circo', ok: r => !!(r.wonAt || {}).circo },
   sombras: { text: 'Gana en el Reino de las Sombras', ok: r => !!(r.wonAt || {}).sombras },
   alltracks: { text: 'Gana en las tres pistas', ok: r => ['puerto', 'bosque', 'glaciar'].every(t => (r.wonAt || {})[t]) },
   hits10: { text: 'Acierta 10 objetos a tus rivales', ok: r => (r.hits || 0) >= 10 },
@@ -79,7 +79,7 @@ export const RETOS = {
 export const EVENTS = [
   { id: 'neon', name: 'Noche de Neón', icon: '🌈', tracks: ['faroles', 'circo', 'ovni'], rule: 'Solo salen nitros, cohetes y estrellas.',
     items: { nitro: 1, nitro3: 1, cohete: 1, guiado: 1, estrella: 2 }, prizes: [[3, 'trail', 'neon'], [6, 'paint', 'neon'], [10, 'driver', 'kael_neon']] },
-  { id: 'oro', name: 'Fiebre del Oro', icon: '🪙', tracks: ['vidrio', 'canon', 'engranajes'], rule: 'Todas las cajas son doradas y los Ecos valen el doble.',
+  { id: 'oro', name: 'Fiebre del Oro', icon: '🪙', tracks: ['vidrio', 'canon', 'engranajes'], rule: 'Todas las cajas son doradas y los Monedas valen el doble.',
     allGold: true, ecos2: true, prizes: [[3, 'paint', 'oro24'], [6, 'part', 'turbo:dorado'], [10, 'kart', 'dorado']] },
   { id: 'tormenta', name: 'Gran Tormenta', icon: '⚡', tracks: ['puerto', 'cumbre', 'glaciar'], rule: 'Llueven rayos: salen en muchas cajas. ¡Guarda la burbuja!',
     items: { rayo: 4, nitro: 1, escudo: 1.5, bomba: 1, cohete: 1 }, prizes: [[3, 'trail', 'electrica'], [6, 'part', 'llantas:tormenta'], [10, 'driver', 'marta_tormenta']] },
@@ -94,9 +94,9 @@ export const EVENTS = [
 // Premios extra: 'gems' (Gemas de regalo), 'vehicle' (vehículo de Destrucción) y 'trophy' (trofeo para la vitrina).
 export const SPECIAL_EVENTS = [
   { id: 'lanzamiento', name: 'Gran Lanzamiento', icon: '🚀', special: true, from: [2026, 12, 1], to: [2026, 12, 8], tracks: ['puerto', 'bosque', 'canon'],
-    rule: '¡Celebramos el estreno de Aethra! Los Ecos valen el doble y cada carrera da una ficha más.', ecos2: true, bonusPts: 1,
+    rule: '¡Celebramos el estreno! Los Monedas valen el doble y cada carrera da una ficha más.', ecos2: true, bonusPts: 1,
     prizes: [[4, 'gems', 15], [8, 'paint', 'estreno'], [12, 'trail', 'confeti'], [16, 'trophy', 'lanzamiento']] },
-  { id: 'navidad', name: 'Navidad en Aethra', icon: '🎄', special: true, yearly: true, from: [0, 12, 9], to: [0, 1, 6], tracks: ['glaciar', 'cumbre', 'faroles'],
+  { id: 'navidad', name: 'Navidad en el Desguace', icon: '🎄', special: true, yearly: true, from: [0, 12, 9], to: [0, 1, 6], tracks: ['glaciar', 'cumbre', 'faroles'],
     rule: 'Cajas de regalo con nitros y estrellas, nieve en las pistas y en la Destrucción se abre la Aldea Navideña.', snow: true, items: { nitro: 2, nitro3: 1.5, estrella: 1.5, escudo: 1, bomba: 1, cohete: 1 },
     prizes: [[4, 'trail', 'nieve'], [8, 'paint', 'navidad'], [12, 'gems', 25], [16, 'kart', 'navidad'], [22, 'vehicle', 'jengibre'], [28, 'trophy', 'navidad']] },
 ];
@@ -135,7 +135,7 @@ export const PARTS = {
     { id: 'vapor', name: 'Caldera de vapor', desc: '+2 velocidad. Recupera la velocidad más rápido tras un golpe. Suena grave.', cost: 450, add: { vel: 2 }, perk: { push: 1.35 }, sound: 0.8 },
     { id: 'rayo', name: 'Motor de rayo', desc: '+2 velocidad y +1 aceleración. Recupera la velocidad mucho más rápido. Zumba agudo.', cost: 1100, add: { vel: 2, acc: 1 }, perk: { push: 1.6 }, sound: 1.35 },
     { id: 'lava', name: 'Corazón de lava', desc: '+3 velocidad. Los objetos te hacen girar menos tiempo. Ruge.', cost: 1500, add: { vel: 3 }, perk: { hit: 0.6, push: 1.3 }, sound: 0.65, lock: 'wins3' },
-    { id: 'eco', name: 'Motor de los Ecos', desc: '+3 velocidad y +2 aceleración. Aguanta los golpes y se recupera al instante. Canta.', cost: 2600, add: { vel: 3, acc: 2 }, perk: { hit: 0.6, push: 1.8 }, sound: 1.6, lock: 'alltracks' },
+    { id: 'eco', name: 'Motor de los Monedas', desc: '+3 velocidad y +2 aceleración. Aguanta los golpes y se recupera al instante. Canta.', cost: 2600, add: { vel: 3, acc: 2 }, perk: { hit: 0.6, push: 1.8 }, sound: 1.6, lock: 'alltracks' },
     { id: 'solar', name: 'Motor solar', desc: '+3 velocidad y +1 aceleración. Recupera la velocidad muy rápido tras un golpe. Brilla.', cost: 1900, add: { vel: 3, acc: 1 }, perk: { push: 1.6 }, sound: 1.2 },
     { id: 'cuantico', name: 'Motor cuántico', desc: '+4 velocidad y +2 aceleración. Los golpes casi no te frenan y te recuperas al instante. Vibra.', cost: 3200, add: { vel: 4, acc: 2 }, perk: { hit: 0.5, push: 2 }, sound: 1.75 },
     { id: 'espectral', name: 'Motor espectral', desc: 'Evento: +2 aceleración, +1 velocidad y +1 giro. Las trampas casi no te frenan. Susurra.', cost: 0, add: { acc: 2, vel: 1, giro: 1 }, perk: { trap: 0.4, push: 1.4 }, sound: 1.9, lock: 'ev_fantasma6' },
@@ -184,7 +184,7 @@ export const TRAILS = [
 
 export function garageOf(sv) {
   const g = sv.garage = sv.garage || {};
-  g.kart = g.kart || 'gatuno'; g.driver = g.driver || 'gato'; g.owned = g.owned || ['velero']; // Kart Destruction: se empieza con Bigotes y su Bólido
+  g.kart = g.kart || 'gatuno'; g.driver = (!g.driver || g.driver === 'hero') ? 'gato' : g.driver; g.owned = g.owned || ['velero']; // Kart Destruction: se empieza con Bigotes y su Bólido
   for (const id of ['gatuno', 'cohete', 'tuerca']) if (!g.owned.includes(id)) g.owned.push(id); // Kart Destruction: los del banner vienen de regalo
   g.up = g.up || {}; for (const k of KARTS) g.up[k.id] = g.up[k.id] || { vel: 0, acc: 0, giro: 0, turbo: 0 };
   g.trail = g.trail || 'fuego'; g.trails = g.trails || ['fuego'];
@@ -234,23 +234,22 @@ export function kartPerks(sv, id) {
 
 // pilotos: tus héroes y los villanos (los villanos y algunos héroes se ganan corriendo)
 export const DRIVERS = [
-  { id: 'hero', name: 'Tu héroe', look: 'mine', desc: 'Quien llevas en la aventura.' },
   { id: 'gato', name: 'Bigotes', look: 'gato', desc: 'Gato gruñón: no sonríe ni cuando gana.' },
   { id: 'perro', name: 'Turbo', look: 'perro', desc: 'Perro feliz con casco: corre con la lengua afuera.' },
   { id: 'robot', name: 'Tuerca', look: 'robot', desc: 'Robot mecánico: arregla su kart en plena carrera.' },
-  { id: 'kael', name: 'Kael', look: 'kael', desc: 'El más rápido del puerto.', hero: true },
-  { id: 'marta', name: 'Capitana Marta', look: 'marta', desc: 'Nadie conoce el viento como ella.', hero: true },
-  { id: 'tomas', name: 'Tomás', look: 'tomas', desc: 'Fuerte como una roca.', hero: true },
-  { id: 'nerea', name: 'Nerea', look: 'nerea', desc: 'Buzo de Mareth.', hero: true },
-  { id: 'brasa', name: 'Brasa', look: 'brasa', desc: 'Herrera de Ignis.', hero: true },
-  { id: 'ilan', name: 'Abuelo Ilan', look: 'ilan', desc: 'El eco del abuelo.', hero: true },
-  { id: 'kael_neon', name: 'Kael Neón', look: 'kael_neon', desc: 'Evento Noche de Neón: Kael vestido de luz.', hero: true, lock: 'ev_neon10' },
-  { id: 'marta_tormenta', name: 'Marta Tormenta', look: 'marta_tormenta', desc: 'Evento Gran Tormenta: la capitana del rayo.', hero: true, lock: 'ev_tormenta10' },
-  { id: 'tomas_oro', name: 'Tomás Dorado', look: 'tomas_oro', desc: 'Evento Festival de Fuego: armadura de oro.', hero: true, lock: 'ev_fuego10' },
-  { id: 'vaelor', name: 'Vaelor', look: 'vaelor_piloto', desc: 'El caballero oscuro de la Ciudadela.', villain: true, lock: 'wins3' },
-  { id: 'brumanegra', name: 'Capitán Brumanegra', look: 'brumanegra', desc: 'Pirata del cielo que roba los vientos.', villain: true, lock: 'podium3' },
+  { id: 'kael', name: 'Max', look: 'kael', desc: 'El más rápido del puerto.', hero: true },
+  { id: 'marta', name: 'Capitana Vera', look: 'marta', desc: 'Nadie conoce el viento como ella.', hero: true },
+  { id: 'tomas', name: 'Bruno', look: 'tomas', desc: 'Fuerte como una roca.', hero: true },
+  { id: 'nerea', name: 'Marina', look: 'nerea', desc: 'Buceadora de los arrecifes: nada como corre.', hero: true },
+  { id: 'brasa', name: 'Chispa', look: 'brasa', desc: 'Herrera del volcán: arregla todo a martillazos.', hero: true },
+  { id: 'ilan', name: 'Abuelo Tito', look: 'ilan', desc: 'El abuelo más veloz del desguace.', hero: true },
+  { id: 'kael_neon', name: 'Max Neón', look: 'kael_neon', desc: 'Evento Noche de Neón: Max vestido de luz.', hero: true, lock: 'ev_neon10' },
+  { id: 'marta_tormenta', name: 'Vera Tormenta', look: 'marta_tormenta', desc: 'Evento Gran Tormenta: la capitana del rayo.', hero: true, lock: 'ev_tormenta10' },
+  { id: 'tomas_oro', name: 'Bruno Dorado', look: 'tomas_oro', desc: 'Evento Festival de Fuego: armadura de oro.', hero: true, lock: 'ev_fuego10' },
+  { id: 'vaelor', name: 'Barón Negro', look: 'vaelor_piloto', desc: 'El caballero oscuro de la Fortaleza.', villain: true, lock: 'wins3' },
+  { id: 'brumanegra', name: 'Capitán Niebla', look: 'brumanegra', desc: 'Pirata del cielo que roba los vientos.', villain: true, lock: 'podium3' },
   { id: 'escarcha', name: 'Reina Escarcha', look: 'escarcha', desc: 'Gobierna el hielo del Glaciar.', villain: true, lock: 'glaciar' },
-  { id: 'sombra', name: 'Eco Sombrío', look: 'sombra', desc: 'La sombra que imita a los héroes.', villain: true, lock: 'hits10' },
+  { id: 'sombra', name: 'Sombra Oscura', look: 'sombra', desc: 'La sombra que imita a los pilotos.', villain: true, lock: 'hits10' },
 ];
 
 // todo lo que se desbloquea con retos (para avisar al terminar una carrera)
@@ -261,15 +260,15 @@ export function unlockables() {
   for (const d of DRIVERS) if (d.lock) out.push({ key: 'd:' + d.id, name: `el piloto ${d.name}`, reto: d.lock });
   for (const P of PAINTS) if (P.lock) out.push({ key: 'c:' + P.id, name: `la pintura ${P.name}`, reto: P.lock });
   for (const T of TRAILS) if (T.lock) out.push({ key: 'e:' + T.id, name: `la estela ${T.name}`, reto: T.lock });
-  out.push({ key: 't:glaciar', name: 'la pista del Glaciar del Eco', reto: 'bosque' });
+  out.push({ key: 't:glaciar', name: 'la pista del Glaciar Helado', reto: 'bosque' });
   out.push({ key: 't:canon', name: 'la pista del Cañón del Ocaso', reto: 'glaciar' });
-  out.push({ key: 't:cloaca', name: 'las Cloacas de Bruma', reto: 'canon' });
+  out.push({ key: 't:cloaca', name: 'las Cloacas Neblinosas', reto: 'canon' });
   out.push({ key: 't:forja', name: 'el Volcán de las Forjas', reto: 'cloaca' });
   out.push({ key: 't:vidrio', name: 'el Espejismo de Vidrio', reto: 'forja' });
-  out.push({ key: 't:engranajes', name: 'la Ciudad de los Engranajes', reto: 'vidrio' });
+  out.push({ key: 't:engranajes', name: 'la Fábrica de Engranajes', reto: 'vidrio' });
   out.push({ key: 't:faroles', name: 'la Noche de los Faroles', reto: 'engranajes' });
   out.push({ key: 't:cumbre', name: 'la Cumbre de las Nubes', reto: 'faroles' });
-  out.push({ key: 't:circo', name: 'el Gran Circo de Aethra', reto: 'cumbre' });
+  out.push({ key: 't:circo', name: 'el Gran Circo', reto: 'cumbre' });
   out.push({ key: 't:sombras', name: 'el Reino de las Sombras', reto: 'circo' });
   out.push({ key: 't:ovni', name: 'la Base de los Ovnis', reto: 'sombras' });
   return out;

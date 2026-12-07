@@ -29,7 +29,7 @@
 328	Up here the air feels different than under the sea.
 329	This island's currents tell stories. You have to know how to listen.
 330	Without water around I feel weird... but let's go.
-331	I've seen bigger creatures in the trenches of Mareth.
+331	I've seen bigger creatures in the trenches of the Reefs.
 332	Calm. Every wave has its rhythm; yours too.
 333	Holding my breath... here I go.
 334	Like a wave that breaks and goes.
@@ -87,13 +87,13 @@
 386	Magic never fails if you study it.
 387	A very successful experiment.
 388	A perfectly calculated sequence of jumps.
-389	For Aethra!
+389	For Kart Destruction!
 390	With honor.
 391	Steady.
 392	Charge!
 393	My armor shines and so does my oath: I will protect this island.
 394	No threat will remain standing while I'm here.
-395	Knight of Aethra, at your service.
+395	Knight, at your service.
 396	En garde, beast!
 397	By my honor, you will fall!
 398	My shield does not retreat.
@@ -105,15 +105,15 @@
 404	choose with 1 / 2, or with the arrows and E
 405	E / click
 406	{x}/{x} · {x} to continue
-407	Talk to Marta to set sail to the Hanging Forest
-408	Go back to Marta: {x} awaits
+407	Talk to Vera to set sail to the Giant Trees
+408	Go back to Vera: {x} awaits
 409	=
 410	Play time: {x}
 411	Fragments found: {x}/{x}
 412	Endings seen: {x}/2
 413	You saw both endings.
 414	There's another ending: go back to the altar and choose the other path.
-415	Thanks for playing Ecos de Aethra.
+415	Thanks for playing Kart Destruction.
 416	Bonus chapter: The Forgotten Echo
 417	This stretch is putting up a fight: you've lost all your lives twice. Want to continue on {x} instead of {x}? You'll keep going just the same, only a bit easier.
 418	Lower to {x}
@@ -126,12 +126,12 @@
 425	A production of
 426	=
 427	Main character
-428	{x} as Lía
+428	{x} as Lila
 429	Cast
-430	Ilan, grandpa's echo
-431	Brasa, the blacksmith of Ignis
-432	Nerea, the diver of Mareth
-433	Vaelor and the Shadow Echo
+430	Tito, grandpa's echo
+431	Sparky, the blacksmith of the Volcano
+432	Marina, the diver of the Reefs
+433	Black Baron and the Dark Shadow
 434	Story, design, programming and music
 435	Made with Claude (Anthropic)
 436	Characters and animations
@@ -149,11 +149,11 @@
 448	=
 449	=
 450	you met him on the islets
-451	Misty Port fragments: {x}/{x}
+451	Cloud Docks fragments: {x}/{x}
 452	=
 453	{x} fragments: {x}/{x}
-454	Marta's submarine dives
-455	Marta's airship sets sail to
+454	Vera's submarine dives
+455	Vera's airship sets sail to
 456	End of chapter
 457	Big fragments: {x}/5 · Hearts: {x}
 458	{x} min {x} s
@@ -178,7 +178,7 @@
 477	No hearts left: the level starts over
 478	On board: move, Space to go up and K to go down. Ram the corals!
 479	The Seal's wind put you back on the path
-480	Lía gets up by the lantern
+480	Lila gets up by the lantern
 481	=
 482	The trunk is too hard. Hit the glowing knots on the roots!
 483	Its shell is unbreakable. Make it crash into a pillar.
@@ -238,7 +238,7 @@
 537	{x} to start
 538	Rescue portals
 539	No safe spot nearby for the portal
-540	✧ +{x} Echoes
+540	✧ +{x} Coins
 541	Story
 542	Weaker bosses, more time to recover between hits and a glider that lasts longer.
 543	Adventure
@@ -246,7 +246,7 @@
 545	Legend
 546	Enemies hit twice as hard and bosses last longer.
 547	Automatic
-548	Lía plays by herself and you watch. Doesn't count for achievements or records.
+548	Lila plays by herself and you watch. Doesn't count for achievements or records.
 549	Save {x}
 550	=
 551	=
@@ -260,8 +260,8 @@
 559	Replace «{x}»? Press again
 560	Recommended
 561	Bonus: The Forgotten Echo
-562	Bonus: The Forges of Ignis
-563	Bonus: The Depths of Mareth
+562	Bonus: The Forges of the Volcano
+563	Bonus: The Depths of the Reefs
 564	See credits
 565	⚠ Without a PIN it can't be recovered. Press again to delete it
 566	Sure? Press again to delete it
@@ -286,7 +286,7 @@
 585	No medal
 586	{x} · gold {x} s · silver {x} s · bronze {x} s
 587	And it doesn't end! From here every challenge is new, longer and harder.
-588	You cleared the 100 challenges. Legend! Try Endless Aethra.
+588	You cleared the 100 challenges. Legend! Try Endless Kart Destruction.
 589	Next: {x}
 590	Replay this challenge
 591	· grapple

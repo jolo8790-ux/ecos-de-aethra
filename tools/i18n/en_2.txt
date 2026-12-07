@@ -58,7 +58,7 @@
 657	One more heart forever (you start with 5).
 658	You have {x} of 5 extra
 659	You have
-660	✧ {x} Echoes
+660	✧ {x} Coins
 661	Weapons
 662	Armor
 663	Items
@@ -80,10 +80,10 @@
 679	Weapon
 680	Armor
 681	You have ✧
-682	Echoes
+682	Coins
 683	Already yours
 684	Equip
-685	You need {x} more Echoes
+685	You need {x} more Coins
 686	🛒 Get{x}
 687	{x} bought!
 688	{x} is yours!
@@ -98,7 +98,7 @@
 697	Beyond {x}
 698	The path continues
 699	You're back on the island
-700	A wind current can take you back to Marta: step into it
+700	A wind current can take you back to Vera: step into it
 701	The wind brought you back
 702	📏 {x} m · ✦ {x} · Record {x} m · {x}
 703	New record!
@@ -148,22 +148,22 @@
 747	Storm Cup
 748	Very fast rivals.
 749	Legend Cup
-750	Six races against the best drivers in Aethra.
+750	Six races against the best drivers in the world.
 751	The Captain's barrels
-752	Captain Darkmist stole the port's winds. If he passes you, he fills the track with bombs.
-753	Ha! The wind always blows in Darkmist's favor.
+752	Captain Fog stole the port's winds. If he passes you, he fills the track with bombs.
+753	Ha! The wind always blows in Fog's favor.
 754	Arrr! You beat me… this time.
 755	The ice queen
 756	The Frost Queen drops ice bombs that freeze you. And she turns like nobody else.
 757	Your heart froze with envy.
 758	Impossible… nobody had ever caught me.
 759	Your own shadow
-760	The Shadow Echo copies every turn you make and drops shadow bombs.
+760	The Dark Shadow copies every turn you make and drops shadow bombs.
 761	I'm you, but faster.
 762	The shadow… returns to the light.
 763	The dark knight
-764	Vaelor races the Chariot of Echoes. Bombs and backward rockets: the final duel.
-765	Kneel before the champion of the Citadel.
+764	Black Baron races the Legendary Chariot. Bombs and backward rockets: the final duel.
+765	Kneel before the champion of the Fortress.
 766	You have the heart of a true hero.
 767	=
 768	Couldn't connect to the tournament. Check your connection.
@@ -195,7 +195,7 @@
 794	💥 Destruction
 795	Pick the track, laps and rivals: against the CPU or with friends online.
 796	Several tracks in a row: score points in each race and take the trophy.
-797	One-on-one duels against the villains of Aethra.
+797	One-on-one duels against the villains.
 798	Limited time: win tokens and prizes that won't come back.
 799	The cup of the week: everyone races the same one and ranks on a leaderboard.
 800	Crash arenas: wreck your rivals with your vehicle and its weapons.
@@ -240,8 +240,8 @@
 839	🎄 Christmas only
 840	Can be bought from Tier 3
 841	First a Tier {x} vehicle
-842	✧ {x} Echoes or 💎 {x} Gems
-843	· 🔒 Costs ✧ {x} Echoes or 💎 {x} Gems
+842	✧ {x} Coins or 💎 {x} Gems
+843	· 🔒 Costs ✧ {x} Coins or 💎 {x} Gems
 844	Win
 845	· 🔒 {x} (you have {x}) · or 💎 {x} Gems in the shop
 846	Grab weapons from the boxes, ram and wreck: whoever wrecks the most in 3 minutes wins
@@ -252,7 +252,7 @@
 851	=
 852	Elite vehicles can be bought once you have a Tier 3 (Heavy) vehicle
 853	First unlock a Tier {x} vehicle ({x})
-854	Buy · ✧ {x} Echoes
+854	Buy · ✧ {x} Coins
 855	✔ {x} is yours
 856	💎 {x} Gems
 857	🔧 Garage: armor {x}/3 · engine {x}/3 · ramming {x}/3 · paint {x}
@@ -274,11 +274,11 @@
 873	{x} · 3 minutes
 874	All players in the same arena · 5-minute rounds · weekly ranking
 875	Share the code with your friends
-876	🔒 Buy it first (✧ {x} Echoes or 💎 {x} Gems)
+876	🔒 Buy it first (✧ {x} Coins or 💎 {x} Gems)
 877	Couldn't connect to the arena
 878	Getting the arena ready…
 879	🔧 Junkyard Garage
-880	. You earn Echoes by making the podium in Races (double at 5 laps) and everywhere in the game.
+880	. You earn Coins by making the podium in Races (double at 5 laps) and everywhere in the game.
 881	{x} of {x} · 🔒 Secret kart
 882	✔ In use
 883	{x} of {x} · {x}
@@ -296,5 +296,5 @@
 895	Secret kart unlocked!
 896	✔ It's your kart
 897	Use this kart
-898	✧ {x} Echoes (you need {x} more)
+898	✧ {x} Coins (you need {x} more)
 899	Now you race with the {x}

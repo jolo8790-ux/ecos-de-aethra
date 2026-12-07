@@ -30,6 +30,15 @@ for es,t in pairs:
         es2=es[m.end():].strip(); t2=lead.sub('',t).strip()
         if es2 and t2: add(es2,t2)
 exact['Kart Destruction']='Kart Destruction'
+# solo lo que sigue apareciendo en el juego (live.json = textos actuales; ver README)
+import os
+if os.path.exists('tools/i18n/live.json'):
+    live=set(k for k,_ in json.load(open('tools/i18n/live.json')))
+    lead2=re.compile(r'^[^\wÁÉÍÓÚÑáéíóúñ¿¡{(«]+')
+    live|=set(lead2.sub('',k).strip() for k in live)
+    live|=set(extra.keys())
+    exact={k:v for k,v in exact.items() if k in live or len(k)<=12}
+    tpl=[p for p in tpl if p[0] in live]
 exact={k:v for k,v in exact.items() if k!=v or k=='Kart Destruction'}
 seen=set(); tpl2=[]
 for a,b in tpl:

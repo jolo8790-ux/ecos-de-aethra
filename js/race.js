@@ -36,7 +36,7 @@ export function trackSvg(def, cls = 'trkSvg') {
 export const TRACKS = {
   puerto: {
     atajo: 'seto',
-    name: 'Gran Premio de Puerto Bruma', short: 'Puerto Bruma', icon: '⚓',
+    name: 'Gran Premio de Muelle Nublado', short: 'Muelle Nublado', icon: '⚓',
     desc: 'Muelles de tablones sobre el mar de nubes, con el faro y una subida al muelle alto.',
     w: 13,
     p: [[0, 0, 0], [45, 0, 0], [80, -8, 0.5], [100, -38, 2], [96, -72, 4.5], [70, -96, 6], [32, -98, 6], [10, -80, 4.5], [-6, -56, 3], [-30, -46, 2.5],
@@ -47,11 +47,11 @@ export const TRACKS = {
     water: { y: -6, color: 0xf6eaff },
     reward: [60, 35, 20, 10],
     feat: { ramps: [0.24], tunnels: [[0.08, 0.17]], bridges: [[0.4, 0.5]] },
-    theme: { tunnel: 0x6a5a4a, cable: 0x3a2a1a, road: 'planks', curb: ['#f4f2ee', '#e8483c'], side: 0x6e4428, rail: 0x8c5a32, post: 0x5a3820, pile: 0x5e3c24, banner: '◆  GRAN PREMIO DE PUERTO BRUMA  ◆', decor: 'puerto', palette: { top: 0x7ac85a, side: 0x8a6a54 } },
+    theme: { tunnel: 0x6a5a4a, cable: 0x3a2a1a, road: 'planks', curb: ['#f4f2ee', '#e8483c'], side: 0x6e4428, rail: 0x8c5a32, post: 0x5a3820, pile: 0x5e3c24, banner: '◆  GRAN PREMIO DE MUELLE NUBLADO  ◆', decor: 'puerto', palette: { top: 0x7ac85a, side: 0x8a6a54 } },
   },
   bosque: {
     atajo: 'llave',
-    name: 'Circuito del Bosque Colgante', short: 'Bosque Colgante', icon: '🌳',
+    name: 'Circuito de los Árboles Gigantes', short: 'Árboles Gigantes', icon: '🌳',
     desc: 'Ramas gigantes entre árboles colosales, subidas, bajadas y curvas cerradas entre hongos.',
     w: 12,
     p: [[0, 0, 0], [45, 0, 1.5], [90, -5, 4.4], [115, -35, 7.3], [100, -70, 8.6], [60, -80, 6.9], [45, -110, 4.7], [70, -140, 4.7], [60, -170, 6.4], [20, -178, 9.3], [-20, -165, 10.8], [-35, -130, 9.2], [-15, -100, 6.8], [-30, -65, 3.9], [-75, -55, 2], [-95, -25, 0.8], [-70, 2, 0.2], [-35, 5, 0]],
@@ -61,11 +61,11 @@ export const TRACKS = {
     water: { y: -14, color: 0xc8e8b8 },
     reward: [70, 40, 22, 12],
     feat: { ramps: [0.76], tunnels: [[0.18, 0.27]], bridges: [[0.48, 0.58]] },
-    theme: { tunnel: 0x5a3a22, cable: 0x3a6a2a, road: 'forest', curb: ['#ffd24a', '#3a9a4a'], side: 0x5a3a22, rail: 0x4a8a3a, post: 0x4a3018, pile: 0x5a3a22, banner: '◆  CIRCUITO DEL BOSQUE COLGANTE  ◆', decor: 'bosque', palette: { top: 0x5ab04a, side: 0x6a4a34 } },
+    theme: { tunnel: 0x5a3a22, cable: 0x3a6a2a, road: 'forest', curb: ['#ffd24a', '#3a9a4a'], side: 0x5a3a22, rail: 0x4a8a3a, post: 0x4a3018, pile: 0x5a3a22, banner: '◆  CIRCUITO DE LOS ÁRBOLES GIGANTES  ◆', decor: 'bosque', palette: { top: 0x5ab04a, side: 0x6a4a34 } },
   },
   glaciar: {
     atajo: 'riesgo',
-    name: 'Pista del Glaciar del Eco', short: 'Glaciar del Eco', icon: '❄', lock: 'bosque',
+    name: 'Pista del Glaciar', short: 'Glaciar Helado', icon: '❄', lock: 'bosque',
     desc: 'Hielo resbaloso entre pinos nevados: aquí se derrapa casi sin querer.',
     w: 14, grip: 0.86, slide: 1.5,
     p: [[0, 0, 0], [60, 0, 0], [110, 0, 1.1], [130, -20, 2.4], [120, -45, 3.3], [70, -60, 3.1], [20, -80, 1.3], [-20, -110, 2.5], [-50, -140, 5.1], [-80, -140, 5.8], [-95, -110, 4.9], [-90, -60, 2.7], [-80, -20, 1.4], [-50, 5, 0.4]],
@@ -75,7 +75,7 @@ export const TRACKS = {
     water: { y: -8, color: 0xeef6ff },
     reward: [80, 45, 25, 14],
     feat: { ramps: [0.555], tunnels: [[0.28, 0.4]], bridges: [[0.7, 0.82]] },
-    theme: { tunnel: 0x9ad0ff, tunnelGlass: true, cable: 0x7aa0c8, road: 'ice', curb: ['#ffffff', '#3a7aff'], side: 0x9ac0e0, rail: 0xd8ecff, post: 0x7aa0c8, pile: 0xb8d4ee, banner: '◆  PISTA DEL GLACIAR DEL ECO  ◆', decor: 'glaciar', palette: { top: 0xf4f8ff, side: 0x9ab4d0 } },
+    theme: { tunnel: 0x9ad0ff, tunnelGlass: true, cable: 0x7aa0c8, road: 'ice', curb: ['#ffffff', '#3a7aff'], side: 0x9ac0e0, rail: 0xd8ecff, post: 0x7aa0c8, pile: 0xb8d4ee, banner: '◆  PISTA DEL GLACIAR  ◆', decor: 'glaciar', palette: { top: 0xf4f8ff, side: 0x9ab4d0 } },
   },
   canon: {
     atajo: 'puente',
@@ -92,7 +92,7 @@ export const TRACKS = {
     theme: { tunnel: 0x9a4a32, cable: 0x5a3020, road: 'sand', curb: ['#ffe2a8', '#d0603a'], side: 0x9a5a3a, rail: 0xc08a5a, post: 0x7a4a2a, pile: 0xa06a4a, banner: '◆  CAÑÓN DEL OCASO  ◆', decor: 'ruinas', palette: { top: 0xe0a060, side: 0xb0603a } },
   },
   cloaca: {
-    name: 'Cloacas de Bruma', short: 'Cloacas de Bruma', icon: '🌀', lock: 'canon', tube: 6,
+    name: 'Cloacas Neblinosas', short: 'Cloacas Neblinosas', icon: '🌀', lock: 'canon', tube: 6,
     desc: 'Dentro de un tubo cerrado: corre por el suelo, las paredes o el techo. Rampas, tubo de cristal bajo el mar y babosas que giran.',
     w: 2 * Math.PI * 6,
     p: [[0, 0, 0], [60, -5, 1.7], [115, 8, 4.9], [150, -30, 7.1], [145, -90, 6], [110, -125, 4], [55, -150, 0], [-5, -135, -4], [-50, -100, -2], [-100, -115, 2], [-145, -90, 5.7], [-150, -30, 4.1], [-115, 8, 1.7], [-60, -5, 0.2]],
@@ -102,11 +102,11 @@ export const TRACKS = {
     water: { y: -22, color: 0x2a7a8a },
     reward: [110, 60, 34, 18],
     feat: { ramps: [0.2, 0.48, 0.72] },
-    theme: { tube: true, sections: [[0, 'concreto'], [0.26, 'ladrillo'], [0.505, 'cristal'], [0.635, 'oxido'], [0.84, 'concreto']], road: 'planks', curb: ['#ffd24a', '#2a2a2a'], side: 0x5a6a60, rail: 0x7a8a80, post: 0x4a5a50, pile: 0x4a5a50, banner: '◎  CLOACAS DE BRUMA  ◎', decor: 'cloaca', palette: { top: 0x4a6a5a, side: 0x3a4a40 } },
+    theme: { tube: true, sections: [[0, 'concreto'], [0.26, 'ladrillo'], [0.505, 'cristal'], [0.635, 'oxido'], [0.84, 'concreto']], road: 'planks', curb: ['#ffd24a', '#2a2a2a'], side: 0x5a6a60, rail: 0x7a8a80, post: 0x4a5a50, pile: 0x4a5a50, banner: '◎  CLOACAS NEBLINOSAS  ◎', decor: 'cloaca', palette: { top: 0x4a6a5a, side: 0x3a4a40 } },
   },
   forja: {
     atajo: 'peaje',
-    name: 'Volcán de las Forjas', short: 'Volcán de Ignis', icon: '🌋', lock: 'cloaca',
+    name: 'Volcán de las Forjas', short: 'Volcán del Volcán', icon: '🌋', lock: 'cloaca',
     desc: 'Sobre un mar de lava entre volcanes humeantes: roca negra con grietas que brillan y chispas en el aire.',
     w: 13,
     p: [[0, 0, 0], [55, 0, 2.7], [110, 0, 7.6], [132, -22, 10], [118, -48, 11.8], [70, -55, 9.9], [35, -65, 7.1], [25, -100, 4.8], [25, -145, 2.9], [0, -168, 2.5], [-35, -165, 4.3], [-55, -140, 6.5], [-58, -90, 7.5], [-60, -40, 3.3], [-48, -5, 0.2]],
@@ -134,7 +134,7 @@ export const TRACKS = {
   },
   engranajes: {
     atajo: 'doble',
-    name: 'Ciudad de los Engranajes', short: 'Ciudad Engranajes', icon: '⚙', lock: 'vidrio',
+    name: 'Fábrica de Engranajes', short: 'Fábrica de Engranajess', icon: '⚙', lock: 'vidrio',
     desc: 'Entre torres de latón y engranajes gigantes que giran sin parar, con vapor saliendo de las chimeneas.',
     w: 13,
     p: [[0, 0, 0], [60, 0, 0], [120, -10, 0.7], [145, -45, 2.9], [138, -85, 4.6], [132, -135, 6], [100, -152, 5.8], [72, -125, 3.6], [58, -88, 1.9], [25, -84, 0.5], [8, -125, 0], [-20, -152, 0], [-52, -135, 0.9], [-65, -92, 3.2], [-100, -88, 5.5], [-120, -130, 7.7], [-148, -125, 6.7], [-158, -75, 4], [-140, -25, 1.4], [-98, 2, 0.1], [-45, 5, 0]],
@@ -144,7 +144,7 @@ export const TRACKS = {
     water: { y: -20, color: 0x8a9aa0 },
     reward: [140, 78, 44, 24],
     feat: { ramps: [0.2, 0.785], tunnels: [[0.5, 0.57]], bridges: [[0.64, 0.72]] },
-    theme: { tunnel: 0x6a5a4a, cable: 0x3a3a40, road: 'metal', curb: ['#ffd24a', '#3a3a40'], side: 0x6a5a4a, rail: 0xc8a050, post: 0x5a4a3a, pile: 0x6a6a70, banner: '◆  CIUDAD DE LOS ENGRANAJES  ◆', decor: 'engranajes', palette: { top: 0x8a7a60, side: 0x5a4a3a } },
+    theme: { tunnel: 0x6a5a4a, cable: 0x3a3a40, road: 'metal', curb: ['#ffd24a', '#3a3a40'], side: 0x6a5a4a, rail: 0xc8a050, post: 0x5a4a3a, pile: 0x6a6a70, banner: '◆  FÁBRICA DE ENGRANAJES  ◆', decor: 'engranajes', palette: { top: 0x8a7a60, side: 0x5a4a3a } },
   },
   faroles: {
     atajo: 'llave',
@@ -163,7 +163,7 @@ export const TRACKS = {
   cumbre: {
     atajo: 'riesgo',
     name: 'Cumbre de las Nubes', short: 'Cumbre de Nubes', icon: '☁', lock: 'faroles',
-    desc: 'La pista más alta de Aethra: mármol blanco entre nubes gigantes, un arcoíris y subidas que tocan el cielo.',
+    desc: 'La pista más alta: mármol blanco entre nubes gigantes, un arcoíris y subidas que tocan el cielo.',
     w: 13,
     p: [[0, 0, 0], [55, 0, 2.8], [101, -9, 5.7], [115, -41, 8.3], [110, -92, 12.2], [103, -138, 15.8], [74, -161, 17.8], [18, -164, 19.1], [-37, -164, 15.1], [-87, -155, 11.7], [-109, -129, 9.5], [-87, -109, 7.7], [-28, -109, 4.9], [14, -99, 3.2], [20, -75, 3.8], [-18, -57, 5.6], [-87, -55, 9.1], [-110, -35, 6.6], [-94, -4, 4.2], [-46, 5, 1.5]],
     boosts: [0.07, 0.225, 0.59, 0.91], items: [0.15, 0.43, 0.7],
@@ -176,7 +176,7 @@ export const TRACKS = {
   },
   circo: {
     atajo: 'doble',
-    name: 'Gran Circo de Aethra', short: 'Gran Circo', icon: '🎪', lock: 'cumbre',
+    name: 'Gran Circo', short: 'Gran Circo', icon: '🎪', lock: 'cumbre',
     desc: 'Entre carpas a rayas, una noria que gira y globos de colores: cuidado con las barras giratorias y las pelotas gigantes.',
     w: 13,
     p: [[0, 0, 0], [45, -3, 0.9], [85, -20, 3], [105, -55, 3.9], [100, -95, 2.1], [75, -125, 0.1], [35, -140, 2.4], [-10, -140, 3.3], [-50, -125, 1.2], [-75, -95, 0.6], [-82, -55, 1.7], [-70, -20, 0.8], [-40, 0, 0]],
@@ -186,7 +186,7 @@ export const TRACKS = {
     water: { y: -18, color: 0xf0c8e8 },
     reward: [180, 100, 58, 32],
     feat: { ramps: [0.27, 0.775], tunnels: [[0.45, 0.52]], bridges: [[0.62, 0.7]] },
-    theme: { tunnel: 0xe8303a, cable: 0xffd24a, road: 'circo', curb: ['#ffffff', '#e8303a'], side: 0x8a3a4a, rail: 0xffd24a, post: 0xe8303a, pile: 0x6a3a4a, banner: '★  GRAN CIRCO DE AETHRA  ★', decor: 'circo', palette: { top: 0xe8a0c0, side: 0x8a3a4a } },
+    theme: { tunnel: 0xe8303a, cable: 0xffd24a, road: 'circo', curb: ['#ffffff', '#e8303a'], side: 0x8a3a4a, rail: 0xffd24a, post: 0xe8303a, pile: 0x6a3a4a, banner: '★  GRAN CIRCO  ★', decor: 'circo', palette: { top: 0xe8a0c0, side: 0x8a3a4a } },
   },
   sombras: {
     atajo: 'peaje',
@@ -1482,7 +1482,7 @@ export class Race {
     const p = this.me.place, rew = (this.opts.duel ? (p === 1 ? this.opts.duel.reward : 15) : (this.def.reward[p - 1] || 5) * (this.laps === 5 ? 2 : 1)) * (this.opts.event && this.opts.event.ecos2 ? 2 : 1);
     // primero la pantalla final (pase lo que pase con el guardado, siempre se puede salir)
     $('raceEndTitle').innerHTML = p === 1 ? ICO.cup + '¡Primer lugar!' : p <= 3 ? ICO.medal + `¡Podio! ${p}.º lugar` : `${p}.º lugar`;
-    $('raceEndSub').textContent = `${this.def.name} · ${this.laps} vueltas · +${rew} Ecos`;
+    $('raceEndSub').textContent = `${this.def.name} · ${this.laps} vueltas · +${rew} Monedas`;
     try { this._endList(); } catch (e) { console.warn('tabla final', e); }
     $('bRaceAgain').innerHTML = this.net ? ICO.globe + ' Volver a la sala' : ICO.rep + ' Repetir carrera';
     if (this.opts.cup) try { this._cupEnd(); } catch (e) { console.warn('copa', e); }
@@ -1517,7 +1517,7 @@ export class Race {
   _duelEnd() {
     const D = this.opts.duel, V = this.racers.find(R => R.duel), won = this.me.place === 1, gap = Math.abs((V.time || 0) - (this.me.time || 0));
     $('raceEndTitle').innerHTML = won ? `${ICO.cup}¡Venciste a ${V.name}!` : `${V.name} te ganó`;
-    $('raceEndSub').innerHTML = (won ? `«${D.lose}»` : `«${D.win}»`) + `<br>${won ? 'Le sacaste' : 'Te sacó'} ${gap.toFixed(2)} s · ${won ? `Premio: +${D.reward} Ecos` : 'Inténtalo otra vez'}`;
+    $('raceEndSub').innerHTML = (won ? `«${D.lose}»` : `«${D.win}»`) + `<br>${won ? 'Le sacaste' : 'Te sacó'} ${gap.toFixed(2)} s · ${won ? `Premio: +${D.reward} Monedas` : 'Inténtalo otra vez'}`;
     $('bRaceAgain').innerHTML = won && D.next ? ICO.play + ' Siguiente misión' : ICO.rep + (won ? ' Repetir misión' : ' Revancha');
   }
   // el villano te adelanta o lo adelantas: avisa (lo llama raceitems en cada paso)

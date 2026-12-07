@@ -37,15 +37,15 @@
 2136	Find your first fragment.
 2137	Sharp eye
 2138	Find all the fragments in a zone.
-2139	Aethra collector
+2139	Kart Destruction collector
 2140	Find all the fragments in the game.
 2141	Hidden treasure
-2142	Break an object and discover a Relic of Aethra.
+2142	Break an object and discover a Relic.
 2143	Archaeologist
-2144	Collect all the Relics of Aethra.
+2144	Collect all the Relics.
 2145	Untouchable
 2146	Beat a guardian without taking damage.
-2147	Guardian of Aethra
+2147	Guardian
 2148	Beat the five guardians of the story.
 2149	The Forgotten Echo
 2150	Beat the secret boss of the bonus chapter.
@@ -54,7 +54,7 @@
 2153	See both endings.
 2154	Living legend
 2155	Finish the story on Legend difficulty.
-2156	Bird of Aethra
+2156	Bird
 2157	Glide 12 seconds in a row without touching the ground.
 2158	Wasp hunter
 2159	Defeat 10 crystal wasps.
@@ -63,9 +63,9 @@
 2162	Golden sky
 2163	Get gold in every challenge.
 2164	Heart of fire
-2165	Get the Heart of the Forge in The Forges of Ignis.
+2165	Get the Heart of the Forge in The Forges of the Volcano.
 2166	Heart of the sea
-2167	Get the Pearl of Mareth in the depths.
+2167	Get the Pearl of the Reefs in the depths.
 2168	Lungs of steel
 2169	Collect 15 air bubbles.
 2170	Light feet

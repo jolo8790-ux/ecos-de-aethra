@@ -16,7 +16,7 @@ export const ARENA_MODES = {
 };
 
 export const ARENA_ZONE = {
-  id: 'arena', arena: true, title: 'Arena de Aethra', subtitle: 'Multijugador', seed: 41,
+  id: 'arena', arena: true, title: 'Arena', subtitle: 'Multijugador', seed: 41,
   sky: { top: 0x2e2660, bottom: 0xf3a77e, fog: 0xd59a9a, fogNear: 55, fogFar: 180 },
   light: { hemiSky: 0xf0e0ff, hemiGround: 0x4a3a5a, sun: 0xffe2c0 },
   palette: { top: 0xcdb592, side: 0x7d6a74 },
@@ -618,14 +618,14 @@ export class Arena {
       const cleared = Math.max(0, (m.w || 1) - 1);
       title = cleared >= 5 ? '¡Gran defensa!' : 'Fin de la defensa';
       sub = `Superasteis ${cleared} oleada${cleared === 1 ? '' : 's'}.`;
-      if (sv) { const best = C.bumpMax('oleadaMax', cleared); rewards.push(`Mejor marca: ${best} oleadas (misión «Muro de Aethra»: ${Math.min(best, 5)}/5)`); }
+      if (sv) { const best = C.bumpMax('oleadaMax', cleared); rewards.push(`Mejor marca: ${best} oleadas (misión «Muro»: ${Math.min(best, 5)}/5)`); }
     } else {
       const won = m.win === myId;
       title = won ? '¡Victoria!' : `Gana ${esc(nameOf(m.win))}`;
       sub = this.mode === 'duelo' ? 'Duelo terminado.' : 'Carrera terminada.';
       if (won && sv) {
         const k = this.mode === 'duelo' ? 'duelos' : 'carreras', goal = this.mode === 'duelo' ? 3 : 2, v = C.bump(k);
-        if (C.addEcos) { C.addEcos(20); rewards.push('✧ +20 Ecos para la Armería'); }
+        if (C.addEcos) { C.addEcos(20); rewards.push('✧ +20 Monedas para la Armería'); }
         rewards.push(this.mode === 'duelo' ? `Duelos ganados: ${v} (misión «Gladiadora»: ${Math.min(v, goal)}/${goal})` : `Carreras ganadas: ${v} (misión «Más rápida que el viento»: ${Math.min(v, goal)}/${goal})`);
       }
       C.audio.play(won ? 'unlock' : 'hurt');

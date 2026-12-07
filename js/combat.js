@@ -1090,7 +1090,7 @@ class Sierpe {
 class Vaelor {
   constructor(c, x, y, z, B) {
     this.c = c; this.pos = new THREE.Vector3(x, y, z); this.home = this.pos.clone(); this.arenaR = B.arenaR || 9;
-    this.name = B.name || 'Vaelor, Gran Maestre'; this.phaseMsg = B.phaseMsg || 'Vaelor: «¡Basta de juegos, niña!»';
+    this.name = B.name || 'Barón Negro, Gran Maestre'; this.phaseMsg = B.phaseMsg || 'Barón Negro: «¡Basta de juegos, niña!»';
     this.maxHp = this.hp = B.hp || 6; this.state = 'sleep'; this.t = 0; this.st = 0; this.phase = 1; this.flash = 0;
     this.facing = B.facing ?? 0; this.radius = 1.2; this.cycle = 0; this.barrier = true; this.exposedHits = 0; this.summoned = false;
     const g = this.group = new THREE.Group(); c.root.add(g);

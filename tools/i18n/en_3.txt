@@ -24,7 +24,7 @@
 923	=
 924	Event
 925	Yours
-926	. You earn Echoes by wrecking in the arena and everywhere in the game.
+926	. You earn Coins by wrecking in the arena and everywhere in the game.
 927	Arena vehicle
 928	· {x} · paint {x} · armor {x} · engine {x} · ramming {x}
 929	Use
@@ -46,7 +46,7 @@
 945	The metal gets painted; the rust and dents stay.
 946	Paint: {x}
 947	✦ Metallic paints: they shine in the arena sun.
-948	They only change how it looks: tap to see it on your vehicle and buy it with Echoes.
+948	They only change how it looks: tap to see it on your vehicle and buy it with Coins.
 949	Decals
 950	Wheels
 951	=
@@ -170,10 +170,10 @@
 1069	Save
 1070	✔ Crest saved
 1071	🛡 Found a community
-1072	Choose a name, a motto and design your crest. It costs ✧ {x} Echoes (joining one is free).
+1072	Choose a name, a motto and design your crest. It costs ✧ {x} Coins (joining one is free).
 1073	Community name
 1074	Motto (optional)
-1075	Found · ✧ {x} Echoes
+1075	Found · ✧ {x} Coins
 1076	👥 Join with a code
 1077	Ask someone in the community for the 6-letter code.
 1078	Code
@@ -181,9 +181,9 @@
 1080	✔ Welcome to {x}!
 1081	=
 1082	✔ You founded {x}!
-1083	{x} Echoes
+1083	{x} Coins
 1084	{x} Gems
-1085	🎯 Challenge complete: {x} · +{x} Echoes
+1085	🎯 Challenge complete: {x} · +{x} Coins
 1086	all three of today's challenges!
 1087	⭐ Season level {x}: {x}
 1088	challenges
@@ -192,7 +192,7 @@
 1091	days
 1092	· {x} {x} streak 🔥
 1093	They change in {x} {x}. Complete all three to win 1 Gem{x}.
-1094	{x} / {x} · Prize: {x} Echoes and {x} season points
+1094	{x} / {x} · Prize: {x} Coins and {x} season points
 1095	{x} · ends in {x} {x}
 1096	Season complete!
 1097	Level {x} · {x} / {x} points to level {x}

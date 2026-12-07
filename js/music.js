@@ -3,13 +3,11 @@ import { LOW_MEM } from './glbload.js';
 // Un pequeño "secuenciador": cada canción tiene acordes, bajo, arpegios, melodía y percusión,
 // escritos como texto. Las canciones cambian con un fundido (zona → jefe → victoria…).
 import { SONGS, STINGERS } from './songs.js';
-const FILE_SONGS = { title: { url: 'assets/intro/tema.mp3', vol: 0.6 } };
+const FILE_SONGS = { title: { url: 'assets/music/carrera_brisa.mp3', vol: 0.6 } };
 // banda sonora orquestal grabada (generada con Artlist): sustituye a las canciones sintetizadas que tienen versión
 {
   const M = n => ({ url: `assets/music/${n}.mp3`, vol: 0.55 });
-  for (const n of ['puerto', 'bosque', 'ruinas', 'ciudad', 'glaciar', 'ciudadela', 'mareth', 'forja', 'eco', 'boss', 'vaelor', 'finale', 'arena', 'infinito', 'desafio', 'creditos', 'chatarra', 'carrera_brisa', 'carrera_hielo', 'carrera_fuego']) FILE_SONGS[n] = M(n);
-  for (const n of ['boss_raiz', 'boss_escorpion', 'boss_coloso', 'boss_sierpe', 'boss_eco']) FILE_SONGS[n] = M('boss');
-  FILE_SONGS.desafio_noche = M('desafio');
+  for (const n of ['chatarra', 'carrera_brisa', 'carrera_hielo', 'carrera_fuego']) FILE_SONGS[n] = M(n);
   FILE_SONGS.navidad = M('navidad'); // temporada navideña: reemplaza al tema de los menús (ver navidad.js)
 }
 

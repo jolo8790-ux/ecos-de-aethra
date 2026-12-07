@@ -2,11 +2,7 @@
 export const EXACT = {
 "La tarjeta gráfica se reinició. Recuperando la imagen…": "The graphics card restarted. Recovering the picture…",
 "Recargar desde el último punto guardado": "Reload from the last save point",
-"Piezas especiales": "Special Pieces",
-"Ecos para la Armería": "Echoes for the Armory",
-"CÓMO VENCERLO": "HOW TO BEAT IT",
 "Objetivo": "Objective",
-"El dirigible de Marta zarpa": "Marta's airship sets sail",
 "Logro conseguido": "Achievement unlocked",
 "Escribe y pulsa Enter": "Type and press Enter",
 "Enviar": "Send",
@@ -38,18 +34,13 @@ export const EXACT = {
 "Jugador 2": "Player 2",
 "✕ Salir": "✕ Exit",
 "Salir": "Exit",
-"Jefe de la oleada": "Wave boss",
-"Salir de la Arena": "Leave the Arena",
 "Otra ronda": "Another round",
-"Esperando a que el anfitrión empiece otra ronda…": "Waiting for the host to start another round…",
 "Activar el sonido": "Turn sound on",
-"E / clic para continuar": "E / click to continue",
 "Gira el teléfono para jugar en horizontal": "Turn your phone sideways to play",
 "Una aventura entre las nubes": "An adventure among the clouds",
 "Pulsa cualquier botón": "Press any button",
 "▶ Comenzar": "▶ Start",
 "Comenzar": "Start",
-"Toca, pulsa una tecla o un botón del mando": "Tap, press a key or a controller button",
 "Saltar ›": "Skip ›",
 "Cargando personajes…": "Loading characters…",
 "Cargando…": "Loading…",
@@ -58,20 +49,12 @@ export const EXACT = {
 "📖 Aventura": "📖 Adventure",
 "Aventura": "Adventure",
 "Continuar": "Continue",
-"Nueva partida": "New game",
-"Entrar con tu nick y PIN desde otro dispositivo": "Sign in with your nick and PIN from another device",
-"Jugar directo": "Quick play",
 "Carreras": "Races",
-"Karts, copas, eventos y torneo": "Karts, cups, events and tournament",
 "Destrucción": "Destruction",
-"Arenas de choques con armas": "Crash arenas with weapons",
-"Peleas con amigos": "Fights with friends",
 "Amigos y trofeos": "Friends and trophies",
-"Tu vitrina y tus amigos": "Your trophy case and your friends",
 "🤝 ¿Un amigo te pasó un código de sala?": "🤝 Did a friend give you a room code?",
 "¿Un amigo te pasó un código de sala?": "Did a friend give you a room code?",
 "CÓDIGO": "CODE",
-"Entrar a su sala": "Join their room",
 "📲 Instalar app": "📲 Install app",
 "Instalar app": "Install app",
 "Nueva partida · paso 1 de 3": "New game · step 1 of 3",
@@ -90,25 +73,11 @@ export const EXACT = {
 "Entrar ▶": "Sign in ▶",
 "No queda sitio": "No room left",
 "Ya hay cinco partidas. Elige una para reemplazarla por la nueva.": "There are already five saves. Pick one to replace with the new one.",
-"Nueva partida · paso 2 de 3": "New game · step 2 of 3",
-"Elige la dificultad": "Choose the difficulty",
-"Toca una para seguir": "Tap one to continue",
 "Tus partidas": "Your saves",
-"▶ Jugar la aventura": "▶ Play the adventure",
-"Jugar la aventura": "Play the adventure",
-"Otros modos de juego": "Other game modes",
-"Karts, copas, eventos y destrucción": "Karts, cups, events and destruction",
-"Peleas con amigos, en línea o en la misma pantalla": "Fights with friends, online or on the same screen",
-"Cristales del Cielo": "Sky Crystals",
-"Desafíos contra reloj": "Time trial challenges",
-"Aethra sin fin": "Endless Aethra",
-"Un mapa que nunca se acaba": "A map that never ends",
 "👥 Amigos": "👥 Friends",
 "Amigos": "Friends",
 "🏆 Vitrina de trofeos": "🏆 Trophy case",
 "Vitrina de trofeos": "Trophy case",
-"🔑 Crea tu PIN para seguir tu partida en otro teléfono o PC": "🔑 Create your PIN to keep playing on another phone or PC",
-"Crea tu PIN para seguir tu partida en otro teléfono o PC": "Create your PIN to keep playing on another phone or PC",
 "Tu héroe": "Your hero",
 "🧝 Héroe": "🧝 Hero",
 "Héroe": "Hero",
@@ -126,17 +95,8 @@ export const EXACT = {
 "Gemas": "Gems",
 "🏅 Logros": "🏅 Achievements",
 "Logros": "Achievements",
-"◀ Mis partidas": "◀ My saves",
 "Mis partidas": "My saves",
 "Borrar partida": "Delete save",
-"Recoge todos los cristales, cruza el portal y bate tu mejor tiempo. No afecta a la historia.": "Collect all the crystals, go through the portal and beat your best time. Doesn't affect the story.",
-"Personajes: KayKit Adventurers de Kay Lousberg (CC0)": "Characters: KayKit Adventurers by Kay Lousberg (CC0)",
-"Elige tu héroe": "Choose your hero",
-"Cada héroe tiene su propia ventaja. Reúne Piezas especiales para desbloquear más.": "Each hero has their own perk. Collect Special Pieces to unlock more.",
-"Misiones y piezas": "Missions and pieces",
-"Las piezas dan beneficios para toda la partida": "Pieces give bonuses for the whole game",
-"Piezas escondidas en el mundo": "Pieces hidden in the world",
-"Una en cada zona, dentro de una vasija o geoda que suelta destellos dorados.": "One in each zone, inside a jar or geode that gives off golden sparkles.",
 "🎯 Desafíos": "🎯 Challenges",
 "Desafíos": "Challenges",
 "🌐 Sala de carreras": "🌐 Race room",
@@ -168,9 +128,7 @@ export const EXACT = {
 "📊 Clasificación": "📊 Standings",
 "Clasificación": "Standings",
 "¡A correr!": "Let's race!",
-"Arena de Aethra": "Aethra Arena",
-"Batallas en tiempo real. Ganar duelos, carreras y oleadas cumple misiones que dan Piezas especiales.": "Real-time battles. Winning duels, races and waves completes missions that give Special Pieces.",
-"Héroe del Jugador 2": "Player 2's hero",
+"Arena": "Kart Destruction Arena",
 "Jugador 1:": "Player 1:",
 "mover ·": "move ·",
 "Espacio": "Space",
@@ -180,10 +138,7 @@ export const EXACT = {
 "escudo ·": "shield ·",
 "Jugador 2:": "Player 2:",
 "Flechas": "Arrows",
-"pulso — o un mando": "pulse — or a controller",
-"Comparte el código: quien abra este juego en claude.ai y escriba el mismo código entra en tu sala. El primero en entrar es el anfitrión y elige el modo.": "Share the code: anyone who opens this game and types the same code joins your room. The first to join is the host and picks the mode.",
 "Mi héroe: …": "My hero: …",
-"✨ Mis poderes": "✨ My powers",
 "Mis poderes": "My powers",
 "¡A la Arena!": "To the Arena!",
 "🏆 Vitrina, amigos y logros": "🏆 Trophies, friends and achievements",
@@ -197,35 +152,19 @@ export const EXACT = {
 "Tienda de Gemas": "Gem shop",
 "🔧 Taller de karts": "🔧 Kart garage",
 "Taller de karts": "Kart garage",
-"Poderes especiales": "Special powers",
 "Fin del viaje": "Journey's end",
 "Otra vez": "Again",
-"¿Te echamos una mano?": "Want a hand?",
-"Bajar dificultad": "Lower difficulty",
 "Seguir así": "Keep it as is",
-"Menú de inicio": "Start menu",
 "Saltar": "Skip",
-"Nueva partida · paso 3 de 3": "New game · step 3 of 3",
 "Personaje": "Character",
 "Pausa": "Pause",
-"Reiniciar desafío": "Restart challenge",
-"🧝 Cambiar de héroe": "🧝 Change hero",
-"Cambiar de héroe": "Change hero",
-"✨ Poderes especiales": "✨ Special powers",
-"🧩 Misiones y piezas": "🧩 Missions and pieces",
 "🏁 Carreras": "🏁 Races",
-"♾️ Aethra sin fin": "♾️ Endless Aethra",
 "Opciones": "Options",
 "⚙️ Ajustes": "⚙️ Settings",
 "Ajustes": "Settings",
 "🎮 Controles": "🎮 Controls",
 "Controles": "Controls",
-"💾 Guardar o cargar": "💾 Save or load",
-"Guardar o cargar": "Save or load",
 "Salir al menú de inicio": "Exit to start menu",
-"Sensibilidad de cámara": "Camera sensitivity",
-"Invertir eje vertical": "Invert vertical axis",
-"Jugar en línea (ver a otros jugadores y chat, tecla T)": "Play online (see other players and chat, T key)",
 "🎄 Adornos de Navidad (luces y estrellas en los menús)": "🎄 Christmas decorations (lights and stars in the menus)",
 "Adornos de Navidad (luces y estrellas en los menús)": "Christmas decorations (lights and stars in the menus)",
 "Volumen general": "Master volume",
@@ -235,36 +174,13 @@ export const EXACT = {
 "Alta": "High",
 "Media": "Medium",
 "Baja (teléfonos viejos)": "Low (old phones)",
-"Moverse · Shift para caminar": "Move · Shift to walk",
-"Saltar · doble salto en el aire": "Jump · double jump in the air",
-"Hablar, leer, usar": "Talk, read, use",
 "Clic / J": "Click / J",
-"Golpear con el bastón (pulsa varias veces para el combo)": "Hit with the staff (press several times for a combo)",
-"Clic der. / K": "Right click / K",
-"Esquivar · en el aire: impulso (cuando lo consigas)": "Dodge · in the air: dash (once you have it)",
-"Mantener Espacio": "Hold Space",
-"Planear al caer (cuando tengas el planeador)": "Glide while falling (once you have the glider)",
-"G / clic central": "G / middle click",
-"Garfio hacia el anillo marcado (cuando lo tengas)": "Grapple to the marked ring (once you have it)",
 "Mantener V": "Hold V",
-"Escudo: bloquea y devuelve proyectiles (cuando lo tengas)": "Shield: blocks and reflects projectiles (once you have it)",
-"Pulso de luz (cuando lo tengas)": "Light pulse (once you have it)",
 "Ratón": "Mouse",
-"Clic y arrastra para girar la cámara · rueda para acercar": "Click and drag to turn the camera · wheel to zoom",
-"Poderes especiales (gastan energía, la barra violeta)": "Special powers (use energy, the purple bar)",
-"Chat en la Arena online": "Chat in the online Arena",
-"Pausa, ajustes y guardado": "Pause, settings and saving",
 "Mando PS4": "PS4 controller",
-"✕ saltar · □ golpear · ○ esquivar · △ usar · L1 escudo · R1 garfio · L2 luz · OPTIONS pausa · cruceta en los menús": "✕ jump · □ hit · ○ dodge · △ use · L1 shield · R1 grapple · L2 light · OPTIONS pause · d-pad in menus",
-"saltar · □ golpear · ○ esquivar · △ usar · L1 escudo · R1 garfio · L2 luz · OPTIONS pausa · cruceta en los menús": "jump · □ hit · ○ dodge · △ use · L1 shield · R1 grapple · L2 light · OPTIONS pause · d-pad in menus",
-"La partida se guarda sola al tocar un farol. Para llevarla a otro dispositivo, copia este código:": "The game saves itself when you touch a lantern. To take it to another device, copy this code:",
-"Para cargar una partida, pega su código aquí:": "To load a save, paste its code here:",
-"Cargar partida": "Load save",
 "Fin del prólogo": "End of the prologue",
-"Rumbo al Bosque Colgante": "Off to the Hanging Forest",
+"Rumbo al Árboles Gigantes": "Off to the Giant Trees",
 "Continuar: Capítulo 1": "Continue: Chapter 1",
-"Seguir explorando": "Keep exploring",
-"Volver al título": "Back to title",
 "Trayendo tus partidas…": "Bringing your saves…",
 "No se pudo traer la partida (revisa la conexión)": "Couldn't bring the save (check your connection)",
 "✦ ¡Gran meta alcanzada! ✦": "✦ Big goal reached! ✦",
@@ -286,13 +202,13 @@ export const EXACT = {
 "+1 Pieza especial": "+1 Special Piece",
 "1 Pieza especial": "1 Special Piece",
 "Misión cumplida": "Mission complete",
-"¡Encontraste todas las Reliquias de Aethra!": "You found all the Relics of Aethra!",
+"¡Encontraste todas las Reliquias!": "You found all the Relics!",
 "¡Encontraste todos los fragmentos de esta zona!": "You found all the fragments in this zone!",
-"Capitana Marta": "Captain Marta",
-"Nerea, la buzo": "Nerea, the diver",
-"Brasa, la herrera": "Brasa, the blacksmith",
-"Abuelo Ilan": "Grandpa Ilan",
-"Eco de Ilan": "Echo of Ilan",
+"Capitana Vera": "Captain Vera",
+"Marina, la buzo": "Marina, the diver",
+"Chispa, la herrera": "Sparky, the blacksmith",
+"Abuelo Tito": "Grandpa Tito",
+"Eco de Tito": "Echo of Tito",
 "El": "The",
 "La": "The",
 "capitán": "captain",
@@ -345,7 +261,7 @@ export const EXACT = {
 "Aquí arriba el aire pesa distinto que bajo el mar.": "Up here the air feels different than under the sea.",
 "Las corrientes de esta isla cuentan historias. Hay que saber escucharlas.": "This island's currents tell stories. You have to know how to listen.",
 "Sin agua alrededor me siento rara... pero vamos.": "Without water around I feel weird... but let's go.",
-"He visto criaturas más grandes en las fosas de Mareth.": "I've seen bigger creatures in the trenches of Mareth.",
+"He visto criaturas más grandes en las fosas de los Arrecifes.": "I've seen bigger creatures in the trenches of the Reefs.",
 "Calma. Cada ola tiene su ritmo; la tuya también.": "Calm. Every wave has its rhythm; yours too.",
 "Contengo la respiración... y voy.": "Holding my breath... here I go.",
 "Como una ola que rompe y se va.": "Like a wave that breaks and goes.",
@@ -403,13 +319,13 @@ export const EXACT = {
 "La magia nunca falla si se estudia.": "Magic never fails if you study it.",
 "Un experimento muy exitoso.": "A very successful experiment.",
 "Una secuencia de saltos perfectamente calculada.": "A perfectly calculated sequence of jumps.",
-"¡Por Aethra!": "For Aethra!",
+"¡Por Kart Destruction!": "For Kart Destruction!",
 "Con honor.": "With honor.",
 "Firme.": "Steady.",
 "¡A la carga!": "Charge!",
 "Mi armadura brilla y mi juramento también: protegeré esta isla.": "My armor shines and so does my oath: I will protect this island.",
 "Ninguna amenaza quedará en pie mientras yo esté aquí.": "No threat will remain standing while I'm here.",
-"Caballero de Aethra, a su servicio.": "Knight of Aethra, at your service.",
+"Caballero, a su servicio.": "Knight, at your service.",
 "¡En guardia, bestia!": "En garde, beast!",
 "¡Por mi honor, caerás!": "By my honor, you will fall!",
 "Mi escudo no retrocede.": "My shield does not retreat.",
@@ -420,10 +336,10 @@ export const EXACT = {
 "toca una opción": "tap an option",
 "elige con 1 / 2, o con las flechas y E": "choose with 1 / 2, or with the arrows and E",
 "E / clic": "E / click",
-"Habla con Marta para zarpar hacia el Bosque Colgante": "Talk to Marta to set sail to the Hanging Forest",
+"Habla con Vera para zarpar hacia el Árboles Gigantes": "Talk to Vera to set sail to the Giant Trees",
 "Viste los dos finales.": "You saw both endings.",
 "Hay otro final: vuelve al altar y elige el otro camino.": "There's another ending: go back to the altar and choose the other path.",
-"Gracias por jugar Ecos de Aethra.": "Thanks for playing Ecos de Aethra.",
+"Gracias por jugar Kart Destruction.": "Thanks for playing Kart Destruction.",
 "Capítulo extra: El Eco Olvidado": "Bonus chapter: The Forgotten Echo",
 "Think Animation Studio presenta": "Think Animation Studio presents",
 "Producción ejecutiva": "Executive production",
@@ -431,10 +347,10 @@ export const EXACT = {
 "Una producción de": "A production of",
 "Protagonista": "Main character",
 "Reparto": "Cast",
-"Ilan, el eco del abuelo": "Ilan, grandpa's echo",
-"Brasa, la herrera de Ignis": "Brasa, the blacksmith of Ignis",
-"Nerea, la buzo de Mareth": "Nerea, the diver of Mareth",
-"Vaelor y el Eco Sombrío": "Vaelor and the Shadow Echo",
+"Tito, el eco del abuelo": "Tito, grandpa's echo",
+"Chispa, la herrera del Volcán": "Sparky, the blacksmith of the Volcano",
+"Marina, la buzo de los Arrecifes": "Marina, the diver of the Reefs",
+"Barón Negro y el Sombra Oscura": "Black Baron and the Dark Shadow",
 "Historia, diseño, programación y música": "Story, design, programming and music",
 "Creados con Claude (Anthropic)": "Made with Claude (Anthropic)",
 "Personajes y animaciones": "Characters and animations",
@@ -444,8 +360,8 @@ export const EXACT = {
 "Tipografía": "Typeface",
 "Tu aventura": "Your adventure",
 "lo conociste en los islotes": "you met him on the islets",
-"El submarino de Marta se sumerge": "Marta's submarine dives",
-"El dirigible de Marta zarpa rumbo a": "Marta's airship sets sail to",
+"El submarino de Vera se sumerge": "Vera's submarine dives",
+"El dirigible de Vera zarpa rumbo a": "Vera's airship sets sail to",
 "Fin del capítulo": "End of chapter",
 "¡Fuego! Espera a que se apague el chorro": "Fire! Wait for the jet to go out",
 "¡La barra giratoria! Sáltala justo cuando llegue": "The spinning bar! Jump it just as it arrives",
@@ -466,7 +382,7 @@ export const EXACT = {
 "Sin corazones: el nivel empieza de nuevo": "No hearts left: the level starts over",
 "A bordo: muévete, Espacio para subir y K para bajar. ¡Embiste los corales!": "On board: move, Space to go up and K to go down. Ram the corals!",
 "El viento del Sello te devolvió al camino": "The Seal's wind put you back on the path",
-"Lía se levanta junto al farol": "Lía gets up by the lantern",
+"Lila se levanta junto al farol": "Lila gets up by the lantern",
 "El tronco es demasiado duro. ¡Golpea los nudos brillantes de las raíces!": "The trunk is too hard. Hit the glowing knots on the roots!",
 "Su caparazón es irrompible. Haz que choque contra un pilar.": "Its shell is unbreakable. Make it crash into a pillar.",
 "El latón es demasiado duro. Espera a que se atasque tras el puñetazo.": "The brass is too hard. Wait for it to get stuck after the punch.",
@@ -516,13 +432,13 @@ export const EXACT = {
 "Leyenda": "Legend",
 "Los enemigos pegan el doble y los jefes aguantan más.": "Enemies hit twice as hard and bosses last longer.",
 "Automático": "Automatic",
-"Lía juega sola y tú miras. No cuenta para logros ni récords.": "Lía plays by herself and you watch. Doesn't count for achievements or records.",
+"Lila juega sola y tú miras. No cuenta para logros ni récords.": "Lila plays by herself and you watch. Doesn't count for achievements or records.",
 "Carreras, Destrucción y Arena: te pedimos solo tu nombre para empezar": "Races, Destruction and Arena: we only ask for your name to start",
 "Escribe un nombre para tu partida.": "Type a name for your save.",
 "Recomendado": "Recommended",
 "Extra: El Eco Olvidado": "Bonus: The Forgotten Echo",
-"Extra: Las Forjas de Ignis": "Bonus: The Forges of Ignis",
-"Extra: Las Profundidades de Mareth": "Bonus: The Depths of Mareth",
+"Extra: Las Forjas del Volcán": "Bonus: The Forges of the Volcano",
+"Extra: Las Profundidades de los Arrecifes": "Bonus: The Depths of the Reefs",
 "Ver créditos": "See credits",
 "⚠ Sin PIN no se podrá recuperar. Pulsa otra vez para borrarla": "⚠ Without a PIN it can't be recovered. Press again to delete it",
 "Sin PIN no se podrá recuperar. Pulsa otra vez para borrarla": "Without a PIN it can't be recovered. Press again to delete it",
@@ -541,7 +457,7 @@ export const EXACT = {
 "¡nuevo récord!": "new record!",
 "Sin medalla": "No medal",
 "¡Y esto no termina! Desde aquí cada desafío es nuevo, más largo y más difícil.": "And it doesn't end! From here every challenge is new, longer and harder.",
-"Superaste los 100 desafíos. ¡Leyenda! Prueba Aethra sin fin.": "You cleared the 100 challenges. Legend! Try Endless Aethra.",
+"Superaste los 100 desafíos. ¡Leyenda! Prueba Kart Destruction sin fin.": "You cleared the 100 challenges. Legend! Try Endless Kart Destruction.",
 "Repetir este desafío": "Replay this challenge",
 "· garfio": "· grapple",
 "garfio": "grapple",
@@ -571,8 +487,8 @@ export const EXACT = {
 "En iPhone: toca": "On iPhone: tap",
 "(abajo en Safari) →": "(at the bottom in Safari) →",
 "Agregar": "Add",
-". Después abre Aethra desde ese ícono: se juega a pantalla completa.": ". Then open the game from that icon: it plays in full screen.",
-"Después abre Aethra desde ese ícono: se juega a pantalla completa.": "Then open the game from that icon: it plays in full screen.",
+". Después abre Kart Destruction desde ese ícono: se juega a pantalla completa.": ". Then open the game from that icon: it plays in full screen.",
+"Después abre Kart Destruction desde ese ícono: se juega a pantalla completa.": "Then open the game from that icon: it plays in full screen.",
 "📲 En la barra de direcciones toca el ícono": "📲 In the address bar tap the icon",
 "En la barra de direcciones toca el ícono": "In the address bar tap the icon",
 "⊕ Instalar": "⊕ Install",
@@ -624,7 +540,7 @@ export const EXACT = {
 "Arma": "Weapon",
 "Armadura": "Armor",
 "Tienes ✧": "You have ✧",
-"Ecos": "Echoes",
+"Monedas": "Coins",
 "Ya es tuyo": "Already yours",
 "Equipar": "Equip",
 "(en la historia, desde que consigues el bastón; en la Arena, siempre)": "(in the story, once you get the staff; in the Arena, always)",
@@ -632,7 +548,7 @@ export const EXACT = {
 "Al borde de la isla brilla un arco dorado: ¡el camino sigue más allá!": "A golden arch shines at the edge of the island: the path goes on!",
 "El camino continúa": "The path continues",
 "Volviste a la isla": "You're back on the island",
-"Una corriente de viento puede llevarte de vuelta con Marta: entra en ella": "A wind current can take you back to Marta: step into it",
+"Una corriente de viento puede llevarte de vuelta con Vera: entra en ella": "A wind current can take you back to Vera: step into it",
 "El viento te dejó de vuelta": "The wind brought you back",
 "¡Nuevo récord!": "New record!",
 "Termina o sal del desafío primero": "Finish or leave the challenge first",
@@ -664,22 +580,22 @@ export const EXACT = {
 "Copa Tormenta": "Storm Cup",
 "Rivales muy rápidos.": "Very fast rivals.",
 "Copa Leyenda": "Legend Cup",
-"Seis carreras contra los mejores pilotos de Aethra.": "Six races against the best drivers in Aethra.",
+"Seis carreras contra los mejores pilotos del mundo.": "Six races against the best drivers in the world.",
 "Los barriles del Capitán": "The Captain's barrels",
-"El Capitán Brumanegra robó los vientos del puerto. Si te pasa, llena la pista de bombas.": "Captain Darkmist stole the port's winds. If he passes you, he fills the track with bombs.",
-"¡Ja! El viento siempre sopla a favor de Brumanegra.": "Ha! The wind always blows in Darkmist's favor.",
+"El Capitán Niebla robó los vientos del puerto. Si te pasa, llena la pista de bombas.": "Captain Fog stole the port's winds. If he passes you, he fills the track with bombs.",
+"¡Ja! El viento siempre sopla a favor de Niebla.": "Ha! The wind always blows in Fog's favor.",
 "¡Arrr! Me ganaste… esta vez.": "Arrr! You beat me… this time.",
 "La reina del hielo": "The ice queen",
 "La Reina Escarcha deja bombas de hielo que te congelan. Y gira como nadie.": "The Frost Queen drops ice bombs that freeze you. And she turns like nobody else.",
 "Tu corazón se quedó helado de envidia.": "Your heart froze with envy.",
 "Imposible… nadie me había alcanzado.": "Impossible… nobody had ever caught me.",
 "Tu propia sombra": "Your own shadow",
-"El Eco Sombrío copia cada curva tuya y siembra bombas de sombra.": "The Shadow Echo copies every turn you make and drops shadow bombs.",
+"El Sombra Oscura copia cada curva tuya y siembra bombas de sombra.": "The Dark Shadow copies every turn you make and drops shadow bombs.",
 "Soy tú, pero más rápido.": "I'm you, but faster.",
 "La sombra… vuelve a la luz.": "The shadow… returns to the light.",
 "El caballero oscuro": "The dark knight",
-"Vaelor corre con el Carro de los Ecos. Bombas y cohetes hacia atrás: el duelo final.": "Vaelor races the Chariot of Echoes. Bombs and backward rockets: the final duel.",
-"Arrodíllate ante el campeón de la Ciudadela.": "Kneel before the champion of the Citadel.",
+"Barón Negro corre con el Carro Legendario. Bombas y cohetes hacia atrás: el duelo final.": "Black Baron races the Legendary Chariot. Bombs and backward rockets: the final duel.",
+"Arrodíllate ante el campeón de la Fortaleza.": "Kneel before the champion of the Fortress.",
 "Tienes el corazón de un verdadero héroe.": "You have the heart of a true hero.",
 "No se pudo conectar con el torneo. Revisa la conexión.": "Couldn't connect to the tournament. Check your connection.",
 "Jugador": "Player",
@@ -715,7 +631,7 @@ export const EXACT = {
 "💥 Destrucción": "💥 Destruction",
 "Elige pista, vueltas y rivales: contra la CPU o con amigos en línea.": "Pick the track, laps and rivals: against the CPU or with friends online.",
 "Varias pistas seguidas: suma puntos en cada carrera y llévate el trofeo.": "Several tracks in a row: score points in each race and take the trophy.",
-"Duelos uno contra uno contra los villanos de Aethra.": "One-on-one duels against the villains of Aethra.",
+"Duelos uno contra uno contra los villanos.": "One-on-one duels against the villains.",
 "Por tiempo limitado: gana fichas y premios que no vuelven.": "Limited time: win tokens and prizes that won't come back.",
 "La copa de la semana: todos corren la misma y se clasifican en una tabla.": "The cup of the week: everyone races the same one and ranks on a leaderboard.",
 "Arenas de choques: destroza a los rivales con tu vehículo y sus armas.": "Crash arenas: wreck your rivals with your vehicle and its weapons.",
@@ -780,8 +696,8 @@ export const EXACT = {
 "Preparando la arena…": "Getting the arena ready…",
 "🔧 Taller de la Chatarrería": "🔧 Junkyard Garage",
 "Taller de la Chatarrería": "Junkyard Garage",
-". Ganas Ecos subiendo al podio en las Carreras (el doble a 5 vueltas) y en todo el juego.": ". You earn Echoes by making the podium in Races (double at 5 laps) and everywhere in the game.",
-"Ganas Ecos subiendo al podio en las Carreras (el doble a 5 vueltas) y en todo el juego.": "You earn Echoes by making the podium in Races (double at 5 laps) and everywhere in the game.",
+". Ganas Monedas subiendo al podio en las Carreras (el doble a 5 vueltas) y en todo el juego.": ". You earn Coins by making the podium in Races (double at 5 laps) and everywhere in the game.",
+"Ganas Monedas subiendo al podio en las Carreras (el doble a 5 vueltas) y en todo el juego.": "You earn Coins by making the podium in Races (double at 5 laps) and everywhere in the game.",
 "✔ En uso": "✔ In use",
 "En uso": "In use",
 "Mejoras": "Upgrades",
@@ -812,7 +728,6 @@ export const EXACT = {
 "👁 Mírala en tu kart · toca otra vez para comprarla": "👁 See it on your kart · tap again to buy it",
 "Mírala en tu kart · toca otra vez para comprarla": "See it on your kart · tap again to buy it",
 "Elige quién maneja tu kart. Los villanos se ganan corriendo.": "Choose who drives your kart. Villains are won by racing.",
-"Reúne más Piezas especiales en la aventura": "Collect more Special Pieces in the adventure",
 "✔ Al volante": "✔ At the wheel",
 "Al volante": "At the wheel",
 "Elegir": "Choose",
@@ -820,8 +735,8 @@ export const EXACT = {
 "El color del fuego que sale del escape con el turbo.": "The color of the fire that comes out of the exhaust with the boost.",
 "Se pinta la carrocería; lo demás conserva su material.": "The body gets painted; the rest keeps its material.",
 "Tuya": "Yours",
-". Ganas Ecos destrozando en la arena y en todo el juego.": ". You earn Echoes by wrecking in the arena and everywhere in the game.",
-"Ganas Ecos destrozando en la arena y en todo el juego.": "You earn Echoes by wrecking in the arena and everywhere in the game.",
+". Ganas Monedas destrozando en la arena y en todo el juego.": ". You earn Coins by wrecking in the arena and everywhere in the game.",
+"Ganas Monedas destrozando en la arena y en todo el juego.": "You earn Coins by wrecking in the arena and everywhere in the game.",
 "Vehículo de la arena": "Arena vehicle",
 "Usar": "Use",
 "🎯 Temporada": "🎯 Season",
@@ -836,7 +751,7 @@ export const EXACT = {
 "Se pinta la chapa; el óxido y los golpes se quedan.": "The metal gets painted; the rust and dents stay.",
 "✦ Pinturas metalizadas: brillan con el sol de la arena.": "✦ Metallic paints: they shine in the arena sun.",
 "Pinturas metalizadas: brillan con el sol de la arena.": "Metallic paints: they shine in the arena sun.",
-"Solo cambian cómo se ve: tócalo para verlo en tu vehículo y cómpralo con Ecos.": "They only change how it looks: tap to see it on your vehicle and buy it with Echoes.",
+"Solo cambian cómo se ve: tócalo para verlo en tu vehículo y cómpralo con Monedas.": "They only change how it looks: tap to see it on your vehicle and buy it with Coins.",
 "Calcomanías": "Decals",
 "Llantas": "Wheels",
 "Estela del nitro": "Nitro trail",
@@ -1087,7 +1002,7 @@ export const EXACT = {
 "Toca abajo y tus partidas se van contigo.": "Tap below and your saves go with you.",
 "Llevar mis partidas a la nueva dirección": "Take my saves to the new address",
 "Ir a la nueva dirección": "Go to the new address",
-"Ecos de Aethra se mudó": "The game moved",
+"Kart Destruction se mudó": "The game moved",
 "Empacando tus partidas…": "Packing your saves…",
 "✖ No se pudo (¿internet?). Tocar para reintentar": "✖ Couldn't (internet?). Tap to retry",
 "No se pudo (¿internet?). Tocar para reintentar": "Couldn't (internet?). Tap to retry",
@@ -1138,31 +1053,31 @@ export const EXACT = {
 "Sí, recuperar": "Yes, recover",
 "No, es mi primera vez": "No, it's my first time",
 "Prueba": "Test",
-"Gran Premio de Puerto Bruma": "Misty Port Grand Prix",
-"Puerto Bruma": "Misty Port",
+"Gran Premio de Muelle Nublado": "Cloud Docks Grand Prix",
+"Muelle Nublado": "Cloud Docks",
 "Muelles de tablones sobre el mar de nubes, con el faro y una subida al muelle alto.": "Plank docks over the sea of clouds, with the lighthouse and a climb to the high pier.",
-"◆ GRAN PREMIO DE PUERTO BRUMA ◆": "◆ MISTY PORT GRAND PRIX ◆",
-"GRAN PREMIO DE PUERTO BRUMA ◆": "MISTY PORT GRAND PRIX ◆",
-"Circuito del Bosque Colgante": "Hanging Forest Circuit",
-"Bosque Colgante": "Hanging Forest",
+"◆ GRAN PREMIO DE MUELLE NUBLADO ◆": "◆ CLOUD DOCKS GRAND PRIX ◆",
+"GRAN PREMIO DE MUELLE NUBLADO ◆": "CLOUD DOCKS GRAND PRIX ◆",
+"Circuito de los Árboles Gigantes": "Giant Trees Circuit",
+"Árboles Gigantes": "Giant Trees",
 "Ramas gigantes entre árboles colosales, subidas, bajadas y curvas cerradas entre hongos.": "Giant branches between colossal trees, climbs, drops and tight turns among mushrooms.",
-"◆ CIRCUITO DEL BOSQUE COLGANTE ◆": "◆ HANGING FOREST CIRCUIT ◆",
-"CIRCUITO DEL BOSQUE COLGANTE ◆": "HANGING FOREST CIRCUIT ◆",
-"Pista del Glaciar del Eco": "Echo Glacier Track",
-"Glaciar del Eco": "Echo Glacier",
+"◆ CIRCUITO DE LOS ÁRBOLES GIGANTES ◆": "◆ GIANT TREES CIRCUIT ◆",
+"CIRCUITO DE LOS ÁRBOLES GIGANTES ◆": "GIANT TREES CIRCUIT ◆",
+"Pista del Glaciar": "Glacier Track",
+"Glaciar Helado": "Frozen Glacier",
 "Hielo resbaloso entre pinos nevados: aquí se derrapa casi sin querer.": "Slippery ice among snowy pines: here you drift almost without trying.",
-"◆ PISTA DEL GLACIAR DEL ECO ◆": "◆ ECHO GLACIER TRACK ◆",
-"PISTA DEL GLACIAR DEL ECO ◆": "ECHO GLACIER TRACK ◆",
+"◆ PISTA DEL GLACIAR ◆": "◆ GLACIER TRACK ◆",
+"PISTA DEL GLACIAR ◆": "GLACIER TRACK ◆",
 "Cañón del Ocaso": "Sunset Canyon",
 "Al atardecer entre mesetas rojas: puente colgante sobre el abismo, túnel en la roca y dos rampas.": "At dusk among red mesas: a rope bridge over the abyss, a tunnel in the rock and two ramps.",
 "◆ CAÑÓN DEL OCASO ◆": "◆ SUNSET CANYON ◆",
 "CAÑÓN DEL OCASO ◆": "SUNSET CANYON ◆",
-"Cloacas de Bruma": "Misty Sewers",
+"Cloacas Neblinosas": "Foggy Sewers",
 "Dentro de un tubo cerrado: corre por el suelo, las paredes o el techo. Rampas, tubo de cristal bajo el mar y babosas que giran.": "Inside a closed tube: drive on the floor, the walls or the ceiling. Ramps, a glass tube under the sea and spinning slugs.",
-"◎ CLOACAS DE BRUMA ◎": "◎ MISTY SEWERS ◎",
-"CLOACAS DE BRUMA ◎": "MISTY SEWERS ◎",
+"◎ CLOACAS NEBLINOSAS ◎": "◎ FOGGY SEWERS ◎",
+"CLOACAS NEBLINOSAS ◎": "FOGGY SEWERS ◎",
 "Volcán de las Forjas": "Forge Volcano",
-"Volcán de Ignis": "Ignis Volcano",
+"Volcán del Volcán": "Lava Volcano",
 "Sobre un mar de lava entre volcanes humeantes: roca negra con grietas que brillan y chispas en el aire.": "Over a sea of lava among smoking volcanoes: black rock with glowing cracks and sparks in the air.",
 "◆ VOLCÁN DE LAS FORJAS ◆": "◆ FORGE VOLCANO ◆",
 "VOLCÁN DE LAS FORJAS ◆": "FORGE VOLCANO ◆",
@@ -1170,11 +1085,11 @@ export const EXACT = {
 "Entre ruinas de cristal que reflejan el atardecer: agujas de colores, arcos rotos y suelo que brilla.": "Among glass ruins reflecting the sunset: colorful spires, broken arches and a shining floor.",
 "◆ ESPEJISMO DE VIDRIO ◆": "◆ GLASS MIRAGE ◆",
 "ESPEJISMO DE VIDRIO ◆": "GLASS MIRAGE ◆",
-"Ciudad de los Engranajes": "City of Gears",
-"Ciudad Engranajes": "Gear City",
+"Fábrica de Engranajes": "Gear Factory",
+"Fábrica de Engranajess": "Gear Factory",
 "Entre torres de latón y engranajes gigantes que giran sin parar, con vapor saliendo de las chimeneas.": "Among brass towers and giant gears that never stop turning, with steam rising from the chimneys.",
-"◆ CIUDAD DE LOS ENGRANAJES ◆": "◆ CITY OF GEARS ◆",
-"CIUDAD DE LOS ENGRANAJES ◆": "CITY OF GEARS ◆",
+"◆ FÁBRICA DE ENGRANAJES ◆": "◆ GEAR FACTORY ◆",
+"FÁBRICA DE ENGRANAJES ◆": "GEAR FACTORY ◆",
 "Noche de los Faroles": "Night of Lanterns",
 "Noche de Faroles": "Lantern Night",
 "De noche, bajo las estrellas, entre cientos de faroles que flotan y se mecen sobre el mar oscuro.": "At night, under the stars, among hundreds of lanterns floating and swaying over the dark sea.",
@@ -1182,14 +1097,13 @@ export const EXACT = {
 "NOCHE DE LOS FAROLES ◆": "NIGHT OF LANTERNS ◆",
 "Cumbre de las Nubes": "Cloud Summit",
 "Cumbre de Nubes": "Cloud Peak",
-"La pista más alta de Aethra: mármol blanco entre nubes gigantes, un arcoíris y subidas que tocan el cielo.": "The highest track in Aethra: white marble among giant clouds, a rainbow and climbs that touch the sky.",
+"La pista más alta: mármol blanco entre nubes gigantes, un arcoíris y subidas que tocan el cielo.": "The highest track in the world: white marble among giant clouds, a rainbow and climbs that touch the sky.",
 "◆ CUMBRE DE LAS NUBES ◆": "◆ CLOUD SUMMIT ◆",
 "CUMBRE DE LAS NUBES ◆": "CLOUD SUMMIT ◆",
-"Gran Circo de Aethra": "Great Circus of Aethra",
 "Gran Circo": "Great Circus",
 "Entre carpas a rayas, una noria que gira y globos de colores: cuidado con las barras giratorias y las pelotas gigantes.": "Among striped tents, a spinning Ferris wheel and colorful balloons: watch out for the spinning bars and giant balls.",
-"★ GRAN CIRCO DE AETHRA ★": "★ GREAT CIRCUS OF AETHRA ★",
-"GRAN CIRCO DE AETHRA ★": "GREAT CIRCUS OF AETHRA ★",
+"★ GRAN CIRCO ★": "★ GREAT CIRCUS ★",
+"GRAN CIRCO ★": "GREAT CIRCUS ★",
 "Reino de las Sombras": "Kingdom of Shadows",
 "Reino de Sombras": "Shadow Kingdom",
 "Un mundo oscuro de agujas negras y cristales violetas, con ojos gigantes en el cielo, espectros y manos que salen del suelo.": "A dark world of black spires and violet crystals, with giant eyes in the sky, specters and hands coming out of the ground.",
@@ -1292,7 +1206,7 @@ export const EXACT = {
 "Clásico": "Classic",
 "Todos contra todos · 3 minutos · gana quien destroce más": "Free for all · 3 minutes · whoever wrecks the most wins",
 "El Triturador": "The Shredder",
-"Una excavadora gigante entra a la arena: todos contra ella · gana quien más daño le haga y el golpe final da 300 Ecos": "A giant excavator enters the arena: everyone against it · whoever deals the most damage wins and the final blow gives 300 Echoes",
+"Una excavadora gigante entra a la arena: todos contra ella · gana quien más daño le haga y el golpe final da 300 Monedas": "A giant excavator enters the arena: everyone against it · whoever deals the most damage wins and the final blow gives 300 Coins",
 "Arena de trampas": "Trap arena",
 "Prensas que aplastan, grúas con electroimán que levantan autos y pozos de fuego": "Crushing presses, electromagnet cranes that lift cars and fire pits",
 "Rey de la colina": "King of the hill",
@@ -1461,18 +1375,17 @@ export const EXACT = {
 "¡De vuelta!": "Back in!",
 "caída": "fall",
 "grabación": "recording",
-"¡Le diste el golpe final! +300 Ecos": "You landed the final blow! +300 Echoes",
+"¡Le diste el golpe final! +300 Monedas": "You landed the final blow! +300 Coins",
 "¡El Triturador cayó!": "The Shredder fell!",
 "¡Quedaste hecho chatarra!": "You got turned into scrap!",
 "¡APLASTADO!": "CRUSHED!",
 "¡El imán te atrapó!": "The magnet caught you!",
 "● REPETICIÓN": "● REPLAY",
 "REPETICIÓN": "REPLAY",
-"ECOS DE AETHRA": "KART DESTRUCTION",
 "Junkyard · Destrucción": "Junkyard · Destruction",
 "MEJOR JUGADA": "BEST PLAY",
 "¿Me superas?": "Can you beat me?",
-"Juega gratis: busca «Ecos de Aethra»": "Play free: search «Kart Destruction»",
+"Juega gratis: busca «Kart Destruction»": "Play free: search «Kart Destruction»",
 "Tu navegador no puede grabar video": "Your browser can't record video",
 "Error al grabar:": "Recording error:",
 "No se pudo grabar el video:": "Couldn't record the video:",
@@ -1542,19 +1455,19 @@ export const EXACT = {
 "Todoterreno Tuerca": "Nuts Off-Roader",
 "El todoterreno amarillo de Tuerca: arranca al instante y gira cerrado, aunque su punta es baja.": "Nuts' yellow off-roader: launches instantly and turns tight, though its top speed is low.",
 "Raíz Veloz": "Swift Root",
-"Tallado en madera viva del Bosque Colgante. Arranca rápido y gira muy cerrado.": "Carved from living wood of the Hanging Forest. Quick off the line and turns very tight.",
+"Tallado en madera viva del Árboles Gigantes. Arranca rápido y gira muy cerrado.": "Carved from living wood of the Giant Trees. Quick off the line and turns very tight.",
 "Engranaje Turbo": "Turbo Gear",
 "Cobre y engranajes de la Ciudad. El más rápido en recta y con el mejor turbo, pero gira peor.": "Copper and gears from the City. The fastest on straights with the best boost, but turns worse.",
 "Cristal de las Ruinas": "Ruins Crystal",
-"Paneles de cristal turquesa y arenisca de las Ruinas de Vidrio. Rápido y ágil.": "Turquoise glass panels and sandstone from the Glass Ruins. Fast and nimble.",
+"Paneles de cristal turquesa y arenisca de las Ruinas Cristalinas. Rápido y ágil.": "Turquoise glass panels and sandstone from the Crystal Ruins. Fast and nimble.",
 "Trineo del Glaciar": "Glacier Sled",
-"Un trineo con motor del Glaciar del Eco. Sus derrapes sobre hielo cargan el turbo volando.": "A motorized sled from the Echo Glacier. Its drifts on ice charge the boost in no time.",
-"Concha de Mareth": "Mareth Shell",
+"Un trineo con motor del Glaciar Helado. Sus derrapes sobre hielo cargan el turbo volando.": "A motorized sled from the Frozen Glacier. Its drifts on ice charge the boost in no time.",
+"Concha de los Arrecifes": "Reef Shell",
 "Caparazón marino con hélice de la ciudad sumergida. El que mejor acelera.": "A sea shell with a propeller from the sunken city. The best accelerator.",
-"Obsidiana de Ignis": "Ignis Obsidian",
+"Obsidiana del Volcán": "Volcano Obsidian",
 "Forjado en la lava de la Forja. Una bala en recta, pero pesado en las curvas.": "Forged in the lava of the Forge. A bullet on straights, but heavy in turns.",
-"Sombra de la Ciudadela": "Citadel Shadow",
-"El kart de los villanos de la Ciudadela del Orden. Muy bueno en todo.": "The kart of the villains of the Citadel of Order. Very good at everything.",
+"Sombra de la Fortaleza": "Fortress Shadow",
+"El kart de los villanos de la Fortaleza Oscura. Muy bueno en todo.": "The kart of the villains of the Dark Fortress. Very good at everything.",
 "Rape Abisal": "Abyssal Angler",
 "Pez de las profundidades con farolito propio. Gira como nadie y acelera ligero.": "A deep-sea fish with its own little lantern. Turns like nobody and accelerates lightly.",
 "Cuerda de Relojería": "Clockwork Wind-up",
@@ -1565,8 +1478,8 @@ export const EXACT = {
 "Un pequeño dragón con ruedas. Escupe un turbo enorme.": "A little dragon on wheels. Breathes a huge boost.",
 "Espectro del Faro": "Lighthouse Specter",
 "El fantasma del viejo farero. Atraviesa las curvas como si no existieran.": "The ghost of the old lighthouse keeper. Goes through turns as if they didn't exist.",
-"Carro de los Ecos": "Chariot of Echoes",
-"La leyenda de Aethra: mármol, oro y runas que brillan. El mejor kart que existe.": "The legend of Aethra: marble, gold and glowing runes. The best kart there is.",
+"Carro Legendario": "Legendary Chariot",
+"La leyenda: mármol, oro y runas que brillan. El mejor kart que existe.": "The legend: marble, gold and glowing runes. The best kart there is.",
 "Relámpago Dorado": "Golden Lightning",
 "Edición de la Fiebre del Oro: engranajes bañados en oro. Vuela en recta y su turbo no se acaba.": "Gold Rush edition: gold-plated gears. Flies on straights and its boost never runs out.",
 "Espectro Nocturno": "Night Specter",
@@ -1582,23 +1495,23 @@ export const EXACT = {
 "Sube 8 veces al podio": "Make the podium 8 times",
 "Termina 10 carreras": "Finish 10 races",
 "Gana una carrera a 5 vueltas": "Win a 5-lap race",
-"Sube al podio en el Bosque Colgante": "Make the podium in the Hanging Forest",
-"Gana en el Glaciar del Eco": "Win at Echo Glacier",
+"Sube al podio en el Árboles Gigantes": "Make the podium in the Giant Trees",
+"Gana en el Glaciar Helado": "Win at Frozen Glacier",
 "Gana en el Cañón del Ocaso": "Win at Sunset Canyon",
-"Gana en las Cloacas de Bruma": "Win at the Misty Sewers",
+"Gana en las Cloacas Neblinosas": "Win at the Foggy Sewers",
 "Gana en el Volcán de las Forjas": "Win at the Forge Volcano",
 "Gana en el Espejismo de Vidrio": "Win at the Glass Mirage",
-"Gana en la Ciudad de los Engranajes": "Win at the City of Gears",
+"Gana en la Fábrica de Engranajes": "Win at the Gear Factory",
 "Gana en la Noche de los Faroles": "Win at the Night of Lanterns",
 "Gana en la Cumbre de las Nubes": "Win at the Cloud Summit",
-"Gana en el Gran Circo de Aethra": "Win at the Great Circus of Aethra",
+"Gana en el Gran Circo": "Win at the Great Circus",
 "Gana en el Reino de las Sombras": "Win at the Kingdom of Shadows",
 "Gana en las tres pistas": "Win on all three tracks",
 "Acierta 10 objetos a tus rivales": "Hit your rivals with 10 items",
 "Noche de Neón": "Neon Night",
 "Solo salen nitros, cohetes y estrellas.": "Only nitros, rockets and stars come out.",
 "Fiebre del Oro": "Gold Rush",
-"Todas las cajas son doradas y los Ecos valen el doble.": "Every box is golden and Echoes are worth double.",
+"Todas las cajas son doradas y los Monedas valen el doble.": "Every box is golden and Coins are worth double.",
 "Gran Tormenta": "Great Storm",
 "Llueven rayos: salen en muchas cajas. ¡Guarda la burbuja!": "Lightning rains down: it comes in many boxes. Save the bubble!",
 "Noche de Fantasmas": "Ghost Night",
@@ -1608,8 +1521,8 @@ export const EXACT = {
 "Carrera de las Estrellas": "Star Race",
 "Las estrellas salen en casi todas las cajas.": "Stars come out of almost every box.",
 "Gran Lanzamiento": "Grand Launch",
-"¡Celebramos el estreno de Aethra! Los Ecos valen el doble y cada carrera da una ficha más.": "We're celebrating the launch! Echoes are worth double and every race gives one extra token.",
-"Navidad en Aethra": "Christmas in Aethra",
+"¡Celebramos el estreno! Los Monedas valen el doble y cada carrera da una ficha más.": "We're celebrating the launch! Coins are worth double and every race gives one extra token.",
+"Navidad en el Desguace": "Christmas at the Junkyard",
 "Cajas de regalo con nitros y estrellas, nieve en las pistas y en la Destrucción se abre la Aldea Navideña.": "Present boxes with nitros and stars, snow on the tracks, and the Christmas Village opens in Destruction.",
 "Estándar": "Standard",
 "Las de fábrica.": "The factory ones.",
@@ -1643,7 +1556,7 @@ export const EXACT = {
 "Corazón de lava": "Lava heart",
 "+3 velocidad. Los objetos te hacen girar menos tiempo. Ruge.": "+3 speed. Items spin you for less time. Roars.",
 "3 velocidad. Los objetos te hacen girar menos tiempo. Ruge.": "3 speed. Items spin you for less time. Roars.",
-"Motor de los Ecos": "Engine of Echoes",
+"Motor de los Monedas": "Engine of Coins",
 "+3 velocidad y +2 aceleración. Aguanta los golpes y se recupera al instante. Canta.": "+3 speed and +2 acceleration. Takes hits and recovers instantly. Sings.",
 "3 velocidad y +2 aceleración. Aguanta los golpes y se recupera al instante. Canta.": "3 speed and +2 acceleration. Takes hits and recovers instantly. Sings.",
 "Motor solar": "Solar engine",
@@ -1699,7 +1612,6 @@ export const EXACT = {
 "Nieve": "Snow",
 "Eléctrica": "Electric",
 "Cometa": "Comet",
-"Quien llevas en la aventura.": "The one you play in the adventure.",
 "Bigotes": "Grumpy",
 "Gato gruñón: no sonríe ni cuando gana.": "Grumpy cat: doesn't smile even when he wins.",
 "Perro feliz con casco: corre con la lengua afuera.": "Happy dog with a helmet: races with his tongue out.",
@@ -1708,31 +1620,27 @@ export const EXACT = {
 "El más rápido del puerto.": "The fastest in the port.",
 "Nadie conoce el viento como ella.": "Nobody knows the wind like she does.",
 "Fuerte como una roca.": "Strong as a rock.",
-"Buzo de Mareth.": "Diver of Mareth.",
-"Herrera de Ignis.": "Blacksmith of Ignis.",
-"El eco del abuelo.": "Grandpa's echo.",
-"Kael Neón": "Neon Kael",
-"Evento Noche de Neón: Kael vestido de luz.": "Neon Night event: Kael dressed in light.",
-"Marta Tormenta": "Storm Marta",
+"Max Neón": "Neon Max",
+"Evento Noche de Neón: Max vestido de luz.": "Neon Night event: Max dressed in light.",
+"Vera Tormenta": "Storm Vera",
 "Evento Gran Tormenta: la capitana del rayo.": "Great Storm event: the lightning captain.",
-"Tomás Dorado": "Golden Tomás",
+"Bruno Dorado": "Golden Bruno",
 "Evento Festival de Fuego: armadura de oro.": "Fire Festival event: golden armor.",
-"El caballero oscuro de la Ciudadela.": "The dark knight of the Citadel.",
-"Capitán Brumanegra": "Captain Darkmist",
+"El caballero oscuro de la Fortaleza.": "The dark knight of the Fortress.",
+"Capitán Niebla": "Captain Fog",
 "Pirata del cielo que roba los vientos.": "Sky pirate who steals the winds.",
 "Reina Escarcha": "Frost Queen",
 "Gobierna el hielo del Glaciar.": "Rules the ice of the Glacier.",
-"Eco Sombrío": "Shadow Echo",
-"La sombra que imita a los héroes.": "The shadow that imitates the heroes.",
-"la pista del Glaciar del Eco": "the Echo Glacier track",
+"Sombra Oscura": "Dark Shadow",
+"la pista del Glaciar Helado": "the Frozen Glacier track",
 "la pista del Cañón del Ocaso": "the Sunset Canyon track",
-"las Cloacas de Bruma": "the Misty Sewers",
+"las Cloacas Neblinosas": "the Foggy Sewers",
 "el Volcán de las Forjas": "the Forge Volcano",
 "el Espejismo de Vidrio": "the Glass Mirage",
-"la Ciudad de los Engranajes": "the City of Gears",
+"la Fábrica de Engranajes": "the Gear Factory",
 "la Noche de los Faroles": "the Night of Lanterns",
 "la Cumbre de las Nubes": "the Cloud Summit",
-"el Gran Circo de Aethra": "the Great Circus of Aethra",
+"el Gran Circo": "the Great Circus",
 "el Reino de las Sombras": "the Kingdom of Shadows",
 "la Base de los Ovnis": "the UFO Base",
 "🎁 Gemas gratis": "🎁 Free Gems",
@@ -1740,7 +1648,7 @@ export const EXACT = {
 "🛞 Piezas": "🛞 Parts",
 "⚙ Mejoras": "⚙ Upgrades",
 "🎨 Estilo": "🎨 Style",
-"✧ Ecos": "✧ Echoes",
+"✧ Monedas": "✧ Coins",
 "✔ Ya es tuyo": "✔ Already yours",
 "🎁 Premio del día": "🎁 Daily prize",
 "Premio del día": "Daily prize",
@@ -1758,8 +1666,8 @@ export const EXACT = {
 "La élite se compra cuando tengas un vehículo de Nivel 3": "Elite vehicles can be bought once you have a Tier 3 vehicle",
 "🔧 Mejoras del vehículo elegido": "🔧 Upgrades for the chosen vehicle",
 "Mejoras del vehículo elegido": "Upgrades for the chosen vehicle",
-"Para el Taller, la tienda de la aventura y todo lo que se paga con Ecos.": "For the Garage, the adventure shop and everything paid with Echoes.",
-"Comprar directo con Gemas rinde más: 1 Gema vale 50 Ecos en la tienda, y al cambiarla por Ecos te da 40 a 45.": "Buying directly with Gems goes further: 1 Gem is worth 50 Echoes in the shop, and exchanging it for Echoes gives you 40 to 45.",
+"Para el Taller, la tienda de la aventura y todo lo que se paga con Monedas.": "For the Garage, the adventure shop and everything paid with Coins.",
+"Comprar directo con Gemas rinde más: 1 Gema vale 50 Monedas en la tienda, y al cambiarla por Monedas te da 40 a 45.": "Buying directly with Gems goes further: 1 Gem is worth 50 Coins in the shop, and exchanging it for Coins gives you 40 to 45.",
 "Paquetes de Gemas con dinero real.": "Gem packs for real money.",
 "Todavía no están a la venta": "Not on sale yet",
 ": falta conectar el pago seguro. Mientras tanto, todas las Gemas se ganan jugando.": ": secure payment isn't connected yet. Meanwhile, all Gems are earned by playing.",
@@ -1797,9 +1705,9 @@ export const EXACT = {
 "Un rayo de oro que sale de una nube de tormenta.": "A golden bolt coming out of a storm cloud.",
 "La más grande: corona real, laureles y gemas.": "The biggest: a royal crown, laurels and gems.",
 "Trofeo del Lanzamiento": "Launch Trophy",
-"Un cohete de oro con un cristal violeta. Del evento del estreno de Aethra.": "A golden rocket with a violet crystal. From the launch event.",
+"Un cohete de oro con un cristal violeta. Del evento del estreno.": "A golden rocket with a violet crystal. From the launch event.",
 "Copa de Navidad": "Christmas Cup",
-"Oro, acebo y un pino con su estrella. Del evento de Navidad en Aethra.": "Gold, holly and a pine tree with its star. From the Christmas event.",
+"Oro, acebo y un pino con su estrella. Del evento de Navidad en el Desguace.": "Gold, holly and a pine tree with its star. From the Christmas event.",
 "Trofeo del Torneo": "Tournament Trophy",
 "Un mundo de islas en un anillo de laureles. Del torneo semanal en línea.": "A world of islands in a ring of laurels. From the weekly online tournament.",
 "trofeo 3D": "3D trophy",
@@ -1811,7 +1719,7 @@ export const EXACT = {
 "Estela Cometa": "Comet trail",
 "Pintura Aurora": "Aurora paint",
 "Tormenta": "Storm",
-"Brasas": "Embers",
+"Chispas": "Embers",
 "Volcán": "Volcano",
 "Chatarra": "Scrap",
 "Relámpago": "Lightning",
@@ -1821,8 +1729,8 @@ export const EXACT = {
 "Capitana": "Captain",
 "Caballero": "Knight",
 "Maga": "Mage",
-"Buzo de Mareth": "Diver of Mareth",
-"Herrera de Ignis": "Blacksmith of Ignis",
+"Buzo de los Arrecifes": "Diver of the Reefs",
+"Herrera del Volcán": "Blacksmith of the Volcano",
 "Abuelo Eco": "Grandpa Echo",
 "Zorro espíritu": "Spirit fox",
 "Ballena del cielo": "Sky whale",
@@ -1845,9 +1753,9 @@ export const EXACT = {
 "Trofeo de oro": "Gold trophy",
 "Tanque": "Tank",
 "Visitante": "Visitor",
-"Vence al Capitán Brumanegra en las Misiones": "Beat Captain Darkmist in Missions",
-"Vence al Eco Sombrío en las Misiones": "Beat the Shadow Echo in Missions",
-"Vence a Vaelor en las Misiones": "Beat Vaelor in Missions",
+"Vence al Capitán Niebla en las Misiones": "Beat Captain Fog in Missions",
+"Vence al Sombra Oscura en las Misiones": "Beat the Dark Shadow in Missions",
+"Vence a Barón Negro en las Misiones": "Beat Black Baron in Missions",
 "Gana un trofeo en las Copas": "Win a trophy in the Cups",
 "Destroza 40 vehículos en la arena": "Wreck 40 vehicles in the arena",
 "Gana en la Base de los Ovnis": "Win at the UFO Base",
@@ -1870,7 +1778,7 @@ export const EXACT = {
 "Se envía tu texto, la captura y datos técnicos del juego (modelo de navegador, pantalla, zona). Nada personal.": "We send your text, the screenshot and technical game data (browser model, screen, zone). Nothing personal.",
 "¡Gracias! Tu reporte nos llegó.": "Thanks! We got your report.",
 "No se pudo enviar ahora. Revisa la conexión e inténtalo otra vez.": "Couldn't send it now. Check your connection and try again.",
-"¿Qué te parece Ecos de Aethra?": "What do you think of Kart Destruction?",
+"¿Qué te parece Kart Destruction?": "What do you think of Kart Destruction?",
 "¿Qué te gustó? ¿Qué mejorarías? (opcional)": "What did you like? What would you improve? (optional)",
 "¡Gracias por tu opinión!": "Thanks for your feedback!",
 "Sin calcomanía": "No decal",
@@ -1907,52 +1815,20 @@ export const EXACT = {
 "Eco del abuelo": "Grandpa's echo",
 "Salta más alto, corre algo más y planea mejor.": "Jumps higher, runs a bit faster and glides better.",
 "Primer eco": "First echo",
-"Encuentra tu primer fragmento.": "Find your first fragment.",
 "Ojo atento": "Sharp eye",
-"Encuentra todos los fragmentos de una zona.": "Find all the fragments in a zone.",
-"Coleccionista de Aethra": "Aethra collector",
-"Encuentra todos los fragmentos del juego.": "Find all the fragments in the game.",
-"Tesoro escondido": "Hidden treasure",
-"Rompe un objeto y descubre una Reliquia de Aethra.": "Break an object and discover a Relic of Aethra.",
 "Arqueóloga": "Archaeologist",
-"Reúne todas las Reliquias de Aethra.": "Collect all the Relics of Aethra.",
 "Intocable": "Untouchable",
-"Vence a un guardián sin recibir daño.": "Beat a guardian without taking damage.",
-"Guardiana de Aethra": "Guardian of Aethra",
-"Vence a los cinco guardianes de la historia.": "Beat the five guardians of the story.",
-"El Eco Olvidado": "The Forgotten Echo",
-"Vence al jefe secreto del capítulo extra.": "Beat the secret boss of the bonus chapter.",
-"Llega a un final de la historia.": "Reach an ending of the story.",
-"Los dos caminos": "Both paths",
-"Mira los dos finales.": "See both endings.",
+"Guardiana": "Guardian",
 "Leyenda viva": "Living legend",
-"Termina la historia en dificultad Leyenda.": "Finish the story on Legend difficulty.",
-"Ave de Aethra": "Bird of Aethra",
-"Planea 12 segundos seguidos sin tocar el suelo.": "Glide 12 seconds in a row without touching the ground.",
+"Ave": "Bird",
 "Cazavispas": "Wasp hunter",
-"Derrota 10 avispas de cristal.": "Defeat 10 crystal wasps.",
-"Medalla de oro": "Gold medal",
-"Consigue el oro en un desafío.": "Get gold in a challenge.",
 "Cielo dorado": "Golden sky",
-"Consigue el oro en todos los desafíos.": "Get gold in every challenge.",
-"Corazón de fuego": "Heart of fire",
-"Consigue el Corazón de la Forja en Las Forjas de Ignis.": "Get the Heart of the Forge in The Forges of Ignis.",
-"Corazón del mar": "Heart of the sea",
-"Consigue la Perla de Mareth en las profundidades.": "Get the Pearl of Mareth in the depths.",
-"Pulmones de acero": "Lungs of steel",
-"Recoge 15 burbujas de aire.": "Collect 15 air bubbles.",
 "Pies ligeros": "Light feet",
-"Pisa 25 rocas que se desploman.": "Step on 25 collapsing rocks.",
 "Cazaecos": "Echo hunter",
-"Recoge 60 ecos flotantes en los Senderos.": "Collect 60 floating echoes on the Paths.",
-"Sin un rasguño": "Not a scratch",
-"Termina un Sendero sin perder ningún corazón.": "Finish a Path without losing a heart.",
-"Estilo propio": "Own style",
-"Cambia el aspecto de tu personaje.": "Change your character's look.",
 "Cargando kart…": "Loading kart…",
 "Servidor de salas no disponible": "Room server unavailable",
 "Sala no disponible, se usa el canal local": "Room unavailable, using the local channel",
-"El código no es de Ecos de Aethra.": "The code isn't from this game.",
+"El código no es de Kart Destruction.": "The code isn't from this game.",
 "El código está incompleto o dañado.": "The code is incomplete or damaged.",
 "El código no tiene una partida válida.": "The code doesn't have a valid save.",
 "pieza 3D": "3D part",
@@ -1991,7 +1867,15 @@ export const EXACT = {
 "GOLPE": "HIT",
 "PULSO": "PULSE",
 "Llevas:": "Your ride:",
-"Llevas": "Your ride"
+"Llevas": "Your ride",
+"Chispa": "Sparky",
+"Barón Negro": "Black Baron",
+"Fortaleza Oscura": "Dark Fortress",
+"Buceadora de los arrecifes: nada como corre.": "Reef diver: swims as fast as she drives.",
+"Herrera del volcán: arregla todo a martillazos.": "Volcano blacksmith: fixes everything with a hammer.",
+"El abuelo más veloz del desguace.": "The fastest grandpa in the junkyard.",
+"La sombra que imita a los pilotos.": "The shadow that copies the drivers.",
+"No se pudieron cargar los personajes animados; se usan los de formas simples.": "Couldn't load the animated characters; using simple ones."
 };
 export const TPL = [
 [
@@ -2055,8 +1939,8 @@ export const TPL = [
 "Break its barrier: use the light pulse {x} near it, or reflect an orb with the shield {x}."
 ],
 [
-"Elige un nombre, un lema y diseña tu escudo. Cuesta ✧ {x} Ecos (unirse a una es gratis).",
-"Choose a name, a motto and design your crest. It costs ✧ {x} Echoes (joining one is free)."
+"Elige un nombre, un lema y diseña tu escudo. Cuesta ✧ {x} Monedas (unirse a una es gratis).",
+"Choose a name, a motto and design your crest. It costs ✧ {x} Coins (joining one is free)."
 ],
 [
 "🏁 Carrera: 1.º {x} · 2.º {x} · 🏆 Copa: {x} · 💥 Destrucción: 1.º {x} · 2.º {x} · 🏅 Cada logro nuevo: {x}",
@@ -2187,6 +2071,10 @@ export const TPL = [
 "✔ {x}'s account recovered. Loading your save…"
 ],
 [
+"{x} / {x} · Premio: {x} Monedas y {x} puntos de temporada",
+"{x} / {x} · Prize: {x} Coins and {x} season points"
+],
+[
 "¡Va a dar un puñetazo! Sal del círculo rojo {x}",
 "It's going to punch! Get out of the red circle {x}"
 ],
@@ -2215,12 +2103,16 @@ export const TPL = [
 "A root came out! Hit its glowing knot {x}"
 ],
 [
-"{x} / {x} · Premio: {x} Ecos y {x} puntos de temporada",
-"{x} / {x} · Prize: {x} Echoes and {x} season points"
+"🔒 Cómpralo primero (✧ {x} Monedas o 💎 {x} Gemas)",
+"🔒 Buy it first (✧ {x} Coins or 💎 {x} Gems)"
 ],
 [
 "🔒 Primero desbloquea un vehículo de Nivel {x}",
 "🔒 First unlock a Tier {x} vehicle"
+],
+[
+"¡Corre conmigo en Kart Destruction! Sala {x}",
+"Race me in Kart Destruction! Room {x}"
 ],
 [
 "¡Listo! Llegaron {x} {x}: tócala en «Continuar»",
@@ -2231,6 +2123,10 @@ export const TPL = [
 "· 🔒 {x} (you have {x}) · or 💎 {x} Gems in the shop"
 ],
 [
+"Cómpralo primero (✧ {x} Monedas o 💎 {x} Gemas)",
+"Buy it first (✧ {x} Coins or 💎 {x} Gems)"
+],
+[
 "Primero desbloquea un vehículo de Nivel {x}",
 "First unlock a Tier {x} vehicle"
 ],
@@ -2239,20 +2135,8 @@ export const TPL = [
 "Playing as {x} · change it in «Continue»"
 ],
 [
-"🔒 Cómpralo primero (✧ {x} Ecos o 💎 {x} Gemas)",
-"🔒 Buy it first (✧ {x} Echoes or 💎 {x} Gems)"
-],
-[
-"¡Corre conmigo en Ecos de Aethra! Sala {x}",
-"Race me in Kart Destruction! Room {x}"
-],
-[
 "Tu mejor: {x} pts · {x} · puesto {x}.º general{x}",
 "Your best: {x} pts · {x} · rank {x} overall{x}"
-],
-[
-"Cómpralo primero (✧ {x} Ecos o 💎 {x} Gemas)",
-"Buy it first (✧ {x} Echoes or 💎 {x} Gems)"
 ],
 [
 "🎲 Perdiste el desafío: {x} se lleva tu {x}.",
@@ -2351,6 +2235,14 @@ export const TPL = [
 "🔒 You need {x} power points ({x}/{x})"
 ],
 [
+"· 🔒 Cuesta ✧ {x} Monedas o 💎 {x} Gemas",
+"· 🔒 Costs ✧ {x} Coins or 💎 {x} Gems"
+],
+[
+"🎯 Desafío cumplido: {x} · +{x} Monedas",
+"🎯 Challenge complete: {x} · +{x} Coins"
+],
+[
 "¡Ganaste el desafío! Te llevas {x}.",
 "You won the challenge! You take {x}."
 ],
@@ -2365,6 +2257,10 @@ export const TPL = [
 [
 "Destroza {x} con el ataque especial",
 "Wreck {x} with the special attack"
+],
+[
+"Fragmentos de Muelle Nublado: {x}/{x}",
+"Cloud Docks fragments: {x}/{x}"
 ],
 [
 "{x} Pista: {x} · kart: {x} · premio: ✧ {x}.",
@@ -2391,12 +2287,12 @@ export const TPL = [
 "You need {x} power points ({x}/{x})"
 ],
 [
-"🏆 Nuevo trofeo en tu vitrina: {x}{x}",
-"🏆 New trophy in your case: {x}{x}"
+"Desafío cumplido: {x} · +{x} Monedas",
+"Challenge complete: {x} · +{x} Coins"
 ],
 [
-"Fragmentos de Puerto Bruma: {x}/{x}",
-"Misty Port fragments: {x}/{x}"
+"🏆 Nuevo trofeo en tu vitrina: {x}{x}",
+"🏆 New trophy in your case: {x}{x}"
 ],
 [
 "¡Sin barrera! Golpéalo ahora {x}",
@@ -2407,16 +2303,12 @@ export const TPL = [
 "First a Tier {x} vehicle"
 ],
 [
-"· 🔒 Cuesta ✧ {x} Ecos o 💎 {x} Gemas",
-"· 🔒 Costs ✧ {x} Echoes or 💎 {x} Gems"
-],
-[
-"🎯 Desafío cumplido: {x} · +{x} Ecos",
-"🎯 Challenge complete: {x} · +{x} Echoes"
-],
-[
 "¡Hola, {x}! Tu partida está aquí",
 "Hi, {x}! Your save is here"
+],
+[
+"+{x} Monedas por tu daño al jefe",
+"+{x} Coins for your damage to the boss"
 ],
 [
 "· 🔒 {x} (con Gemas la tienes ya)",
@@ -2431,20 +2323,16 @@ export const TPL = [
 "Finish {x} races on the podium"
 ],
 [
-"Reliquia de Aethra ({x}/{x}) · +{x} ✧",
-"Relic of Aethra ({x}/{x}) · +{x} ✧"
-],
-[
-"Vuelve con Marta: {x} os espera",
-"Go back to Marta: {x} awaits"
-],
-[
 "Reúne {x} Piezas especiales ({x}/{x})",
 "Collect {x} Special Pieces ({x}/{x})"
 ],
 [
 "Tu mejor resultado: {x}.º lugar",
 "Your best result: {x} place"
+],
+[
+"Cuesta ✧ {x} Monedas o 💎 {x} Gemas",
+"Costs ✧ {x} Coins or 💎 {x} Gems"
 ],
 [
 "{x} pts esta semana · {x} en total",
@@ -2455,12 +2343,16 @@ export const TPL = [
 "New trophy in your case: {x}{x}"
 ],
 [
+"{x} Monedas por tu daño al jefe",
+"{x} Coins for your damage to the boss"
+],
+[
 "Juega {x} rondas de Destrucción",
 "Play {x} rounds of Destruction"
 ],
 [
-"Desafío cumplido: {x} · +{x} Ecos",
-"Challenge complete: {x} · +{x} Echoes"
+"Vuelve con Vera: {x} os espera",
+"Go back to Vera: {x} awaits"
 ],
 [
 "{x} +{x} {x} del evento «{x}» · llevas {x}",
@@ -2487,20 +2379,8 @@ export const TPL = [
 "{x} took down The Shredder!"
 ],
 [
-"+{x} Ecos por tu daño al jefe",
-"+{x} Echoes for your damage to the boss"
-],
-[
 "Fragmentos encontrados: {x}/{x}",
 "Fragments found: {x}/{x}"
-],
-[
-"Cuesta ✧ {x} Ecos o 💎 {x} Gemas",
-"Costs ✧ {x} Echoes or 💎 {x} Gems"
-],
-[
-"{x} Ecos por tu daño al jefe",
-"{x} Echoes for your damage to the boss"
 ],
 [
 "· {x}.º en {x} · llevas 💥 {x} en {x} {x}",
@@ -2535,6 +2415,10 @@ export const TPL = [
 "· {x} · paint {x} · trail {x}"
 ],
 [
+"✧ {x} Monedas (te faltan {x})",
+"✧ {x} Coins (you need {x} more)"
+],
+[
 "Desafíos de hoy · {x} de 3",
 "Today's challenges · {x} of 3"
 ],
@@ -2545,6 +2429,10 @@ export const TPL = [
 [
 "los {x} lugares que falten",
 "the {x} missing spots"
+],
+[
+"{x} · {x} vueltas · +{x} Monedas",
+"{x} · {x} laps · +{x} Coins"
 ],
 [
 "{x}.º en {x} (+{x} puntos) · vas",
@@ -2595,12 +2483,20 @@ export const TPL = [
 "Laser beam! Jump it {x}"
 ],
 [
+"✧ {x} Monedas o 💎 {x} Gemas",
+"✧ {x} Coins or 💎 {x} Gems"
+],
+[
 "{x} de {x} · 🔒 Kart secreto",
 "{x} of {x} · 🔒 Secret kart"
 ],
 [
 "{x} · pintura {x} · estela {x}",
 "{x} · paint {x} · trail {x}"
+],
+[
+"{x} Monedas (te faltan {x})",
+"{x} Coins (you need {x} more)"
 ],
 [
 "✧ {x} · toca para probar",
@@ -2635,8 +2531,8 @@ export const TPL = [
 "Finish on the podium in the {x}"
 ],
 [
-"✧ {x} Ecos (te faltan {x})",
-"✧ {x} Echoes (you need {x} more)"
+"Comprar · ✧ {x} Monedas",
+"Buy · ✧ {x} Coins"
 ],
 [
 "Ahora corres con el {x}",
@@ -2647,10 +2543,6 @@ export const TPL = [
 "⭐ Season level {x}: {x}"
 ],
 [
-"{x} · {x} vueltas · +{x} Ecos",
-"{x} · {x} laps · +{x} Echoes"
-],
-[
 "{x}/{x} · {x} para continuar",
 "{x}/{x} · {x} to continue"
 ],
@@ -2659,12 +2551,28 @@ export const TPL = [
 "Now you play as {x}: {x}"
 ],
 [
+"{x} Monedas o 💎 {x} Gemas",
+"{x} Coins or 💎 {x} Gems"
+],
+[
 "{x} · toca para probar",
 "{x} · tap to try"
 ],
 [
+"Fundar · ✧ {x} Monedas",
+"Found · ✧ {x} Coins"
+],
+[
+"{x}Premio: +{x} Monedas ·",
+"{x}Prize: +{x} Coins ·"
+],
+[
 "🎨 Pinturas para tu {x}",
 "🎨 Paints for your {x}"
+],
+[
+"Reliquia ({x}/{x}) · +{x} ✧",
+"Relic ({x}/{x}) · +{x} ✧"
 ],
 [
 "Finales vistos: {x}/2",
@@ -2679,16 +2587,12 @@ export const TPL = [
 "You have {x} of 5 extra"
 ],
 [
+"Te faltan {x} Monedas",
+"You need {x} more Coins"
+],
+[
 "¡{x} para tu vitrina!",
 "{x} for your trophy case!"
-],
-[
-"✧ {x} Ecos o 💎 {x} Gemas",
-"✧ {x} Echoes or 💎 {x} Gems"
-],
-[
-"{x} Ecos (te faltan {x})",
-"{x} Echoes (you need {x} more)"
 ],
 [
 "{x} mejorada a nivel {x}",
@@ -2723,16 +2627,20 @@ export const TPL = [
 "{x} Race the event"
 ],
 [
-"Comprar · ✧ {x} Ecos",
-"Buy · ✧ {x} Echoes"
-],
-[
 "✔ ¡Bienvenido a {x}!",
 "✔ Welcome to {x}!"
 ],
 [
 "Tu nick ahora es {x}",
 "Your nick is now {x}"
+],
+[
+"{x}Premio: +{x} Monedas{x}{x}",
+"{x}Prize: +{x} Coins{x}{x}"
+],
+[
+"Premio: +{x} Monedas",
+"Prize: +{x} Coins"
 ],
 [
 "{x} entró a la arena",
@@ -2755,16 +2663,8 @@ export const TPL = [
 "{x} for your trophy case"
 ],
 [
-"{x} Ecos o 💎 {x} Gemas",
-"{x} Echoes or 💎 {x} Gems"
-],
-[
 "👥 {x}/30 miembros ·",
 "👥 {x}/30 members ·"
-],
-[
-"Fundar · ✧ {x} Ecos",
-"Found · ✧ {x} Echoes"
 ],
 [
 "{x} entró a la sala",
@@ -2773,10 +2673,6 @@ export const TPL = [
 [
 "la CPU completa {x}",
 "the CPU fills {x}"
-],
-[
-"{x}Premio: +{x} Ecos ·",
-"{x}Prize: +{x} Echoes ·"
 ],
 [
 "¡Podio! {x}.º lugar",
@@ -2791,16 +2687,16 @@ export const TPL = [
 "You wrecked {x}!"
 ],
 [
+"{x} {x} · {x} · +{x} Monedas",
+"{x} {x} · {x} · +{x} Coins"
+],
+[
 "el kart secreto {x}",
 "the secret kart {x}"
 ],
 [
 "Te faltan {x} Gemas",
 "You need {x} more Gems"
-],
-[
-"Te faltan {x} Ecos",
-"You need {x} more Echoes"
 ],
 [
 "Última copia: {x}.",
@@ -2849,14 +2745,6 @@ export const TPL = [
 [
 "{x} dio la salida",
 "{x} started the race"
-],
-[
-"{x}Premio: +{x} Ecos{x}{x}",
-"{x}Prize: +{x} Echoes{x}{x}"
-],
-[
-"Premio: +{x} Ecos",
-"Prize: +{x} Echoes"
 ],
 [
 "☠ {x} quedó fuera",
@@ -2927,8 +2815,8 @@ export const TPL = [
 "{x}You beat {x}!"
 ],
 [
-"{x} {x} · {x} · +{x} Ecos",
-"{x} {x} · {x} · +{x} Echoes"
+"{x} {x} · +{x} Monedas",
+"{x} {x} · +{x} Coins"
 ],
 [
 "¡Le diste a {x}!",
@@ -3003,6 +2891,10 @@ export const TPL = [
 "You got: {x}"
 ],
 [
+"✧ +{x} Monedas",
+"✧ +{x} Coins"
+],
+[
 "Siguiente: {x}",
 "Next: {x}"
 ],
@@ -3043,12 +2935,20 @@ export const TPL = [
 "Stay on {x}"
 ],
 [
+"{x} como Lila",
+"{x} as Lila"
+],
+[
 "· récord: {x}",
 "· record: {x}"
 ],
 [
 "Logros de {x}",
 "{x}'s achievements"
+],
+[
+"✧ {x} Monedas",
+"✧ {x} Coins"
 ],
 [
 "Planeo +{x} %",
@@ -3123,10 +3023,6 @@ export const TPL = [
 "{x} passed you!"
 ],
 [
-"{x} {x} · +{x} Ecos",
-"{x} {x} · +{x} Echoes"
-],
-[
 "el piloto {x}",
 "the driver {x}"
 ],
@@ -3141,10 +3037,6 @@ export const TPL = [
 [
 "Misión «{x}»",
 "Mission «{x}»"
-],
-[
-"{x} como Lía",
-"{x} as Lía"
 ],
 [
 "+{x} de daño",
@@ -3195,12 +3087,16 @@ export const TPL = [
 "{x} to level {x}"
 ],
 [
+"+{x} Monedas",
+"+{x} Coins"
+],
+[
 "Bajar a {x}",
 "Lower to {x}"
 ],
 [
-"✧ +{x} Ecos",
-"✧ +{x} Echoes"
+"{x} Monedas",
+"{x} Coins"
 ],
 [
 "Partida {x}",
@@ -3299,10 +3195,6 @@ export const TPL = [
 "You have {x}"
 ],
 [
-"✧ {x} Ecos",
-"✧ {x} Echoes"
-],
-[
 "Piloto {x}",
 "{x} driver"
 ],
@@ -3369,14 +3261,6 @@ export const TPL = [
 [
 "Ganó {x}.",
 "{x} won."
-],
-[
-"+{x} Ecos",
-"+{x} Echoes"
-],
-[
-"{x} Ecos",
-"{x} Echoes"
 ],
 [
 "Kart {x}",
