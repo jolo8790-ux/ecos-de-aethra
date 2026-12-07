@@ -216,8 +216,8 @@
 1715	Couldn't send to the ranking
 1716	Harbor Sailer
 1717	The port kart: blue wood, a helm and a sail. Balanced in everything.
-1718	Kitty Hot Rod
-1719	Whiskers' blue hot rod: exposed engine and chrome exhausts. Flies on straights, struggles in turns.
+1718	Grumpy Hot Rod
+1719	Grumpy's blue hot rod: exposed engine and chrome exhausts. Flies on straights, struggles in turns.
 1720	Doggy Rocket
 1721	Turbo's red rocket. Its boost is the longest of all, but it's slow in turns.
 1722	Nuts Off-Roader

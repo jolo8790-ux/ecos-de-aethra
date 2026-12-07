@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { LANG, setLang } from './i18n.js'; // inglés / español (traduce lo que se ve; ver i18n.js)
+import { LANG, setLang } from './i18n.js';
+import { portal } from './portal.js'; // Poki (anuncios y avisos de juego); fuera del portal no hace nada // inglés / español (traduce lo que se ve; ver i18n.js)
 import { Input } from './input.js';
 import { trophyUrl } from './assetver.js';
 import { RaceBackdrop } from './racebg.js';
@@ -361,7 +362,7 @@ Promise.all([
     .catch(e => { console.warn('No se pudieron cargar los personajes animados; se usan los de formas simples.', e); }),
   (KD ? loadPropIds(['barril', 'caja', 'cristales', 'roca', 'seta']).then(() => { pProps = 1; }) /* Kart Destruction: solo lo que usan pistas y arenas (el resto se baja cuando haga falta) */
     : loadProps(p => { pProps = p; showLoad(); })).catch(e => console.warn('Sin modelos de escenario', e)),
-]).finally(() => { charsReady = true; $('loading').classList.add('hidden'); $('bContinue').disabled = $('bNew').disabled = false; $('bKdStart').disabled = false; $('bKdStart').textContent = 'START'; });
+]).finally(() => { charsReady = true; $('loading').classList.add('hidden'); $('bContinue').disabled = $('bNew').disabled = false; $('bKdStart').disabled = false; $('bKdStart').textContent = 'START'; portal.loaded(); });
 
 // ---------- zonas ----------
 function loadZone(id, checkpointId) {
@@ -2367,7 +2368,7 @@ function openTrophies(from) {
   $(from).classList.add('hidden'); $('trophies').classList.remove('hidden');
 }
 $('bTrophyBack').onclick = () => { $('trophies').classList.add('hidden'); $(trophyFrom.from).classList.remove('hidden'); };
-$('bSettingsBack').onclick = () => showPausePanel('main');
+$('bSettingsBack').onclick = () => { if (kdSetFrom) { $('pause').classList.add('hidden'); $(kdSetFrom).classList.remove('hidden'); kdSetFrom = null; $('pauseTitle').textContent = 'Pausa'; showPausePanel('main'); return; } showPausePanel('main'); };
 $('bSaveMenu').onclick = () => { $('exportCode').value = exportCode(save); $('importCode').value = ''; $('saveMsg').textContent = ''; showPausePanel('save'); };
 $('bSaveBack').onclick = () => showPausePanel('main');
 $('bTitle').onclick = () => { if (endless.active) { if (endless.inZone) stopEndlessInZone(true); else stopEndless(); } writeSave(save); if (dialog) closeDialog(false); endChallenge(); state = 'title'; music.play('title'); music.ambient(null); $('objective').classList.add('hidden'); $('compass').classList.add('hidden'); marker.visible = false; showOverlay('title'); refreshTitle(); if (loadSave()) openHub(); };
@@ -2481,6 +2482,7 @@ let fpsAcc = 0, fpsN = 0, fps = 0;
 
 let frameErrors = 0;
 function frame() {
+  if (portal.name) portal.tick(!document.hidden && ((race.active && !race.paused && (race.phase === 'race' || race.phase === 'count')) || (derby.active && !derby.paused && !derby.over)));
   if ((frame.n = (frame.n || 0) + 1) % 15 === 0 && window.__fitView) window.__fitView();
   if (state === 'play' || state === 'race' || state === 'derby' || state === 'arena') protectSec += Math.min(0.1, clock.elapsedTime - (frame.e || 0)); frame.e = clock.elapsedTime;
   { const nowF = performance.now(); if (frame.t && nowF - frame.t > 450 && !document.hidden && slowN++ < 30) crumb('cuadro lento ' + Math.round(nowF - frame.t) + 'ms ' + state + (window.__lastLoad ? ' · cargó ' + window.__lastLoad : '')); }
@@ -4462,6 +4464,14 @@ function quickMode(mode) {
 function kdMenu() { titlePanel(null); quickMode(raceUI.mode === 'derby' ? 'derby' : 'race'); }
 $('bKdStart').onclick = () => { audio.unlock(); music.init(); music.play('title'); kdMenu(); if (charLib) addHDChars(charLib).catch(() => {}); /* pilotos HD: se bajan ya con el menú abierto */ };
 $('bKdLogin').onclick = () => $('bLogin').click();
+// portal (Poki): pausa publicitaria antes de cada carrera o ronda contra la CPU (en línea no: el semáforo es para todos)
+portal.init({ mute: on => { if (on) { audio.volume = 0; music.setVolume(0); } else applySettings(); } });
+for (const G of [race, derby]) { const st = G.start.bind(G); G.start = o => { if (!portal.name || (o && (o.online || o.net))) return st(o); portal.breakThen(() => st(o)); }; }
+// Ajustes desde la portada y el menú (sin entrar a una carrera)
+let kdSetFrom = null;
+function kdSettings(from) { kdSetFrom = from; $('pauseTitle').textContent = '⚙️ Ajustes'; $(from).classList.add('hidden'); $('pause').classList.remove('hidden'); showPausePanel('settings'); audio.play('open'); }
+$('bKdSet').onclick = () => { audio.unlock(); kdSettings('title'); };
+$('bRaceSet').onclick = () => kdSettings('raceMenu');
 $('bKdLang').textContent = LANG === 'en' ? '🌐 Español' : '🌐 English'; $('bKdLang').onclick = () => setLang(LANG === 'en' ? 'es' : 'en');
 $('sLang').value = LANG; $('sLang').onchange = e => setLang(e.target.value);
 window.__kdHD = () => charLib && addHDChars(charLib); // pruebas

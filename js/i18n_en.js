@@ -1535,8 +1535,8 @@ export const EXACT = {
 "No se pudo enviar al ranking": "Couldn't send to the ranking",
 "Velero del Puerto": "Harbor Sailer",
 "El kart del puerto: madera azul, timón y vela. Equilibrado en todo.": "The port kart: blue wood, a helm and a sail. Balanced in everything.",
-"Bólido Gatuno": "Kitty Hot Rod",
-"El hot rod azul de Bigotes: motor a la vista y escapes cromados. Vuela en recta, cuesta en las curvas.": "Whiskers' blue hot rod: exposed engine and chrome exhausts. Flies on straights, struggles in turns.",
+"Bólido Gatuno": "Grumpy Hot Rod",
+"El hot rod azul de Bigotes: motor a la vista y escapes cromados. Vuela en recta, cuesta en las curvas.": "Grumpy's blue hot rod: exposed engine and chrome exhausts. Flies on straights, struggles in turns.",
 "Cohete Perruno": "Doggy Rocket",
 "El cohete rojo de Turbo. Su turbo es el más largo de todos, pero frena las curvas.": "Turbo's red rocket. Its boost is the longest of all, but it's slow in turns.",
 "Todoterreno Tuerca": "Nuts Off-Roader",
@@ -1700,7 +1700,7 @@ export const EXACT = {
 "Eléctrica": "Electric",
 "Cometa": "Comet",
 "Quien llevas en la aventura.": "The one you play in the adventure.",
-"Bigotes": "Whiskers",
+"Bigotes": "Grumpy",
 "Gato gruñón: no sonríe ni cuando gana.": "Grumpy cat: doesn't smile even when he wins.",
 "Perro feliz con casco: corre con la lengua afuera.": "Happy dog with a helmet: races with his tongue out.",
 "Tuerca": "Nuts",
@@ -1980,7 +1980,16 @@ export const EXACT = {
 "vez": "time",
 "Kart Destruction": "Kart Destruction",
 "Paquetes": "Packs",
-"META": "FINISH"
+"META": "FINISH",
+"USAR": "USE",
+"FRENO": "BRAKE",
+"DERRAPE": "DRIFT",
+"SALTO": "JUMP",
+"ESCUDO": "SHIELD",
+"ESQUIVA": "DODGE",
+"GARFIO": "GRAPPLE",
+"GOLPE": "HIT",
+"PULSO": "PULSE"
 };
 export const TPL = [
 [

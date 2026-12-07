@@ -68,7 +68,7 @@
 1867	=
 1868	Comet
 1869	The one you play in the adventure.
-1870	Whiskers
+1870	Grumpy
 1871	Grumpy cat: doesn't smile even when he wins.
 1872	Happy dog with a helmet: races with his tongue out.
 1873	Nuts
