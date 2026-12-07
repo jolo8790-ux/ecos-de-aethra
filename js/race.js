@@ -1818,7 +1818,7 @@ export class Race {
     }
     this.tDrift = this.tBrake = false; if (this.ctx.input.resetTouch) this.ctx.input.resetTouch(); this._wrongOn = false; this._wrongSince = 0; { const w = $('raceWrong'); if (w) w.classList.remove('on'); }
     const tip = this.ctx.input.isTouch ? 'Acelera solo · palanca: girar · DERRAPE en curvas · toca el objeto para usarlo (con FRENO, hacia atrás)' : 'W/↑ acelerar · S/↓ frenar · A/D girar · Espacio: derrape · E/J: usar objeto (con S, hacia atrás) · C: mirar atrás';
-    $('raceTip').textContent = ''; $('raceTip').classList.add('hidden'); void tip; this._itemKey = null;
+    { const T = $('raceTip'), on = !!(this.opts && this.opts.tuto); T.textContent = on ? tip : ''; T.classList.toggle('hidden', !on); T.classList.remove('fade'); } this._itemKey = null;
   }
   // golpe contra la baranda: un choque corto de carrocería (grabado), más fuerte cuanto más rápido
   // sonido de una acción física de un corredor: fuerte si eres tú; los rivales cercanos se oyen más bajo y desde su lado

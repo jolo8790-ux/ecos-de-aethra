@@ -1622,7 +1622,11 @@ export const EXACT = {
 "Privacidad": "Privacy",
 "⚠ Este navegador no deja guardar: tu progreso se perderá al cerrar el juego": "⚠ This browser can't save: your progress will be lost when you close the game",
 "Este navegador no deja guardar: tu progreso se perderá al cerrar el juego": "This browser can't save: your progress will be lost when you close the game",
-"Carreras y destrucción": "Races and destruction"
+"Carreras y destrucción": "Races and destruction",
+"Puedes cambiar tu nombre en ⚙️ Ajustes": "You can change your name in ⚙️ Settings",
+"✏️ Tu nombre": "✏️ Your name",
+"✔ Guardado": "✔ Saved",
+"Guardado": "Saved"
 };
 export const TPL = [
 [

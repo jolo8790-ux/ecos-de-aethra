@@ -3349,6 +3349,7 @@ function openRace(from) {
   const sv = from === 'title' ? loadSave() : save; if (!sv) { toast('Crea o carga una partida para correr'); return; }
   if (from === 'title') { save = sv; storeOf(save); applyPartida(); applyHero(); }
   raceUI.from = from; audio.play('open'); loadKarts();
+  if (KD && sv.kdTuto === 1 && !raceUI.tuto) { sv.kdTuto = 2; writeSave(sv); setTimeout(() => { toast(`👤 ${sv.name} · Puedes cambiar tu nombre en ⚙️ Ajustes`); toastT = 5; }, 600); }
   $(from).classList.add('hidden'); $('raceMenu').classList.remove('hidden'); refreshRaceMenu();
 }
 const ATAJO = { seto: '🌿 Atajo con seto: rómpelo con nitro o estrella, o se abre en la última vuelta si no vas primero', llave: '🗝 Atajo con llave: búscala en el aire (rampa o carril colgante) y se abre para ti', peaje: '🎟 Atajo con peaje: pasas pagando con el objeto que lleves', puente: '🌉 Atajo con puente levadizo: cruza cuando la luz esté verde', doble: '🔀 Atajo doble: cada vuelta se abre una entrada distinta (mira el mapa)', riesgo: '⚠ Atajo peligroso: siempre abierto, pero sin barandas y con manchas de barro' };
@@ -4058,7 +4059,7 @@ $('bRaceGo').onclick = async () => {
   if (raceUI.mode === 'evento') { const E = currentEvent(); (derby.endPreview(), race).start({ track: E.tracks.includes(raceUI.evTrack) ? raceUI.evTrack : E.tracks[0], laps: 3, rivals: 7, from: raceUI.from, event: E, items: E.items || null, allGold: !!E.allGold, cpuSkill: E.cpuSkill || 1 }); return; }
   if (raceUI.mode === 'mision') startDuel(DUELS.find(d => d.id === raceUI.duelId) || DUELS[0]);
   else if (cup) (derby.endPreview(), race).start({ track: cup.tracks[0], laps: raceUI.laps, rivals: 7, from: raceUI.from, cup });
-  else (derby.endPreview(), race).start({ track: raceUI.track, laps: raceUI.laps, rivals: raceUI.rivals, from: raceUI.from });
+  else { const tuto = raceUI.tuto; raceUI.tuto = false; (derby.endPreview(), race).start({ track: raceUI.track, laps: raceUI.laps, rivals: raceUI.rivals, from: raceUI.from, ...(tuto ? { tuto: true, cpuSkill: 0.88 } : {}) }); }
 };
 // ---------- Carreras en línea: sala de espera ----------
 // El anfitrión (el primero de la sala por orden de llegada) elige pista, vueltas y CPU, y da la salida.
@@ -4341,6 +4342,7 @@ $('bLoginOk').onclick = async () => {
   const sv = { ...D, cta: { tok: r.tok, id: r.id }, sync: r.guardado || 0 };
   writeSlot(to, sv); setSlot(to); save = sv; storeOf(save); marcarSubido(save); applySlotLook && applySlotLook();
   audio.play('unlock'); toast(`✔ ¡Hola, ${r.nick || r.nombre}! Tu partida está aquí`); toastT = 5;
+  if (KD) { refreshTitle(); titlePanel(null); kdMenu(); return; }
   refreshTitle(); titlePanel('hubPanel'); openHub();
 };
 $('hubPin').onclick = () => { audio.unlock(); openSocial('title', 'cuenta'); };
@@ -4448,6 +4450,7 @@ $('bHubRace').onclick = () => { audio.unlock(); openRace('title'); };
 function quickMode(mode) {
   audio.unlock(); music.init();
   if (!loadSave()) { const first = listSaves()[0]; if (first) { setSlot(first.n); applySlotLook && applySlotLook(); } }
+  if (KD && !loadSave()) { kdFirstRun(); return; }
   if (!loadSave()) { nueva.quick = mode; $('namePanel').querySelector('.stepTag').textContent = 'Solo tu nombre y a jugar'; $('nickInput').value = ''; $('nameMsg').textContent = ''; titlePanel('namePanel'); return; }
   if (mode === 'race') { raceUI.mode = raceUI.mode === 'derby' ? 'suelta' : raceUI.mode; openRace('title'); }
   else if (mode === 'derby') { raceUI.mode = 'derby'; openRace('title'); }
@@ -4455,17 +4458,30 @@ function quickMode(mode) {
   else if (mode === 'amigos') openSocial('title', 'amigos');
   else if (mode === 'join') joinRoom();
 }
+// Kart Destruction, primera vez: sin pedir nombre (uno automático, se cambia en Ajustes) y directo a una carrera corta y fácil
+function kdFirstRun() {
+  const slot = freeSlot() || 1, nm = (LANG === 'es' ? 'Piloto ' : 'Driver ') + (1000 + Math.floor(Math.random() * 9000));
+  const sv = newSave({ name: nm, difficulty: 'normal', custom: settings.custom || null }); storeOf(sv); sv.logros = { got: {}, n: {} }; sv.kdTuto = 1;
+  setSlot(slot); writeSlot(slot, sv); refreshTitle();
+  Object.assign(raceUI, { mode: 'suelta', who: 'cpu', track: 'puerto', laps: 2, rivals: 4, tuto: true });
+  openRace('title'); $('bRaceGo').onclick();
+}
 // Kart Destruction: START abre el menú de carreras/destrucción; al terminar una carrera se vuelve a ese menú
 function kdMenu() { titlePanel(null); quickMode(raceUI.mode === 'derby' ? 'derby' : 'race'); }
 $('bKdStart').onclick = () => { audio.unlock(); music.init(); music.play('title'); kdMenu(); if (charLib) addHDChars(charLib).catch(() => {}); /* pilotos HD: se bajan ya con el menú abierto */ };
-$('bKdLogin').onclick = openLogin;
+$('bSetLogin').onclick = () => { const f = kdSetFrom; $('bSettingsBack').click(); if (f === 'raceMenu') $('bRaceBack').click(); openLogin(); };
+$('sName').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); }; $('sName').onkeyup = e => e.stopPropagation();
+$('sName').onchange = () => { const sv = save || loadSave(), el = $('sName'), msg = $('sNameMsg'), nm = el.value.trim().replace(/\s+/g, ' ').slice(0, 16);
+  if (!sv) return; if (!nm) { el.value = sv.name || ''; return; }
+  if (isBad(nm)) { msg.textContent = 'Ese nombre no está permitido. Prueba con otro.'; el.value = sv.name || ''; return; }
+  sv.name = nm; save = sv; writeSave(sv); msg.textContent = '✔ Guardado'; audio.play('uiMove'); };
 if (window.__kdNoSave) setTimeout(() => { toast('⚠ Este navegador no deja guardar: tu progreso se perderá al cerrar el juego'); toastT = 6; }, 1500);
 // portal (Poki): pausa publicitaria antes de cada carrera o ronda contra la CPU (en línea no: el semáforo es para todos)
 portal.init({ mute: on => { if (on) { audio.volume = 0; music.setVolume(0); } else applySettings(); } });
 for (const G of [race, derby]) { const st = G.start.bind(G); G.start = o => { if (!portal.name || (o && (o.online || o.net))) return st(o); portal.breakThen(() => st(o)); }; }
 // Ajustes desde la portada y el menú (sin entrar a una carrera)
 let kdSetFrom = null;
-function kdSettings(from) { kdSetFrom = from; $('pauseTitle').textContent = '⚙️ Ajustes'; $(from).classList.add('hidden'); $('pause').classList.remove('hidden'); showPausePanel('settings'); audio.play('open'); }
+function kdSettings(from) { kdSetFrom = from; $('sName').value = (save && save.name) || ((loadSave() || {}).name) || ''; $('sNameMsg').textContent = ''; $('bSetLogin').classList.toggle('hidden', !from); $('pauseTitle').textContent = '⚙️ Ajustes'; $(from).classList.add('hidden'); $('pause').classList.remove('hidden'); showPausePanel('settings'); audio.play('open'); }
 $('bKdSet').onclick = () => { audio.unlock(); kdSettings('title'); };
 $('bRaceSet').onclick = () => kdSettings('raceMenu');
 // política de privacidad dentro del juego (la misma página que privacy.html, en el idioma elegido)
