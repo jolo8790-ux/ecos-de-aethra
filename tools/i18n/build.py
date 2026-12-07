@@ -37,7 +37,7 @@ if os.path.exists('tools/i18n/live.json'):
     lead2=re.compile(r'^[^\wÁÉÍÓÚÑáéíóúñ¿¡{(«]+')
     live|=set(lead2.sub('',k).strip() for k in live)
     live|=set(extra.keys())
-    exact={k:v for k,v in exact.items() if k in live or len(k)<=12}
+    exact={k:v for k,v in exact.items() if k in live}
     tpl=[p for p in tpl if p[0] in live]
 exact={k:v for k,v in exact.items() if k!=v or k=='Kart Destruction'}
 seen=set(); tpl2=[]
