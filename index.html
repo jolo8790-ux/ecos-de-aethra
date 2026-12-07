@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Kart Destruction</title>
-<meta name="description" content="Aventura y carreras de karts entre islas flotantes. Juega gratis en el navegador, solo o en línea con amigos.">
+<link rel="preload" as="image" href="assets/kd/banner.webp" media="(orientation: landscape)">
+<link rel="preload" as="image" href="assets/kd/banner_v.webp" media="(orientation: portrait)">
+<link rel="preload" as="image" href="assets/kd/logo_kd.webp?v=1">
+<meta name="description" content="Kart races and destruction arenas. Play free in your browser, solo or online with friends.">
 <meta name="theme-color" content="#1a2050">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -35,8 +38,8 @@
 })();
 </script>
 <meta property="og:type" content="website">
-<meta property="og:title" content="Ecos de Aethra">
-<meta property="og:description" content="Aventura y carreras de karts entre islas flotantes. Juega gratis en el navegador, solo o en línea con amigos.">
+<meta property="og:title" content="Kart Destruction">
+<meta property="og:description" content="Kart races and destruction arenas. Play free in your browser, solo or online with friends.">
 <meta property="og:image" content="https://jolo8790-ux.github.io/ecos-de-aethra/assets/portada.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -871,6 +874,7 @@
 
 /* ---------- Kart Destruction: portada con banner, logo y START (sin la aventura) ---------- */
 body.kd #title{background:#120c08 url(assets/kd/banner.webp) center/cover no-repeat}
+body.kd{background:#120c08}
 @media (orientation:portrait){body.kd #title{background-image:url(assets/kd/banner_v.webp)}}
 body.kd #title::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 30%,rgba(0,0,0,.55) 100%);pointer-events:none}
 body.kd #titleCredit, body.kd #bArenaPause, body.kd #bEndlessPause, body.kd #title>.brandRow, body.kd #title>.sub, body.kd #titleMain>*:not(#kdHero):not(#kdCorner), body.kd #hubPanel{display:none!important}
@@ -894,83 +898,83 @@ body.kd #kdHero{display:flex;flex-direction:column;align-items:center;gap:12px;p
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-  "./js/arena.js": "./js/arena.js?v=2612071526",
-  "./js/assetver.js": "./js/assetver.js?v=2612071526",
-  "./js/audio.js": "./js/audio.js?v=2612071526",
-  "./js/autonav.js": "./js/autonav.js?v=2612071526",
-  "./js/avatars.js": "./js/avatars.js?v=2612071526",
-  "./js/camera.js": "./js/camera.js?v=2612071526",
-  "./js/characters.js": "./js/characters.js?v=2612071526",
-  "./js/combat.js": "./js/combat.js?v=2612071526",
-  "./js/comunidad.js": "./js/comunidad.js?v=2612071526",
-  "./js/credits.js": "./js/credits.js?v=2612071526",
-  "./js/cuenta.js": "./js/cuenta.js?v=2612071526",
-  "./js/derby.js": "./js/derby.js?v=2612071526",
-  "./js/derbyfx.js": "./js/derbyfx.js?v=2612071526",
-  "./js/desafios.js": "./js/desafios.js?v=2612071526",
-  "./js/endless.js": "./js/endless.js?v=2612071526",
-  "./js/engine.js": "./js/engine.js?v=2612071526",
-  "./js/fireworks.js": "./js/fireworks.js?v=2612071526",
-  "./js/fx.js": "./js/fx.js?v=2612071526",
-  "./js/garage.js": "./js/garage.js?v=2612071526",
-  "./js/gear.js": "./js/gear.js?v=2612071526",
-  "./js/glbload.js": "./js/glbload.js?v=2612071526",
-  "./js/hazards.js": "./js/hazards.js?v=2612071526",
-  "./js/hd.js": "./js/hd.js?v=2612071526",
-  "./js/heroes.js": "./js/heroes.js?v=2612071526",
-  "./js/i18n.js": "./js/i18n.js?v=2612071526",
-  "./js/i18n_en.js": "./js/i18n_en.js?v=2612071526",
-  "./js/icons.js": "./js/icons.js?v=2612071526",
-  "./js/input.js": "./js/input.js?v=2612071526",
-  "./js/intro.js": "./js/intro.js?v=2612071526",
-  "./js/kartparts.js": "./js/kartparts.js?v=2612071526",
-  "./js/logros.js": "./js/logros.js?v=2612071526",
-  "./js/main.js": "./js/main.js?v=2612071526",
-  "./js/music.js": "./js/music.js?v=2612071526",
-  "./js/navidad.js": "./js/navidad.js?v=2612071526",
-  "./js/net.js": "./js/net.js?v=2612071526",
-  "./js/partmodels.js": "./js/partmodels.js?v=2612071526",
-  "./js/physics.js": "./js/physics.js?v=2612071526",
-  "./js/piezas.js": "./js/piezas.js?v=2612071526",
-  "./js/player.js": "./js/player.js?v=2612071526",
-  "./js/portal.js": "./js/portal.js?v=2612071526",
-  "./js/powers.js": "./js/powers.js?v=2612071526",
-  "./js/props.js": "./js/props.js?v=2612071526",
-  "./js/race.js": "./js/race.js?v=2612071526",
-  "./js/racebg.js": "./js/racebg.js?v=2612071526",
-  "./js/racehaz.js": "./js/racehaz.js?v=2612071526",
-  "./js/raceitems.js": "./js/raceitems.js?v=2612071526",
-  "./js/reef.js": "./js/reef.js?v=2612071526",
-  "./js/report.js": "./js/report.js?v=2612071526",
-  "./js/rig.js": "./js/rig.js?v=2612071526",
-  "./js/save.js": "./js/save.js?v=2612071526",
-  "./js/sea.js": "./js/sea.js?v=2612071526",
-  "./js/seafoes.js": "./js/seafoes.js?v=2612071526",
-  "./js/showroom.js": "./js/showroom.js?v=2612071526",
-  "./js/songs.js": "./js/songs.js?v=2612071526",
-  "./js/thumbs.js": "./js/thumbs.js?v=2612071526",
-  "./js/tienda.js": "./js/tienda.js?v=2612071526",
-  "./js/traps.js": "./js/traps.js?v=2612071526",
-  "./js/trophies.js": "./js/trophies.js?v=2612071526",
-  "./js/vfx.js": "./js/vfx.js?v=2612071526",
-  "./js/world.js": "./js/world.js?v=2612071526",
-  "./js/worldnet.js": "./js/worldnet.js?v=2612071526",
-  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2612071526",
-  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2612071526",
-  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2612071526",
-  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2612071526",
-  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2612071526",
-  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2612071526",
-  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2612071526",
-  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2612071526",
-  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2612071526",
-  "./js/zones/routegen.js": "./js/zones/routegen.js?v=2612071526",
-  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2612071526",
-  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2612071526"
+  "./js/arena.js": "./js/arena.js?v=2612071601",
+  "./js/assetver.js": "./js/assetver.js?v=2612071601",
+  "./js/audio.js": "./js/audio.js?v=2612071601",
+  "./js/autonav.js": "./js/autonav.js?v=2612071601",
+  "./js/avatars.js": "./js/avatars.js?v=2612071601",
+  "./js/camera.js": "./js/camera.js?v=2612071601",
+  "./js/characters.js": "./js/characters.js?v=2612071601",
+  "./js/combat.js": "./js/combat.js?v=2612071601",
+  "./js/comunidad.js": "./js/comunidad.js?v=2612071601",
+  "./js/credits.js": "./js/credits.js?v=2612071601",
+  "./js/cuenta.js": "./js/cuenta.js?v=2612071601",
+  "./js/derby.js": "./js/derby.js?v=2612071601",
+  "./js/derbyfx.js": "./js/derbyfx.js?v=2612071601",
+  "./js/desafios.js": "./js/desafios.js?v=2612071601",
+  "./js/endless.js": "./js/endless.js?v=2612071601",
+  "./js/engine.js": "./js/engine.js?v=2612071601",
+  "./js/fireworks.js": "./js/fireworks.js?v=2612071601",
+  "./js/fx.js": "./js/fx.js?v=2612071601",
+  "./js/garage.js": "./js/garage.js?v=2612071601",
+  "./js/gear.js": "./js/gear.js?v=2612071601",
+  "./js/glbload.js": "./js/glbload.js?v=2612071601",
+  "./js/hazards.js": "./js/hazards.js?v=2612071601",
+  "./js/hd.js": "./js/hd.js?v=2612071601",
+  "./js/heroes.js": "./js/heroes.js?v=2612071601",
+  "./js/i18n.js": "./js/i18n.js?v=2612071601",
+  "./js/i18n_en.js": "./js/i18n_en.js?v=2612071601",
+  "./js/icons.js": "./js/icons.js?v=2612071601",
+  "./js/input.js": "./js/input.js?v=2612071601",
+  "./js/intro.js": "./js/intro.js?v=2612071601",
+  "./js/kartparts.js": "./js/kartparts.js?v=2612071601",
+  "./js/logros.js": "./js/logros.js?v=2612071601",
+  "./js/main.js": "./js/main.js?v=2612071601",
+  "./js/music.js": "./js/music.js?v=2612071601",
+  "./js/navidad.js": "./js/navidad.js?v=2612071601",
+  "./js/net.js": "./js/net.js?v=2612071601",
+  "./js/partmodels.js": "./js/partmodels.js?v=2612071601",
+  "./js/physics.js": "./js/physics.js?v=2612071601",
+  "./js/piezas.js": "./js/piezas.js?v=2612071601",
+  "./js/player.js": "./js/player.js?v=2612071601",
+  "./js/portal.js": "./js/portal.js?v=2612071601",
+  "./js/powers.js": "./js/powers.js?v=2612071601",
+  "./js/props.js": "./js/props.js?v=2612071601",
+  "./js/race.js": "./js/race.js?v=2612071601",
+  "./js/racebg.js": "./js/racebg.js?v=2612071601",
+  "./js/racehaz.js": "./js/racehaz.js?v=2612071601",
+  "./js/raceitems.js": "./js/raceitems.js?v=2612071601",
+  "./js/reef.js": "./js/reef.js?v=2612071601",
+  "./js/report.js": "./js/report.js?v=2612071601",
+  "./js/rig.js": "./js/rig.js?v=2612071601",
+  "./js/save.js": "./js/save.js?v=2612071601",
+  "./js/sea.js": "./js/sea.js?v=2612071601",
+  "./js/seafoes.js": "./js/seafoes.js?v=2612071601",
+  "./js/showroom.js": "./js/showroom.js?v=2612071601",
+  "./js/songs.js": "./js/songs.js?v=2612071601",
+  "./js/thumbs.js": "./js/thumbs.js?v=2612071601",
+  "./js/tienda.js": "./js/tienda.js?v=2612071601",
+  "./js/traps.js": "./js/traps.js?v=2612071601",
+  "./js/trophies.js": "./js/trophies.js?v=2612071601",
+  "./js/vfx.js": "./js/vfx.js?v=2612071601",
+  "./js/world.js": "./js/world.js?v=2612071601",
+  "./js/worldnet.js": "./js/worldnet.js?v=2612071601",
+  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2612071601",
+  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2612071601",
+  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2612071601",
+  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2612071601",
+  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2612071601",
+  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2612071601",
+  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2612071601",
+  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2612071601",
+  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2612071601",
+  "./js/zones/routegen.js": "./js/zones/routegen.js?v=2612071601",
+  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2612071601",
+  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2612071601"
 } }
 </script>
 </head>
-<body>
+<body class="kd">
 <div id="tdSplash" class="hidden" aria-label="Think Digital Animation Studio">
   <video id="tdVideo" src="assets/app/td_intro.mp4" poster="assets/app/td_poster.jpg" playsinline webkit-playsinline preload="none"></video>
 </div>
@@ -1080,12 +1084,13 @@ window.__tdPlay = () => new Promise(res => {
 </div>
 
 <div class="overlay" id="title">
-  <div class="brandRow"><img class="brandLogo" src="assets/app/logo_badge.png?v=7" alt="" draggable="false"><h1>Ecos de Aethra</h1></div>
+  <div class="brandRow"><img class="brandLogo" src="assets/app/logo_badge.png?v=7" alt="" draggable="false"><h1>Kart Destruction</h1></div>
   <p class="sub">Una aventura entre las nubes</p>
   <p class="sub" id="loading" style="margin-bottom:12px">Cargando personajes…</p>
   <div class="menu" id="titleMain">
     <div id="kdHero"><img class="kdLogo" src="assets/kd/logo_kd.webp?v=1" alt="Kart Destruction" draggable="false"><button class="btn" id="bKdStart" disabled>Cargando…</button><button class="btn alt small" id="bKdLogin">🔑 Tengo cuenta</button></div>
     <div id="kdCorner"><button class="btn alt small" id="bKdSet">⚙️</button><button class="btn alt small" id="bKdLang" data-noi18n></button></div>
+    <script>/* antes de que cargue el juego: la portada ya en el idioma del jugador (i18n.js se encarga del resto) */(function(){var l=null;try{l=localStorage.getItem("kd_lang")}catch(e){}var q=/[?&]lang=(en|es)\b/.exec(location.search);l=(q&&q[1])||l||(/^es\b/i.test(navigator.language||"")?"es":"en");if(l==="en"){document.getElementById("bKdStart").textContent="Loading…";document.getElementById("bKdLogin").textContent="🔑 I have an account";}})();</script>
     <div class="moveBox hidden" id="moveBox"></div>
     <div class="menuSec">📖 Aventura</div>
     <div class="row2 advRow"><button class="btn" id="bContinue">Continuar</button><button class="btn" id="bNew">Nueva partida</button><button class="btn alt loginBtn" id="bLogin" title="Entrar con tu nick y PIN desde otro dispositivo">🔑 Tengo cuenta</button></div>
@@ -1442,6 +1447,6 @@ window.__tdPlay = () => new Promise(res => {
   </div>
 </div>
 
-<script type="module" src="js/main.js?v=2612071526"></script>
+<script type="module" src="js/main.js?v=2612071601"></script>
 </body>
 </html>
