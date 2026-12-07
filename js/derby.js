@@ -1934,6 +1934,7 @@ export class Derby {
 
   // ---------- interfaz (usa la de las carreras) ----------
   _hud(on) {
+    { const T = document.getElementById('raceTip'); if (T) { T.textContent = ''; T.classList.add('hidden'); } }
     document.body.classList.toggle('racing', on); document.body.classList.toggle('derby', on); document.body.classList.remove('starting');
     $('raceHud').classList.toggle('hidden', !on); $('raceEnd').classList.add('hidden'); $('racePause').classList.add('hidden');
     if (on) {
