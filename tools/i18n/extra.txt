@@ -35,3 +35,5 @@ ESQUIVA	DODGE
 GARFIO	GRAPPLE
 GOLPE	HIT
 PULSO	PULSE
+Llevas:	Your ride:
+Llevas	Your ride

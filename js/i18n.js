@@ -23,7 +23,8 @@ const ord0 = n => { const v = +n % 100; return n + (v > 10 && v < 14 ? 'th' : ({
 const fix = s => s.replace(/^\.[ºª](?=\/)/, '').replace(/(\d+)\.º/g, (m, n) => ord(n)).replace(/(\d+)\.ª/g, (m, n) => ord(n));
 
 const SPANISH = /[áéíóúñ¿¡]|\b(de|la|el|los|las|con|para|tu|tus|que|sin|del|una|un|en|y|se|al|por|es|más)\b/i;
-const grp = g => { const k = g.trim(); if (!k) return g; const t2 = MAP.get(k); if (t2 !== undefined) return g.replace(k, t2); const c = SPANISH.test(k) ? core(k, true) : k; return c == null ? null : g.replace(k, c); };
+const grp = g => { const k = g.trim(); if (!k) return g; const t2 = MAP.get(k); if (t2 !== undefined) return g.replace(k, t2);
+  { const t3 = MAP.get(k[0].toUpperCase() + k.slice(1)); if (t3 !== undefined && k[0] !== k[0].toUpperCase()) return g.replace(k, t3.toLowerCase()); } /* «pintura noche» → «paint night» */ const c = SPANISH.test(k) ? core(k, true) : k; return c == null ? null : g.replace(k, c); };
 function core(s, inner) {
   const k = s.replace(/\s+/g, ' ');
   const e = MAP.get(k); if (e !== undefined) return e;

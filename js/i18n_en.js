@@ -1989,7 +1989,9 @@ export const EXACT = {
 "ESQUIVA": "DODGE",
 "GARFIO": "GRAPPLE",
 "GOLPE": "HIT",
-"PULSO": "PULSE"
+"PULSO": "PULSE",
+"Llevas:": "Your ride:",
+"Llevas": "Your ride"
 };
 export const TPL = [
 [
