@@ -15,7 +15,7 @@ import { DESAFIOS, medalFor, BASE_DESAFIOS } from './zones/desafios.js';
 let challenge = null;
 const writeSave = s => challenge ? true : writeSaveRaw(s);
 import { FX } from './fx.js';
-import { loadCharacterLibrary, createCharacter, customLook, CUSTOM, DEFAULT_CUSTOM, auraOf } from './characters.js';
+import { loadCharacterLibrary, addHDChars, createCharacter, customLook, CUSTOM, DEFAULT_CUSTOM, auraOf } from './characters.js';
 import { loadProps } from './props.js';
 import { Race, TRACKS, RACE_LAPS, driverLook, recKey, trackSvg } from './race.js';
 import { decalTex } from './derbyfx.js';
@@ -28,7 +28,8 @@ import { AVATARS, AVATAR_LOCKS, avatarOk, avatarSrc } from './avatars.js';
 import { TROPHIES, MEDALS, trophyById, trophiesOf, addTrophy, trophyLabel, TrophyViewer } from './trophies.js';
 import { KARTS, STATS, UP_COST, PAINTS, TRAILS, PARTS, DRIVERS, RETOS, retoOk, newUnlocks, garageOf, kartById, kartPoints, kartCfg, EVENTS, currentEvent, evPoints } from './garage.js';
 import { loadPropIds, loadPropSeq, hasProp, setLoadBusy } from './props.js';
-import { initNavidad, xmasSeason } from './navidad.js'; // adornos de temporada (se pueden apagar en Ajustes)
+import { initNavidad, xmasSeason } from './navidad.js';
+const KD = true; document.body.classList.add('kd'); // Kart Destruction: solo carreras y destrucción (sin la aventura) // adornos de temporada (se pueden apagar en Ajustes)
 import { Showroom } from './showroom.js';
 import { thumbInto } from './thumbs.js';
 import { kartPartThumb } from './kartparts.js';
@@ -346,7 +347,7 @@ function showIntro() {
   });
   Object.assign(introRun, { skip: r.skip, finish: r.finish });
 }
-if (!navigator.webdriver && !/[?&]nointro/.test(location.search)) showIntro(); // la apertura del estudio sale al tocar «Comenzar» (ver intro.js)
+if (!KD && !navigator.webdriver && !/[?&]nointro/.test(location.search)) showIntro(); // la apertura del estudio sale al tocar «Comenzar» (ver intro.js)
 
 // ---------- carga de personajes animados ----------
 let charsReady = false;
@@ -354,11 +355,12 @@ $('bContinue').disabled = $('bNew').disabled = true;
 let pChars = 0, pProps = 0, charLib = null;
 const showLoad = () => { $('loading').textContent = `Cargando personajes y escenarios… ${Math.round((pChars * 0.4 + pProps * 0.6) * 100)}%`; };
 Promise.all([
-  loadCharacterLibrary(p => { pChars = p; showLoad(); })
+  loadCharacterLibrary(p => { pChars = p; showLoad(); }, { deferHD: KD })
     .then(lib => { charLib = lib; player.useModel(lib, customLook(((loadSave() || {}).custom) || settings.custom || {})); world.chars = lib; combat.chars = lib; })
     .catch(e => { console.warn('No se pudieron cargar los personajes animados; se usan los de formas simples.', e); }),
-  loadProps(p => { pProps = p; showLoad(); }).catch(e => console.warn('Sin modelos de escenario', e)),
-]).finally(() => { charsReady = true; $('loading').classList.add('hidden'); $('bContinue').disabled = $('bNew').disabled = false; });
+  (KD ? loadPropIds(['barril', 'caja', 'cristales', 'roca', 'seta']).then(() => { pProps = 1; }) /* Kart Destruction: solo lo que usan pistas y arenas (el resto se baja cuando haga falta) */
+    : loadProps(p => { pProps = p; showLoad(); })).catch(e => console.warn('Sin modelos de escenario', e)),
+]).finally(() => { charsReady = true; $('loading').classList.add('hidden'); $('bContinue').disabled = $('bNew').disabled = false; $('bKdStart').disabled = false; $('bKdStart').textContent = 'START'; });
 
 // ---------- zonas ----------
 function loadZone(id, checkpointId) {
@@ -1668,6 +1670,7 @@ $('bContinue').onclick = () => {
 };
 $('bSlotsBack').onclick = () => titlePanel(null);
 function openHub() {
+  if (KD) { titlePanel(null); return; } // Kart Destruction no tiene el panel de la aventura
   setTimeout(() => { try { if ($('hubPanel').classList.contains('hidden')) return; const sv = loadSave(); if (sv) { save = sv; storeOf(save); checkAmigos(); updPinHint(); } } catch (e) {} }, 400);
   const sv = loadSave(); if (!sv) { refreshTitle(); return; }
   const Z = ZONES_BASE[sv.zone] || ZONES[sv.zone];
@@ -2569,7 +2572,7 @@ function simulate(dt) {
   if (state === 'cutscene') updateCutscene(dt);
   if (state === 'dead') updateDeath(dt);
   if (state !== 'title') updateCombatHUD();
-  if (state === 'title' && zone === null && charsReady) titleScene();
+  if (!KD && state === 'title' && zone === null && charsReady) titleScene();
   if (state === 'title' && zone) { // cámara giratoria detrás del menú
     camera.position.set(Math.sin(time * 0.08) * 34, 16, Math.cos(time * 0.08) * 34);
     camera.lookAt(0, 2, 0);
@@ -4387,13 +4390,13 @@ function backToLobby() { // después de una carrera en línea
 }
 function leaveRace(keepNet) {
   if (derby.active) { derby.exit(); player.mesh.visible = true; player.shadow.visible = true; applyPartida(); applyHero();
-    if (raceUI.from === 'title') { state = 'title'; zone = null; music.play('title'); showOverlay('title'); openHub(); } else { state = 'play'; enterZone(save.zone, save.checkpoint); }
+    if (raceUI.from === 'title') { state = 'title'; zone = null; music.play('title'); showOverlay('title'); if (KD) kdMenu(); else openHub(); } else { state = 'play'; enterZone(save.zone, save.checkpoint); }
     return; }
   if (!race.active) return;
   if (keepNet !== true && race.net) closeLobby();
   race.exit(); player.mesh.visible = true; player.shadow.visible = true;
   applyPartida(); applyHero();
-  if (raceUI.from === 'title') { state = 'title'; zone = null; music.play('title'); showOverlay('title'); openHub(); }
+  if (raceUI.from === 'title') { state = 'title'; zone = null; music.play('title'); showOverlay('title'); if (KD) kdMenu(); else openHub(); }
   else { state = 'play'; enterZone(save.zone, save.checkpoint); }
 }
 $('raceBtnPause').onclick = () => derby.active ? derby.togglePause() : race.togglePause();
@@ -4454,6 +4457,10 @@ function quickMode(mode) {
   else if (mode === 'amigos') openSocial('title', 'amigos');
   else if (mode === 'join') joinRoom();
 }
+// Kart Destruction: START abre el menú de carreras/destrucción; al terminar una carrera se vuelve a ese menú
+function kdMenu() { titlePanel(null); quickMode(raceUI.mode === 'derby' ? 'derby' : 'race'); }
+$('bKdStart').onclick = () => { audio.unlock(); music.init(); music.play('title'); kdMenu(); if (charLib) setTimeout(() => addHDChars(charLib).catch(() => {}), 2500); /* pilotos HD: se bajan ya con el menú abierto */ };
+$('bKdLogin').onclick = () => $('bLogin').click();
 $('bTRace').onclick = () => quickMode('race');
 $('bTDerby').onclick = () => quickMode('derby');
 $('bTArena').onclick = () => quickMode('arena');

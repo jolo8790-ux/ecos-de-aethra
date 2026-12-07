@@ -1,7 +1,6 @@
-// Publicación automática en Cloudflare: cada push a la rama visual-hd sube el juego a
-// https://ecos-de-aethra.rocketrip-jolo8790.workers.dev (solo archivos estáticos; lo que no va está en .assetsignore)
+// Publicación automática en Cloudflare: cada push a la rama karts sube Kart Destruction (versión solo carreras y destrucción) (solo archivos estáticos; lo que no va está en .assetsignore)
 {
-  "name": "ecos-de-aethra",
+  "name": "kart-destruction",
   "compatibility_date": "2025-06-01",
   "preview_urls": false,
   "assets": {

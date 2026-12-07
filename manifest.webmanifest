@@ -1,7 +1,7 @@
 {
-  "name": "Ecos de Aethra",
-  "short_name": "Aethra",
-  "description": "Aventura y carreras de karts entre islas flotantes. Solo o en línea con amigos.",
+  "name": "Kart Destruction",
+  "short_name": "Kart Destruction",
+  "description": "Carreras de karts y arenas de destrucción. Solo o en línea con amigos.",
   "lang": "es",
   "id": "./",
   "start_url": "./?app=1",

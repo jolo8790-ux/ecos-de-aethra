@@ -10,7 +10,7 @@ import { glbBuffer, shrinkTextures, LOW_MEM } from './glbload.js';
 const BASE = 'assets/characters/';
 const MODELS = ['lia', 'kael', 'marta', 'tomas'];
 
-export async function loadCharacterLibrary(onProgress) {
+export async function loadCharacterLibrary(onProgress, opts) {
   const loader = new GLTFLoader();
   let done = 0;
   const total = MODELS.length + 1;
@@ -24,20 +24,26 @@ export async function loadCharacterLibrary(onProgress) {
   const lib = { clips: {}, models: {} };
   for (const c of anims.animations) lib.clips[c.name] = c;
   MODELS.forEach((m, i) => { lib.models[m] = models[i].scene; });
-  if (HD.on) { // protagonista HD generada con Artlist, con el esqueleto del juego
-    setSkeletonClone(SkeletonUtils.clone);
-    lib.genClips = {}; lib.swap = {};
-    for (const C of HD_CHARS) {
-      try {
-        const g = await loader.parseAsync(await glbBuffer(new URL(`../assets/props/${C.id}.glb.js`, import.meta.url)), '');
-        if (LOW_MEM) shrinkTextures(g.scene, 1024);
-        const m = rigGenerated(g.scene, lib.models[C.rig || C.replaces] || lib.models.lia, C.id === 'heroina' ? 'Heroina' : C.id);
-        lib.models[C.id] = m; lib.genClips[C.id] = genClips(lib.clips, m.userData.hipsY); lib.swap[C.replaces] = C.id;
-      } catch (e) { console.warn('personaje HD', C.id, e); }
-    }
-  }
+  lib.genClips = {}; lib.swap = {};
+  if (HD.on && !(opts && opts.deferHD)) await addHDChars(lib);
   return lib;
 }
+
+// personajes HD (más pesados): se pueden bajar después, con el juego ya andando (Kart Destruction)
+export async function addHDChars(lib) {
+  if (!HD.on || lib.hdDone) return; lib.hdDone = true;
+  const loader = new GLTFLoader();
+  setSkeletonClone(SkeletonUtils.clone);
+  for (const C of HD_CHARS) {
+    try {
+      const g = await loader.parseAsync(await glbBuffer(new URL(`../assets/props/${C.id}.glb.js`, import.meta.url)), '');
+      if (LOW_MEM) shrinkTextures(g.scene, 1024);
+      const m = rigGenerated(g.scene, lib.models[C.rig || C.replaces] || lib.models.lia, C.id === 'heroina' ? 'Heroina' : C.id);
+      lib.models[C.id] = m; lib.genClips[C.id] = genClips(lib.clips, m.userData.hipsY); lib.swap[C.replaces] = C.id;
+    } catch (e) { console.warn('personaje HD', C.id, e); }
+  }
+}
+
 
 // Recolorea la textura de paleta: cambia los tonos dentro de un rango a otro tono.
 export function recolor(texture, rules) {
