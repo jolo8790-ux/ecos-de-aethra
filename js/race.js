@@ -8,7 +8,8 @@ import { santaHat } from './navidad.js';
 import { createCharacter, recolor } from './characters.js';
 import { HEROES, heroById, heroLook, heroUnlocked } from './heroes.js';
 import { prop, hasProp } from './props.js';
-import { addKartParts } from './kartparts.js';
+import { addKartParts, reclipKart } from './kartparts.js';
+import { fitExhaust, makeFlames, makeGlows, ExhaustFX } from './exhaust.js';
 import { Fireworks } from './fireworks.js';
 import { Cuenta, generalResultado, GEN_PTS } from './cuenta.js';
 import { RaceItems, ITEMS } from './raceitems.js';
@@ -436,7 +437,7 @@ export function makeKart(kartId, paint = null, fallback = 0x3aa0ff, parts = null
 }
 function makeKart0(kartId, paint, fallback) {
   const K = kartById(kartId), id = hasProp(K.model) ? K.model : hasProp('kart') ? 'kart' : null;
-  if (!id) return { kart: buildKart(paint ?? fallback), art: false };
+  if (!id) { const k = buildKart(paint ?? fallback); fitExhaust(k, '_formas'); return { kart: k, art: false }; }
   const kart = prop(id, { w: 2.25 }, { rotY: 0 });
   const hsl = {}; if (paint != null) new THREE.Color(paint).getHSL(hsl);
   kart.traverse(m => {
@@ -445,6 +446,7 @@ function makeKart0(kartId, paint, fallback) {
     if (m.material.map && paint != null) m.material.map = kartTex(m.material.map, paint, hsl, id === K.model ? K.hue : KARTS[0].hue);
   });
   kart.userData.wheels = [];
+  fitExhaust(kart, id); // de dónde sale el fuego del turbo (y los tubos del hot rod)
   return { kart, art: true };
 }
 // ---------- kart hecho con formas (si no hay modelo de Artlist) ----------
@@ -1037,13 +1039,17 @@ class Racer {
     if (lib) this.ch = seatDriver(this.body, lib, this.look, this.artKart);
     try { this.wheelRig = this.ch ? rigWheel(this.ch, this.body, this.kart.userData.wheel) : null; } catch (e) { this.wheelRig = null; }
     this.mats = []; this.body.traverse(m => { if (!m.isMesh || !m.material || m.material.transparent || !m.material.color) return; const mt = m.material = m.material.clone(); this.mats.push({ mt, c: mt.color.clone() }); });
+    reclipKart(this.kart); // los materiales recién copiados vuelven a recortar lo de fábrica (llantas, motor, escapes)
     // sombra redonda bajo el kart
     this.shadow = new THREE.Mesh(new THREE.CircleGeometry(1.5, 20), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.28, depthWrite: false }));
     this.shadow.rotation.x = -Math.PI / 2; this.shadow.scale.set(0.75, 1.15, 1); race.root.add(this.shadow);
     // fuego del turbo
     const fm = new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
-    this.flames = [-0.3, 0.3].map(x => { const f = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.9, 10), fm); f.rotation.x = -Math.PI / 2; f.position.set(x, 0.42, -1.85); this.body.add(f); return f; });
     this.flameMat = fm; const T = TRAILS.find(t => t.id === this.trail) || TRAILS[0]; this.rainbow = T.color === 'rainbow'; if (!this.rainbow) fm.color.setHex(T.color);
+    // cada kart echa el fuego por sus propios escapes (tubos, toberas o, si no tiene motor, chispas de su color)
+    this.exh = this.kart.userData.exh || fitExhaust(new THREE.Group(), '_formas'); this.flames = makeFlames(this.kart, this.exh, fm); this.trailColor = T.color;
+    this.exfx = new ExhaustFX(this.kart);
+    this.glowMat = makeGlows(this.kart, this.exh, this.rainbow ? 0xffffff : T.color);
     // chispas del derrape
     const sm = new THREE.MeshBasicMaterial({ color: 0x6ad0ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
     this.sparks = [-0.85, 0.85].map(x => { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 0), sm); s.position.set(x, 0.2, -1.05); this.body.add(s); return s; });
@@ -1723,6 +1729,9 @@ export class Race {
       if (R.rainbow) R.flameMat.color.setHSL((this.clock * 1.5) % 1, 1, 0.6);
       const fl = R.boostT > 0 ? 0.9 : 0; R.flameMat.opacity += (fl - R.flameMat.opacity) * damp(12, dt);
       const fs = (R.parts && R.parts.flame) || 1; for (const f of R.flames) f.scale.set(fs * 0.9 + 0.1, (0.7 + Math.random() * 0.6 + fl) * fs, fs * 0.9 + 0.1);
+      if (R.glowMat) { if (R.rainbow) R.glowMat.color.copy(R.flameMat.color); R.glowMat.opacity = 0.3 + 0.55 * R.flameMat.opacity + Math.random() * 0.06; }
+      // humo de los motores, chispas de los karts mágicos (solo los que se ven cerca)
+      if (R.exfx) { R.exfx.update(dt); if (R.body.visible && !R.done && (R.you || Math.hypot(cp.x - R.pos.x, cp.z - R.pos.z) < 35)) R.exfx.kart(R, R.exh, dt, R.boostT > 0, clamp(R.v / 14, 0, 1), R.rainbow ? 'rainbow' : R.trailColor); }
       const lv = R.charge > 3.1 && !R.dirty ? 3 : R.charge > 1.8 ? 2 : R.charge > 0.9 ? 1 : 0;
       R.sparkMat.color.setHex(lv === 3 ? new THREE.Color().setHSL((performance.now() / 600) % 1, 0.9, 0.62).getHex() : lv === 2 ? 0xff8a30 : lv === 1 ? ((R.parts && R.parts.spark) || 0x6ad0ff) : 0xffffff);
       R.sparkMat.opacity = R.drift ? (lv ? 0.95 : 0.45) * (0.6 + Math.random() * 0.4) : 0;

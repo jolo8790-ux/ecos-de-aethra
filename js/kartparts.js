@@ -2,6 +2,7 @@
 // Cada kart se mide una vez con rayos para pegar las piezas a su forma (sus ruedas, su cola y su lomo).
 import * as THREE from 'three';
 import { PART_IDS, PART_TINT, partClone, loadPart, onPartLoaded } from './partmodels.js';
+import { turboExhaust } from './exhaust.js';
 
 const rc = new THREE.Raycaster(), o = new THREE.Vector3(), d = new THREE.Vector3(), probes = {};
 const S = (c, x = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: x.r ?? 0.35, metalness: x.m ?? 0.8, emissive: x.e || 0, emissiveIntensity: x.ei ?? 1, transparent: !!x.t, opacity: x.t || 1 });
@@ -120,31 +121,34 @@ function measure(kart, key) { const meshes = []; kart.traverse(m => { if (m.isMe
 }
 // las ruedas de fábrica son parte del mismo modelo que el kart: donde va una llanta nueva, el kart deja de dibujarse
 // (se borra justo el volumen de la llanta nueva), así no se asoman por los huecos del rin
-const WCLIP_V = 'uniform mat4 uKM;\nvarying vec3 vKP;\n', WCLIP_F = 'uniform vec4 uKW[4];\nuniform int uKN;\nuniform vec3 uKBa[4];\nuniform vec3 uKBb[4];\nuniform int uKBN;\nvarying vec3 vKP;\n';
+const WCLIP_V = 'uniform mat4 uKM;\nvarying vec3 vKP;\n', WCLIP_F = 'uniform vec4 uKW[4];\nuniform int uKN;\nuniform vec3 uKBa[8];\nuniform vec3 uKBb[8];\nuniform int uKBN;\nvarying vec3 vKP;\n';
+export function reclipKart(kart) { if (kart && kart.userData._clipArgs) clipWheels(kart, ...kart.userData._clipArgs); }
 function clipWheels(kart, W, B = null) {
+  kart.userData._clipArgs = [W, B];
   kart.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(kart.matrixWorld).invert();
   kart.traverse(m => {
     if (!m.isMesh || m.userData.kartPart || !m.userData.kartBody) return; // solo la carrocería (nunca el piloto)
     for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
       if (!mat || !mat.isMeshStandardMaterial) continue;
-      let U = mat.userData.wclip;
+      let U = mat.userData.wclip; if (U && !(U.uKM && U.uKM.value && U.uKM.value.isMatrix4)) U = null; // material copiado: hay que volver a armarlo
+      if (U && mat.userData.wclipFor !== mat.uuid) U = null;
       if (!U) {
         if (!W && !B) continue;
-        U = mat.userData.wclip = { uKW: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uKN: { value: 0 }, uKBa: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uKBb: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uKBN: { value: 0 }, uKM: { value: new THREE.Matrix4() } };
+        U = mat.userData.wclip = { uKW: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uKN: { value: 0 }, uKBa: { value: [0, 1, 2, 3, 4, 5, 6, 7].map(() => new THREE.Vector3()) }, uKBb: { value: [0, 1, 2, 3, 4, 5, 6, 7].map(() => new THREE.Vector3()) }, uKBN: { value: 0 }, uKM: { value: new THREE.Matrix4() } };
         const prev = mat.onBeforeCompile;
         mat.onBeforeCompile = (sh, r) => {
           if (prev) prev(sh, r);
           Object.assign(sh.uniforms, U);
           sh.vertexShader = WCLIP_V + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvKP = (uKM * vec4(transformed, 1.0)).xyz;');
-          sh.fragmentShader = WCLIP_F + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfor (int i = 0; i < 4; i++) { if (i >= uKN) break; vec4 w = uKW[i]; if ((w.x > 0.0 ? vKP.x > w.x : vKP.x < w.x) && length(vKP.yz - w.yz) < w.w) discard; }\nfor (int i = 0; i < 4; i++) { if (i >= uKBN) break; if (all(greaterThan(vKP, uKBa[i])) && all(lessThan(vKP, uKBb[i]))) discard; }');
+          sh.fragmentShader = WCLIP_F + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfor (int i = 0; i < 4; i++) { if (i >= uKN) break; vec4 w = uKW[i]; if ((w.x > 0.0 ? vKP.x > w.x : vKP.x < w.x) && length(vKP.yz - w.yz) < w.w) discard; }\nfor (int i = 0; i < 8; i++) { if (i >= uKBN) break; if (all(greaterThan(vKP, uKBa[i])) && all(lessThan(vKP, uKBb[i]))) discard; }');
         };
         const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
-        mat.customProgramCacheKey = () => pk() + '|wclip'; mat.needsUpdate = true;
+        mat.customProgramCacheKey = () => pk() + '|wclip'; mat.needsUpdate = true; mat.userData.wclipFor = mat.uuid;
       }
       U.uKM.value.multiplyMatrices(inv, m.matrixWorld);
       U.uKN.value = W ? Math.min(4, W.length) : 0;
       if (W) W.slice(0, 4).forEach((w, i) => U.uKW.value[i].set(w.xin, w.y, w.z, w.r));
-      U.uKBN.value = B ? Math.min(4, B.length) : 0; if (B) B.slice(0, 4).forEach((b, i) => { U.uKBa.value[i].copy(b.min); U.uKBb.value[i].copy(b.max); });
+      U.uKBN.value = B ? Math.min(8, B.length) : 0; if (B) B.slice(0, 8).forEach((b, i) => { U.uKBa.value[i].copy(b.min); U.uKBb.value[i].copy(b.max); });
     }
   });
 }
@@ -202,11 +206,12 @@ export function addKartParts(kart, ids = {}, key = '') {
   g.traverse(m => { if (m.isMesh) m.userData.kartPart = true; });
   kart.add(g);
   // motor y turbo nuevos: lo de fábrica que ocupa su lugar deja de dibujarse (solo por encima del lomo y detrás de la cola, para no abrir huecos en la carrocería)
-  const boxes = []; kart.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(kart.matrixWorld).invert();
+  const boxes = [...(kart.userData.cut || [])]; kart.updateMatrixWorld(true); // cut: lo que el kart trae de fábrica y se cambió (los tubos finos del hot rod) const inv = new THREE.Matrix4().copy(kart.matrixWorld).invert();
   for (const c of g.children) { if (!c.userData.slot) continue; const b = new THREE.Box3().setFromObject(c).applyMatrix4(inv);
     if (c.userData.slot === 'motor') { b.min.y = Math.max(b.min.y, P.motor.y + 0.03); b.max.y = 99; } /* todo lo de fábrica sobre ese lugar (mástiles, chimeneas…) */ else b.max.z = Math.min(b.max.z, P.turbo.z - 0.02);
     b.expandByScalar(0.02); if (!b.isEmpty()) boxes.push(b); }
   clipWheels(kart, P._clip || null, boxes.length ? boxes : null);
+  turboExhaust(kart, P.turbo, T); // con turbo del taller, el fuego sale de sus toberas
   return { group: g, turbo: P.turbo };
 }
 // miniatura de la tienda: el modelo real de la pieza si ya está, si no la versión simple

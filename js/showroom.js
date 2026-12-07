@@ -1,6 +1,7 @@
 // Vitrina del Taller: el kart flota y gira sobre un pedestal de luz para verlo en detalle.
 // Se puede girar arrastrando con el dedo o el ratón. Al pintar o mejorar, cambia en vivo.
 import { partsVersion } from './partmodels.js';
+import { makeFlames, makeGlows, exhaustOf } from './exhaust.js';
 import * as THREE from 'three';
 import { makeKart, seatDriver, rigWheel } from './race.js';
 import { buildVehicle, vehicleById } from './derby.js';
@@ -34,7 +35,7 @@ export class Showroom {
     this.holder = new THREE.Group(); this.holder.scale.setScalar(1.3); S.add(this.holder);
     // fuego del turbo (muestra la estela)
     const fm = this.flameMat = new THREE.MeshBasicMaterial({ color: 0xffa040, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
-    this.flames = [-0.3, 0.3].map(x => { const f = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.6, 10), fm); f.rotation.x = -Math.PI / 2; f.position.set(x, 0.45, -1.4); return f; });
+    this.flames = [];
     // girar arrastrando
     const down = e => { this.drag = { x: e.clientX, yaw: this.yaw }; canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); };
     const move = e => { if (this.drag) { this.yaw = this.drag.yaw + (e.clientX - this.drag.x) * 0.012; this.idleT = 2.5; } };
@@ -54,12 +55,12 @@ export class Showroom {
       const made = makeKart(kartId, opts.locked ? null : paint, undefined, opts.locked ? null : opts.parts); this.kart = made.kart; this.holder.add(this.kart);
       if (opts.lib && opts.look) { const ch = seatDriver(this.kart, opts.lib, opts.look, made.art); try { rigWheel(ch, this.kart, this.kart.userData.wheel); } catch (e) {} if (ch && opts.lockedDriver) ch.root.traverse(m => { if (m.isMesh) m.material = DARK; }); }
       if (opts.locked) this.kart.traverse(m => { if (m.isMesh) m.material = DARK; });
-      for (const f of this.flames) this.kart.add(f);
+      this.flames = makeFlames(this.kart, exhaustOf(this.kart), this.flameMat); this.ex = exhaustOf(this.kart); this.glowMat = makeGlows(this.kart, this.ex, 0xffa040); // el fuego sale de los escapes de este kart
       this.spin = 1; // pequeño giro de presentación
     }
     this.locked = !!opts.locked;
     this.trail = trail;
-    if (trail !== 'rainbow') this.flameMat.color.setHex(trail);
+    if (trail !== 'rainbow') { this.flameMat.color.setHex(trail); if (this.glowMat) this.glowMat.color.setHex(trail); }
   }
   // un vehículo de la arena de destrucción (más grande que un kart: se achica para que entre igual)
   showVehicle(vid, paint, opts = {}) {
@@ -71,7 +72,7 @@ export class Showroom {
     const B = buildVehicle(vehicleById(vid), paint, up, opts.sty), g = new THREE.Group(); g.add(B.root);
     const bb = new THREE.Box3().setFromObject(B.root), L = Math.max(bb.max.z - bb.min.z, bb.max.x - bb.min.x); g.scale.setScalar(2.25 / L); if (B.deer) B.root.position.set(-(bb.min.x + bb.max.x) / 2, 0, -(bb.min.z + bb.max.z) / 2); /* trineo con renos: centrado */
     if (opts.lib && opts.look && !B.noDriver) { const ch = seatDriver(B.body, opts.lib, opts.look, true); if (ch) ch.root.position.set(0, B.seat[0], B.seat[1]); }
-    this.kart = g; this.upFlames = B.upFlames || []; this.holder.add(g); this.locked = false; this.trail = 0xffa040; this.flameMat.opacity = 0; this.spin = 1;
+    this.kart = g; this.glowMat = null; this.flames = []; this.upFlames = B.upFlames || []; this.holder.add(g); this.locked = false; this.trail = 0xffa040; this.flameMat.opacity = 0; this.spin = 1;
   }
   _loadUI(on) {
     if (!this.loadEl) { const p = this.canvas.parentElement; if (!p) return; const el = this.loadEl = document.createElement('div'); el.className = 'kartLoading'; el.innerHTML = '<i></i><span>Cargando kart…</span>'; p.appendChild(el); }
@@ -106,6 +107,7 @@ export class Showroom {
     if (this.trail === 'rainbow') this.flameMat.color.setHSL((this.t * 1.5) % 1, 1, 0.6);
     this.flameMat.opacity += ((show ? 0.75 : 0) - this.flameMat.opacity) * Math.min(1, dt * 10);
     for (const f of this.flames) f.scale.set(1, 0.6 + Math.random() * 0.5 + (show ? 0.4 : 0), 1);
+    if (this.glowMat) { if (this.trail === 'rainbow') this.glowMat.color.copy(this.flameMat.color); this.glowMat.opacity = this.locked || this.key.startsWith('v:') ? 0 : 0.3 + 0.6 * this.flameMat.opacity; }
     if (this.key.startsWith('v:')) { this.flameMat.opacity = 0; for (const f of this.upFlames || []) f.scale.set(1, 0.7 + Math.random() * 0.6 + (this.burst > 0 ? 0.8 : 0), 1); }
     for (const m of this.sparks) { const u = m.userData; u.y += u.v * dt * (this.burst > 0 ? 4 : 1); if (u.y > 2.6) u.y = 0; m.position.set(Math.cos(u.a + this.t * 0.4) * u.r, u.y, Math.sin(u.a + this.t * 0.4) * u.r); m.rotation.y += dt * 3; }
     this.beam.material.opacity = 0.07 + (this.burst > 0 ? 0.12 * this.burst : 0);
