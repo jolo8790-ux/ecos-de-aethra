@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { AD, adButton } from './rewards.js';
-import { LANG, setLang } from './i18n.js';
+import { LANG, setLang, t as tr } from './i18n.js';
 import { portal } from './portal.js';
 import { isBad } from './badwords.js'; // Poki (anuncios y avisos de juego); fuera del portal no hace nada // inglés / español (traduce lo que se ve; ver i18n.js)
 import { Input } from './input.js';
@@ -110,6 +110,8 @@ addEventListener('hashchange', () => { if (/traspaso=/i.test(location.hash)) loc
 // ---------- motor ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 // Gráficas integradas (Intel/UHD, móviles): menos píxeles y sombras más pequeñas para no saturar la GPU.
+// celulares con poca memoria o pocos núcleos (los Android baratos) arrancan ya en «baja»: la primera impresión tiene que ir fluida
+const WEAK = (() => { try { const mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8; return (/Android/i.test(navigator.userAgent) && (mem <= 3 || cores <= 4)) || mem <= 2; } catch (e) { return false; } })();
 const LOW_GPU = (() => {
   try {
     const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
@@ -2389,7 +2391,7 @@ $('sVol').oninput = e => { settings.volume = +e.target.value; writeSettings(sett
 // ---------- calidad gráfica ----------
 // alta: resolución nítida y sombras suaves · media: resolución normal y sombras simples · baja: sin sombras, menos resolución y partículas
 
-function qualityLevel() { const q = settings.quality || 'auto'; return q === 'auto' ? (settings.autoQ || (LOW_GPU ? 'media' : 'alta')) : q; }
+function qualityLevel() { const q = settings.quality || 'auto'; return q === 'auto' ? (settings.autoQ || (WEAK ? 'baja' : LOW_GPU ? 'media' : 'alta')) : q; }
 function applyQuality() {
   const k = qualityLevel(); if (k === qualityNow) return; qualityNow = k;
   const Q = { ...QUALITY[k] }; if (PHONE && k !== 'alta') Q.grade = false; // en el celular, la corrección de color va por un filtro liviano (una pasada de pantalla completa menos)
@@ -2453,10 +2455,10 @@ function renderScene() {
 function autoQualityTick(realDt) {
   if ((settings.quality || 'auto') !== 'auto' || !(state === 'play' || state === 'arena' || state === 'race' || state === 'derby') || document.hidden) { aq.t = aq.n = 0; return; }
   aq.t += Math.min(realDt, 0.5); aq.n++;
-  if (aq.t < 3) return;
+  if (aq.t < 2) return;
   const f = aq.n / aq.t; aq.t = aq.n = 0;
   aq.slow = f < 27 ? aq.slow + 1 : 0; // el iPhone en ahorro de batería va a 30 fps fijos: eso no es «lento»
-  if (aq.slow >= 3) {
+  if (aq.slow >= 2) { // 4 segundos lentos seguidos: un escalón menos
     const cur = qualityLevel(), down = cur === 'alta' ? 'media' : cur === 'media' ? 'baja' : null;
     aq.slow = 0;
     if (down) { settings.autoQ = down; writeSettings(settings); applyQuality(); toast(`Calidad gráfica ajustada a ${down} para que el juego vaya más fluido`); }
@@ -3271,10 +3273,13 @@ function eventoMenu(sv, tb) {
   $('bRaceGo').textContent = `${E.icon} Correr el evento`; $('bRaceGo').disabled = false;
   const G = garageOf(save), K = kartById(G.kart); $('raceKart').innerHTML = `Tu kart: <b>${K.name}</b> · 3 vueltas · 7 rivales`;
 }
+const HOTROD_IDS = ['gatuno', 'oxido', 'llamarada', 'menta'];
 const CUPS = [
   { id: 'brisa', name: 'Copa Brisa', icon: '🏆', tracks: ['puerto', 'bosque', 'glaciar', 'canon'], reward: [300, 180, 110] },
   { id: 'abismo', name: 'Copa Abismo', icon: '🏆', tracks: ['cloaca', 'forja', 'vidrio', 'engranajes'], reward: [420, 250, 150], lock: 'brisa' },
   { id: 'estrella', name: 'Copa Estrella', icon: '🏆', tracks: ['faroles', 'cumbre', 'circo', 'sombras', 'ovni'], reward: [600, 360, 220], lock: 'abismo' },
+  // copa especial: solo hot rods (tú y los rivales); el campeón se lleva un hot rod de regalo
+  { id: 'hotrod', name: 'Copa Hot Rod', icon: '🔥', tracks: ['puerto', 'canon', 'forja', 'circo'], reward: [500, 300, 180], hotrod: true, note: 'Solo hot rods: tú y los rivales. Gánala y te llevas un hot rod de regalo.' },
   // copas de campeonato: mezclan pistas de todas las islas y los rivales corren cada vez más
   { id: 'cristal', name: 'Copa Cristal', icon: '💎', tracks: ['glaciar', 'vidrio', 'cumbre', 'faroles'], reward: [720, 430, 260], lock: 'estrella', skill: 1.03, note: 'Rivales un poco más rápidos.' },
   { id: 'volcan', name: 'Copa Volcán', icon: '🌋', tracks: ['forja', 'canon', 'cloaca', 'circo', 'engranajes'], reward: [850, 510, 310], lock: 'cristal', skill: 1.05, note: 'Rivales más rápidos.' },
@@ -3305,7 +3310,7 @@ const cupOk = (sv, C) => !C.lock || cupMedal(sv, C.lock) <= 3;
 const medalOf = p => p === 1 ? 'oro' : p === 2 ? 'plata' : p === 3 ? 'bronce' : '';
 function newCup(C, event = null) {
   const pool = DRIVERS.filter(d => d.id !== 'hero' && !String(d.lock || '').startsWith('ev_') && d.id !== (garageOf(save).driver || 'gato')).map(d => d.id).sort(() => Math.random() - 0.5);
-  return { id: C.id, name: event ? event.name : C.name, tracks: C.tracks, reward: C.reward, skill: C.skill || 1, roster: pool.slice(0, 7), round: 0, pts: {}, time: {}, names: {}, colors: {}, last: {}, hist: [], event };
+  return { id: C.id, name: event ? event.name : C.name, tracks: C.tracks, reward: C.reward, skill: C.skill || 1, hotrod: !!C.hotrod, roster: pool.slice(0, 7), round: 0, pts: {}, time: {}, names: {}, colors: {}, last: {}, hist: [], event };
 }
 // ---------- Torneo semanal: todos juegan la misma copa y se clasifican en una tabla general y por zonas ----------
 const TOR = { ev: null, table: null, loading: false, zone: 'general' };
@@ -3653,12 +3658,12 @@ function buildTaller() {
         b.innerHTML = `<img class="pThumb" alt="">` + (locked ? `<b>🔒 ${P.name}</b><small>${RETOS[P.lock].text}</small><em>${trying ? '👁 En el kart' : '👁 Toca para verla'}</em>` : `<b>${P.name}</b><small>${P.desc}</small><em>${on ? '✔ Puesta' : own ? 'Tuya · ponérsela' : trying ? '👁 En tu kart' : P.gems ? `💎 ${P.gems} · solo con Gemas` : `✧ ${P.cost} · toca para verla`}</em>`);
         thumbInto(b.querySelector('img'), 'kp:' + key + ':' + partReady((PART_IDS[cat] || {})[P.id]), () => kartPartThumb(cat, P.id), cat === 'llantas' ? { dir: [1, 0.35, 0.5] } : cat === 'motor' ? { dir: [0.9, 0.7, 1.1] } : { dir: [0.7, 0.45, -1.3] });
         b.onclick = () => {
-          if (cat === 'motor') { audio.unlock(); try { race.previewEngine(P.id, P.sound || 1); } catch (e) {} }
+          if (cat === 'motor') { audio.unlock(); try { race._pvKart = V.id; race.previewEngine(P.id, P.sound || 1); } catch (e) {} }
           if (locked || !own) { tallUI.tryPart = trying ? null : { cat, id: P.id }; audio.play('uiMove'); if (locked && !trying) toast(`🔒 ${RETOS[P.lock].text}`); buildTaller(); return; } // sin comprar: solo se mira
-          audio.play('open'); tallUI.tryPart = null; G.parts[cat] = P.id; save2(true, `${C.name}: ${P.name}`);
+          audio.play('open'); tallUI.tryPart = null; G.parts[cat] = P.id; save2(true, `${tr(C.name)}: ${tr(P.name)}`);
         };
         box.appendChild(b);
-        if (trying && !own && !locked) buyBar(body, `<span>${C.name}</span>: <b>${P.name}</b>`, P.gems || P.cost, P.gems ? gemsOf(sv) : ecos, () => { tallUI.tryPart = null; if (P.gems) { sv.gemas = gemsOf(sv) - P.gems; G.ownParts.push(key); audio.play('unlock'); } else if (!buy(P.cost, () => G.ownParts.push(key))) return; G.parts[cat] = P.id; save2(true, `${C.name}: ${P.name}`); }, () => { tallUI.tryPart = null; buildTaller(); }, 'Comprar', !!P.gems);
+        if (trying && !own && !locked) buyBar(body, `<span>${C.name}</span>: <b>${P.name}</b>`, P.gems || P.cost, P.gems ? gemsOf(sv) : ecos, () => { tallUI.tryPart = null; if (P.gems) { sv.gemas = gemsOf(sv) - P.gems; G.ownParts.push(key); audio.play('unlock'); } else if (!buy(P.cost, () => G.ownParts.push(key))) return; G.parts[cat] = P.id; save2(true, `${tr(C.name)}: ${tr(P.name)}`); }, () => { tallUI.tryPart = null; buildTaller(); }, 'Comprar', !!P.gems);
       }
     }
   } else if (tallUI.tab === 'pilotos') {
@@ -3687,7 +3692,7 @@ function buildTaller() {
     for (const it of list) {
       const gk = (tallUI.tab === 'pintura' ? 'p:' : 't:') + it.id, own = G[ownKey].includes(it.id) || (it.gems && gemOwn(sv).includes(gk)), on = G[curKey] === it.id, b = document.createElement('button'), lk = it.lock && !retoOk(sv, it.lock);
       const col = it.color === 'rainbow' ? 'conic-gradient(#f44,#fc4,#4f6,#4cf,#a6f,#f44)' : it.color == null ? 'linear-gradient(135deg,#2a4fa8 50%,#c8862a 50%)' : '#' + it.color.toString(16).padStart(6, '0');
-      const lkK = tallUI.tab === 'pintura' ? 'paint' : 'trail', trying = TL && TL.k === lkK && TL.id === it.id, nm = `${tallUI.tab === 'pintura' ? 'Pintura' : 'Estela'}: ${it.name}`;
+      const lkK = tallUI.tab === 'pintura' ? 'paint' : 'trail', trying = TL && TL.k === lkK && TL.id === it.id, nm = `${tr(tallUI.tab === 'pintura' ? 'Pintura' : 'Estela')}: ${tr(it.name)}`;
       b.className = 'swatch' + (on ? ' on' : '') + (lk ? ' locked' : '') + (trying ? ' try' : '');
       b.innerHTML = `<i style="background:${lk ? '#555' : col}"></i><b>${lk ? '🔒 ' : it.lock ? '🎟 ' : ''}${it.name}</b><small>${lk ? 'Evento' : on ? '✔ Puesta' : own ? 'Tuya' : trying ? '👁 En tu kart' : it.gems ? `💎 ${it.gems}` : it.cost ? `✧ ${it.cost}` : 'Gratis'}</small>`;
       b.onclick = () => {
@@ -3981,7 +3986,7 @@ function trackStat(ev, n = 1) {
   if (!save || isAutoMode()) return;
   try { const done = trackDaily(save, ev, n); if (!done.length) return;
     let k = 0; for (const c of done) { const I = infoOf(c); setTimeout(() => { addEcos(I.reward); toast(`🎯 Desafío cumplido: ${I.text} · +${I.reward} Monedas`); audio.play('unlock'); }, 2200 + k++ * 2600); }
-    if (done.allDone) setTimeout(() => { addGems(1, '¡los tres desafíos de hoy!', true); }, 2200 + k * 2600);
+    if (done.allDone) setTimeout(() => { addGems(5, '¡los tres desafíos de hoy!', true); }, 2200 + k * 2600); // los tres: 5 Gemas (una razón para volver cada día)
     for (const t of pendingTiers(save)) { const T = SEASON_TIERS[t]; save.season.got.push(t); const I = tierInfo(T);
       if (T.type === 'ecos') addEcos(T.n); else if (T.type === 'gems') setTimeout(() => addGems(T.n, 'temporada', true), 400); else { const DG = derbyGarage(save); (DG.cos = DG.cos || []).push(T.type + ':' + T.id); }
       setTimeout(() => toast(`⭐ Temporada nivel ${t + 1}: ${I.t}`), 2200 + (k + 1) * 2600); }
@@ -4066,11 +4071,12 @@ $('bRaceGo').onclick = async () => {
   let cup = null;
   if (raceUI.mode === 'copa') cup = newCup(CUPS.find(c => c.id === raceUI.cupId) || CUPS[0]);
   if (raceUI.mode === 'torneo') { if (!TOR.ev) { toast('El torneo todavía no cargó'); return; } cup = newCup(CUPS.find(c => c.id === TOR.ev.cup) || CUPS[0], TOR.ev); }
+  if (cup && cup.hotrod && !HOTROD_IDS.includes(garageOf(save).kart)) { const G = garageOf(save); G.kart = 'gatuno'; writeSave(save); toast('🔥 Copa Hot Rod: corres con el Bólido Gatuno'); }
   if (cup) cup.ticketP = copaInicio(cup.event ? 'torneo' : cup.id).catch(() => null);
   const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
   if (raceUI.mode === 'derby') { $('bRaceGo').textContent = 'Preparando piezas…'; await withTimeout(preloadParts(DERBY_PARTS), 6000); }
   else { const G = garageOf(save), pp = G.parts || {}; $('bRaceGo').textContent = 'Cargando piezas…'; await withTimeout(preloadParts([PART_IDS.llantas[pp.llantas], PART_IDS.motor[pp.motor], PART_IDS.turbo[pp.turbo]]), 6000); }
-  $('bRaceGo').textContent = 'Cargando karts…'; await loadKartNow(raceUI.trial || garageOf(save).kart); loadKarts(); $('bRaceGo').textContent = '¡A correr!';
+  $('bRaceGo').textContent = 'Cargando karts…'; await Promise.all([loadKartNow(raceUI.trial || garageOf(save).kart), loadPropIds([...new Set(['gatuno', 'cohete', 'tuerca', 'raiz', ...HOTROD_IDS])].map(k => kartById(k).model)).catch(() => {})]); loadKarts(); $('bRaceGo').textContent = '¡A correr!';
   if (state === 'pause') writeSave(save);
   document.body.classList.add('racing', 'starting'); $('raceMenu').classList.add('hidden'); showOverlay(null); // mientras carga la partida no asoman los botones de la aventura
   if (dialog) closeDialog(false);
@@ -4439,13 +4445,15 @@ $('bRaceAgain').onclick = () => {
 function cupFinish(cup) {
   const st = race.cupStandings(), place = st.findIndex(x => x.id === 'me') + 1, rew = cup.reward[place - 1] || 40;
   race.showPodium();
-  addEcos(rew); if (place <= 3) setTimeout(() => addGems(GEM_EARN.copa[place - 1], 'copa'), 1500); // las Gemas jugando tienen tope por día
+  addEcos(rew); if (place <= 3) setTimeout(() => addGems(GEM_EARN.copa[place - 1], 'copa'), 1500);
+  let gift = ''; if (cup.hotrod && place === 1) { const G = garageOf(save), H = ['oxido', 'llamarada', 'menta'].find(k => !G.owned.includes(k));
+    if (H) { G.owned.push(H); gift = `<div class="raceUnl">🎁 ¡Te ganaste un hot rod: <b>${kartById(H).name}</b>! Ya está en tu Taller.</div>`; } else { addEcos(400); gift = '<div class="raceUnl">🎁 Ya tienes todos los hot rods: +400 Monedas extra</div>'; } } // las Gemas jugando tienen tope por día
   const r = (save.race = save.race || {}); r.cups = r.cups || {}; if (!r.cups[cup.id] || place < r.cups[cup.id]) r.cups[cup.id] = place;
   trophiesOf(save); writeSave(save); const newT = place <= 3;
   if (newT) awardCup(cup, cup.event ? 'torneo' : cup.id, place).then(T => { const el = document.getElementById('cupTro'); if (el) el.innerHTML = T ? `🏆 Nuevo trofeo en tu vitrina: ${trophyLabel(T)}${T.l ? ' (sin conexión: queda solo en este dispositivo)' : ''}` : '🏆 No se pudo entregar el trofeo'; });
   const champ = st[0], dl = cup.event ? 'del ' + cup.event.name.replace(/[<>&]/g, '') : 'de la ' + cup.name;
   $('raceEndTitle').innerHTML = place === 1 ? `🥇 ¡Campeón ${dl}!` : place <= 3 ? `${place === 2 ? '🥈' : '🥉'} ¡${place}.º lugar ${dl}!` : `${place}.º lugar ${dl}`;
-  $('raceEndSub').innerHTML = `${place <= 3 ? '¡Subiste al podio! ' : `Ganó ${champ.name.replace(/[<>&]/g, '')}. `}Premio: +${rew} Monedas${cup.event ? ' · enviando tu resultado al torneo…' : ''}${newT ? '<div class="raceUnl" id="cupTro">🏆 Entregando tu trofeo…</div>' : ''}`;
+  $('raceEndSub').innerHTML = `${place <= 3 ? '¡Subiste al podio! ' : `Ganó ${champ.name.replace(/[<>&]/g, '')}. `}Premio: +${rew} Monedas${cup.event ? ' · enviando tu resultado al torneo…' : ''}${gift}${newT ? '<div class="raceUnl" id="cupTro">🏆 Entregando tu trofeo…</div>' : ''}`;
   $('raceEndList').innerHTML = st.map((x, k) => `<li class="${x.id === 'me' ? 'me' : ''}"><b>${k < 3 ? ['🥇', '🥈', '🥉'][k] : (k + 1) + '.º'}</b> <span>${x.name.replace(/[<>&]/g, '')}</span> <em>${x.pts} pts</em></li>`).join('');
   $('bRaceAgain').innerHTML = '✔ Terminar';
   setTimeout(() => $('raceEnd').classList.remove('hidden'), 4500); setTimeout(() => maybeAskOpinion('copa'), 16000);

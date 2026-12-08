@@ -1,5 +1,5 @@
 import { icon } from './icons.js';
-import { offerDouble } from './rewards.js';
+import { offerDouble, offerChest } from './rewards.js';
 // Carreras de Aethra — etapa 1: Gran Premio de Puerto Bruma.
 // Una pista cerrada de tablones sobre el mar de nubes, karts contra la CPU, 3 o 5 vueltas,
 // derrape con turbo, placas de impulso y podio con premio en Ecos.
@@ -431,6 +431,7 @@ export function rigWheel(ch, parent, oldWheel) {
 }
 export const driverLook = (sv, id) => { const D = DRIVERS.find(d => d.id === id) || DRIVERS[0]; return D.look === 'mine' ? heroLook((sv && sv.hero) || 'lia', (sv && sv.custom) || {}) : heroLook(D.look, {}); };
 // kart listo para mostrar: el modelo de Artlist (con la carrocería repintada si paint no es null) o el hecho con formas
+const HOTRODS = new Set(['gatuno', 'oxido', 'llamarada', 'menta']); // suenan a V8
 export function makeKart(kartId, paint = null, fallback = 0x3aa0ff, parts = null) {
   const made = makeKart0(kartId, paint, fallback);
   try { addKartParts(made.kart, parts || {}, kartId + ':' + made.art); } catch (e) { console.warn('piezas', e); } // siempre: las llantas son piezas aparte
@@ -1141,13 +1142,13 @@ export class Race {
         return R;
       });
     }
-    const others0 = KARTS.filter(k => k.id !== G.kart && !k.secret), loaded = others0.filter(k => hasProp(k.model)), others = loaded.length >= 3 ? loaded : others0; // cada rival en un kart distinto (y de los modelos que ya están cargados)
+    const others0 = KARTS.filter(k => k.id !== G.kart && !k.secret), loaded = others0.filter(k => hasProp(k.model)), others = (opts.cup && opts.cup.hotrod && loaded.some(k => HOTRODS.has(k.id))) ? loaded.filter(k => HOTRODS.has(k.id)) : loaded.length ? loaded : others0; // nunca un kart sin su modelo; en la Copa Hot Rod, solo hot rods // cada rival en un kart distinto (y de los modelos que ya están cargados)
     const cupR = opts.cup && opts.cup.roster;
     if (duel) { // misión: uno contra uno contra un villano con uno de los mejores karts
       const D = DRIVERS.find(d => d.id === duel.villain), V = new Racer(this, { id: 'villano', name: i18t(D.name), color: COLORS[1], kartId: duel.kart, paint: duel.paint ?? null, trail: duel.trail || 'fuego', look: driverLook(sv, duel.villain), skill: level * duel.skill, lane: 0.3 });
       V.mods = kartMods(KARTS.find(k => k.id === duel.kart).stats); V.duel = duel; V.bombT = 2.5; V.lead = false; grid.push(V);
     }
-    if (!opts.online && !duel) for (let k = 0; k < n; k++) { const h = cupR ? cupR[k % cupR.length] : pool[k % pool.length], D = DRIVERS.find(d => d.id === h); grid.push(new Racer(this, { id: 'cpu' + k, name: i18t(D.name), color: COLORS[(k + 1) % COLORS.length], kartId: ({ gato: 'gatuno', perro: 'cohete', robot: 'tuerca' })[h] && G.kart !== ({ gato: 'gatuno', perro: 'cohete', robot: 'tuerca' })[h] ? ({ gato: 'gatuno', perro: 'cohete', robot: 'tuerca' })[h] : others[k % others.length].id, paint: null, trail: ['fuego', 'hielo', 'veneno', 'dorada'][k % 4], look: driverLook(sv, h), skill: level * ((opts.cup && opts.cup.skill) || opts.cpuSkill || 1) * (0.94 + 0.08 * (k / Math.max(1, n - 1))), lane: ((k % 3) - 1) * 0.45 })); }
+    if (!opts.online && !duel) for (let k = 0; k < n; k++) { const h = cupR ? cupR[k % cupR.length] : pool[k % pool.length], D = DRIVERS.find(d => d.id === h); grid.push(new Racer(this, { id: 'cpu' + k, name: i18t(D.name), color: COLORS[(k + 1) % COLORS.length], kartId: !(opts.cup && opts.cup.hotrod) && ({ gato: 'gatuno', perro: 'cohete', robot: 'tuerca' })[h] && G.kart !== ({ gato: 'gatuno', perro: 'cohete', robot: 'tuerca' })[h] && hasProp(kartById(({ gato: 'gatuno', perro: 'cohete', robot: 'tuerca' })[h]).model) ? ({ gato: 'gatuno', perro: 'cohete', robot: 'tuerca' })[h] : others[k % others.length].id, paint: null, trail: ['fuego', 'hielo', 'veneno', 'dorada'][k % 4], look: driverLook(sv, h), skill: level * ((opts.cup && opts.cup.skill) || opts.cpuSkill || 1) * (0.94 + 0.08 * (k / Math.max(1, n - 1))), lane: ((k % 3) - 1) * 0.45 })); }
     // la jugadora sale desde el medio de la parrilla
     if (!opts.online) grid.splice(Math.min(grid.length, Math.floor(n * 0.6)), 0, me);
     // en la copa, desde la 2.ª carrera la parrilla va al revés de la clasificación (el líder sale el último)
@@ -1295,7 +1296,7 @@ export class Race {
     if (canDrift && !R.drift) { R.drift = Math.sign(ctl.steer); R.charge = 0; R.dirty = false; if (R.you) this._fx('derrape', R, 0.55, 'dodge', { gap: 0.15 }); }
     if (R.drift && (!ctl.drift || R.v < 8)) {
       if (R.charge > 3.1 && !R.dirty) { R.boostT = Math.max(R.boostT, 2.1 * M.boost); R.v = Math.max(R.v, MAXV * 1.16); if (R.you) this._flash('🌈 ¡ULTRA TURBO!', '#e0b0ff'); }
-      if (R.charge > 0.9) { R.boostT = Math.max(R.boostT, (R.charge > 1.8 ? 1.25 : 0.75) * M.boost); R.v = Math.max(R.v, MAXV * 1.05); if (R.you) { this._fx('miniturbo', R, R.charge > 1.8 ? 0.9 : 0.7, 'dash'); this.ctx.input.rumble(140, 0.5); } }
+      if (R.charge > 0.9) { R.boostT = Math.max(R.boostT, (R.charge > 1.8 ? 1.25 : 0.75) * M.boost); R.v = Math.max(R.v, MAXV * 1.05); if (R.you) { if (!this.net && this.ctx.track) this.ctx.track('rmini'); this._fx('miniturbo', R, R.charge > 1.8 ? 0.9 : 0.7, 'dash'); this.ctx.input.rumble(140, 0.5); } }
       R.drift = 0; R.charge = 0;
     }
     const grip = this.def.grip || 1; let turn = ctl.steer * TURN * M.giro * grip * clamp(Math.abs(R.v) / 9, 0, 1) * (R.v < 0 ? -1 : 1) * (1 - clamp(R.v / 60, 0, 0.3));
@@ -1502,9 +1503,10 @@ export class Race {
     try { this._general(p); } catch (e) { console.warn('clasificación', e); }
     if (this.trialKart) { const K = kartById(this.trialKart); if (K) $('raceEndSub').insertAdjacentHTML('beforeend', `<div class="raceUnl">Probaste el ${K.name}. Si te gustó, está en el Taller por ${K.gems ? `${K.gems} Gemas` : `${K.cost} Monedas`}.</div>`); }
     // anuncio con premio (solo en Poki y nunca en línea: la sala sigue): duplicar las Monedas
+    offerChest(this.net || this.opts.tuto || this.trialKart ? 0 : p, C, C.getSave());
     offerDouble(this.net ? 0 : rew, n => { C.addEcos(n); const el = $('raceEndSub').querySelector('.rewN'); if (el) el.textContent = `+${n * 2}`; C.save && C.save(); });
     try {
-      if (C.track) { if (p === 1) C.track('rwin'); if (p <= 3) C.track('rpod'); }
+      if (C.track) { C.track('rplay'); if (p === 1) C.track('rwin'); if (p <= 3) C.track('rpod'); }
       C.addEcos(rew); if (p <= 2 && C.addGems && !this.opts.cup) setTimeout(() => C.addGems([2, 1][p - 1], 'podio'), 1800); // las copas dan sus Gemas al final
       const sv = C.getSave();
       if (sv) {
@@ -1951,7 +1953,7 @@ export class Race {
   // motor de verdad: cuatro bucles grabados (sintetizados por explosiones) a distintas rpm que se mezclan y se aceleran
   _engine(on) {
     const A = this.ctx.audio, c = A.ctx;
-    if (this.eng) { try { for (const L of this.eng.L) if (L.src) L.src.stop(); if (this.eng.osc) this.eng.osc.stop(); if (this.eng.lfo) this.eng.lfo.stop(); this.eng.g.disconnect(); } catch (e) {} this.eng = null; }
+    if (this.eng) { try { for (const L of this.eng.L) if (L.src) L.src.stop(); if (this.eng.osc) this.eng.osc.stop(); if (this.eng.lfo) this.eng.lfo.stop(); if (this.eng.stop) this.eng.stop.forEach(o => o.stop()); this.eng.g.disconnect(); } catch (e) {} this.eng = null; }
     if (!on || !c) return;
     A.smp = A.smp || {}; for (const L of ENGINE_LOOPS) A._fetch && A._fetch(`assets/sfx/kart/${L.k}.wav?v=5`, 'kart/' + L.k);
     for (const k of ['luz_1', 'luz_2', 'luz_3', 'luz_4', 'luz_5', 'apagon']) A._fetch && A._fetch(`assets/sfx/kart/${k}.wav?v=2`, 'kart/' + k);
@@ -1963,13 +1965,20 @@ export class Race {
     if (mo === 'vapor' || mo === 'espectral') { const tr = c.createGain(), lfo = c.createOscillator(), dep = c.createGain(); tr.gain.value = 0.6; dep.gain.value = mo === 'vapor' ? 0.45 : 0.3; lfo.frequency.value = mo === 'vapor' ? 3 : 5.5; lfo.connect(dep); dep.connect(tr.gain); lfo.start(); head.connect(tr); head = tr; E.lfo = lfo; }
     if (mo === 'espectral') { const d = c.createDelay(1), fb = c.createGain(), hp = c.createBiquadFilter(); d.delayTime.value = 0.19; fb.gain.value = 0.42; hp.type = 'highpass'; hp.frequency.value = 380; head.connect(d); d.connect(fb); fb.connect(d); d.connect(hp); hp.connect(f); }
     if (mo === 'rayo' || mo === 'eco') { const o = c.createOscillator(), og = c.createGain(), bp = c.createBiquadFilter(); o.type = mo === 'rayo' ? 'sawtooth' : 'sine'; bp.type = 'bandpass'; bp.Q.value = mo === 'rayo' ? 3 : 1; og.gain.value = mo === 'rayo' ? 0.28 : 0.16; o.connect(bp); bp.connect(og); og.connect(f); o.start(); E.osc = o; E.oscBp = bp; mix.gain.value = mo === 'rayo' ? 0.55 : 0.75; }
+    // hot rods: V8 grave con «borboteo» (motor lento, graves reforzados y un pulso irregular)
+    if (HOTRODS.has(this.me && this.me.kartId) && mo === 'std') { E.v8 = true;
+      const ls = c.createBiquadFilter(); ls.type = 'lowshelf'; ls.frequency.value = 260; ls.gain.value = 9;
+      const sh = c.createWaveShaper(), cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; cv[i] = Math.tanh(x * 2.2); } sh.curve = cv;
+      const lope = c.createGain(), lfo = c.createOscillator(), dep = c.createGain(); lope.gain.value = 0.78; dep.gain.value = 0.22; lfo.type = 'square'; lfo.frequency.value = 9; lfo.connect(dep); dep.connect(lope.gain); lfo.start();
+      const sub = c.createOscillator(), sg = c.createGain(), sf = c.createBiquadFilter(); sub.type = 'sawtooth'; sub.frequency.value = 40; sf.type = 'lowpass'; sf.frequency.value = 180; sg.gain.value = 0.16; sub.connect(sf); sf.connect(sg); sg.connect(lope); sub.start();
+      head.connect(ls); ls.connect(sh); sh.connect(lope); head = lope; E.v8lfo = lfo; E.v8sub = sub; E.stop = [lfo, sub]; }
     head.connect(f); f.connect(g);
     this.eng = E;
   }
   // en el taller: al elegir un motor se oye un acelerón con su sonido propio
   previewEngine(mo, sound = 1) {
     if (this.active || !this.ctx.audio.ctx) return; clearInterval(this._pvT); if (this.eng) this._engine(false);
-    const keep = this.me, keepPh = this.phase, R = { v: 0, parts: { ids: { motor: mo }, sound }, boostT: 0 };
+    const keep = this.me, keepPh = this.phase, R = { v: 0, parts: { ids: { motor: mo }, sound }, boostT: 0, kartId: this._pvKart };
     this.me = R; this.phase = 'race'; this._engine(true); let t = 0;
     this._pvT = setInterval(() => { t += 1 / 30; R.v = MAXV * (t < 1.3 ? Math.min(1, t / 1.1) : Math.max(0, 1 - (t - 1.3) / 0.9)); this._lastThr = t < 1.3 ? 1 : 0;
       this._engineTick(1 / 30); if (t > 2.6) { clearInterval(this._pvT); this._engine(false); this.me = keep; this.phase = keepPh; } }, 33);
@@ -1982,7 +1991,7 @@ export class Race {
     // como un scooter: cuatro marchas; en cada una las vueltas suben y al cambiar caen (el «ñeeen… ñeeen» al acelerar)
     const GEARS = [0.22, 0.45, 0.72, 99], gi = GEARS.findIndex(g => k < g), g0 = gi ? GEARS[gi - 1] : 0, g1 = Math.min(GEARS[gi], 1.25), gf = clamp((k - g0) / Math.max(0.05, g1 - g0), 0, 1);
     let tgt = this.phase === 'count' ? (this._revs ? 4000 + Math.random() * 2200 : 2200) : k < 0.04 ? 2200 : 2800 + gf * 3300 + (gi >= 3 ? (k - 0.72) * 2000 : 0) + (R.boostT > 0 ? 700 : 0) + (R.air ? 1100 : 0) + (R.drift ? 300 : 0);
-    tgt = Math.min(8500, tgt * (0.75 + 0.25 * ((R.parts && R.parts.sound) || 1)));
+    tgt = Math.min(8500, tgt * (0.75 + 0.25 * ((R.parts && R.parts.sound) || 1)) * (E.v8 ? 0.72 : 1));
     E.rpm += (tgt - E.rpm) * Math.min(1, dt * (tgt > E.rpm ? 7 : 4));
     const r = E.rpm, P = E.L;
     for (let i = 0; i < P.length; i++) {
@@ -1996,6 +2005,7 @@ export class Race {
     E.f.frequency.setTargetAtTime((E.mo === 'eco' ? 1400 : E.mo === 'vapor' ? 1200 : 1800) + thr * 3200 + k * 1500, c.currentTime, 0.08);
     const fire = r / 60; if (E.osc) { const m = E.mo === 'rayo' ? 9 : 6; E.osc.frequency.setTargetAtTime(fire * m, c.currentTime, 0.05); E.oscBp.frequency.setTargetAtTime(fire * m, c.currentTime, 0.05); }
     if (E.lfo) E.lfo.frequency.setTargetAtTime(E.mo === 'vapor' ? fire / 8 : 5.5, c.currentTime, 0.1);
+    if (E.v8) { E.v8lfo.frequency.setTargetAtTime(fire / 4 * (0.9 + Math.random() * 0.2), c.currentTime, 0.05); E.v8sub.frequency.setTargetAtTime(fire / 2, c.currentTime, 0.05); }
     const vol = this.paused ? 0 : (0.1 + k * 0.08 + thr * 0.04) * (A.volume ?? 0.7);
     E.g.gain.setTargetAtTime(vol, c.currentTime, 0.08);
   }

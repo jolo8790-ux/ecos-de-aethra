@@ -97,7 +97,7 @@ export class RaceItems {
           { // caja de madera que se rompe: suena donde esté (fuerte si eres tú, más bajo si es un rival)
             const A = race.ctx.audio, P = B.m.position, me = race.racers.find(q => q.you), dd = me ? Math.hypot(me.pos.x - P.x, me.pos.z - P.z) : 0;
             if (R.you || dd < 45) { const v = R.you ? 0.85 : 0.5 * Math.max(0.15, 1 - dd / 45); if (!(A.sample && A.sample('caja' + (1 + Math.floor(Math.random() * 3)), { vol: v, pos: { x: P.x, z: P.z }, vary: 0.1 }))) A.play('crack'); }
-            if (R.you && !R.item && !(R.roll > 0)) A.play('crystal'); // y el destello de objeto nuevo
+            if (R.you && !R.item && !(R.roll > 0)) { A.play('crystal'); if (!race.net && race.ctx.track) race.ctx.track('rbox'); } // y el destello de objeto nuevo
           }
           if (!R.item && !(R.roll > 0) && !R.remote && !R.duel) { R.roll = R.you ? 1.0 : 0.4; R.rollFor = B.gold || race.opts.allGold ? rollGold() : roll(R.place, race.racers.length, race.opts.items); if (B.gold && R.you) race._flash('¡Caja dorada!', '#ffd24a'); }
         }

@@ -1698,7 +1698,18 @@ export const EXACT = {
 "Exclusivo: un kart espacial con propulsores de verdad. Turbo de cohete y luces que brillan.": "Exclusive: a space kart with real thrusters. Rocket turbo and glowing lights.",
 "Exclusivo: muerde el asfalto con su sonrisa de tiburón. Arranca rapidísimo y dobla como si nadara.": "Exclusive: bites the asphalt with its shark grin. Super quick off the line and turns like it's swimming.",
 "Fénix de Fuego": "Fire Phoenix",
-"Exclusivo: un ave de fuego con alas y plumas de llamas. El turbo sale de sus dos toberas ardientes.": "Exclusive: a fire bird with flaming wings and feathers. The turbo bursts from its two blazing nozzles."
+"Exclusivo: un ave de fuego con alas y plumas de llamas. El turbo sale de sus dos toberas ardientes.": "Exclusive: a fire bird with flaming wings and feathers. The turbo bursts from its two blazing nozzles.",
+"¡Cofre sorpresa!": "Surprise chest!",
+"Ábrelo para ver qué te tocó": "Open it to see what you got",
+"Abrir": "Open",
+"¡Te tocó!": "You got it!",
+"Copa Hot Rod": "Hot Rod Cup",
+"Solo hot rods: tú y los rivales. Gánala y te llevas un hot rod de regalo.": "Hot rods only: you and your rivals. Win it and you get a hot rod as a gift.",
+"🔥 Copa Hot Rod: corres con el Bólido Gatuno": "🔥 Hot Rod Cup: you race with the Grumpy Hot Rod",
+"Copa Hot Rod: corres con el Bólido Gatuno": "Hot Rod Cup: you race with the Grumpy Hot Rod",
+"🎁 Ya tienes todos los hot rods: +400 Monedas extra": "🎁 You already have every hot rod: +400 extra Coins",
+"Ya tienes todos los hot rods: +400 Monedas extra": "You already have every hot rod: +400 extra Coins",
+"de la Copa Hot Rod": "of the Hot Rod Cup"
 };
 export const TPL = [
 [
@@ -1852,6 +1863,10 @@ export const TPL = [
 [
 "Entra cada día seguido y vale más: {x} Gemas. Racha:",
 "Come back every day in a row and it's worth more: {x} Gems. Streak:"
+],
+[
+"🎁 ¡Te ganaste un hot rod: {x}! Ya está en tu Taller.",
+"🎁 You won a hot rod: {x}! It's in your Garage now."
 ],
 [
 "¡Encontraste {x} de rescate! Úsalo cuando caigas ({x})",
@@ -2078,6 +2093,10 @@ export const TPL = [
 "{x} Gems · exclusive (you need {x} more)"
 ],
 [
+"Recoge {x} cajas ❓ en las carreras",
+"Pick up {x} ❓ boxes in races"
+],
+[
 "¿Reemplazar «{x}»? Pulsa otra vez",
 "Replace «{x}»? Press again"
 ],
@@ -2226,6 +2245,10 @@ export const TPL = [
 "{x} in {x} · you have 💥 {x} in {x} {x}"
 ],
 [
+"🎨 Pintura {x} para tu kart",
+"🎨 {x} paint for your kart"
+],
+[
 "{x} m · ✦ {x} · Récord {x} m · {x}",
 "{x} m · ✦ {x} · Record {x} m · {x}"
 ],
@@ -2248,6 +2271,10 @@ export const TPL = [
 [
 "ecos_de_aethra_jugada.{x}",
 "kart_destruction_play.{x}"
+],
+[
+"Haz {x} turbos derrapando",
+"Do {x} drift turbos"
 ],
 [
 "¡{x} se une a tu equipo!",
@@ -2280,6 +2307,10 @@ export const TPL = [
 [
 "{x} se fue de la carrera",
 "{x} left the race"
+],
+[
+"Pintura {x} para tu kart",
+"{x} paint for your kart"
 ],
 [
 "{x} para la Destrucción",
@@ -2402,10 +2433,6 @@ export const TPL = [
 "Your nick is now {x}"
 ],
 [
-"{x}Premio: +{x} Monedas{x}{x}",
-"{x}Prize: +{x} Coins{x}{x}"
-],
-[
 "Premio: +{x} Monedas",
 "Prize: +{x} Coins"
 ],
@@ -2416,6 +2443,10 @@ export const TPL = [
 [
 "{x} · solo con Gemas",
 "{x} · Gems only"
+],
+[
+"Termina {x} carreras",
+"Finish {x} races"
 ],
 [
 "{x} de {x} conseguidos",

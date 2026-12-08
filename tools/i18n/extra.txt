@@ -199,3 +199,19 @@ Exclusivo: un kart espacial con propulsores de verdad. Turbo de cohete y luces q
 Exclusivo: muerde el asfalto con su sonrisa de tiburón. Arranca rapidísimo y dobla como si nadara.	Exclusive: bites the asphalt with its shark grin. Super quick off the line and turns like it's swimming.
 Fénix de Fuego	Fire Phoenix
 Exclusivo: un ave de fuego con alas y plumas de llamas. El turbo sale de sus dos toberas ardientes.	Exclusive: a fire bird with flaming wings and feathers. The turbo bursts from its two blazing nozzles.
+Termina {x} carreras	Finish {x} races
+Recoge {x} cajas ❓ en las carreras	Pick up {x} ❓ boxes in races
+Haz {x} turbos derrapando	Do {x} drift turbos
+¡Cofre sorpresa!	Surprise chest!
+Ábrelo para ver qué te tocó	Open it to see what you got
+Abrir	Open
+¡Te tocó!	You got it!
+🎨 Pintura {x} para tu kart	🎨 {x} paint for your kart
+✧ +{x} Monedas	✧ +{x} Coins
+💎 +{x} Gemas	💎 +{x} Gems
+Copa Hot Rod	Hot Rod Cup
+Solo hot rods: tú y los rivales. Gánala y te llevas un hot rod de regalo.	Hot rods only: you and your rivals. Win it and you get a hot rod as a gift.
+🔥 Copa Hot Rod: corres con el Bólido Gatuno	🔥 Hot Rod Cup: you race with the Grumpy Hot Rod
+🎁 ¡Te ganaste un hot rod: {x}! Ya está en tu Taller.	🎁 You won a hot rod: {x}! It's in your Garage now.
+🎁 Ya tienes todos los hot rods: +400 Monedas extra	🎁 You already have every hot rod: +400 extra Coins
+de la Copa Hot Rod	of the Hot Rod Cup

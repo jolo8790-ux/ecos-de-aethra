@@ -11,8 +11,11 @@ const POOL = [
   { id: 'dstreak', ev: 'streak', goals: [3, 4, 5], text: n => `Destroza ${n} seguidos sin que te hagan chatarra`, ic: '🔥', max: true },
   { id: 'rwin', ev: 'rwin', goals: [1, 1, 2], text: n => n === 1 ? 'Gana una carrera' : `Gana ${n} carreras`, ic: '🏁' },
   { id: 'rpod', ev: 'rpod', goals: [2, 2, 3], text: n => `Termina ${n} carreras en el podio`, ic: '🥉' },
+  { id: 'rplay', ev: 'rplay', goals: [2, 3, 5], text: n => `Termina ${n} carreras`, ic: '🏎' },
+  { id: 'rbox', ev: 'rbox', goals: [6, 10, 15], text: n => `Recoge ${n} cajas ❓ en las carreras`, ic: '📦' },
+  { id: 'rmini', ev: 'rmini', goals: [5, 10, 15], text: n => `Haz ${n} turbos derrapando`, ic: '🔥' },
 ];
-export const REWARD = [60, 90, 130]; // Ecos por dificultad
+export const REWARD = [80, 120, 180]; // Monedas por dificultad (como 1-2 carreras cada uno)
 export const PTS = [100, 130, 170]; // puntos de temporada
 export const SEASON_STEP = 250;
 // premios de cada nivel de la temporada (lo exclusivo no se vende en el taller)
@@ -25,8 +28,9 @@ const MONTHS = ['Hielo', 'Tormenta', 'Chispas', 'Óxido', 'Volcán', 'Tornado', 
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 export const seasonOf = (d = new Date()) => ({ id: `${d.getFullYear()}-${d.getMonth() + 1}`, name: `Temporada de ${MONTHS[d.getMonth()]}`, ends: new Date(d.getFullYear(), d.getMonth() + 1, 1) });
 function rng(seed) { let s = 0; for (const ch of seed) s = (s * 31 + ch.charCodeAt(0)) >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
-function pick(day) { // los mismos tres para todos ese día: dos de Destrucción y uno libre
-  const r = rng('aethra' + day), dz = POOL.filter(p => p.id[0] === 'd'), out = [];
+function pick(day) { // los mismos tres para todos ese día: uno de carreras, uno de Destrucción y uno libre
+  const r = rng('kd' + day), rc = POOL.filter(p => p.id[0] === 'r'), dz = POOL.filter(p => p.id[0] === 'd'), out = [];
+  out.push(rc[Math.floor(r() * rc.length)]);
   while (out.length < 2) { const p = dz[Math.floor(r() * dz.length)]; if (!out.includes(p)) out.push(p); }
   while (out.length < 3) { const p = POOL[Math.floor(r() * POOL.length)]; if (!out.includes(p)) out.push(p); }
   return out.map((p, k) => ({ id: p.id, lv: k, goal: p.goals[k], v: 0, done: false }));

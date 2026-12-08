@@ -2,6 +2,7 @@
 // Fuera de un portal (o con bloqueador de anuncios) los botones no aparecen y el juego sigue igual.
 import { portal } from './portal.js';
 import { icon } from './icons.js';
+import { PAINTS, garageOf, kartCfg } from './garage.js';
 
 export const AD = {
   dobleCarrera: true,   // ×2 Monedas al terminar una carrera o una partida de Destrucción (una vez por resultado)
@@ -38,4 +39,24 @@ export function offerDouble(rew, give) {
   if (!AD.dobleCarrera || !rew || rew < 5) return;
   const b = adButton({ label: `Ver un anuncio: ×2 Monedas (+${rew})`, done: `+${rew} Monedas extra`, onReward: () => give(rew) });
   if (b) box.appendChild(b);
+}
+
+// cofre sorpresa al terminar (a veces): Monedas, Gemas o una pintura que no tienes para tu kart
+export function offerChest(place, C, sv) {
+  const box = document.getElementById('raceChest'); if (!box) return; box.innerHTML = ''; box.classList.add('hidden');
+  if (!sv || !place) return;
+  const chance = place === 1 ? 0.45 : place <= 3 ? 0.3 : 0.15; if (Math.random() > chance) return;
+  box.classList.remove('hidden');
+  box.innerHTML = `<img src="assets/ui/regalo.webp" alt=""><div><b>¡Cofre sorpresa!</b><small>Ábrelo para ver qué te tocó</small></div>`;
+  const b = document.createElement('button'); b.className = 'btn small'; b.textContent = 'Abrir'; box.appendChild(b);
+  b.onclick = () => {
+    if (b.disabled) return; b.disabled = true; box.classList.add('open');
+    const G = garageOf(sv), K = kartCfg(sv, G.kart), r = Math.random(), free = PAINTS.filter(p => p.cost && !p.gems && !p.lock && !K.paints.includes(p.id));
+    let txt;
+    if (r < 0.2 && free.length) { const P = free[Math.floor(Math.random() * free.length)]; K.paints.push(P.id); txt = `🎨 Pintura ${P.name} para tu kart`; }
+    else if (r < 0.45) { const n = 2 + Math.floor(Math.random() * 4); C.addGems(n, 'cofre sorpresa'); txt = `💎 +${n} Gemas`; }
+    else { const n = (place === 1 ? 80 : 50) + Math.floor(Math.random() * 7) * 10; C.addEcos(n); txt = `✧ +${n} Monedas`; }
+    C.audio.play('unlock'); C.save && C.save();
+    box.querySelector('small').textContent = txt; box.querySelector('b').textContent = '¡Te tocó!'; b.remove();
+  };
 }
