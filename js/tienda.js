@@ -128,7 +128,7 @@ export function renderTienda(ctx) {
   }
   else if (ui.tab === 'ecos') { // cambio: primero Monedas → Gemas (lo que más se busca), abajo Gemas → Monedas
     body.insertAdjacentHTML('beforeend', '<h3 class="shopH">💎 Cambia tus Monedas por Gemas</h3>'); const g2 = grid();
-    GEM_BUYS.forEach((P, i) => { const el = card(`${P.g} Gemas`, `Por ${P.e.toLocaleString('es')} Monedas.`, 0, false, null, '', { gems: i + 2 }), b = el.querySelector('button');
+    GEM_BUYS.forEach((P, i) => { const el = card(`${P.g} Gemas`, `Por ${P.e.toLocaleString('es')} Monedas.`, 0, false, null, '', { src: `assets/ui/gemas_${i + 1}.webp` }), b = el.querySelector('button');
       const lbl = () => `${ECO} ${P.e.toLocaleString('es')}`; b.innerHTML = lbl(); b.className = 'btn small' + ((sv.ecos || 0) >= P.e ? '' : ' alt');
       b.onclick = () => { if ((sv.ecos || 0) < P.e) { ctx.audio.play('powerFail'); ctx.toast(`Te faltan ${P.e - (sv.ecos || 0)} Monedas`); return; }
         if (!b.dataset.ask) { b.dataset.ask = 1; b.innerHTML = `¿Cambiar? ${lbl()}`; b.classList.add('ask'); ctx.audio.play('uiMove'); setTimeout(() => { delete b.dataset.ask; b.classList.remove('ask'); b.innerHTML = lbl(); }, 4000); return; }
