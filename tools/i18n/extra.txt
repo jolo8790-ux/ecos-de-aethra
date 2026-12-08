@@ -197,3 +197,5 @@ Nave Estelar	Star Ship
 Tiburón Turbo	Turbo Shark
 Exclusivo: un kart espacial con propulsores de verdad. Turbo de cohete y luces que brillan.	Exclusive: a space kart with real thrusters. Rocket turbo and glowing lights.
 Exclusivo: muerde el asfalto con su sonrisa de tiburón. Arranca rapidísimo y dobla como si nadara.	Exclusive: bites the asphalt with its shark grin. Super quick off the line and turns like it's swimming.
+Fénix de Fuego	Fire Phoenix
+Exclusivo: un ave de fuego con alas y plumas de llamas. El turbo sale de sus dos toberas ardientes.	Exclusive: a fire bird with flaming wings and feathers. The turbo bursts from its two blazing nozzles.

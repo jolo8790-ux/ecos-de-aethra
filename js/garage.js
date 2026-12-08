@@ -41,6 +41,8 @@ export const KARTS = [
   { id: 'solar', name: 'Carroza Solar', model: 'kart_solar', img: 'assets/karts/solar.jpg', cost: 3600, gems: 150, hue: [[18, 50]],
     desc: 'Oro pulido y aletas de sol: el más completo de los karts que se compran.', stats: { vel: 2, acc: 2, giro: 1, turbo: 2 } },
   // legendarios exclusivos de Gemas
+  { id: 'fenix', name: 'Fénix de Fuego', model: 'kart_fenix', img: 'assets/karts/fenix.jpg', cost: 0, gems: 160, hue: [[0, 30]],
+    desc: 'Exclusivo: un ave de fuego con alas y plumas de llamas. El turbo sale de sus dos toberas ardientes.', stats: { vel: 3, acc: 1, giro: 2, turbo: 3 } },
   { id: 'nave', name: 'Nave Estelar', model: 'kart_nave', img: 'assets/karts/nave.jpg', cost: 0, gems: 140, hue: [[195, 240]],
     desc: 'Exclusivo: un kart espacial con propulsores de verdad. Turbo de cohete y luces que brillan.', stats: { vel: 3, acc: 2, giro: 1, turbo: 3 } },
   { id: 'tiburon', name: 'Tiburón Turbo', model: 'kart_tiburon', img: 'assets/karts/tiburon.jpg', cost: 0, gems: 120, hue: [[190, 225]],
