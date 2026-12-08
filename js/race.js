@@ -1213,7 +1213,7 @@ export class Race {
     if (this.net) this._netTick(dt);
     for (const R of this.racers) {
       if (R.remote) { this._remoteTick(R, dt); continue; }
-      const ctl = R.you && !R.done ? this._myControls() : this._cpu(R, dt);
+      const ctl = R.you && !R.done && !this.autoMe ? this._myControls() : this._cpu(R, dt); // autoMe: el kart propio conduce solo (para grabar videos del juego)
       if (R.you) this._lastThr = ctl.throttle || 0;
       if (!go) { if (R.you) this._revs = this._myControls().throttle; ctl.throttle = 0; ctl.brake = 0; ctl.drift = false; ctl.steer = 0; ctl.use = false; R.v = 0; } // quietos en su caja hasta que se apaguen las luces
       if (R.you && ctl.use && this.phase === 'race') this.items.use(R, ctl.back);

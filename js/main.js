@@ -21,7 +21,7 @@ const writeSave = s => challenge ? true : writeSaveRaw(s);
 import { FX } from './fx.js';
 import { loadCharacterLibrary, addHDChars, createCharacter, customLook, CUSTOM, DEFAULT_CUSTOM, auraOf } from './characters.js';
 import { loadProps } from './props.js';
-import { Race, TRACKS, RACE_LAPS, driverLook, recKey, trackSvg } from './race.js';
+import { Race, TRACKS, RACE_LAPS, driverLook, recKey, trackSvg, makeKart, seatDriver } from './race.js';
 import { decalTex } from './derbyfx.js';
 import { dailyOf, infoOf, track as trackDaily, seasonOf, seasonLevel, pendingTiers, SEASON_TIERS, SEASON_STEP } from './desafios.js';
 import { Derby, ARENAS, arenaOn, arenasOn, arenaById, arenaFromCode, publicArena, ROUND_ON, VEHICLES, UPGRADES, DPAINTS, STYLE, styleBy, DMODES, derbyGarage, upOf, loadVehicleModels, loadVehicleModelsDone, vehicleOk, buildVehicle, vehicleShown, TIERS, tierOpen } from './derby.js';
@@ -3676,6 +3676,10 @@ function buildTaller() {
       const gemD = Dr.gems && !ok, viewing = tallUI.driverView === Dr.id;
       if (gemD) b.classList.remove('locked'); if (gemD && viewing) b.classList.add('try');
       b.innerHTML = gemD ? `<b>💎 ${Dr.name}</b><small>${Dr.desc}</small><em>${viewing ? '👁 Al volante' : `💎 ${Dr.gems} · toca para verlo`}</em>` : ok ? `<b>${Dr.villain ? '😈 ' : ''}${Dr.id === 'hero' ? (sv.name || Dr.name) : Dr.name}</b><small>${Dr.desc}</small><em>${on ? '✔ Al volante' : 'Elegir'}</em>` : `<b>🔒 ${Dr.villain ? 'Villano' : 'Héroe'} secreto</b><small>${why}</small>`;
+      if ((ok || gemD) && charLib) { const im = document.createElement('img'); im.className = 'drvPic'; im.alt = ''; b.prepend(im); // ficha: el piloto sentado en su kart
+        const kid = { gato: 'gatuno', perro: 'cohete', robot: 'tuerca' }[String((Dr.look || '')).split('_')[0]] || 'gatuno', K = kartById(kid);
+        const go = () => thumbInto(im, 'drv:' + Dr.id + ':' + hasProp(K.model), () => { const k = makeKart(kid).kart; seatDriver(k, charLib, driverLook(sv, Dr.id), true); return k; }, { dir: [0.9, 0.55, 1.2], zoom: 1.15 });
+        if (hasProp(K.model)) go(); else loadPropIds([K.model]).then(go, go); }
       b.onclick = () => {
         if (gemD) { tallUI.driverView = viewing ? null : Dr.id; audio.play('uiMove'); buildTaller(); return; } // exclusivo: primero se mira al volante
         tallUI.driverView = Dr.id;
@@ -4529,7 +4533,7 @@ $('bPrivacy').onclick = async () => {
 $('bPrivacyBack').onclick = () => $('privacyOv').classList.add('hidden');
 $('bKdLang').textContent = LANG === 'en' ? '🌐 Español' : '🌐 English'; $('bKdLang').onclick = () => setLang(LANG === 'en' ? 'es' : 'en');
 $('sLang').value = LANG; $('sLang').onchange = e => setLang(e.target.value);
-if (!window.__POKI_BUILD) window.__kdHD = () => charLib && addHDChars(charLib); // pruebas
+if (!window.__POKI_BUILD && !window.__CG_BUILD) window.__kdHD = () => charLib && addHDChars(charLib); // pruebas
 $('bTRace').onclick = () => quickMode('race');
 $('bTDerby').onclick = () => quickMode('derby');
 $('bTArena').onclick = () => quickMode('arena');
@@ -4660,7 +4664,7 @@ function askPlayedBefore() {
 
 // gancho para pruebas automáticas
 // step(n): avanza n pasos de 1/60 s sin depender de la velocidad de dibujo (para pruebas en máquinas lentas)
-if (!window.__POKI_BUILD) window.__aethra = { // ganchos de prueba (no van en el build de Poki)
+if (!window.__POKI_BUILD && !window.__CG_BUILD) window.__aethra = { // ganchos de prueba (no van en el build de Poki)
  settleBets: R => settleBets(R), openVitrina: f => openVitrina(f),
   get worldNet() { return worldNet; },
   music, renderer, auto, navLog, nav, autoTarget: () => autoTarget(), get focus() { return focus; },

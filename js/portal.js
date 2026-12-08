@@ -1,20 +1,37 @@
-// Portales de juegos (Poki; CrazyGames más adelante). Fuera de un portal todo esto no hace nada.
+// Portales de juegos (Poki y CrazyGames). Fuera de un portal todo esto no hace nada.
 // - Poki se detecta por la dirección (poki.com / poki-gdn.com) o con ?poki=1 para probar.
+// - CrazyGames por la dirección (crazygames.*) o con ?crazy=1; la versión para subir allí trae window.__CG_BUILD.
 // - Avisa cuándo terminó la carga, cuándo se está jugando y cuándo no, y pide una pausa publicitaria
 //   antes de cada carrera o ronda (Poki decide si de verdad muestra un anuncio).
 const onPoki = !!window.__POKI_BUILD || /(^|\.)poki(-gdn)?\.(com|io|net)$/i.test(location.hostname) || /[?&]poki=1\b/.test(location.search) ||
   (() => { try { return /poki/i.test(document.referrer); } catch (e) { return false; } })();
-let sdk = null, ready = null, playing = false, inAd = false, mute = null;
+const onCrazy = !onPoki && (!!window.__CG_BUILD || /(^|\.)crazygames\./i.test(location.hostname) || /[?&]crazy=1\b/.test(location.search) ||
+  (() => { try { return /crazygames/i.test(document.referrer); } catch (e) { return false; } })());
+let sdk = null, ready = null, playing = false, inAd = false, mute = null, cgBlock = false;
+// lo mismo con cada SDK: empezar/parar de jugar, terminó la carga, pausa publicitaria y anuncio con premio
+const CG = () => window.CrazyGames && window.CrazyGames.SDK;
+const cgAd = (type, onStart) => new Promise(res => { try { CG().ad.requestAd(type, { adStarted: () => onStart && onStart(), adFinished: () => res(true), adError: () => res(false) }); } catch (e) { res(false); } });
+const API = onCrazy ? {
+  src: 'https://sdk.crazygames.com/crazygames-sdk-v3.js',
+  init: async () => { await CG().init(); try { CG().game.loadingStart(); } catch (e) {} try { cgBlock = !!(await CG().ad.hasAdblock()); } catch (e) {} return CG(); },
+  loaded: () => CG().game.loadingStop(), start: () => CG().game.gameplayStart(), stop: () => CG().game.gameplayStop(),
+  brk: onStart => cgAd('midgame', onStart), rew: onStart => cgAd('rewarded', onStart), blocked: () => cgBlock,
+} : {
+  src: 'https://game-cdn.poki.com/scripts/v2/poki-sdk.js',
+  init: () => window.PokiSDK.init().then(() => window.PokiSDK, () => window.PokiSDK),
+  loaded: () => sdk.gameLoadingFinished(), start: () => sdk.gameplayStart(), stop: () => sdk.gameplayStop(),
+  brk: onStart => sdk.commercialBreak(onStart), rew: onStart => sdk.rewardedBreak({ size: 'medium', onStart }).then(ok => !!ok, () => false), blocked: () => !!(sdk.isAdBlocked && sdk.isAdBlocked()),
+};
 
 export const portal = {
-  name: onPoki ? 'poki' : null,
+  name: onPoki ? 'poki' : onCrazy ? 'crazygames' : null,
   // carga el SDK (no bloquea el juego si falla o si hay bloqueador de anuncios)
   init(hooks) {
     mute = hooks && hooks.mute; // mute(true|false): silencia/recupera el sonido del juego durante el anuncio
-    if (!onPoki) return Promise.resolve();
+    if (!onPoki && !onCrazy) return Promise.resolve();
     ready = new Promise(res => {
-      const s = document.createElement('script'); s.src = 'https://game-cdn.poki.com/scripts/v2/poki-sdk.js';
-      s.onload = () => { try { window.PokiSDK.init().then(() => { sdk = window.PokiSDK; res(); }).catch(() => { sdk = window.PokiSDK; res(); }); } catch (e) { res(); } };
+      const s = document.createElement('script'); s.src = API.src;
+      s.onload = () => { try { Promise.resolve(API.init()).then(x => { sdk = x; res(); }, () => res()); } catch (e) { res(); } };
       s.onerror = () => res();
       document.head.appendChild(s);
       setTimeout(res, 6000); // si tarda, el juego sigue igual
@@ -25,30 +42,30 @@ export const portal = {
     for (const ev of ['keydown', 'keyup']) addEventListener(ev, e => { if (inAd) { e.stopImmediatePropagation(); e.preventDefault(); } }, true); // sin teclado durante el anuncio
     return ready;
   },
-  loaded() { if (ready) ready.then(() => { try { sdk && sdk.gameLoadingFinished(); } catch (e) {} }); },
+  loaded() { if (ready) ready.then(() => { try { sdk && API.loaded(); } catch (e) {} }); },
   // se llama en cada fotograma con «¿se está jugando ahora?»
   tick(isPlaying) {
     if (!sdk || inAd || isPlaying === playing) return;
     playing = isPlaying;
-    try { if (playing) sdk.gameplayStart(); else sdk.gameplayStop(); } catch (e) {}
+    try { if (playing) API.start(); else API.stop(); } catch (e) {}
   },
   // pausa publicitaria y después sigue (fn) — en carreras en línea no se usa: el semáforo es para todos a la vez
   breakThen(fn) {
     if (!sdk) { fn(); return; }
-    if (playing) { playing = false; try { sdk.gameplayStop(); } catch (e) {} }
+    if (playing) { playing = false; try { API.stop(); } catch (e) {} }
     inAd = true; const shield = adShield(true);
     let done = false; const go = () => { if (done) return; done = true; inAd = false; adShield(false, shield); mute && mute(false); fn(); };
-    try { sdk.commercialBreak(() => { mute && mute(true); }).then(go, go); } catch (e) { go(); }
+    try { API.brk(() => { mute && mute(true); }).then(go, go); } catch (e) { go(); }
     setTimeout(go, 45000); // por si el anuncio nunca avisa que terminó
   },
-  // ¿se pueden ofrecer anuncios con premio? (dentro de Poki y sin bloqueador de anuncios)
-  canReward() { try { return !!sdk && !(sdk.isAdBlocked && sdk.isAdBlocked()); } catch (e) { return !!sdk; } },
+  // ¿se pueden ofrecer anuncios con premio? (dentro de un portal y sin bloqueador de anuncios)
+  canReward() { try { return !!sdk && !API.blocked(); } catch (e) { return !!sdk; } },
   // anuncio con premio (true = lo vio entero)
   rewarded(size = 'medium') {
     if (!sdk) return Promise.resolve(false);
-    if (playing) { playing = false; try { sdk.gameplayStop(); } catch (e) {} }
+    if (playing) { playing = false; try { API.stop(); } catch (e) {} }
     inAd = true; const shield = adShield(true);
-    return sdk.rewardedBreak({ size, onStart: () => { mute && mute(true); } }).then(ok => ok, () => false)
+    return API.rew(() => { mute && mute(true); }).then(ok => ok, () => false)
       .then(ok => { inAd = false; adShield(false, shield); mute && mute(false); return !!ok; });
   },
 };
