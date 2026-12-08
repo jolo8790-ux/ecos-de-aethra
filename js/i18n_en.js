@@ -840,7 +840,6 @@ export const EXACT = {
 "◎ CLOACAS NEBLINOSAS ◎": "◎ FOGGY SEWERS ◎",
 "CLOACAS NEBLINOSAS ◎": "FOGGY SEWERS ◎",
 "Volcán de las Forjas": "Forge Volcano",
-"Volcán del Volcán": "Lava Volcano",
 "Sobre un mar de lava entre volcanes humeantes: roca negra con grietas que brillan y chispas en el aire.": "Over a sea of lava among smoking volcanoes: black rock with glowing cracks and sparks in the air.",
 "◆ VOLCÁN DE LAS FORJAS ◆": "◆ FORGE VOLCANO ◆",
 "VOLCÁN DE LAS FORJAS ◆": "FORGE VOLCANO ◆",
@@ -849,7 +848,6 @@ export const EXACT = {
 "◆ ESPEJISMO DE VIDRIO ◆": "◆ GLASS MIRAGE ◆",
 "ESPEJISMO DE VIDRIO ◆": "GLASS MIRAGE ◆",
 "Fábrica de Engranajes": "Gear Factory",
-"Fábrica de Engranajess": "Gear Factory",
 "Entre torres de latón y engranajes gigantes que giran sin parar, con vapor saliendo de las chimeneas.": "Among brass towers and giant gears that never stop turning, with steam rising from the chimneys.",
 "◆ FÁBRICA DE ENGRANAJES ◆": "◆ GEAR FACTORY ◆",
 "FÁBRICA DE ENGRANAJES ◆": "GEAR FACTORY ◆",
@@ -1632,7 +1630,13 @@ export const EXACT = {
 "Negro con llamas y seis escapes que escupen fuego. El más rápido en recta de todos.": "Black with flames and six pipes spitting fire. The fastest of all on the straights.",
 "Un clásico con aletas y dos escapes enormes atrás. Elegante, veloz y con turbo largo.": "A finned classic with two huge rear pipes. Stylish, fast and with a long turbo.",
 "Motor del Tesoro": "Treasure Engine",
-"Todas las cajas son doradas y las Monedas valen el doble.": "Every box is golden and Coins are worth double."
+"Todas las cajas son doradas y las Monedas valen el doble.": "Every box is golden and Coins are worth double.",
+"Volcán Forja": "Forge Volcano",
+"¡Doble premio!": "Double reward!",
+"Gemas por video": "Gems for videos",
+"Ya viste los de hoy. Vuelve mañana por más.": "You've watched today's. Come back tomorrow for more.",
+"Ver un anuncio: pruébalo en una carrera": "Watch an ad: try it in a race",
+"Recoger": "Claim"
 };
 export const TPL = [
 [
@@ -1728,6 +1732,10 @@ export const TPL = [
 "«{x}» event: get {x} tokens (only while the event lasts)"
 ],
 [
+"Probaste el {x}. Si te gustó, está en el Taller por {x} Monedas.",
+"You tried the {x}. If you liked it, it's in the Garage for {x} Coins."
+],
+[
 "Taller: blindaje {x}/3 · motor {x}/3 · embestida {x}/3 · pintura {x}",
 "Garage: armor {x}/3 · engine {x}/3 · ramming {x}/3 · paint {x}"
 ],
@@ -1742,6 +1750,10 @@ export const TPL = [
 [
 "✔ Invitación enviada a {x} {x}. Les aparecerá en su juego.",
 "✔ Invite sent to {x} {x}. It'll show up in their game."
+],
+[
+"Mira un anuncio corto y gana {x} Gemas. Hasta {x} por día.",
+"Watch a short ad and earn {x} Gems. Up to {x} per day."
 ],
 [
 "Más formas de ganar Gemas jugando (hasta {x} por día):",
@@ -1836,6 +1848,10 @@ export const TPL = [
 "Done! {x} {x} arrived: tap it in «Continue»"
 ],
 [
+"Ver un anuncio: recoger el doble ({x} Gemas)",
+"Watch an ad: claim double ({x} Gems)"
+],
+[
 "· 🔒 {x} (llevas {x}) · o 💎 {x} Gemas en la tienda",
 "· 🔒 {x} (you have {x}) · or 💎 {x} Gems in the shop"
 ],
@@ -1858,6 +1874,10 @@ export const TPL = [
 [
 "🎲 Perdiste el desafío: {x} se lleva tu {x}.",
 "🎲 You lost the challenge: {x} takes your {x}."
+],
+[
+"Ver un anuncio: +{x} Gemas (quedan {x} hoy)",
+"Watch an ad: +{x} Gems ({x} left today)"
 ],
 [
 "¡Golpea el núcleo azul de su pecho! {x}",
@@ -1998,6 +2018,10 @@ export const TPL = [
 [
 "🏆 Nuevo trofeo en tu vitrina: {x}{x}",
 "🏆 New trophy in your case: {x}{x}"
+],
+[
+"Ver un anuncio: ×2 Monedas (+{x})",
+"Watch an ad: ×2 Coins (+{x})"
 ],
 [
 "¡Sin barrera! Golpéalo ahora {x}",
@@ -2400,6 +2424,10 @@ export const TPL = [
 "New round! {x} {x}"
 ],
 [
+"+{x} Monedas extra",
+"+{x} extra Coins"
+],
+[
 "{x}/30 miembros ·",
 "{x}/30 members ·"
 ],
@@ -2438,6 +2466,10 @@ export const TPL = [
 [
 "Gana {x} carreras",
 "Win {x} races"
+],
+[
+"{x} Monedas extra",
+"{x} extra Coins"
 ],
 [
 "{x} para empezar",
@@ -2878,6 +2910,10 @@ export const TPL = [
 [
 "estela {x}",
 "trail {x}"
+],
+[
+"+{x} Gemas",
+"+{x} Gems"
 ],
 [
 "Tecla {x}",

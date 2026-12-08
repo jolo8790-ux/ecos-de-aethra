@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { AD, adButton } from './rewards.js';
 import { LANG, setLang } from './i18n.js';
 import { portal } from './portal.js';
 import { isBad } from './badwords.js'; // Poki (anuncios y avisos de juego); fuera del portal no hace nada // inglés / español (traduce lo que se ve; ver i18n.js)
@@ -3609,6 +3610,8 @@ function buildTaller() {
         G.kart = V.id; save2(true, `Ahora corres con el ${V.name}`);
       };
       box.querySelector('p').after(b); body.appendChild(box);
+      // anuncio con premio (solo en Poki): probar un kart que no tienes en una carrera
+      if (!own && AD.prueba && !V.event) { const ab = adButton({ small: true, label: 'Ver un anuncio: pruébalo en una carrera', done: '¡A correr!', onReward: () => kdTrial(V.id) }); if (ab) b.after(ab); }
     }
   } else if (tallUI.tab === 'mejoras') {
     const u = G.up[V.id];
@@ -4049,7 +4052,7 @@ $('bRaceGo').onclick = async () => {
   const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
   if (raceUI.mode === 'derby') { $('bRaceGo').textContent = 'Preparando piezas…'; await withTimeout(preloadParts(DERBY_PARTS), 6000); }
   else { const G = garageOf(save), pp = G.parts || {}; $('bRaceGo').textContent = 'Cargando piezas…'; await withTimeout(preloadParts([PART_IDS.llantas[pp.llantas], PART_IDS.motor[pp.motor], PART_IDS.turbo[pp.turbo]]), 6000); }
-  $('bRaceGo').textContent = 'Cargando karts…'; await loadKartNow(garageOf(save).kart); loadKarts(); $('bRaceGo').textContent = '¡A correr!';
+  $('bRaceGo').textContent = 'Cargando karts…'; await loadKartNow(raceUI.trial || garageOf(save).kart); loadKarts(); $('bRaceGo').textContent = '¡A correr!';
   if (state === 'pause') writeSave(save);
   document.body.classList.add('racing', 'starting'); $('raceMenu').classList.add('hidden'); showOverlay(null); // mientras carga la partida no asoman los botones de la aventura
   if (dialog) closeDialog(false);
@@ -4059,7 +4062,7 @@ $('bRaceGo').onclick = async () => {
   if (raceUI.mode === 'evento') { const E = currentEvent(); (derby.endPreview(), race).start({ track: E.tracks.includes(raceUI.evTrack) ? raceUI.evTrack : E.tracks[0], laps: 3, rivals: 7, from: raceUI.from, event: E, items: E.items || null, allGold: !!E.allGold, cpuSkill: E.cpuSkill || 1 }); return; }
   if (raceUI.mode === 'mision') startDuel(DUELS.find(d => d.id === raceUI.duelId) || DUELS[0]);
   else if (cup) (derby.endPreview(), race).start({ track: cup.tracks[0], laps: raceUI.laps, rivals: 7, from: raceUI.from, cup });
-  else { const tuto = raceUI.tuto; raceUI.tuto = false; (derby.endPreview(), race).start({ track: raceUI.track, laps: raceUI.laps, rivals: raceUI.rivals, from: raceUI.from, ...(tuto ? { tuto: true, cpuSkill: 0.88 } : {}) }); }
+  else { const tuto = raceUI.tuto, trial = raceUI.trial; raceUI.tuto = false; raceUI.trial = null; (derby.endPreview(), race).start({ track: raceUI.track, laps: raceUI.laps, rivals: raceUI.rivals, from: raceUI.from, ...(tuto ? { tuto: true, cpuSkill: 0.88 } : {}), ...(trial ? { trial } : {}) }); }
 };
 // ---------- Carreras en línea: sala de espera ----------
 // El anfitrión (el primero de la sala por orden de llegada) elige pista, vueltas y CPU, y da la salida.
@@ -4457,6 +4460,13 @@ function quickMode(mode) {
   else if (mode === 'arena') openArena('title');
   else if (mode === 'amigos') openSocial('title', 'amigos');
   else if (mode === 'join') joinRoom();
+}
+// probar un kart sin tenerlo (después de un anuncio): una carrera suelta en la última pista elegida
+function kdTrial(kid) {
+  $('bTallBack').click();
+  if (!$('raceMenu') || $('raceMenu').classList.contains('hidden')) openRace('title');
+  Object.assign(raceUI, { mode: 'suelta', who: 'cpu', trial: kid });
+  setTimeout(() => $('bRaceGo').onclick(), 50);
 }
 // Kart Destruction, primera vez: sin pedir nombre (uno automático, se cambia en Ajustes) y directo a una carrera corta y fácil
 function kdFirstRun() {

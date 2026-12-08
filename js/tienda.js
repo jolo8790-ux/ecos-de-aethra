@@ -1,6 +1,7 @@
 // Tienda de Gemas: la divisa propia de Aethra. Todo lo que se compra con Ecos también se puede comprar con Gemas,
 // y algunas cosas que se desbloquean con retos se pueden adelantar. Lo de los eventos sigue siendo solo del evento.
 import { KARTS, PARTS, STATS, UP_COST, PAINTS, TRAILS, RETOS, retoOk, garageOf, kartCfg, kartById, gemsOf, gemPrice } from './garage.js';
+import { AD, adButton, adsToday, canAd } from './rewards.js';
 import { VEHICLES, UPGRADES, derbyGarage, upOf, vehicleOk, vehicleShown, tierOpen, buildVehicle, loadVehicleModelsDone } from './derby.js';
 import * as THREE from 'three';
 import { thumbInto } from './thumbs.js';
@@ -15,7 +16,8 @@ const isEvent = lock => String(lock || '').startsWith('ev_');
 const GEM = '<img class="curI" src="assets/ui/gema_s.webp" alt="Gemas">', ECO = '<img class="curI" src="assets/ui/moneda_s.webp" alt="Monedas">';
 
 // ---------- la economía ----------
-// Referencia: una carrera da ~40–110 Ecos según el puesto (el doble a 5 vueltas) → un jugador medio gana ~60 Ecos por carrera.
+// Referencia: el 1.º gana de 100 (primera pista) a 220 Monedas (última); 2.º 60 %, 3.º 40 %, 4.º 25 % y del 5.º al 8.º del 18 al 10 %.
+// Un jugador medio gana ~50 Monedas por carrera al empezar y ~100 al final (el doble a 5 vueltas). En Poki, un anuncio opcional las duplica.
 //  · pieza básica ≈ 8 carreras (400–450) · media ≈ 18–25 (1.100–1.500) · tope ≈ 40–60 (2.400–3.600) · kart ≈ 10–60 carreras
 //  · mejoras: 100/200/350/550/800 por estadística y kart (2.000 cada una al máximo)
 // Gemas: 1 Gema = 50 Ecos al comprar con Gemas; cambiarlas por Ecos rinde un poco menos (40 a 45) para que convenga gastarlas directo.
@@ -74,6 +76,11 @@ export function renderTienda(ctx) {
     b.innerHTML = D.done ? '✔ Ya lo recogiste hoy (vuelve mañana)' : `Recoger ${GEM} ${D.next}`;
     b.onclick = () => { const n = claimDaily(sv); if (n) { ctx.audio.play('unlock'); ctx.toast(`💎 +${n} Gemas`); ctx.write(); renderTienda(ctx); } };
     box.appendChild(b); body.appendChild(box); { const im = document.createElement('img'); im.className = 'shopPic big'; box.prepend(im); showPic(im, { src: 'assets/ui/regalo.webp' }); }
+    // anuncios con premio (solo en Poki): el premio del día al doble, y unas Gemas por video con tope diario
+    if (!D.done && AD.dobleDiario) { const ab = adButton({ label: `Ver un anuncio: recoger el doble (${D.next * 2} Gemas)`, done: '¡Doble premio!', onReward: () => { const n = claimDaily(sv); if (n) { addGems(sv, n); ctx.audio.play('unlock'); ctx.toast(`💎 +${n * 2} Gemas`); ctx.write(); renderTienda(ctx); } } }); if (ab) b.after(ab); }
+    { const A = adsToday(sv, 'gemas'), left = AD.gemasVideoDia - A.n;
+      const ab = left > 0 ? adButton({ label: `Ver un anuncio: +${AD.gemasVideo} Gemas (quedan ${left} hoy)`, done: `+${AD.gemasVideo} Gemas`, onReward: () => { A.n++; addGems(sv, AD.gemasVideo); ctx.audio.play('unlock'); ctx.toast(`💎 +${AD.gemasVideo} Gemas`); ctx.write(); setTimeout(() => renderTienda(ctx), 900); } }) : null;
+      if (ab || (canAd() && left <= 0)) { const vb = document.createElement('div'); vb.className = 'shopDaily'; vb.innerHTML = `<b>Gemas por video</b><small>${left > 0 ? `Mira un anuncio corto y gana ${AD.gemasVideo} Gemas. Hasta ${AD.gemasVideoDia} por día.` : 'Ya viste los de hoy. Vuelve mañana por más.'}</small>`; if (ab) vb.appendChild(ab); body.appendChild(vb); } }
     note(`Más formas de ganar Gemas jugando (hasta ${GEM_EARN.topeDia} por día):<br>🏁 Carrera: 1.º ${GEM_EARN.podio[0]} · 2.º ${GEM_EARN.podio[1]} · 🏆 Copa: ${GEM_EARN.copa.join(' / ')} · 💥 Destrucción: 1.º ${GEM_EARN.derby[0]} · 2.º ${GEM_EARN.derby[1]} · 🏅 Cada logro nuevo: ${GEM_EARN.logro}<br>🎉 Y los eventos especiales regalan Gemas aparte. Hoy llevas ${(sv.gemasHoy && sv.gemasHoy.d === dayKey() ? sv.gemasHoy.n : 0)} de ${GEM_EARN.topeDia}.`);
   }
   else if (ui.tab === 'karts') {

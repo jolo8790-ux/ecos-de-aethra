@@ -82,3 +82,17 @@ Negro con llamas y seis escapes que escupen fuego. El más rápido en recta de t
 Un clásico con aletas y dos escapes enormes atrás. Elegante, veloz y con turbo largo.	A finned classic with two huge rear pipes. Stylish, fast and with a long turbo.
 Motor del Tesoro	Treasure Engine
 Todas las cajas son doradas y las Monedas valen el doble.	Every box is golden and Coins are worth double.
+Volcán Forja	Forge Volcano
+Ver un anuncio: ×2 Monedas (+{x})	Watch an ad: ×2 Coins (+{x})
++{x} Monedas extra	+{x} extra Coins
+Ver un anuncio: recoger el doble ({x} Gemas)	Watch an ad: claim double ({x} Gems)
+¡Doble premio!	Double reward!
+Ver un anuncio: +{x} Gemas (quedan {x} hoy)	Watch an ad: +{x} Gems ({x} left today)
++{x} Gemas	+{x} Gems
+Gemas por video	Gems for videos
+Mira un anuncio corto y gana {x} Gemas. Hasta {x} por día.	Watch a short ad and earn {x} Gems. Up to {x} per day.
+Ya viste los de hoy. Vuelve mañana por más.	You've watched today's. Come back tomorrow for more.
+Ver un anuncio: pruébalo en una carrera	Watch an ad: try it in a race
+¡A correr!	Let's race!
+Probaste el {x}. Si te gustó, está en el Taller por {x} Monedas.	You tried the {x}. If you liked it, it's in the Garage for {x} Coins.
+Recoger	Claim

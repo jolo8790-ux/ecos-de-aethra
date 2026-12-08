@@ -41,9 +41,12 @@ export const portal = {
     try { sdk.commercialBreak(() => { mute && mute(true); }).then(go, go); } catch (e) { go(); }
     setTimeout(go, 45000); // por si el anuncio nunca avisa que terminó
   },
+  // ¿se pueden ofrecer anuncios con premio? (dentro de Poki y sin bloqueador de anuncios)
+  canReward() { try { return !!sdk && !(sdk.isAdBlocked && sdk.isAdBlocked()); } catch (e) { return !!sdk; } },
   // anuncio con premio (true = lo vio entero)
   rewarded(size = 'medium') {
     if (!sdk) return Promise.resolve(false);
+    if (playing) { playing = false; try { sdk.gameplayStop(); } catch (e) {} }
     inAd = true; const shield = adShield(true);
     return sdk.rewardedBreak({ size, onStart: () => { mute && mute(true); } }).then(ok => ok, () => false)
       .then(ok => { inAd = false; adShield(false, shield); mute && mute(false); return !!ok; });

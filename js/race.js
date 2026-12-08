@@ -1,4 +1,5 @@
 import { icon } from './icons.js';
+import { offerDouble } from './rewards.js';
 // Carreras de Aethra — etapa 1: Gran Premio de Puerto Bruma.
 // Una pista cerrada de tablones sobre el mar de nubes, karts contra la CPU, 3 o 5 vueltas,
 // derrape con turbo, placas de impulso y podio con premio en Ecos.
@@ -46,7 +47,7 @@ export const TRACKS = {
     sky: { top: 0x4f8fe0, bottom: 0xffd2b0, fog: 0xf2d8e8, fogNear: 90, fogFar: 300 },
     light: { hemiSky: 0xfff0ff, hemiGround: 0x6a4a8a, sun: 0xfff0d0 },
     water: { y: -6, color: 0xf6eaff },
-    reward: [60, 35, 20, 10],
+    reward: [100, 60, 40, 25],
     feat: { ramps: [0.24], tunnels: [[0.08, 0.17]], bridges: [[0.4, 0.5]] },
     theme: { tunnel: 0x6a5a4a, cable: 0x3a2a1a, road: 'planks', curb: ['#f4f2ee', '#e8483c'], side: 0x6e4428, rail: 0x8c5a32, post: 0x5a3820, pile: 0x5e3c24, banner: '◆  GRAN PREMIO DE MUELLE NUBLADO  ◆', decor: 'puerto', palette: { top: 0x7ac85a, side: 0x8a6a54 } },
   },
@@ -60,7 +61,7 @@ export const TRACKS = {
     sky: { top: 0x3a8a6a, bottom: 0xffe0a0, fog: 0xc8e0b0, fogNear: 70, fogFar: 240 },
     light: { hemiSky: 0xfff4d0, hemiGround: 0x3a5a2a, sun: 0xffe8b0 },
     water: { y: -14, color: 0xc8e8b8 },
-    reward: [70, 40, 22, 12],
+    reward: [110, 66, 44, 28],
     feat: { ramps: [0.76], tunnels: [[0.18, 0.27]], bridges: [[0.48, 0.58]] },
     theme: { tunnel: 0x5a3a22, cable: 0x3a6a2a, road: 'forest', curb: ['#ffd24a', '#3a9a4a'], side: 0x5a3a22, rail: 0x4a8a3a, post: 0x4a3018, pile: 0x5a3a22, banner: '◆  CIRCUITO DE LOS ÁRBOLES GIGANTES  ◆', decor: 'bosque', palette: { top: 0x5ab04a, side: 0x6a4a34 } },
   },
@@ -74,7 +75,7 @@ export const TRACKS = {
     sky: { top: 0x6a9ad8, bottom: 0xf0f6ff, fog: 0xe8f0fa, fogNear: 70, fogFar: 260 },
     light: { hemiSky: 0xf4f8ff, hemiGround: 0x8aa0c0, sun: 0xffffff },
     water: { y: -8, color: 0xeef6ff },
-    reward: [80, 45, 25, 14],
+    reward: [120, 72, 48, 30],
     feat: { ramps: [0.555], tunnels: [[0.28, 0.4]], bridges: [[0.7, 0.82]] },
     theme: { tunnel: 0x9ad0ff, tunnelGlass: true, cable: 0x7aa0c8, road: 'ice', curb: ['#ffffff', '#3a7aff'], side: 0x9ac0e0, rail: 0xd8ecff, post: 0x7aa0c8, pile: 0xb8d4ee, banner: '◆  PISTA DEL GLACIAR  ◆', decor: 'glaciar', palette: { top: 0xf4f8ff, side: 0x9ab4d0 } },
   },
@@ -88,7 +89,7 @@ export const TRACKS = {
     sky: { top: 0x4a2a7a, bottom: 0xffa060, fog: 0xf0a878, fogNear: 80, fogFar: 290 },
     light: { hemiSky: 0xffe0c0, hemiGround: 0x7a3a3a, sun: 0xffc080 },
     water: { y: -26, color: 0xc0704a },
-    reward: [90, 50, 28, 15],
+    reward: [130, 78, 52, 32],
     feat: { ramps: [0.245, 0.755], tunnels: [[0.5, 0.58]], bridges: [[0.62, 0.72]] },
     theme: { tunnel: 0x9a4a32, cable: 0x5a3020, road: 'sand', curb: ['#ffe2a8', '#d0603a'], side: 0x9a5a3a, rail: 0xc08a5a, post: 0x7a4a2a, pile: 0xa06a4a, banner: '◆  CAÑÓN DEL OCASO  ◆', decor: 'ruinas', palette: { top: 0xe0a060, side: 0xb0603a } },
   },
@@ -101,13 +102,13 @@ export const TRACKS = {
     sky: { top: 0x0a2a3a, bottom: 0x2a6a7a, fog: 0x1a3a3a, fogNear: 30, fogFar: 160 },
     light: { hemiSky: 0xd0fff0, hemiGround: 0x8ab0a0, sun: 0xc0ffe0 },
     water: { y: -22, color: 0x2a7a8a },
-    reward: [110, 60, 34, 18],
+    reward: [140, 84, 56, 35],
     feat: { ramps: [0.2, 0.48, 0.72] },
     theme: { tube: true, sections: [[0, 'concreto'], [0.26, 'ladrillo'], [0.505, 'cristal'], [0.635, 'oxido'], [0.84, 'concreto']], road: 'planks', curb: ['#ffd24a', '#2a2a2a'], side: 0x5a6a60, rail: 0x7a8a80, post: 0x4a5a50, pile: 0x4a5a50, banner: '◎  CLOACAS NEBLINOSAS  ◎', decor: 'cloaca', palette: { top: 0x4a6a5a, side: 0x3a4a40 } },
   },
   forja: {
     atajo: 'peaje',
-    name: 'Volcán de las Forjas', short: 'Volcán del Volcán', icon: '🌋', lock: 'cloaca',
+    name: 'Volcán de las Forjas', short: 'Volcán Forja', icon: '🌋', lock: 'cloaca',
     desc: 'Sobre un mar de lava entre volcanes humeantes: roca negra con grietas que brillan y chispas en el aire.',
     w: 13,
     p: [[0, 0, 0], [55, 0, 2.7], [110, 0, 7.6], [132, -22, 10], [118, -48, 11.8], [70, -55, 9.9], [35, -65, 7.1], [25, -100, 4.8], [25, -145, 2.9], [0, -168, 2.5], [-35, -165, 4.3], [-55, -140, 6.5], [-58, -90, 7.5], [-60, -40, 3.3], [-48, -5, 0.2]],
@@ -115,7 +116,7 @@ export const TRACKS = {
     sky: { top: 0x1a0606, bottom: 0xff6a2a, fog: 0x4a1c10, fogNear: 70, fogFar: 260 },
     light: { hemiSky: 0xffb48a, hemiGround: 0x3a1208, sun: 0xffb070 },
     water: { y: -14 }, lava: { y: -14 }, embers: { n: 260, area: 160, y0: -10, y1: 30, cx: 0, cz: -70 },
-    reward: [120, 66, 36, 20],
+    reward: [150, 90, 60, 38],
     feat: { ramps: [0.3, 0.8], tunnels: [[0.52, 0.6]], bridges: [[0.68, 0.76]] },
     theme: { tunnel: 0x3a2a26, cable: 0x2a1a14, road: 'basalt', curb: ['#ffb030', '#2a1a14'], side: 0x3a2a26, rail: 0x5a4440, post: 0x2a1a18, pile: 0x3a2a26, banner: '◆  VOLCÁN DE LAS FORJAS  ◆', decor: 'volcan', palette: { top: 0x5a4440, side: 0x2a1a18 } },
   },
@@ -129,13 +130,13 @@ export const TRACKS = {
     sky: { top: 0x6a4aa8, bottom: 0xffc8a0, fog: 0xf0c8d8, fogNear: 90, fogFar: 300 },
     light: { hemiSky: 0xfff0ff, hemiGround: 0x8a6aa0, sun: 0xffe0c8 },
     water: { y: -18, color: 0xffe0f0 },
-    reward: [130, 72, 40, 22],
+    reward: [160, 96, 64, 40],
     feat: { ramps: [0.185, 0.7], tunnels: [[0.4, 0.48]], bridges: [[0.8, 0.9]] },
     theme: { tunnel: 0xb08aff, tunnelGlass: true, cable: 0x8a6ac8, road: 'glass', curb: ['#ffffff', '#c06aff'], side: 0x8a7ab0, rail: 0xe0d0ff, post: 0x9a8ac8, pile: 0xc0b0e8, banner: '◆  ESPEJISMO DE VIDRIO  ◆', decor: 'cristales', palette: { top: 0xd8c8f0, side: 0x9a8ac8 } },
   },
   engranajes: {
     atajo: 'doble',
-    name: 'Fábrica de Engranajes', short: 'Fábrica de Engranajess', icon: '⚙', lock: 'vidrio',
+    name: 'Fábrica de Engranajes', short: 'Fábrica de Engranajes', icon: '⚙', lock: 'vidrio',
     desc: 'Entre torres de latón y engranajes gigantes que giran sin parar, con vapor saliendo de las chimeneas.',
     w: 13,
     p: [[0, 0, 0], [60, 0, 0], [120, -10, 0.7], [145, -45, 2.9], [138, -85, 4.6], [132, -135, 6], [100, -152, 5.8], [72, -125, 3.6], [58, -88, 1.9], [25, -84, 0.5], [8, -125, 0], [-20, -152, 0], [-52, -135, 0.9], [-65, -92, 3.2], [-100, -88, 5.5], [-120, -130, 7.7], [-148, -125, 6.7], [-158, -75, 4], [-140, -25, 1.4], [-98, 2, 0.1], [-45, 5, 0]],
@@ -143,7 +144,7 @@ export const TRACKS = {
     sky: { top: 0x3a4a5a, bottom: 0xd8b888, fog: 0xb8a888, fogNear: 80, fogFar: 280 },
     light: { hemiSky: 0xfff0d8, hemiGround: 0x5a4a3a, sun: 0xffe0b0 },
     water: { y: -20, color: 0x8a9aa0 },
-    reward: [140, 78, 44, 24],
+    reward: [170, 102, 68, 42],
     feat: { ramps: [0.2, 0.785], tunnels: [[0.5, 0.57]], bridges: [[0.64, 0.72]] },
     theme: { tunnel: 0x6a5a4a, cable: 0x3a3a40, road: 'metal', curb: ['#ffd24a', '#3a3a40'], side: 0x6a5a4a, rail: 0xc8a050, post: 0x5a4a3a, pile: 0x6a6a70, banner: '◆  FÁBRICA DE ENGRANAJES  ◆', decor: 'engranajes', palette: { top: 0x8a7a60, side: 0x5a4a3a } },
   },
@@ -157,7 +158,7 @@ export const TRACKS = {
     sky: { top: 0x05051a, bottom: 0x2a1a4a, fog: 0x1a1430, fogNear: 60, fogFar: 240 },
     light: { hemiSky: 0x8a8aff, hemiGround: 0x2a1a3a, sun: 0xffc88a },
     water: { y: -16, color: 0x1a2a5a },
-    reward: [150, 84, 48, 26],
+    reward: [180, 108, 72, 45],
     feat: { ramps: [0.215, 0.78], tunnels: [[0.44, 0.52]], bridges: [[0.62, 0.7]] },
     theme: { tunnel: 0x3a2a4a, cable: 0x2a1a3a, road: 'planks', curb: ['#ffd27a', '#c0303a'], side: 0x4a3020, rail: 0x8a5a32, post: 0x4a3020, pile: 0x3a2418, banner: '◆  NOCHE DE LOS FAROLES  ◆', decor: 'faroles', palette: { top: 0x3a4a3a, side: 0x2a2018 } },
   },
@@ -171,7 +172,7 @@ export const TRACKS = {
     sky: { top: 0x3a8aff, bottom: 0xe8f4ff, fog: 0xf0f6ff, fogNear: 100, fogFar: 340 },
     light: { hemiSky: 0xffffff, hemiGround: 0xa0b8d8, sun: 0xfff4e0 },
     water: { y: -30, color: 0xf8fbff },
-    reward: [170, 96, 54, 30],
+    reward: [190, 114, 76, 48],
     feat: { ramps: [0.22, 0.6], tunnels: [[0.4, 0.47]], bridges: [[0.7, 0.8]] },
     theme: { tunnel: 0xf0f4ff, tunnelGlass: true, cable: 0xc8a050, road: 'marble', curb: ['#ffffff', '#ffc83a'], side: 0xe8eef8, rail: 0xffffff, post: 0xd8e0f0, pile: 0xe8eef8, banner: '◆  CUMBRE DE LAS NUBES  ◆', decor: 'nubes', palette: { top: 0xffffff, side: 0xd8e0f0 } },
   },
@@ -185,7 +186,7 @@ export const TRACKS = {
     sky: { top: 0x3a2a7a, bottom: 0xffa8c8, fog: 0xe8b0d0, fogNear: 90, fogFar: 300 },
     light: { hemiSky: 0xfff0f8, hemiGround: 0x8a5a7a, sun: 0xffe0d0 },
     water: { y: -18, color: 0xf0c8e8 },
-    reward: [180, 100, 58, 32],
+    reward: [200, 120, 80, 50],
     feat: { ramps: [0.27, 0.775], tunnels: [[0.45, 0.52]], bridges: [[0.62, 0.7]] },
     theme: { tunnel: 0xe8303a, cable: 0xffd24a, road: 'circo', curb: ['#ffffff', '#e8303a'], side: 0x8a3a4a, rail: 0xffd24a, post: 0xe8303a, pile: 0x6a3a4a, banner: '★  GRAN CIRCO  ★', decor: 'circo', palette: { top: 0xe8a0c0, side: 0x8a3a4a } },
   },
@@ -199,7 +200,7 @@ export const TRACKS = {
     sky: { top: 0x05000c, bottom: 0x3a1a5a, fog: 0x1a0a2a, fogNear: 50, fogFar: 220 },
     light: { hemiSky: 0xb08aff, hemiGround: 0x1a0a24, sun: 0xd0a0ff },
     water: { y: -20, color: 0x1a0a2a },
-    reward: [190, 106, 62, 34],
+    reward: [210, 126, 84, 52],
     feat: { ramps: [0.25, 0.87], tunnels: [[0.4, 0.48]], bridges: [[0.6, 0.68]] },
     theme: { tunnel: 0x2a1a3a, cable: 0x5a2a8a, road: 'sombra', curb: ['#b06aff', '#140a1e'], side: 0x1a1024, rail: 0x5a3a7a, post: 0x140a1e, pile: 0x1a1024, banner: '◆  REINO DE LAS SOMBRAS  ◆', decor: 'sombras', palette: { top: 0x2a1a3a, side: 0x140a1e } },
   },
@@ -213,7 +214,7 @@ export const TRACKS = {
     sky: { top: 0x020a14, bottom: 0x0a3a3a, fog: 0x0a2a2a, fogNear: 70, fogFar: 260 },
     light: { hemiSky: 0x8affd8, hemiGround: 0x0a2a2a, sun: 0xc8fff0 },
     water: { y: -18, color: 0x0a3a3a },
-    reward: [200, 112, 66, 36],
+    reward: [220, 132, 88, 55],
     feat: { ramps: [0.31, 0.62, 0.88], tunnels: [[0.42, 0.49]], bridges: [[0.66, 0.74]] },
     theme: { tunnel: 0x3a4a5a, tunnelGlass: true, cable: 0x6affc8, road: 'neon', curb: ['#6affc8', '#0a1a24'], side: 0x1a2a34, rail: 0x6affc8, post: 0x2a3a44, pile: 0x1a2a34, banner: '◆  BASE DE LOS OVNIS  ◆', decor: 'ovni', palette: { top: 0x2a4a4a, side: 0x1a2a34 } },
   },
@@ -1100,6 +1101,7 @@ export class Race {
     try { this.ctx.audio.loadArena && this.ctx.audio.loadArena(); this.ctx.audio.loadRace && this.ctx.audio.loadRace(); } catch (e) {} // explosiones, cohetes y los sonidos de cada acción
     const C = this.ctx, def = TRACKS[opts.track] || TRACKS.puerto;
     if (this.fw) { try { this.fw.dispose(); } catch (e) {} this.fw = null; }
+    this.trialKart = opts.trial || null; if (opts.trial) { opts = { ...opts }; delete opts.trial; } // kart de prueba (por un anuncio): solo esta carrera, «Repetir» ya no lo trae
     this.opts = opts; this.def = def; this.laps = opts.laps || 3; this.active = true; this.paused = false;
     this.root = new THREE.Group(); this.root.name = 'carrera';
     this.track = new Track(def, this.root);
@@ -1123,8 +1125,10 @@ export class Race {
     this.racers = [];
     this.net = opts.net || null; if (this.net) this.net.hz = 20; this.isHost = !!opts.isHost; /* en carrera: 20 envíos por segundo */ this.ep = opts.ep || 0; this.netSeen = {};
     const G = garageOf(sv), P = PAINTS.find(p => p.id === G.paint) || PAINTS[0];
+    const kartBack = G.kart; if (this.trialKart) G.kart = this.trialKart; // por un momento, el kart de prueba es «el tuyo» (con sus piezas y mejoras de fábrica)
     const PT = { spark: partOf(sv, 'llantas').spark, sound: partOf(sv, 'motor').sound, flame: partOf(sv, 'turbo').flame, ids: { llantas: partOf(sv, 'llantas').id, motor: partOf(sv, 'motor').id, turbo: partOf(sv, 'turbo').id } };
-    const me = new Racer(this, { id: 'me', name: sv.name || 'Tú', you: true, color: COLORS[0], paint: P.color ?? kartById(G.kart).tint ?? null, kartId: G.kart, trail: G.trail, mods: kartMods(kartPoints(sv), kartPerks(sv)), look: driverLook(sv, myDriver), skill: 1, parts: PT });
+    const me = new Racer(this, { id: 'me', name: sv.name || 'Tú', you: true, color: COLORS[0], paint: this.trialKart ? kartById(G.kart).tint ?? null : P.color ?? kartById(G.kart).tint ?? null, kartId: G.kart, trail: G.trail, mods: kartMods(kartPoints(sv), kartPerks(sv)), look: driverLook(sv, myDriver), skill: 1, parts: PT });
+    G.kart = kartBack;
     let grid = [];
     if (opts.online) { // carrera en línea: la parrilla la decide el anfitrión (jugadores por orden y luego la CPU)
       me.id = opts.myId;
@@ -1485,7 +1489,7 @@ export class Race {
     // los que faltan siguen corriendo: su tiempo aparece recién cuando cruzan la meta (para la copa se usa uno estimado mientras tanto)
     if (!this.net) { this.place(); for (const R of this.order) if (!R.done) R.est = Math.max(this.clock + 0.1, this.clock + (this.laps * this.track.L - R.progress) / Math.max(10, MAXV * (R.skill || 0.9))); }
     this.place();
-    const p = this.me.place, rew = (this.opts.duel ? (p === 1 ? this.opts.duel.reward : 15) : (this.def.reward[p - 1] || 5) * (this.laps === 5 ? 2 : 1)) * (this.opts.event && this.opts.event.ecos2 ? 2 : 1);
+    const p = this.me.place, rew = (this.opts.duel ? (p === 1 ? this.opts.duel.reward : 15) : (this.def.reward[p - 1] || Math.round(this.def.reward[0] * ([0.18, 0.14, 0.12, 0.1][p - 5] ?? 0.1))) * (this.laps === 5 ? 2 : 1)) * (this.opts.event && this.opts.event.ecos2 ? 2 : 1);
     // primero la pantalla final (pase lo que pase con el guardado, siempre se puede salir)
     $('raceEndTitle').innerHTML = p === 1 ? ICO.cup + '¡Primer lugar!' : p <= 3 ? icon(p === 2 ? 'img:e_plata' : 'img:e_bronce', 'rankIco') + `¡Podio! ${p}.º lugar` : `${p}.º lugar`;
     $('raceEndSub').textContent = `${this.def.name} · ${this.laps} vueltas · +${rew} Monedas`;
@@ -1496,6 +1500,9 @@ export class Race {
     if (this.opts.bets && this.ctx.onBets) try { const m = this.ctx.onBets(this); if (m) $('raceEndSub').innerHTML += `<div class="raceUnl">${m}</div>`; } catch (e) { console.warn('desafío', e); }
     $('raceEnd').classList.remove('hidden'); $('racePause').classList.add('hidden'); document.body.classList.add('raceover');
     try { this._general(p); } catch (e) { console.warn('clasificación', e); }
+    if (this.trialKart) { const K = kartById(this.trialKart); if (K) $('raceEndSub').insertAdjacentHTML('beforeend', `<div class="raceUnl">Probaste el ${K.name}. Si te gustó, está en el Taller por ${K.cost} Monedas.</div>`); }
+    // anuncio con premio (solo en Poki y nunca en línea: la sala sigue): duplicar las Monedas
+    offerDouble(this.net ? 0 : rew, n => { C.addEcos(n); $('raceEndSub').innerHTML = $('raceEndSub').innerHTML.replace(`+${n} Monedas`, `+${n * 2} Monedas`); C.save && C.save(); });
     try {
       if (C.track) { if (p === 1) C.track('rwin'); if (p <= 3) C.track('rpod'); }
       C.addEcos(rew); if (p <= 2 && C.addGems && !this.opts.cup) setTimeout(() => C.addGems([2, 1][p - 1], 'podio'), 1800); // las copas dan sus Gemas al final
