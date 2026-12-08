@@ -118,7 +118,7 @@ export function renderTienda(ctx) {
   }
   else if (ui.tab === 'ecos') {
     const g = grid();
-    ECO_PACKS.forEach((P, i) => g.appendChild(card(`${P.e.toLocaleString('es')} Monedas`, 'Para el Taller y todo lo que se paga con Monedas.', P.g, false, () => buy(P.g, `+${P.e} Monedas`, () => { sv.ecos = (sv.ecos || 0) + P.e; }), '', { src: `assets/ui/ecos_${i + 1}.webp` })));
+    ECO_PACKS.forEach((P, i) => g.appendChild(card(`${P.e.toLocaleString('es')} Monedas`, 'Para el Taller y todo lo que se paga con Monedas.', P.g, false, () => buy(P.g, `+${P.e} Monedas`, () => { sv.ecos = (sv.ecos || 0) + P.e; }), '', { src: `assets/ui/monedas_${i + 1}.webp` })));
     note('Comprar directo con Gemas rinde más: 1 Gema vale 50 Monedas en la tienda, y al cambiarla por Monedas te da 40 a 45.');
   }
   /* sin compras con dinero real: en los portales no se permiten */
