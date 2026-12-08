@@ -4302,7 +4302,7 @@ async function openInviteFriends(sala, tipo) {
   const r = await amigosLista(); if (!d.isConnected) return;
   const L = (r && r.ok && r.amigos) || [], esc = x => String(x || '').replace(/[<>&"]/g, '');
   if (!L.length) { shell(`<div style="text-align:center">Todavía no tienes amigos agregados. Agrégalos en <b>Amigos y trofeos</b> con su nick o código, o pásales el código <b>${sala}</b>.</div><button class="btn small" id="invClose">Cerrar</button>`); $('invClose').onclick = close; return; }
-  shell(`<div style="overflow:auto;display:flex;flex-direction:column;gap:6px;max-height:52vh">${L.map((A, k) => `<label style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border-radius:12px;padding:6px 10px;cursor:pointer${A.enLinea ? '' : ';opacity:.55'}">
+  shell(`<div style="overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:6px;max-height:52vh">${L.map((A, k) => `<label style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border-radius:12px;padding:6px 10px;cursor:pointer${A.enLinea ? '' : ';opacity:.55'}">
       <input type="checkbox" data-c="${esc(A.codigo)}"${A.enLinea ? ' checked' : ''} style="width:20px;height:20px">
       <img src="${avatarSrc(A.avatar)}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">
       <span style="flex:1"><b>${esc(A.nick)}</b><br><small>${A.enLinea ? '<span style="color:#7aff9a">● En línea</span>' : 'Desconectado'}${A.sala ? ' · en una sala' : ''}</small></span></label>`).join('')}</div>
@@ -4626,7 +4626,7 @@ function showProtect(reason) {
   if (!prBox) {
     prBox = document.createElement('div'); prBox.id = 'prBox'; prBox.className = 'hidden'; document.body.appendChild(prBox);
     const css = document.createElement('style'); css.textContent = `#prBox{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(6,9,26,.6);padding:12px}#prBox.hidden{display:none}
-#prBox .prIn{background:#1c2450;border:2px solid #ffd27a;border-radius:18px;padding:14px 18px;color:#fff;width:min(420px,94vw);max-height:92vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.5);text-align:center}
+#prBox .prIn{background:#1c2450;border:2px solid #ffd27a;border-radius:18px;padding:14px 18px;color:#fff;width:min(420px,94vw);max-height:92vh;overflow-y:auto;overflow-x:hidden;box-shadow:0 10px 40px rgba(0,0,0,.5);text-align:center}
 #prBox .prIn b.t{font-size:20px;display:block;margin-bottom:4px}#prBox input{width:100%;box-sizing:border-box;margin:5px 0;padding:9px 10px;border-radius:10px;border:none;font:inherit;font-size:17px;text-align:center}
 #prBox .prMsg{min-height:18px;font-size:13px;color:#ffd27a;margin:4px 0}#prBox small{opacity:.8}`;
     document.head.appendChild(css);

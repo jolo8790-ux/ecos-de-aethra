@@ -59,7 +59,7 @@ export function openReport(onClose) {
       <p class="rbNote">Se envía tu texto, la captura y datos técnicos del juego (modelo de navegador, pantalla, zona). Nada personal.</p></div>`;
     document.body.appendChild(box);
     const css = document.createElement('style'); css.textContent = `#reportBox{position:fixed;inset:0;z-index:60;background:rgba(6,10,30,.72);display:flex;align-items:center;justify-content:center;padding:12px}
-#reportBox.hidden{display:none}#reportBox .rbIn{background:#1c2450;border:2px solid rgba(255,255,255,.18);border-radius:18px;padding:14px 16px;width:min(520px,96vw);max-height:94vh;overflow:auto;color:#fff}
+#reportBox.hidden{display:none}#reportBox .rbIn{background:#1c2450;border:2px solid rgba(255,255,255,.18);border-radius:18px;padding:14px 16px;width:min(520px,96vw);max-height:94vh;overflow-y:auto;overflow-x:hidden;color:#fff}
 #reportBox h2{margin:0 0 8px;font-size:20px}#reportBox .rbCats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#reportBox .rbCats .on{background:#ffc83a;color:#1a1a2a}
 #reportBox textarea{width:100%;box-sizing:border-box;min-height:84px;border-radius:12px;border:none;padding:8px 10px;font:inherit;font-size:15px}
 #reportBox .rbShot{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px}#reportBox .rbShot img{height:48px;border-radius:6px;margin-left:auto}
