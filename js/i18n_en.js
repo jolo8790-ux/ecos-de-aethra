@@ -2148,10 +2148,6 @@ export const TPL = [
 "the {x} missing spots"
 ],
 [
-"{x} · {x} vueltas · +{x} Monedas",
-"{x} · {x} laps · +{x} Coins"
-],
-[
 "{x}.º en {x} (+{x} puntos) · vas",
 "{x} in {x} (+{x} points) · you're"
 ],

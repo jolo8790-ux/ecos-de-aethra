@@ -1492,7 +1492,7 @@ export class Race {
     const p = this.me.place, rew = (this.opts.duel ? (p === 1 ? this.opts.duel.reward : 15) : (this.def.reward[p - 1] || Math.round(this.def.reward[0] * ([0.18, 0.14, 0.12, 0.1][p - 5] ?? 0.1))) * (this.laps === 5 ? 2 : 1)) * (this.opts.event && this.opts.event.ecos2 ? 2 : 1);
     // primero la pantalla final (pase lo que pase con el guardado, siempre se puede salir)
     $('raceEndTitle').innerHTML = p === 1 ? ICO.cup + '¡Primer lugar!' : p <= 3 ? icon(p === 2 ? 'img:e_plata' : 'img:e_bronce', 'rankIco') + `¡Podio! ${p}.º lugar` : `${p}.º lugar`;
-    $('raceEndSub').textContent = `${this.def.name} · ${this.laps} vueltas · +${rew} Monedas`;
+    $('raceEndSub').innerHTML = `<span>${this.def.name}</span> · <span>${this.laps} vueltas</span> · <span class="rewN">+${rew}</span> <span>Monedas</span>`; // en partes: cada una se traduce sola y el número se puede cambiar
     try { this._endList(); } catch (e) { console.warn('tabla final', e); }
     $('bRaceAgain').innerHTML = this.net ? ICO.globe + ' Volver a la sala' : ICO.rep + ' Repetir carrera';
     if (this.opts.cup) try { this._cupEnd(); } catch (e) { console.warn('copa', e); }
@@ -1502,7 +1502,7 @@ export class Race {
     try { this._general(p); } catch (e) { console.warn('clasificación', e); }
     if (this.trialKart) { const K = kartById(this.trialKart); if (K) $('raceEndSub').insertAdjacentHTML('beforeend', `<div class="raceUnl">Probaste el ${K.name}. Si te gustó, está en el Taller por ${K.cost} Monedas.</div>`); }
     // anuncio con premio (solo en Poki y nunca en línea: la sala sigue): duplicar las Monedas
-    offerDouble(this.net ? 0 : rew, n => { C.addEcos(n); $('raceEndSub').innerHTML = $('raceEndSub').innerHTML.replace(`+${n} Monedas`, `+${n * 2} Monedas`); C.save && C.save(); });
+    offerDouble(this.net ? 0 : rew, n => { C.addEcos(n); const el = $('raceEndSub').querySelector('.rewN'); if (el) el.textContent = `+${n * 2}`; C.save && C.save(); });
     try {
       if (C.track) { if (p === 1) C.track('rwin'); if (p <= 3) C.track('rpod'); }
       C.addEcos(rew); if (p <= 2 && C.addGems && !this.opts.cup) setTimeout(() => C.addGems([2, 1][p - 1], 'podio'), 1800); // las copas dan sus Gemas al final

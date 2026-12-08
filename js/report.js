@@ -1,5 +1,6 @@
 // Avisos de problemas: los errores del juego se envían solos (sin datos personales) y el jugador puede
 // mandar un reporte con una captura desde la pausa. Llegan al servidor de salas (POST /reporte).
+import { portal } from './portal.js';
 import { SERVER } from './net.js';
 
 const URL_R = SERVER.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:') + '/reporte';
@@ -84,6 +85,7 @@ export function openReport(onClose) {
 // ---- opinión del jugador: una tarjeta amable, una sola vez (o dos si dijo «ahora no») ----
 let opBox = null;
 export function maybeAskOpinion(reason) {
+  if (portal.name) return; // dentro de Poki (u otro portal) no: el portal tiene sus propias valoraciones
   try {
     const st = JSON.parse(localStorage.getItem('aethra_opinion') || '{}');
     if (st.done || (st.later && Date.now() - st.later < 20 * 60000) || (st.later && st.n >= 2) || (opBox && !opBox.classList.contains('hidden'))) return;
