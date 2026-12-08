@@ -40,6 +40,11 @@ export const KARTS = [
     desc: 'Latón, engranajes y una llave gigante: cada derrape le da cuerda a su turbo.', stats: { vel: 1, acc: 1, giro: 1, turbo: 3 } },
   { id: 'solar', name: 'Carroza Solar', model: 'kart_solar', img: 'assets/karts/solar.jpg', cost: 3600, gems: 150, hue: [[18, 50]],
     desc: 'Oro pulido y aletas de sol: el más completo de los karts que se compran.', stats: { vel: 2, acc: 2, giro: 1, turbo: 2 } },
+  // legendarios exclusivos de Gemas
+  { id: 'nave', name: 'Nave Estelar', model: 'kart_nave', img: 'assets/karts/nave.jpg', cost: 0, gems: 140, hue: [[195, 240]],
+    desc: 'Exclusivo: un kart espacial con propulsores de verdad. Turbo de cohete y luces que brillan.', stats: { vel: 3, acc: 2, giro: 1, turbo: 3 } },
+  { id: 'tiburon', name: 'Tiburón Turbo', model: 'kart_tiburon', img: 'assets/karts/tiburon.jpg', cost: 0, gems: 120, hue: [[190, 225]],
+    desc: 'Exclusivo: muerde el asfalto con su sonrisa de tiburón. Arranca rapidísimo y dobla como si nadara.', stats: { vel: 2, acc: 3, giro: 2, turbo: 1 } },
   // secretos: se ven oscurecidos hasta cumplir su reto (luego se compran)
   { id: 'dragon', name: 'Dragón de Ascuas', model: 'kart_dragon', img: 'assets/karts/dragon.jpg', cost: 1600, hue: [[345, 360], [0, 15]], secret: 'wins5',
     desc: 'Un pequeño dragón con ruedas. Escupe un turbo enorme.', stats: { vel: 2, acc: 1, giro: 0, turbo: 3 } },
@@ -135,6 +140,8 @@ export const PARTS = {
     { id: 'tormenta', name: 'Llantas de tormenta', desc: 'Evento: +2 giro y +2 aceleración. El derrape carga un 20 % más rápido. Chispas eléctricas.', cost: 0, add: { giro: 2, acc: 2 }, perk: { mini: 1.2, wall: 0.6 }, spark: 0x9ad8ff, lock: 'ev_tormenta6' },
     { id: 'oro', name: 'Llantas de oro', desc: '+2 giro y +2 aceleración. Las barandas no te frenan y el derrape carga un 20 % más rápido. Chispas doradas.', cost: 1700, add: { giro: 2, acc: 2 }, perk: { wall: 0.3, mini: 1.2 }, spark: 0xffd24a },
     { id: 'neon', name: 'Llantas de neón', desc: '+3 giro y +1 aceleración. No patinas nunca y el derrape carga un 25 % más rápido. Chispas rosas.', cost: 2000, gems: 40, add: { giro: 3, acc: 1 }, perk: { slide: 0.3, mini: 1.25, wall: 0.5 }, spark: 0xff5ad8 },
+    { id: 'diamante', name: 'Llantas de diamante', desc: 'Exclusivas: +3 giro y +2 aceleración. No patinas nunca y las barandas no te frenan. Chispas de cristal.', cost: 0, gems: 45, add: { giro: 3, acc: 2 }, perk: { slide: 0.3, wall: 0.3, mini: 1.25 }, spark: 0xbff6ff },
+    { id: 'magma', name: 'Llantas de magma', desc: 'Exclusivas: +2 giro, +2 aceleración y +1 turbo. El derrape carga un 35 % más rápido y las trampas casi no te frenan. Chispas de lava.', cost: 0, gems: 50, add: { giro: 2, acc: 2, turbo: 1 }, perk: { mini: 1.35, trap: 0.5, wall: 0.4 }, spark: 0xff4a10 },
     { id: 'garras', name: 'Garras de dragón', desc: '+3 giro y +1 turbo. El derrape carga un 30 % más rápido y las barandas no te frenan. Chispas de fuego.', cost: 1400, add: { giro: 3, turbo: 1 }, perk: { mini: 1.3, wall: 0.3, trap: 0.7 }, spark: 0xff7030, lock: 'podium8' },
   ] },
   motor: { icon: '⚙', name: 'Motor', list: [
@@ -145,6 +152,8 @@ export const PARTS = {
     { id: 'eco', name: 'Motor del Tesoro', desc: '+3 velocidad y +2 aceleración. Aguanta los golpes y se recupera al instante. Canta.', cost: 2600, add: { vel: 3, acc: 2 }, perk: { hit: 0.6, push: 1.8 }, sound: 1.6, lock: 'alltracks' },
     { id: 'solar', name: 'Motor solar', desc: '+3 velocidad y +1 aceleración. Recupera la velocidad muy rápido tras un golpe. Brilla.', cost: 1900, add: { vel: 3, acc: 1 }, perk: { push: 1.6 }, sound: 1.2 },
     { id: 'cuantico', name: 'Motor cuántico', desc: '+4 velocidad y +2 aceleración. Los golpes casi no te frenan y te recuperas al instante. Vibra.', cost: 3200, gems: 60, add: { vel: 4, acc: 2 }, perk: { hit: 0.5, push: 2 }, sound: 1.75 },
+    { id: 'estelar', name: 'Motor estelar', desc: 'Exclusivo: +4 velocidad, +1 aceleración y +1 giro. Te recuperas al instante y las trampas casi no te frenan. Suena a nave.', cost: 0, gems: 55, add: { vel: 4, acc: 1, giro: 1 }, perk: { push: 1.9, trap: 0.5 }, sound: 1.5 },
+    { id: 'dragon', name: 'Corazón de dragón', desc: 'Exclusivo: +5 velocidad y +1 aceleración. El motor más rápido; los golpes casi no te frenan. Ruge como un dragón.', cost: 0, gems: 65, add: { vel: 5, acc: 1 }, perk: { hit: 0.5, push: 1.8 }, sound: 0.55 },
     { id: 'espectral', name: 'Motor espectral', desc: 'Evento: +2 aceleración, +1 velocidad y +1 giro. Las trampas casi no te frenan. Susurra.', cost: 0, add: { acc: 2, vel: 1, giro: 1 }, perk: { trap: 0.4, push: 1.4 }, sound: 1.9, lock: 'ev_fantasma6' },
   ] },
   turbo: { icon: '🔥', name: 'Turbo', list: [
@@ -154,6 +163,8 @@ export const PARTS = {
     { id: 'nitro', name: 'Nitro infinito', desc: '+4 turbo y +1 velocidad. Cada turbo va más rápido. Un cohete.', cost: 2000, add: { turbo: 4, vel: 1 }, perk: { pad: 1.6, kick: 1.06 }, flame: 2, lock: 'five' },
     { id: 'plasma', name: 'Turbo de plasma', desc: '+4 turbo. Placas de impulso larguísimas y cada turbo va más rápido. Llamas celestes.', cost: 2400, add: { turbo: 4 }, perk: { pad: 1.7, kick: 1.05 }, flame: 1.9 },
     { id: 'arcoiris', name: 'Turbo arcoíris', desc: '+5 turbo y +1 velocidad. El turbo más potente que existe. Llamas de colores.', cost: 3600, gems: 60, add: { turbo: 5, vel: 1 }, perk: { pad: 1.8, kick: 1.08 }, flame: 2.4 },
+    { id: 'supernova', name: 'Turbo supernova', desc: 'Exclusivo: +5 turbo y +1 aceleración. Placas de impulso larguísimas y cada turbo va más rápido. Llamas blancas.', cost: 0, gems: 60, add: { turbo: 5, acc: 1 }, perk: { pad: 1.8, kick: 1.07 }, flame: 2.3 },
+    { id: 'agujero', name: 'Turbo agujero negro', desc: 'Exclusivo: +6 turbo. El turbo más fuerte del juego: cada turbo te lanza como un cohete. Llamas violetas.', cost: 0, gems: 70, add: { turbo: 6 }, perk: { pad: 2, kick: 1.1 }, flame: 2.6 },
     { id: 'dorado', name: 'Turbo dorado', desc: 'Evento: +3 turbo y +1 velocidad. Placas de impulso más largas. Llamas de oro.', cost: 0, add: { turbo: 3, vel: 1 }, perk: { pad: 1.5, kick: 1.03 }, flame: 1.8, lock: 'ev_oro6' },
     { id: 'cosmico', name: 'Turbo cósmico', desc: 'Evento: +4 turbo y +1 aceleración. Cada turbo va más rápido. Polvo de estrellas.', cost: 0, add: { turbo: 4, acc: 1 }, perk: { pad: 1.6, kick: 1.06 }, flame: 2.2, lock: 'ev_estrella6' },
   ] },
@@ -166,7 +177,7 @@ export const STATS = [
   { id: 'turbo', icon: '🔥', name: 'Turbo', desc: 'El derrape carga antes y el turbo dura más' },
 ];
 export const UP_COST = [100, 200, 350, 550, 800];
-export const UP_GEMS = 15; // nivel Máster (el 6.º): solo con Gemas, por estadística y por kart // por estadística y por kart: 2.000 Ecos para llevar una al máximo
+export const UP_GEMS = [15, 30]; // niveles 6 (Máster) y 7 (Leyenda): solo con Gemas, por estadística y por kart // por estadística y por kart: 2.000 Ecos para llevar una al máximo
 export const PAINTS = [
   { id: 'original', name: 'Original', color: null, cost: 0 },
   { id: 'rojo', name: 'Rojo', color: 0xe8483c, cost: 150 }, { id: 'verde', name: 'Verde', color: 0x4ac85a, cost: 150 },
@@ -249,6 +260,13 @@ export const DRIVERS = [
   { id: 'gato', name: 'Bigotes', look: 'gato', desc: 'Gato gruñón: no sonríe ni cuando gana.' },
   { id: 'perro', name: 'Turbo', look: 'perro', desc: 'Perro feliz con casco: corre con la lengua afuera.' },
   { id: 'robot', name: 'Tuerca', look: 'robot', desc: 'Robot mecánico: arregla su kart en plena carrera.' },
+  // exclusivos de Gemas
+  { id: 'gato_oro', name: 'Bigotes de Oro', look: 'gato_oro', desc: 'Exclusivo: el gato gruñón, ahora de oro puro. Sigue sin sonreír.', gems: 50 },
+  { id: 'gato_noche', name: 'Bigotes Medianoche', look: 'gato_noche', desc: 'Exclusivo: un gato negro que corre de noche.', gems: 50 },
+  { id: 'perro_astro', name: 'Turbo Galáctico', look: 'perro_astro', desc: 'Exclusivo: casco de astronauta violeta, listo para el espacio.', gems: 50 },
+  { id: 'perro_nieve', name: 'Turbo Ártico', look: 'perro_nieve', desc: 'Exclusivo: un perro de las nieves, blanco como el hielo.', gems: 50 },
+  { id: 'robot_oro', name: 'Tuerca Cromado', look: 'robot_oro', desc: 'Exclusivo: el robot pulido como un espejo.', gems: 60 },
+  { id: 'robot_neon', name: 'Tuerca Neón', look: 'robot_neon', desc: 'Exclusivo: luces verdes que brillan en la oscuridad.', gems: 60 },
   { id: 'kael', name: 'Max', look: 'kael', desc: 'El más rápido del puerto.', hero: true },
   { id: 'marta', name: 'Capitana Vera', look: 'marta', desc: 'Nadie conoce el viento como ella.', hero: true },
   { id: 'tomas', name: 'Bruno', look: 'tomas', desc: 'Fuerte como una roca.', hero: true },

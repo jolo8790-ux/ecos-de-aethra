@@ -1399,14 +1399,12 @@ export const EXACT = {
 "la Base de los Ovnis": "the UFO Base",
 "🎁 Gemas gratis": "🎁 Free Gems",
 "Gemas gratis": "Free Gems",
-"✧ Monedas": "✧ Coins",
 "✔ Ya es tuyo": "✔ Already yours",
 "🎁 Premio del día": "🎁 Daily prize",
 "Premio del día": "Daily prize",
 "✔ Ya lo recogiste hoy (vuelve mañana)": "✔ You already collected it today (come back tomorrow)",
 "Ya lo recogiste hoy (vuelve mañana)": "You already collected it today (come back tomorrow)",
 "Sirve para todos tus karts.": "Works for all your karts.",
-"Comprar directo con Gemas rinde más: 1 Gema vale 50 Monedas en la tienda, y al cambiarla por Monedas te da 40 a 45.": "Buying directly with Gems goes further: 1 Gem is worth 50 Coins in the shop, and exchanging it for Coins gives you 40 to 45.",
 "Bomba": "Bomb",
 "Cohete": "Rocket",
 "Cohete teledirigido": "Homing rocket",
@@ -1655,9 +1653,50 @@ export const EXACT = {
 "🏎 Karts legendarios": "🏎 Legendary karts",
 "Karts legendarios": "Legendary karts",
 "💎 Cambiar Monedas por Gemas": "💎 Trade Coins for Gems",
-"Cambiar Monedas por Gemas": "Trade Coins for Gems",
 "¿Cambiar?": "Trade?",
-"Cambiar Monedas por Gemas es caro a propósito (100 Monedas por Gema): las Gemas son para lo especial.": "Trading Coins for Gems is expensive on purpose (100 Coins per Gem): Gems are for special things."
+"Cambiar Monedas por Gemas es caro a propósito (100 Monedas por Gema): las Gemas son para lo especial.": "Trading Coins for Gems is expensive on purpose (100 Coins per Gem): Gems are for special things.",
+"💱 Cambio": "💱 Exchange",
+"Cambio": "Exchange",
+"💎 Cambia tus Monedas por Gemas": "💎 Trade your Coins for Gems",
+"Cambia tus Monedas por Gemas": "Trade your Coins for Gems",
+"Cuesta 100 Monedas cada Gema: las Gemas son para lo especial.": "Each Gem costs 100 Coins: Gems are for special things.",
+"✧ ¿Te faltan Monedas? Cambia Gemas por Monedas": "✧ Need Coins? Trade Gems for Coins",
+"¿Te faltan Monedas? Cambia Gemas por Monedas": "Need Coins? Trade Gems for Coins",
+"Para mejorar en el Taller.": "For upgrading in the Garage.",
+"💎 Pilotos exclusivos": "💎 Exclusive drivers",
+"Pilotos exclusivos": "Exclusive drivers",
+"🧑‍✈️ Pilotos exclusivos": "🧑‍✈️ Exclusive drivers",
+"nivel Leyenda": "Legend level",
+"Piloto": "Driver",
+"👁 Al volante": "👁 At the wheel",
+"Bigotes de Oro": "Golden Grumpy",
+"Bigotes Medianoche": "Midnight Grumpy",
+"Turbo Galáctico": "Galactic Turbo",
+"Turbo Ártico": "Arctic Turbo",
+"Tuerca Cromado": "Chrome Nuts",
+"Tuerca Neón": "Neon Nuts",
+"Exclusivo: el gato gruñón, ahora de oro puro. Sigue sin sonreír.": "Exclusive: the grumpy cat, now in pure gold. Still won't smile.",
+"Exclusivo: un gato negro que corre de noche.": "Exclusive: a black cat that races at night.",
+"Exclusivo: casco de astronauta violeta, listo para el espacio.": "Exclusive: a violet astronaut helmet, ready for space.",
+"Exclusivo: un perro de las nieves, blanco como el hielo.": "Exclusive: a snow dog, white as ice.",
+"Exclusivo: el robot pulido como un espejo.": "Exclusive: the robot, polished like a mirror.",
+"Exclusivo: luces verdes que brillan en la oscuridad.": "Exclusive: green lights that glow in the dark.",
+"Llantas de diamante": "Diamond wheels",
+"Llantas de magma": "Magma wheels",
+"Motor estelar": "Stellar engine",
+"Corazón de dragón": "Dragon heart",
+"Turbo supernova": "Supernova turbo",
+"Turbo agujero negro": "Black hole turbo",
+"Exclusivas: +3 giro y +2 aceleración. No patinas nunca y las barandas no te frenan. Chispas de cristal.": "Exclusive: +3 turning and +2 acceleration. You never slide and rails don't slow you down. Crystal sparks.",
+"Exclusivas: +2 giro, +2 aceleración y +1 turbo. El derrape carga un 35 % más rápido y las trampas casi no te frenan. Chispas de lava.": "Exclusive: +2 turning, +2 acceleration and +1 turbo. Drifts charge 35% faster and traps barely slow you. Lava sparks.",
+"Exclusivo: +4 velocidad, +1 aceleración y +1 giro. Te recuperas al instante y las trampas casi no te frenan. Suena a nave.": "Exclusive: +4 speed, +1 acceleration and +1 turning. You recover instantly and traps barely slow you. Sounds like a starship.",
+"Exclusivo: +5 velocidad y +1 aceleración. El motor más rápido; los golpes casi no te frenan. Ruge como un dragón.": "Exclusive: +5 speed and +1 acceleration. The fastest engine; hits barely slow you. Roars like a dragon.",
+"Exclusivo: +5 turbo y +1 aceleración. Placas de impulso larguísimas y cada turbo va más rápido. Llamas blancas.": "Exclusive: +5 turbo and +1 acceleration. Very long boost pads and every turbo is faster. White flames.",
+"Exclusivo: +6 turbo. El turbo más fuerte del juego: cada turbo te lanza como un cohete. Llamas violetas.": "Exclusive: +6 turbo. The strongest turbo in the game: every boost launches you like a rocket. Violet flames.",
+"Nave Estelar": "Star Ship",
+"Tiburón Turbo": "Turbo Shark",
+"Exclusivo: un kart espacial con propulsores de verdad. Turbo de cohete y luces que brillan.": "Exclusive: a space kart with real thrusters. Rocket turbo and glowing lights.",
+"Exclusivo: muerde el asfalto con su sonrisa de tiburón. Arranca rapidísimo y dobla como si nadara.": "Exclusive: bites the asphalt with its shark grin. Super quick off the line and turns like it's swimming."
 };
 export const TPL = [
 [
@@ -1671,6 +1710,14 @@ export const TPL = [
 [
 "{x} Cada carrera da fichas: 1.º lugar {x} · 2.º y 3.º {x} · los demás {x}. Los premios son exclusivos: solo se ganan mientras dura el evento.",
 "{x} Every race gives tokens: 1st place {x} · 2nd and 3rd {x} · the rest {x}. The prizes are exclusive: you can only win them while the event lasts."
+],
+[
+"⭐ Niveles Máster y Leyenda: en el Taller, cada mejora tiene un 6.º y un 7.º nivel que solo se compran con Gemas (💎 {x} y 💎 {x}).",
+"⭐ Master and Legend levels: in the Garage, every upgrade has a 6th and 7th level that can only be bought with Gems (💎 {x} and 💎 {x})."
+],
+[
+"Niveles Máster y Leyenda: en el Taller, cada mejora tiene un 6.º y un 7.º nivel que solo se compran con Gemas (💎 {x} y 💎 {x}).",
+"Master and Legend levels: in the Garage, every upgrade has a 6th and 7th level that can only be bought with Gems (💎 {x} and 💎 {x})."
 ],
 [
 "✖ Sin conexión con el servidor{x}. Se sigue guardando en este dispositivo y se sube cuando vuelva la conexión.",
@@ -1695,10 +1742,6 @@ export const TPL = [
 [
 "⭐ Nivel Máster: en el Taller, cada mejora tiene un 6.º nivel que solo se compra con Gemas (💎 {x}).",
 "⭐ Master level: in the Garage, every upgrade has a 6th level that can only be bought with Gems (💎 {x})."
-],
-[
-"Nivel Máster: en el Taller, cada mejora tiene un 6.º nivel que solo se compra con Gemas (💎 {x}).",
-"Master level: in the Garage, every upgrade has a 6th level that can only be bought with Gems (💎 {x})."
 ],
 [
 "Ponte delante de un pilar de cristal. Cuando embista, esquiva {x} y chocará contra el pilar.",
@@ -2265,6 +2308,10 @@ export const TPL = [
 "✧ {x} · tap to preview"
 ],
 [
+"💎 {x} · toca para verlo",
+"💎 {x} · tap to preview"
+],
+[
 "{x}/{x} · {x} para continuar",
 "{x}/{x} · {x} to continue"
 ],
@@ -2331,6 +2378,10 @@ export const TPL = [
 [
 "Comprar · 💎 {x} Gemas",
 "Buy · 💎 {x} Gems"
+],
+[
+"{x} · toca para verlo",
+"{x} · tap to preview"
 ],
 [
 "Desafío {x} superado",
@@ -2781,6 +2832,10 @@ export const TPL = [
 "Trade? {x}"
 ],
 [
+"💎 {x} Leyenda",
+"💎 {x} Legend"
+],
+[
 "Misión «{x}»",
 "Mission «{x}»"
 ],
@@ -2979,10 +3034,6 @@ export const TPL = [
 [
 "+{x} Gemas",
 "+{x} Gems"
-],
-[
-"{x} Máster",
-"{x} Master"
 ],
 [
 "Tecla {x}",

@@ -3566,7 +3566,7 @@ function openTaller(from = 'raceMenu') {
   if (tallUI.derby) loadVehicleModels().then(() => { if (!$('taller').classList.contains('hidden') && showroom) { showroom.key = ''; buildTaller(); } }); else loadKarts();
 }
 const colorOf = list => id => { const it = list.find(x => x.id === id) || list[0]; return it.color; };
-const driverOk = (sv, D) => D.lock ? retoOk(sv, D.lock) : D.hero ? heroUnlocked(HEROES.find(h => h.id === D.id) || {}, pieceCount(sv)) : true;
+const driverOk = (sv, D) => D.gems ? gemOwn(sv).includes('d:' + D.id) : D.lock ? retoOk(sv, D.lock) : D.hero ? heroUnlocked(HEROES.find(h => h.id === D.id) || {}, pieceCount(sv)) : true;
 // barra de la vista previa con «Comprar / Quitar»: tocar algo solo lo muestra en el kart; comprar siempre pide este segundo paso
 function buyBar(body, label, cost, have, onBuy, onCancel, verb = 'Comprar', gem = false) {
   const d = document.createElement('div'); d.className = 'tryBar buyBar';
@@ -3595,7 +3595,7 @@ function buildTaller() {
   const VC = own ? kartCfg(sv, V.id) : null; // cada kart se ve con SUS piezas y SU pintura
   const TL = tallUI.tryLook; if (showroom) showroom.alwaysFlame = tallUI.tab === 'estela';
   if (showroom) showroom.show(V.id, (TL && TL.k === 'paint' ? colorOf(PAINTS)(TL.id) : VC ? colorOf(PAINTS)(VC.paint) : null) ?? V.tint ?? null, TL && TL.k === 'trail' ? colorOf(TRAILS)(TL.id) : mine ? colorOf(TRAILS)(G.trail) : 0xffa040,
-    { loading: !ready, locked: secretLocked, lib: charLib, look: driverLook(sv, D.id), lookKey: D.id, lockedDriver: !driverOk(sv, D), parts: tallUI.tryPart ? { ...G.parts, [tallUI.tryPart.cat]: tallUI.tryPart.id } : (VC ? VC.parts : null) });
+    { loading: !ready, locked: secretLocked, lib: charLib, look: driverLook(sv, D.id), lookKey: D.id, lockedDriver: !driverOk(sv, D) && !D.gems, parts: tallUI.tryPart ? { ...G.parts, [tallUI.tryPart.cat]: tallUI.tryPart.id } : (VC ? VC.parts : null) });
   const tabs = [['karts', '🏎', 'Karts'], ['mejoras', '⚙', 'Mejoras'], ['piezas', '🛞', 'Piezas'], ['pintura', '🎨', 'Pintura'], ['estela', '🔥', 'Estela'], ['pilotos', '🧑‍✈️', 'Pilotos']];
   $('tallTabs').innerHTML = tabs.map(([id, ic, n]) => `<button class="${tallUI.tab === id ? 'sel' : ''}" data-t="${id}"><b>${ic}</b><small>${n}</small></button>`).join('');
   $('tallTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tallUI.tab = b.dataset.t; tallUI.driverView = null; tallUI.tryPart = tallUI.tryUp = tallUI.trySty = tallUI.tryLook = tallUI.tryUpK = tallUI.confirmKart = null; audio.play('uiMove'); buildTaller(); });
@@ -3631,13 +3631,13 @@ function buildTaller() {
     const u = G.up[V.id];
     body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:0 0 4px">Mejoras del <b>${V.name}</b> (cada kart guarda las suyas)</div>`);
     for (const S of STATS) {
-      const lv = u[S.id] || 0, gemLv = lv === UP_COST.length, cost = gemLv ? UP_GEMS : UP_COST[lv], have = gemLv ? gemsOf(sv) : ecos, row = document.createElement('div'); row.className = 'statRow'; // el último nivel (Máster) solo con Gemas
+      const lv = u[S.id] || 0, gemLv = lv >= UP_COST.length, cost = gemLv ? UP_GEMS[lv - UP_COST.length] : UP_COST[lv], lvName = ['Máster', 'Leyenda'][lv - UP_COST.length], have = gemLv ? gemsOf(sv) : ecos, row = document.createElement('div'); row.className = 'statRow'; // el último nivel (Máster) solo con Gemas
       const tryIt = tallUI.tryUpK === S.id && cost != null; if (tryIt) row.classList.add('try');
       row.innerHTML = `<div><b>${S.icon} ${S.name}</b><small>${S.desc}</small></div>${bars(V.stats[S.id], lv + (tryIt ? 1 : 0), pzOf(V.id)[S.id])}`;
       const b = document.createElement('button'); b.className = 'btn small' + (cost != null && have >= cost ? '' : ' alt');
-      b.textContent = cost == null ? 'Al máximo' : tryIt ? '👁 Viendo' : gemLv ? `💎 ${cost} Máster` : `✧ ${cost}`; b.disabled = cost == null;
+      b.textContent = cost == null ? 'Al máximo' : tryIt ? '👁 Viendo' : gemLv ? `💎 ${cost} ${lvName}` : `✧ ${cost}`; b.disabled = cost == null;
       b.onclick = () => { tallUI.tryUpK = tryIt ? null : S.id; audio.play('uiMove'); buildTaller(); }; // primero se ve cómo queda (la barra sube) y arriba se confirma
-      if (tryIt) buyBar(body, `<span>${S.name}</span> → <b>${gemLv ? 'nivel Máster' : `nivel ${lv + 1}`}</b>`, cost, have, () => { tallUI.tryUpK = null; if (gemLv) { sv.gemas = have - cost; audio.play('unlock'); u[S.id] = lv + 1; save2(true, `${S.name}: nivel Máster`); } else buy(cost, () => { u[S.id] = lv + 1; save2(true, `${S.name} mejorada a nivel ${lv + 1}`); }); }, () => { tallUI.tryUpK = null; buildTaller(); }, 'Comprar', gemLv);
+      if (tryIt) buyBar(body, `<span>${S.name}</span> → <b>${gemLv ? `nivel ${lvName}` : `nivel ${lv + 1}`}</b>`, cost, have, () => { tallUI.tryUpK = null; if (gemLv) { sv.gemas = have - cost; audio.play('unlock'); u[S.id] = lv + 1; save2(true, `${S.name}: nivel ${lvName}`); } else buy(cost, () => { u[S.id] = lv + 1; save2(true, `${S.name} mejorada a nivel ${lv + 1}`); }); }, () => { tallUI.tryUpK = null; buildTaller(); }, 'Comprar', gemLv);
       row.appendChild(b); body.appendChild(row);
     }
   } else if (tallUI.tab === 'piezas') {
@@ -3668,13 +3668,17 @@ function buildTaller() {
       const ok = driverOk(sv, Dr), on = (G.driver || 'gato') === Dr.id, b = document.createElement('button');
       const why = Dr.lock ? RETOS[Dr.lock].text : '';
       b.className = 'partCard' + (on ? ' on' : '') + (ok ? '' : ' locked') + (Dr.villain ? ' villain' : '');
-      b.innerHTML = ok ? `<b>${Dr.villain ? '😈 ' : ''}${Dr.id === 'hero' ? (sv.name || Dr.name) : Dr.name}</b><small>${Dr.desc}</small><em>${on ? '✔ Al volante' : 'Elegir'}</em>` : `<b>🔒 ${Dr.villain ? 'Villano' : 'Héroe'} secreto</b><small>${why}</small>`;
+      const gemD = Dr.gems && !ok, viewing = tallUI.driverView === Dr.id;
+      if (gemD) b.classList.remove('locked'); if (gemD && viewing) b.classList.add('try');
+      b.innerHTML = gemD ? `<b>💎 ${Dr.name}</b><small>${Dr.desc}</small><em>${viewing ? '👁 Al volante' : `💎 ${Dr.gems} · toca para verlo`}</em>` : ok ? `<b>${Dr.villain ? '😈 ' : ''}${Dr.id === 'hero' ? (sv.name || Dr.name) : Dr.name}</b><small>${Dr.desc}</small><em>${on ? '✔ Al volante' : 'Elegir'}</em>` : `<b>🔒 ${Dr.villain ? 'Villano' : 'Héroe'} secreto</b><small>${why}</small>`;
       b.onclick = () => {
+        if (gemD) { tallUI.driverView = viewing ? null : Dr.id; audio.play('uiMove'); buildTaller(); return; } // exclusivo: primero se mira al volante
         tallUI.driverView = Dr.id;
         if (!ok) { audio.play('powerFail'); toast(`🔒 ${why}`); buildTaller(); return; }
         G.driver = Dr.id; audio.play('open'); save2(true, `Al volante: ${Dr.id === 'hero' ? (sv.name || '') : Dr.name}`);
       };
       box.appendChild(b);
+      if (gemD && viewing) buyBar(body, `<span>Piloto</span>: <b>${Dr.name}</b>`, Dr.gems, gemsOf(sv), () => { sv.gemas = gemsOf(sv) - Dr.gems; gemOwn(sv).push('d:' + Dr.id); G.driver = Dr.id; audio.play('unlock'); save2(true, `Al volante: ${Dr.name}`); }, () => { tallUI.driverView = null; buildTaller(); }, 'Comprar', true);
     }
   } else {
     const list = tallUI.tab === 'pintura' ? PAINTS : TRAILS, ownKey = tallUI.tab === 'pintura' ? 'paints' : 'trails', curKey = tallUI.tab === 'pintura' ? 'paint' : 'trail';
@@ -3961,7 +3965,7 @@ const confirm2 = msg => window.confirm(msg);
 $('bRaceCom').onclick = () => openComunidad('raceMenu');
 $('bHubCom').onclick = () => { if (!save) { const sv = loadSave(); if (sv) { save = sv; storeOf(save); } } openComunidad('title'); };
 // ---------- Tienda de Gemas ----------
-const tiendaCtx = { save: () => save, audio, toast, write: () => { if (save) writeSave(save); refreshRaceMenu(); }, vehicle: () => raceUI.vehicle };
+const tiendaCtx = { lib: () => charLib, save: () => save, audio, toast, write: () => { if (save) writeSave(save); refreshRaceMenu(); }, vehicle: () => raceUI.vehicle };
 function openTienda(from, tab) {
   if (!save) { toast('Crea o carga una partida primero'); return; }
   tiendaUI.from = from; if (tab) tiendaUI.tab = tab; $(from).classList.add('hidden'); $('tienda').classList.remove('hidden'); renderTienda(tiendaCtx);

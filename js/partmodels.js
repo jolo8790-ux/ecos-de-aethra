@@ -10,11 +10,11 @@ const ROT = {
   tu_doble: [0, Math.PI, 0], tu_dorado: [0, Math.PI, 0], tu_cosmico: [0, Math.PI, 0], tu_cristal: [-Math.PI / 2, 0, 0],
   dv_placa: [0, Math.PI / 2, 0],
 };
-export const PART_IDS = { llantas: { std: 'll_std', agarre: 'll_agarre', todoterreno: 'll_todoterreno', hielo: 'll_hielo', tormenta: 'll_tormenta', garras: 'll_garras', oro: 'll_agarre', neon: 'll_tormenta' },
-  motor: { std: 'mo_std', vapor: 'mo_vapor', rayo: 'mo_rayo', lava: 'mo_lava', eco: 'mo_eco', espectral: 'mo_espectral', solar: 'mo_rayo', cuantico: 'mo_eco' },
-  turbo: { std: 'tu_std', doble: 'tu_doble', cristal: 'tu_cristal', nitro: 'tu_nitro', dorado: 'tu_dorado', cosmico: 'tu_cosmico', plasma: 'tu_cristal', arcoiris: 'tu_cosmico' } };
+export const PART_IDS = { llantas: { std: 'll_std', agarre: 'll_agarre', todoterreno: 'll_todoterreno', hielo: 'll_hielo', tormenta: 'll_tormenta', garras: 'll_garras', oro: 'll_agarre', neon: 'll_tormenta', diamante: 'll_hielo', magma: 'll_garras' },
+  motor: { std: 'mo_std', vapor: 'mo_vapor', rayo: 'mo_rayo', lava: 'mo_lava', eco: 'mo_eco', espectral: 'mo_espectral', solar: 'mo_rayo', cuantico: 'mo_eco', estelar: 'mo_espectral', dragon: 'mo_lava' },
+  turbo: { std: 'tu_std', doble: 'tu_doble', cristal: 'tu_cristal', nitro: 'tu_nitro', dorado: 'tu_dorado', cosmico: 'tu_cosmico', plasma: 'tu_cristal', arcoiris: 'tu_cosmico', supernova: 'tu_dorado', agujero: 'tu_cosmico' } };
 // piezas nuevas que reusan un modelo con otro color
-export const PART_TINT = { llantas: { oro: 0xffc83a, neon: 0xff4ad8 }, motor: { solar: 0xffa030, cuantico: 0x9a6aff }, turbo: { plasma: 0x4ae0ff, arcoiris: 0xff7ab8 } };
+export const PART_TINT = { llantas: { oro: 0xffc83a, neon: 0xff4ad8, diamante: 0xaef4ff, magma: 0xff4a10 }, motor: { solar: 0xffa030, cuantico: 0x9a6aff, estelar: 0x5aa8ff, dragon: 0xff2a1a }, turbo: { plasma: 0x4ae0ff, arcoiris: 0xff7ab8, supernova: 0xfff4c8, agujero: 0x4a1a9a } };
 export const DERBY_PARTS = ['dv_chimeneas', 'dv_compresor', 'dv_defensa', 'dv_pala', 'dv_placa', 'tu_doble'];
 const cache = {}, loading = {}, waiters = new Set();
 let ver = 0; export const partsVersion = () => ver;

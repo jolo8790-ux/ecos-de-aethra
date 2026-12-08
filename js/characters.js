@@ -109,6 +109,14 @@ export const LOOKS = {
   ] },
 };
 LOOKS.vaelor_piloto = { ...LOOKS.vaelor, scale: 1.08 };
+// pilotos exclusivos de Gemas: el gato, el perro y el robot con otros colores
+{ const v = (base, rules) => ({ ...LOOKS[base], recolor: rules, recolorHD: rules });
+  LOOKS.gato_oro = v('gato', [{ from: [10, 50], minSat: 0.2, to: 45, setSat: 0.95, light: 0.95 }]);
+  LOOKS.gato_noche = v('gato', [{ from: [10, 50], minSat: 0.25, to: 262, sat: 0.75, light: 0.6 }]);
+  LOOKS.perro_astro = v('perro', [{ from: [340, 360], minSat: 0.3, to: 268, sat: 1, light: 0.9 }, { from: [0, 20], minSat: 0.3, to: 268, sat: 1, light: 0.9 }]);
+  LOOKS.perro_nieve = v('perro', [{ from: [18, 55], minSat: 0.2, to: 205, setSat: 0.12, light: 1.45 }, { from: [340, 360], minSat: 0.3, to: 195, sat: 0.9, light: 1.1 }, { from: [0, 18], minSat: 0.3, to: 195, sat: 0.9, light: 1.1 }]);
+  LOOKS.robot_oro = v('robot', [{ from: [25, 70], minSat: 0.2, to: 210, setSat: 0.06, light: 1.25 }]); // cromado: el amarillo pasa a metal plateado
+  LOOKS.robot_neon = v('robot', [{ from: [25, 70], minSat: 0.2, to: 125, sat: 1, light: 1.1 }, { from: [0, 360], minSat: 0, maxSat: 0.2, to: 240, setSat: 0.2, light: 0.45 }]); }
 // pilotos de los eventos por tiempo limitado
 LOOKS.kael_neon = { model: 'kael', scale: 1.0, recolor: [{ from: [70, 185], to: 305, sat: 1, light: 1.1 }], recolorHD: [{ from: [120, 205], minSat: 0.08, to: 305, sat: 1, light: 1.15 }] };
 LOOKS.marta_tormenta = { model: 'marta', scale: 1.0, hat: 'captain', recolor: [{ from: [230, 320], to: 50, sat: 1, light: 1.1 }], recolorHD: [{ from: [195, 240], minSat: 0.35, to: 50, sat: 1, light: 1.15 }] };

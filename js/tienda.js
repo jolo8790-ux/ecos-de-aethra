@@ -1,11 +1,11 @@
 // Tienda de Gemas. Monedas = progreso (todo el Taller). Gemas = lo especial: cosas exclusivas que solo se compran con Gemas,
 // saltarse los retos de lo secreto y cambiarlas por Monedas. Lo de los eventos sigue siendo solo del evento.
-import { KARTS, PARTS, STATS, UP_COST, UP_GEMS, PAINTS, TRAILS, RETOS, retoOk, garageOf, kartCfg, kartById, gemsOf, gemPrice, gemOwn } from './garage.js';
+import { KARTS, PARTS, STATS, UP_COST, UP_GEMS, DRIVERS, PAINTS, TRAILS, RETOS, retoOk, garageOf, kartCfg, kartById, gemsOf, gemPrice, gemOwn } from './garage.js';
 import { AD, adButton, adsToday, canAd } from './rewards.js';
 import { VEHICLES, UPGRADES, derbyGarage, upOf, vehicleOk, vehicleShown, tierOpen, buildVehicle, loadVehicleModelsDone } from './derby.js';
 import * as THREE from 'three';
 import { thumbInto } from './thumbs.js';
-import { makeKart } from './race.js';
+import { makeKart, seatDriver, driverLook } from './race.js';
 import { loadPropIds, hasProp } from './props.js';
 import { kartPartThumb } from './kartparts.js';
 import { preloadParts, partReady, PART_IDS, DERBY_PARTS } from './partmodels.js';
@@ -27,7 +27,7 @@ export const GEM_EARN = { podio: [2, 1, 0], derby: [2, 1, 0], copa: [8, 5, 3], l
 export const GEM_PACKS = []; // sin paquetes con dinero real
 const ECO_PACKS = [{ g: 10, e: 400 }, { g: 30, e: 1300 }, { g: 80, e: 3600 }];
 // al revés: Monedas por Gemas, a propósito caro (100 Monedas por Gema) para que las Gemas sigan siendo especiales
-const GEM_BUYS = [{ e: 600, g: 5 }, { e: 1700, g: 15 }];
+const GEM_BUYS = [{ e: 600, g: 5 }, { e: 1700, g: 15 }, { e: 4500, g: 40 }];
 // Gemas ganadas jugando con tope por día (el premio diario y los de eventos no cuentan para el tope)
 export function gemsFromPlay(sv, n) {
   const today = dayKey(), h = (sv.gemasHoy = sv.gemasHoy && sv.gemasHoy.d === today ? sv.gemasHoy : { d: today, n: 0 });
@@ -52,7 +52,7 @@ export function claimDaily(sv) {
 export function renderTienda(ctx) {
   const sv = ctx.save(); if (!sv) return; const G = garageOf(sv), body = $('tiendaBody'), gems = gemsOf(sv);
   $('tiendaGems').innerHTML = `${GEM} <b>${gems}</b> Gemas · ${ECO} <b>${sv.ecos || 0}</b> Monedas`;
-  const TABS = [['gratis', '🎁 Gemas gratis'], ['exclusivos', '💎 Exclusivos'], ['secretos', '🔓 Secretos'], ['ecos', '✧ Monedas']]; // Gemas: lo exclusivo, saltar retos y cambiarlas por Monedas (el progreso normal es con Monedas en el Taller)
+  const TABS = [['gratis', '🎁 Gemas gratis'], ['exclusivos', '💎 Exclusivos'], ['secretos', '🔓 Secretos'], ['ecos', '💱 Cambio']]; // Gemas: lo exclusivo, saltar retos y cambiarlas por Monedas (el progreso normal es con Monedas en el Taller)
   if (!TABS.some(t => t[0] === ui.tab)) ui.tab = 'gratis';
   $('tiendaTabs').innerHTML = TABS.map(([k, t]) => `<button class="btn alt small${ui.tab === k ? ' sel' : ''}" data-k="${k}">${t}</button>`).join('');
   $('tiendaTabs').querySelectorAll('button').forEach(b => b.onclick = () => { ui.tab = b.dataset.k; renderTienda(ctx); });
@@ -101,7 +101,10 @@ export function renderTienda(ctx) {
     { const K = kartById(G.kart), C = kartCfg(sv, K.id); body.insertAdjacentHTML('beforeend', `<h3 class="shopH">🛞 Piezas legendarias para tu ${esc(K.name)}</h3>`); g = grid();
       for (const cat of Object.keys(PARTS)) for (const P of PARTS[cat].list) { if (!P.gems || P.lock) continue; const key = cat + ':' + P.id;
         g.appendChild(card(P.name, P.desc, P.gems, C.own.includes(key), () => buy(P.gems, `${P.name} para el ${K.name}`, () => C.own.push(key)), '', { part: [cat, P.id] })); } }
-    note(`⭐ Nivel Máster: en el Taller, cada mejora tiene un 6.º nivel que solo se compra con Gemas (💎 ${UP_GEMS}).`);
+    body.insertAdjacentHTML('beforeend', '<h3 class="shopH">🧑‍✈️ Pilotos exclusivos</h3>'); g = grid();
+    for (const D of DRIVERS) { if (!D.gems) continue;
+      g.appendChild(card(D.name, D.desc, D.gems, own.includes('d:' + D.id), () => buy(D.gems, `${D.name} es tuyo`, () => own.push('d:' + D.id)), '', { driver: D, lib: ctx.lib && ctx.lib(), sv })); }
+    note(`⭐ Niveles Máster y Leyenda: en el Taller, cada mejora tiene un 6.º y un 7.º nivel que solo se compran con Gemas (💎 ${UP_GEMS[0]} y 💎 ${UP_GEMS[1]}).`);
     body.insertAdjacentHTML('beforeend', '<h3 class="shopH">🎨 Pinturas exclusivas</h3>'); g = grid();
     for (const P of PAINTS) { if (!P.gems) continue;
       g.appendChild(card(P.name, `<i class="shopSw" style="background:#${P.color.toString(16).padStart(6, '0')}"></i> para todos tus karts`, P.gems, own.includes('p:' + P.id), () => buy(P.gems, `Pintura ${P.name}`, () => own.push('p:' + P.id)), '', { kart: G.kart, paint: P.color })); }
@@ -123,18 +126,17 @@ export function renderTienda(ctx) {
       g.appendChild(card(`🔒 ${V.icon} ${V.name}`, `${V.desc} · ${V.lock.text}.`, price, false, () => { if (!tierOpen(sv, V)) { ctx.audio.play('powerFail'); ctx.toast(`🔒 Primero desbloquea un vehículo de Nivel ${V.tier - 1}`); return; } buy(price, `${V.name} es tuyo`, () => d.owned.push(V.id)); }, '', { src: `assets/vehicles/${V.id}.webp` })); }
     if (!any) note('¡Ya desbloqueaste todos los secretos!');
   }
-  else if (ui.tab === 'ecos') {
-    const g = grid();
-    ECO_PACKS.forEach((P, i) => g.appendChild(card(`${P.e.toLocaleString('es')} Monedas`, 'Para el Taller y todo lo que se paga con Monedas.', P.g, false, () => buy(P.g, `+${P.e} Monedas`, () => { sv.ecos = (sv.ecos || 0) + P.e; }), '', { src: `assets/ui/monedas_${i + 1}.webp` })));
-    note('Comprar directo con Gemas rinde más: 1 Gema vale 50 Monedas en la tienda, y al cambiarla por Monedas te da 40 a 45.');
-    body.insertAdjacentHTML('beforeend', '<h3 class="shopH">💎 Cambiar Monedas por Gemas</h3>'); const g2 = grid();
-    GEM_BUYS.forEach(P => { const el = card(`${P.g} Gemas`, `Por ${P.e.toLocaleString('es')} Monedas.`, 0, false, null, '', { src: 'assets/ui/gema.webp' }), b = el.querySelector('button');
-      b.innerHTML = `${ECO} ${P.e.toLocaleString('es')}`; b.className = 'btn small' + ((sv.ecos || 0) >= P.e ? '' : ' alt');
+  else if (ui.tab === 'ecos') { // cambio: primero Monedas → Gemas (lo que más se busca), abajo Gemas → Monedas
+    body.insertAdjacentHTML('beforeend', '<h3 class="shopH">💎 Cambia tus Monedas por Gemas</h3>'); const g2 = grid();
+    GEM_BUYS.forEach((P, i) => { const el = card(`${P.g} Gemas`, `Por ${P.e.toLocaleString('es')} Monedas.`, 0, false, null, '', { gems: i + 2 }), b = el.querySelector('button');
+      const lbl = () => `${ECO} ${P.e.toLocaleString('es')}`; b.innerHTML = lbl(); b.className = 'btn small' + ((sv.ecos || 0) >= P.e ? '' : ' alt');
       b.onclick = () => { if ((sv.ecos || 0) < P.e) { ctx.audio.play('powerFail'); ctx.toast(`Te faltan ${P.e - (sv.ecos || 0)} Monedas`); return; }
-        if (!b.dataset.ask) { b.dataset.ask = 1; b.innerHTML = `¿Cambiar? ${ECO} ${P.e.toLocaleString('es')}`; b.classList.add('ask'); ctx.audio.play('uiMove'); setTimeout(() => { delete b.dataset.ask; b.classList.remove('ask'); b.innerHTML = `${ECO} ${P.e.toLocaleString('es')}`; }, 4000); return; }
+        if (!b.dataset.ask) { b.dataset.ask = 1; b.innerHTML = `¿Cambiar? ${lbl()}`; b.classList.add('ask'); ctx.audio.play('uiMove'); setTimeout(() => { delete b.dataset.ask; b.classList.remove('ask'); b.innerHTML = lbl(); }, 4000); return; }
         sv.ecos -= P.e; addGems(sv, P.g); ctx.audio.play('unlock'); ctx.toast(`💎 +${P.g} Gemas`); ctx.write(); renderTienda(ctx); };
       g2.appendChild(el); });
-    note('Cambiar Monedas por Gemas es caro a propósito (100 Monedas por Gema): las Gemas son para lo especial.');
+    note('Cuesta 100 Monedas cada Gema: las Gemas son para lo especial.');
+    body.insertAdjacentHTML('beforeend', '<h3 class="shopH">✧ ¿Te faltan Monedas? Cambia Gemas por Monedas</h3>'); const g = grid();
+    ECO_PACKS.forEach((P, i) => g.appendChild(card(`${P.e.toLocaleString('es')} Monedas`, 'Para mejorar en el Taller.', P.g, false, () => buy(P.g, `+${P.e} Monedas`, () => { sv.ecos = (sv.ecos || 0) + P.e; }), '', { src: `assets/ui/monedas_${i + 1}.webp` })));
   }
   /* sin compras con dinero real: en los portales no se permiten */
 }
@@ -152,6 +154,10 @@ function showPic(img, P) {
     if (!pid || partReady(pid)) go(); else preloadParts([pid]).then(go, go); return; }
   if (P.vehicle) { const go = () => thumbInto(img, `dv:${P.vehicle.id}:null:${P.up.join('')}:${DERBY_PARTS.every(partReady)}`, () => buildVehicle(P.vehicle, null, P.up).root, P.view);
     if (loadVehicleModelsDone() && DERBY_PARTS.every(partReady)) go(); else { img.src = `assets/vehicles/${P.vehicle.id}.webp`; img.classList.add('ok', 'flat'); preloadParts(DERBY_PARTS).then(() => { if (loadVehicleModelsDone()) { img.classList.remove('flat'); go(); } }); } return; }
+  if (P.driver) { if (!P.lib) { img.remove(); return; } // el piloto sentado en su kart (el gato en el Bólido, el perro en el Cohete, el robot en el Todoterreno)
+    const kid = { gato: 'gatuno', perro: 'cohete', robot: 'tuerca' }[P.driver.look.split('_')[0]] || 'gatuno', K = KARTS.find(k => k.id === kid);
+    const go = () => thumbInto(img, 'drv:' + P.driver.id + ':' + hasProp(K.model), () => { const k = makeKart(kid).kart; seatDriver(k, P.lib, driverLook(P.sv, P.driver.id), true); return k; }, { dir: [0.9, 0.55, 1.2], zoom: 1.15 });
+    if (hasProp(K.model)) go(); else loadPropIds([K.model]).then(go, go); return; }
   if (P.trail) { thumbInto(img, 'tr:' + P.trail, () => trailModel(P.trail), { dir: [0.3, 0.55, 1], zoom: 1.1 }); return; }
   if (P.ecos) { thumbInto(img, 'ec2:' + P.ecos, () => pileModel('eco', P.ecos * 2 + 1), { dir: [0.6, 0.7, 1], zoom: 1.05 }); return; }
   if (P.gems) { thumbInto(img, 'gm:' + P.gems, () => pileModel('gema', [1, 3, 6, 10][P.gems - 1] || 1), { dir: [0.6, 0.7, 1], zoom: 1.05 }); return; }
