@@ -96,3 +96,16 @@ Ver un anuncio: pruébalo en una carrera	Watch an ad: try it in a race
 ¡A correr!	Let's race!
 Probaste el {x}. Si te gustó, está en el Taller por {x} Monedas.	You tried the {x}. If you liked it, it's in the Garage for {x} Coins.
 Recoger	Claim
+Comprar · ✧ {x}	Buy · ✧ {x}
+✧ {x} · te faltan {x}	✧ {x} · you need {x} more
+Quitar	Remove
+¿Comprar el {x}?	Buy the {x}?
+{x} a nivel {x}	{x} to level {x}
+👁 Viendo	👁 Previewing
+👁 En tu kart	👁 On your kart
+✧ {x} · toca para verla	✧ {x} · tap to preview
+¿Comprar? {x}	Buy? {x}
+Pintura: {x}	Paint: {x}
+Estela: {x}	Trail: {x}
+¿Comprar?	Buy?
+nivel {x}	level {x}

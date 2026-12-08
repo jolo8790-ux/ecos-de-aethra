@@ -62,7 +62,11 @@ export function renderTienda(ctx) {
     el.innerHTML = `<img class="shopPic${pic && pic.dark ? ' dark' : ''}" alt=""><div class="shopTxt"><b>${title}</b><small>${sub}</small>${extra}</div>`;
     if (pic) showPic(el.querySelector('img'), pic); else el.querySelector('img').remove();
     const b = document.createElement('button'); b.className = 'btn small' + (owned || gemsOf(sv) < price ? ' alt' : '');
-    b.innerHTML = owned ? '✔ Ya es tuyo' : `${GEM} ${price}`; b.disabled = !!owned; b.onclick = onBuy; el.appendChild(b); return el;
+    b.innerHTML = owned ? '✔ Ya es tuyo' : `${GEM} ${price}`; b.disabled = !!owned;
+    // dos pasos: el primer toque pregunta, el segundo compra (se cancela solo a los 4 s)
+    b.onclick = () => { if (b.dataset.ask) { clearTimeout(+b.dataset.ask); onBuy(); return; } b.innerHTML = `¿Comprar? ${GEM} ${price}`; b.classList.add('ask'); ctx.audio.play('uiMove');
+      b.dataset.ask = setTimeout(() => { delete b.dataset.ask; b.classList.remove('ask'); b.innerHTML = `${GEM} ${price}`; }, 4000); };
+    el.appendChild(b); return el;
   };
   const grid = () => { const g = document.createElement('div'); g.className = 'shopGrid'; body.appendChild(g); return g; };
   const note = t => body.insertAdjacentHTML('beforeend', `<p class="shopNote">${t}</p>`);

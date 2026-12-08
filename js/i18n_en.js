@@ -489,8 +489,6 @@ export const EXACT = {
 "✔ Puesta": "✔ Equipped",
 "Puesta": "Equipped",
 "Tuya · ponérsela": "Yours · equip it",
-"👁 Mírala en tu kart · toca otra vez para comprarla": "👁 See it on your kart · tap again to buy it",
-"Mírala en tu kart · toca otra vez para comprarla": "See it on your kart · tap again to buy it",
 "Elige quién maneja tu kart. Los villanos se ganan corriendo.": "Choose who drives your kart. Villains are won by racing.",
 "✔ Al volante": "✔ At the wheel",
 "Al volante": "At the wheel",
@@ -506,9 +504,6 @@ export const EXACT = {
 "🎯 Temporada": "🎯 Season",
 "Temporada": "Season",
 "Premio de la temporada: cúmplelo en 🎯 Desafíos": "Season prize: complete it in 🎯 Challenges",
-"Se gana subiendo de nivel la temporada en 🎯 Desafíos": "Earned by leveling up the season in 🎯 Challenges",
-"👁 Vista previa:": "👁 Preview:",
-"Vista previa:": "Preview:",
 "Quitar": "Remove",
 "Nivel 3": "Level 3",
 "Ver en el vehículo": "See it on the vehicle",
@@ -1636,7 +1631,12 @@ export const EXACT = {
 "Gemas por video": "Gems for videos",
 "Ya viste los de hoy. Vuelve mañana por más.": "You've watched today's. Come back tomorrow for more.",
 "Ver un anuncio: pruébalo en una carrera": "Watch an ad: try it in a race",
-"Recoger": "Claim"
+"Recoger": "Claim",
+"👁 Viendo": "👁 Previewing",
+"Viendo": "Previewing",
+"👁 En tu kart": "👁 On your kart",
+"En tu kart": "On your kart",
+"¿Comprar?": "Buy?"
 };
 export const TPL = [
 [
@@ -1904,10 +1904,6 @@ export const TPL = [
 "It fell! Hit the crystal horn {x}"
 ],
 [
-"👁 Probándola · toca para comprar ✧ {x}",
-"👁 Trying it · tap to buy ✧ {x}"
-],
-[
 "✔ Cuenta de {x} recuperada ({x} trofeos).",
 "✔ {x}'s account recovered ({x} trophies)."
 ],
@@ -1946,10 +1942,6 @@ export const TPL = [
 [
 "Secreto: {x}. Con Gemas lo tienes ya.",
 "Secret: {x}. With Gems you get it now."
-],
-[
-"Probándola · toca para comprar ✧ {x}",
-"Trying it · tap to buy ✧ {x}"
 ],
 [
 "Cuenta de {x} recuperada ({x} trofeos).",
@@ -2204,10 +2196,6 @@ export const TPL = [
 "{x} Coins (you need {x} more)"
 ],
 [
-"✧ {x} · toca para probar",
-"✧ {x} · tap to try"
-],
-[
 "Siguiente carrera ({x}/{x})",
 "Next race ({x}/{x})"
 ],
@@ -2240,6 +2228,10 @@ export const TPL = [
 "⭐ Season level {x}: {x}"
 ],
 [
+"✧ {x} · toca para verla",
+"✧ {x} · tap to preview"
+],
+[
 "{x}/{x} · {x} para continuar",
 "{x}/{x} · {x} to continue"
 ],
@@ -2250,10 +2242,6 @@ export const TPL = [
 [
 "{x} Monedas o 💎 {x} Gemas",
 "{x} Coins or 💎 {x} Gems"
-],
-[
-"{x} · toca para probar",
-"{x} · tap to try"
 ],
 [
 "Fundar · ✧ {x} Monedas",
@@ -2302,6 +2290,10 @@ export const TPL = [
 [
 "¡Meta! Llegaste {x}.º",
 "Finish! You came {x}"
+],
+[
+"{x} · toca para verla",
+"{x} · tap to preview"
 ],
 [
 "Desafío {x} superado",
@@ -2424,6 +2416,10 @@ export const TPL = [
 "+{x} extra Coins"
 ],
 [
+"✧ {x} · te faltan {x}",
+"✧ {x} · you need {x} more"
+],
+[
 "{x}/30 miembros ·",
 "{x}/30 members ·"
 ],
@@ -2516,6 +2512,14 @@ export const TPL = [
 "{x} season"
 ],
 [
+"{x} · te faltan {x}",
+"{x} · you need {x} more"
+],
+[
+"¿Comprar el {x}?",
+"Buy the {x}?"
+],
+[
 "Dificultad: {x}",
 "Difficulty: {x}"
 ],
@@ -2574,6 +2578,10 @@ export const TPL = [
 [
 "Vuelves en {x}…",
 "Back in {x}…"
+],
+[
+"Comprar · ✧ {x}",
+"Buy · ✧ {x}"
 ],
 [
 "Obtuviste: {x}",
@@ -2720,6 +2728,10 @@ export const TPL = [
 "{x} stars"
 ],
 [
+"¿Comprar? {x}",
+"Buy? {x}"
+],
+[
 "Misión «{x}»",
 "Mission «{x}»"
 ],
@@ -2864,6 +2876,10 @@ export const TPL = [
 "for your {x}"
 ],
 [
+"Estela: {x}",
+"Trail: {x}"
+],
+[
 "Tienes {x}",
 "You have {x}"
 ],
@@ -2934,6 +2950,10 @@ export const TPL = [
 [
 "Ganó {x}.",
 "{x} won."
+],
+[
+"nivel {x}",
+"level {x}"
 ],
 [
 "Kart {x}",

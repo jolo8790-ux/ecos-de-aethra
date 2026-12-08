@@ -103,7 +103,7 @@ export class Showroom {
     this.shadow.material.opacity = 0.35 - (y - 0.32) * 0.6;
     // turbo de muestra cada pocos segundos (y al comprar)
     this.burst = Math.max(0, this.burst - dt);
-    const ph = this.t % 4, show = !this.locked && (this.burst > 0 || (ph > 2.6 && ph < 3.6));
+    const ph = this.t % 4, show = !this.locked && (this.burst > 0 || this.alwaysFlame || (ph > 2.6 && ph < 3.6)); // en la pestaña Estela el fuego no se apaga
     if (this.trail === 'rainbow') this.flameMat.color.setHSL((this.t * 1.5) % 1, 1, 0.6);
     this.flameMat.opacity += ((show ? 0.75 : 0) - this.flameMat.opacity) * Math.min(1, dt * 10);
     for (const f of this.flames) f.scale.set(1, 0.6 + Math.random() * 0.5 + (show ? 0.4 : 0), 1);

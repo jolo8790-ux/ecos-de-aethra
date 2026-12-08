@@ -164,6 +164,7 @@ export function addKartParts(kart, ids = {}, key = '') {
     missing.forEach(loadPart);
   }
   const P = probeKart(kart, key), g = new THREE.Group(); g.name = 'piezas';
+  P._clip = null; // P se guarda por modelo: lo de la vez anterior (llantas probadas) no debe quedar pegado a este kart
   const tintOf = id => [['llantas', L], ['motor', Mo], ['turbo', T]].map(([c, k]) => PART_IDS[c][k] === id && (PART_TINT[c] || {})[k]).find(Boolean);
   const M = (id, size) => { const m = partClone(id); if (!m) return null; m.scale.setScalar(size); m.userData.dim = m.userData.size.clone().multiplyScalar(size); tintPart(m, tintOf(id)); return m; };
   // llantas nuevas: un poco más grandes que las de fábrica y con la cara de afuera apenas por fuera, así las tapan del todo
