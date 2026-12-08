@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { AD, adButton } from './rewards.js';
+import { fuelOf, fuelCost, fuelBadge, spendFuel, openFuelPanel, closeFuelPanel } from './gasolina.js';
 import { LANG, setLang, t as tr } from './i18n.js';
 import { portal } from './portal.js';
 import { isBad } from './badwords.js'; // Poki (anuncios y avisos de juego); fuera del portal no hace nada // inglés / español (traduce lo que se ve; ver i18n.js)
@@ -3386,7 +3387,16 @@ function endRacePreview() {
   if (F.zone === save.zone) { player.teleport(F.pos.x, F.pos.y, F.pos.z, F.facing); cam.snap && cam.snap(player); }
   state = st;
 }
-function refreshRaceMenu() { try { desDot(); } catch (e) {} $('raceDModeLbl').classList.add('hidden'); $('raceDMode').innerHTML = ''; $('raceDModeSub').textContent = '';
+function refreshRaceMenu() { refreshRaceMenu0(); try { fuelUI(); } catch (e) { console.warn('gasolina', e); } }
+// gasolina: cartel en el menú y costo en el botón cuando el modo elegido la gasta
+const fuelCostNow = () => fuelCost(raceUI.mode, raceUI.mode === 'copa' ? CUPS.find(c => c.id === raceUI.cupId) || CUPS[0] : null);
+function fuelUI() {
+  const el = $('raceFuel');
+  window.__fuelSave = save; window.__fuelRefresh = () => { if (!$('raceMenu').classList.contains('hidden')) refreshRaceMenu(); };
+  const cost = save && !isAutoMode() ? fuelCostNow() : 0; el.innerHTML = cost ? fuelBadge(save, cost) : ''; el.classList.toggle('hidden', !cost);
+  if (cost && !$('bRaceGo').disabled) $('bRaceGo').insertAdjacentHTML('beforeend', ` <span class="goFuel">${cost}<img src="assets/emoji/gasolina.webp" alt=""></span>`);
+}
+function refreshRaceMenu0() { try { desDot(); } catch (e) {} $('raceDModeLbl').classList.add('hidden'); $('raceDMode').innerHTML = ''; $('raceDModeSub').textContent = '';
   { const B = raceBackdrop(); if (B) { B.setTrack(raceUI.mode === 'derby' ? null : TRACKS[raceUI.track]); B.show(!$('raceMenu').classList.contains('hidden')); } }
   racePreview();
   const sv = save || {}, best = (sv.race || {})[recKey(raceUI.track, raceUI.laps)];
@@ -4072,6 +4082,12 @@ $('bRaceNewCode').onclick = () => { raceUI.code = raceUI.mode === 'derby' ? aren
 $('bRaceGo').onclick = async () => {
   audio.unlock(); music.init(); goFull();
   if (raceUI.mode === 'suelta' && raceUI.who === 'online') { openLobby(); return; }
+  { const cost = save && !isAutoMode() ? fuelCostNow() : 0;
+    if (cost && !(raceUI.mode === 'torneo' && !TOR.ev)) {
+      if (fuelOf(save).n < cost) { audio.play('powerFail'); openFuelPanel(save, cost, { onReady: () => refreshRaceMenu(), save: () => writeSave(save), audio, toast,
+        spendGems: n => { if (gemsOf(save) < n) return false; save.gemas = gemsOf(save) - n; return true; } }); return; }
+      spendFuel(save, cost); writeSave(save); closeFuelPanel();
+    } }
   let cup = null;
   if (raceUI.mode === 'copa') cup = newCup(CUPS.find(c => c.id === raceUI.cupId) || CUPS[0]);
   if (raceUI.mode === 'torneo') { if (!TOR.ev) { toast('El torneo todavía no cargó'); return; } cup = newCup(CUPS.find(c => c.id === TOR.ev.cup) || CUPS[0], TOR.ev); }

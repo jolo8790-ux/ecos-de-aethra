@@ -1709,7 +1709,19 @@ export const EXACT = {
 "Copa Hot Rod: corres con el Bólido Gatuno": "Hot Rod Cup: you race with the Grumpy Hot Rod",
 "🎁 Ya tienes todos los hot rods: +400 Monedas extra": "🎁 You already have every hot rod: +400 extra Coins",
 "Ya tienes todos los hot rods: +400 Monedas extra": "You already have every hot rod: +400 extra Coins",
-"de la Copa Hot Rod": "of the Hot Rod Cup"
+"de la Copa Hot Rod": "of the Hot Rod Cup",
+"Sin gasolina": "Out of fuel",
+"Este reto gasta": "This challenge uses",
+"tienes": "you have",
+"Las carreras libres y la Destrucción no gastan gasolina.": "Free races and Destruction don't use fuel.",
+"Anuncios de gasolina que quedan hoy:": "Fuel ads left today:",
+"Llenar el tanque": "Fill the tank",
+"¿Seguro? Toca otra vez para pagar": "Sure? Tap again to pay",
+"+1 en": "+1 in",
+"1 en": "1 in",
+"Tanque lleno": "Full tank",
+"💎 No tienes Gemas suficientes": "💎 You don't have enough Gems",
+"No tienes Gemas suficientes": "You don't have enough Gems"
 };
 export const TPL = [
 [
@@ -1831,6 +1843,10 @@ export const TPL = [
 [
 "Probaste el {x}. Si te gustó, está en el Taller por {x} Gemas.",
 "You tried the {x}. If you liked it, it's in the Garage for {x} Gems."
+],
+[
+"Se recarga 1 bidón cada {x} minutos. El próximo llega en",
+"1 fuel can refills every {x} minutes. The next one arrives in"
 ],
 [
 "¡Está aturdido! Corre a su cola y golpea el cristal {x}",
@@ -2447,6 +2463,10 @@ export const TPL = [
 [
 "Termina {x} carreras",
 "Finish {x} races"
+],
+[
+"Ver un anuncio: +{x}",
+"Watch an ad: +{x}"
 ],
 [
 "{x} de {x} conseguidos",
