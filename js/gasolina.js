@@ -11,6 +11,8 @@ export const FUEL = {
   adGive: 2,       // bidones por anuncio
   adsDay: 3,       // anuncios de gasolina por día
   gemFull: 5,      // Gemas para llenar el tanque
+  trackChance: 0.35, // probabilidad de que una carrera traiga un bidón en la pista
+  trackDay: 3,     // bidones de pista por día
 };
 const REGEN = FUEL.regenMin * 60000;
 

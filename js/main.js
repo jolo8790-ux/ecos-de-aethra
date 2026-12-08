@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { AD, adButton } from './rewards.js';
-import { fuelOf, fuelCost, fuelBadge, spendFuel, openFuelPanel, closeFuelPanel } from './gasolina.js';
+import { AD, adButton, adsToday } from './rewards.js';
+import { FUEL, addFuel, fuelOf, fuelCost, fuelBadge, spendFuel, openFuelPanel, closeFuelPanel } from './gasolina.js';
 import { LANG, setLang, t as tr } from './i18n.js';
 import { portal } from './portal.js';
 import { isBad } from './badwords.js'; // Poki (anuncios y avisos de juego); fuera del portal no hace nada // inglés / español (traduce lo que se ve; ver i18n.js)
@@ -3208,7 +3208,7 @@ $('bHubArena').onclick = () => { audio.unlock(); openArena('title'); };
 // ---------- Carreras ----------
 const race = new Race({
   scene, camera, world, audio, music, input, player, toast, renderer,
-  charLib: () => charLib, getSave: () => save, save: () => { if (save) writeSave(save); }, unlocksAfter: () => save ? newUnlocks(save) : [],
+  charLib: () => charLib, getSave: () => save, save: () => { if (save) writeSave(save); }, unlocksAfter: () => save ? newUnlocks(save) : [], fuelRoll: R => fuelRollFor(R), fuelPick: () => { if (!save) return 0; addFuel(save, 1); adsToday(save, 'bidonPista').n++; writeSave(save); return fuelOf(save).n; },
   onFinish: () => { if (!maybeProtect('carrera')) maybeAskOpinion('carrera'); }, onBets: R => settleBets(R), openGeneral: () => openGeneral(),
   onError: (where, e) => { reportError('carrera:' + where, e); const el = $('raceErr'); if (!el) return; $('raceErrMsg').textContent = 'Algo falló en la carrera. Ya nos llegó el aviso.'; el.classList.remove('hidden'); },
   addEcos: n => { addEcos(n); if (save) writeSave(save); }, addGems: (n, why) => addGems(n, why),
@@ -3388,6 +3388,16 @@ function endRacePreview() {
   state = st;
 }
 function refreshRaceMenu() { refreshRaceMenu0(); try { fuelUI(); } catch (e) { console.warn('gasolina', e); } }
+// bidones en la pista: solo en algunas carreras (y nunca en la de práctica), en una vuelta, un tramo y un carril al azar.
+// Tope por día para que no se pueda juntar gasolina sin fin; si el tanque está lleno no aparecen.
+function fuelRollFor(R) {
+  const o = R.opts || {}; if (!save || isAutoMode() || o.tuto || o.duel || R.net) return null;
+  if (fuelOf(save).n >= FUEL.max || adsToday(save, 'bidonPista').n >= FUEL.trackDay || Math.random() > FUEL.trackChance) return null;
+  const items = R.def.items || [0.2, 0.47, 0.74]; let f = 0.5;
+  for (let k = 0; k < 12; k++) { f = 0.08 + Math.random() * 0.84; if (items.every(x => Math.abs(x - f) > 0.05)) break; } // lejos de las filas de cajas
+  const side = Math.random() < 0.5 ? -1 : 1, lat = side * (0.45 + Math.random() * 0.35); // cerca de un borde: hay que ir a buscarlo
+  return { lap: Math.floor(Math.random() * Math.max(1, R.laps)), f, lat, sky: !!R.track.sky && Math.random() < 0.35 };
+}
 // gasolina: cartel en el menú y costo en el botón cuando el modo elegido la gasta
 const fuelCostNow = () => fuelCost(raceUI.mode, raceUI.mode === 'copa' ? CUPS.find(c => c.id === raceUI.cupId) || CUPS[0] : null);
 function fuelUI() {

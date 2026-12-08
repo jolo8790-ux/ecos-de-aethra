@@ -1724,7 +1724,9 @@ export const EXACT = {
 "No tienes Gemas suficientes": "You don't have enough Gems",
 "Pista": "Track",
 "Kart secreto": "Secret kart",
-"¡Nuevos desbloqueos!": "New unlocks!"
+"¡Nuevos desbloqueos!": "New unlocks!",
+"+1 bidón de gasolina": "+1 fuel can",
+"1 bidón de gasolina": "1 fuel can"
 };
 export const TPL = [
 [
@@ -2268,6 +2270,10 @@ export const TPL = [
 "🎨 {x} paint for your kart"
 ],
 [
+"+1 bidón de gasolina ({x})",
+"+1 fuel can ({x})"
+],
+[
 "{x} m · ✦ {x} · Récord {x} m · {x}",
 "{x} m · ✦ {x} · Record {x} m · {x}"
 ],
@@ -2294,6 +2300,10 @@ export const TPL = [
 [
 "Haz {x} turbos derrapando",
 "Do {x} drift turbos"
+],
+[
+"1 bidón de gasolina ({x})",
+"1 fuel can ({x})"
 ],
 [
 "¡{x} se une a tu equipo!",

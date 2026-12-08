@@ -78,12 +78,39 @@ export class RaceItems {
         for (let k = 0; k < 3; k++) { const lat = (k - 1) * 2.6, m = new THREE.Mesh(geo, gm); m.add(new THREE.Mesh(new THREE.SphereGeometry(1.15, 14, 10), gg));
           m.position.set(c.x + r.x * lat, c.y + S.H + 1.0, c.z + r.z * lat); this.root.add(m); this.boxes.push({ m, i, lat, t: 0, ph: k * 0.9, yOff: S.H, gold: true }); } }
     }
+    // bidón de gasolina: solo en algunas carreras, en un lugar y una vuelta al azar (lo decide main.js). Solo lo recoge el jugador.
+    try { const fd = !race.net && race.ctx.fuelRoll ? race.ctx.fuelRoll(race) : null; if (fd) this._fuelSpawn(fd); } catch (e) { console.warn('bidón', e); }
     this.shield = new THREE.MeshBasicMaterial({ color: 0x9fe3ff, transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending });
+  }
+
+  _fuelSpawn(fd) {
+    const T = this.race.track, S = fd.sky && T.sky ? T.sky : null;
+    const i = S ? S.s0 + Math.floor((S.s1 - S.s0) * fd.f) : Math.floor(fd.f * T.N) % T.N, lat = S ? fd.lat * 2.6 : fd.lat * T.hw;
+    const tex = new THREE.TextureLoader().load('assets/emoji/gasolina.webp'); tex.colorSpace = THREE.SRGBColorSpace;
+    const g = new THREE.Group(), spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+    spr.scale.set(2.4, 2.4, 1); g.add(spr);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.9, 14, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xff9a6a, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); beam.position.y = 6; g.add(beam); // columna de luz: se ve de lejos
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(1.25, 16, 12), new THREE.MeshBasicMaterial({ color: 0xff7a4a, transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending })); g.add(halo);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.08, 8, 32), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })); ring.rotation.x = Math.PI / 2; g.add(ring);
+    const c = T.c[i], r = T.r[i], yOff = S ? S.H : 0; g.position.set(c.x + r.x * lat, c.y + 1.3 + yOff, c.z + r.z * lat); g.visible = false; this.root.add(g);
+    this.fuel = { g, halo, ring, i, yOff, lap: fd.lap, got: false };
+  }
+  _fuelTick(dt, time) {
+    const F = this.fuel, race = this.race, me = race.racers.find(q => q.you); if (!me || F.got) return;
+    const on = me.lap === F.lap && race.phase === 'race'; F.g.visible = on; if (!on) return;
+    F.g.position.y = race.track.c[F.i].y + 1.3 + F.yOff + Math.sin(time * 2.6) * 0.22; F.ring.rotation.z = time * 2; F.halo.scale.setScalar(1 + Math.sin(time * 5) * 0.08);
+    const P = F.g.position;
+    if (Math.hypot(me.pos.x - P.x, me.pos.z - P.z) < 2.3 && Math.abs(me.pos.y - P.y) < 2.8) {
+      F.got = true; F.g.visible = false; this._pop(P, 0xff7a4a, 1.6); this._pop(P, 0xffd27a, 1.0);
+      const A = race.ctx.audio; A.play('unlock'); race.ctx.input && race.ctx.input.rumble && race.ctx.input.rumble(120, 0.4);
+      const n = race.ctx.fuelPick ? race.ctx.fuelPick() : 0; race._flash(n ? `+1 bidón de gasolina (${n})` : '+1 bidón de gasolina', '#ffb09a');
+    }
   }
 
   // ---------- recoger ----------
   update(dt, time) {
     const race = this.race, T = race.track;
+    if (this.fuel) this._fuelTick(dt, time);
     for (const B of this.boxes) {
       B.t -= dt;
       const on = B.t <= 0; B.m.visible = on;
