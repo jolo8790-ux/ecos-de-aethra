@@ -143,3 +143,16 @@ Caramelo	Candy
 Plasma	Plasma
 Sakura	Sakura
 Supernova	Supernova
+💎 {x} Máster	💎 {x} Master
+nivel Máster	Master level
+{x}: nivel Máster	{x}: Master level
+💎 {x} · solo con Gemas	💎 {x} · Gems only
+🏎 Karts legendarios	🏎 Legendary karts
+🛞 Piezas legendarias para tu {x}	🛞 Legendary parts for your {x}
+⭐ Nivel Máster: en el Taller, cada mejora tiene un 6.º nivel que solo se compra con Gemas (💎 {x}).	⭐ Master level: in the Garage, every upgrade has a 6th level that can only be bought with Gems (💎 {x}).
+💎 Cambiar Monedas por Gemas	💎 Trade Coins for Gems
+{x} Gemas	{x} Gems
+Por {x} Monedas.	For {x} Coins.
+¿Cambiar? {x}	Trade? {x}
+¿Cambiar?	Trade?
+Cambiar Monedas por Gemas es caro a propósito (100 Monedas por Gema): las Gemas son para lo especial.	Trading Coins for Gems is expensive on purpose (100 Coins per Gem): Gems are for special things.

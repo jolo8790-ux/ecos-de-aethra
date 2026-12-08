@@ -30,7 +30,7 @@ import { escudoSVG, randomEscudo, ESC_COLORS, ESC_EMBLEMS, ESC_SHAPES, ESC_PATTE
 import { Cuenta, amigosInvitar, invitaciones, codeOf, conectar, recuperar, guardarDatos, usar, bajarDatos, marcarSubido, entrarConPin, crearPin, subirTraspaso, bajarTraspaso, copaInicio, copaFin, apuestaEntrar, apuestaFin, apuestaEstado, fromServer, setNick, amigosLista, amigosPedir, amigosResponder, amigosQuitar, amigosVitrina, setSala, setAvatar } from './cuenta.js';
 import { AVATARS, AVATAR_LOCKS, avatarOk, avatarSrc } from './avatars.js';
 import { TROPHIES, MEDALS, trophyById, trophiesOf, addTrophy, trophyLabel, TrophyViewer } from './trophies.js';
-import { KARTS, STATS, UP_COST, PAINTS, TRAILS, PARTS, DRIVERS, RETOS, retoOk, newUnlocks, garageOf, kartById, kartPoints, kartCfg, EVENTS, currentEvent, evPoints, gemOwn, gemsOf } from './garage.js';
+import { KARTS, STATS, UP_COST, PAINTS, TRAILS, PARTS, DRIVERS, RETOS, retoOk, newUnlocks, garageOf, kartById, kartPoints, kartCfg, EVENTS, currentEvent, evPoints, gemOwn, gemsOf, UP_GEMS } from './garage.js';
 import { loadPropIds, loadPropSeq, hasProp, setLoadBusy } from './props.js';
 import { initNavidad, xmasSeason } from './navidad.js';
 const KD = true; document.body.classList.add('kd'); // Kart Destruction: solo carreras y destrucción (sin la aventura) // adornos de temporada (se pueden apagar en Ajustes)
@@ -3631,13 +3631,13 @@ function buildTaller() {
     const u = G.up[V.id];
     body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:0 0 4px">Mejoras del <b>${V.name}</b> (cada kart guarda las suyas)</div>`);
     for (const S of STATS) {
-      const lv = u[S.id] || 0, cost = UP_COST[lv], row = document.createElement('div'); row.className = 'statRow';
+      const lv = u[S.id] || 0, gemLv = lv === UP_COST.length, cost = gemLv ? UP_GEMS : UP_COST[lv], have = gemLv ? gemsOf(sv) : ecos, row = document.createElement('div'); row.className = 'statRow'; // el último nivel (Máster) solo con Gemas
       const tryIt = tallUI.tryUpK === S.id && cost != null; if (tryIt) row.classList.add('try');
       row.innerHTML = `<div><b>${S.icon} ${S.name}</b><small>${S.desc}</small></div>${bars(V.stats[S.id], lv + (tryIt ? 1 : 0), pzOf(V.id)[S.id])}`;
-      const b = document.createElement('button'); b.className = 'btn small' + (cost != null && ecos >= cost ? '' : ' alt');
-      b.textContent = cost == null ? 'Al máximo' : tryIt ? '👁 Viendo' : `✧ ${cost}`; b.disabled = cost == null;
+      const b = document.createElement('button'); b.className = 'btn small' + (cost != null && have >= cost ? '' : ' alt');
+      b.textContent = cost == null ? 'Al máximo' : tryIt ? '👁 Viendo' : gemLv ? `💎 ${cost} Máster` : `✧ ${cost}`; b.disabled = cost == null;
       b.onclick = () => { tallUI.tryUpK = tryIt ? null : S.id; audio.play('uiMove'); buildTaller(); }; // primero se ve cómo queda (la barra sube) y arriba se confirma
-      if (tryIt) buyBar(body, `<span>${S.name}</span> → <b>nivel ${lv + 1}</b>`, cost, ecos, () => { tallUI.tryUpK = null; buy(cost, () => { u[S.id] = lv + 1; save2(true, `${S.name} mejorada a nivel ${lv + 1}`); }); }, () => { tallUI.tryUpK = null; buildTaller(); });
+      if (tryIt) buyBar(body, `<span>${S.name}</span> → <b>${gemLv ? 'nivel Máster' : `nivel ${lv + 1}`}</b>`, cost, have, () => { tallUI.tryUpK = null; if (gemLv) { sv.gemas = have - cost; audio.play('unlock'); u[S.id] = lv + 1; save2(true, `${S.name}: nivel Máster`); } else buy(cost, () => { u[S.id] = lv + 1; save2(true, `${S.name} mejorada a nivel ${lv + 1}`); }); }, () => { tallUI.tryUpK = null; buildTaller(); }, 'Comprar', gemLv);
       row.appendChild(b); body.appendChild(row);
     }
   } else if (tallUI.tab === 'piezas') {
@@ -3650,7 +3650,7 @@ function buildTaller() {
         const key = cat + ':' + P.id, own = G.ownParts.includes(key), on = G.parts[cat] === P.id, locked = P.lock && !retoOk(sv, P.lock), b = document.createElement('button');
         const trying = tallUI.tryPart && tallUI.tryPart.cat === cat && tallUI.tryPart.id === P.id;
         b.className = 'partCard' + (on ? ' on' : '') + (locked ? ' locked' : '') + (trying ? ' try' : '');
-        b.innerHTML = `<img class="pThumb" alt="">` + (locked ? `<b>🔒 ${P.name}</b><small>${RETOS[P.lock].text}</small><em>${trying ? '👁 En el kart' : '👁 Toca para verla'}</em>` : `<b>${P.name}</b><small>${P.desc}</small><em>${on ? '✔ Puesta' : own ? 'Tuya · ponérsela' : trying ? '👁 En tu kart' : `✧ ${P.cost} · toca para verla`}</em>`);
+        b.innerHTML = `<img class="pThumb" alt="">` + (locked ? `<b>🔒 ${P.name}</b><small>${RETOS[P.lock].text}</small><em>${trying ? '👁 En el kart' : '👁 Toca para verla'}</em>` : `<b>${P.name}</b><small>${P.desc}</small><em>${on ? '✔ Puesta' : own ? 'Tuya · ponérsela' : trying ? '👁 En tu kart' : P.gems ? `💎 ${P.gems} · solo con Gemas` : `✧ ${P.cost} · toca para verla`}</em>`);
         thumbInto(b.querySelector('img'), 'kp:' + key + ':' + partReady((PART_IDS[cat] || {})[P.id]), () => kartPartThumb(cat, P.id), cat === 'llantas' ? { dir: [1, 0.35, 0.5] } : cat === 'motor' ? { dir: [0.9, 0.7, 1.1] } : { dir: [0.7, 0.45, -1.3] });
         b.onclick = () => {
           if (cat === 'motor') { audio.unlock(); try { race.previewEngine(P.id, P.sound || 1); } catch (e) {} }
@@ -3658,7 +3658,7 @@ function buildTaller() {
           audio.play('open'); tallUI.tryPart = null; G.parts[cat] = P.id; save2(true, `${C.name}: ${P.name}`);
         };
         box.appendChild(b);
-        if (trying && !own && !locked) buyBar(body, `<span>${C.name}</span>: <b>${P.name}</b>`, P.cost, ecos, () => { tallUI.tryPart = null; if (!buy(P.cost, () => G.ownParts.push(key))) return; G.parts[cat] = P.id; save2(true, `${C.name}: ${P.name}`); }, () => { tallUI.tryPart = null; buildTaller(); });
+        if (trying && !own && !locked) buyBar(body, `<span>${C.name}</span>: <b>${P.name}</b>`, P.gems || P.cost, P.gems ? gemsOf(sv) : ecos, () => { tallUI.tryPart = null; if (P.gems) { sv.gemas = gemsOf(sv) - P.gems; G.ownParts.push(key); audio.play('unlock'); } else if (!buy(P.cost, () => G.ownParts.push(key))) return; G.parts[cat] = P.id; save2(true, `${C.name}: ${P.name}`); }, () => { tallUI.tryPart = null; buildTaller(); }, 'Comprar', !!P.gems);
       }
     }
   } else if (tallUI.tab === 'pilotos') {

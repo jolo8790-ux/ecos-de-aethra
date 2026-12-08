@@ -1,6 +1,6 @@
 // Tienda de Gemas. Monedas = progreso (todo el Taller). Gemas = lo especial: cosas exclusivas que solo se compran con Gemas,
 // saltarse los retos de lo secreto y cambiarlas por Monedas. Lo de los eventos sigue siendo solo del evento.
-import { KARTS, PARTS, STATS, UP_COST, PAINTS, TRAILS, RETOS, retoOk, garageOf, kartCfg, kartById, gemsOf, gemPrice, gemOwn } from './garage.js';
+import { KARTS, PARTS, STATS, UP_COST, UP_GEMS, PAINTS, TRAILS, RETOS, retoOk, garageOf, kartCfg, kartById, gemsOf, gemPrice, gemOwn } from './garage.js';
 import { AD, adButton, adsToday, canAd } from './rewards.js';
 import { VEHICLES, UPGRADES, derbyGarage, upOf, vehicleOk, vehicleShown, tierOpen, buildVehicle, loadVehicleModelsDone } from './derby.js';
 import * as THREE from 'three';
@@ -26,6 +26,8 @@ const GEM = '<img class="curI" src="assets/ui/gema_s.webp" alt="Gemas">', ECO = 
 export const GEM_EARN = { podio: [2, 1, 0], derby: [2, 1, 0], copa: [8, 5, 3], logro: 3, diario: [3, 3, 4, 4, 5, 6, 10], topeDia: 6 };
 export const GEM_PACKS = []; // sin paquetes con dinero real
 const ECO_PACKS = [{ g: 10, e: 400 }, { g: 30, e: 1300 }, { g: 80, e: 3600 }];
+// al revés: Monedas por Gemas, a propósito caro (100 Monedas por Gema) para que las Gemas sigan siendo especiales
+const GEM_BUYS = [{ e: 600, g: 5 }, { e: 1700, g: 15 }];
 // Gemas ganadas jugando con tope por día (el premio diario y los de eventos no cuentan para el tope)
 export function gemsFromPlay(sv, n) {
   const today = dayKey(), h = (sv.gemasHoy = sv.gemasHoy && sv.gemasHoy.d === today ? sv.gemasHoy : { d: today, n: 0 });
@@ -92,10 +94,14 @@ export function renderTienda(ctx) {
   else if (ui.tab === 'exclusivos') { // lo que solo se consigue con Gemas
     const own = gemOwn(sv);
     note('Solo se consiguen con Gemas. Las pinturas y estelas sirven para todos tus karts.');
-    body.insertAdjacentHTML('beforeend', '<h3 class="shopH">🏎 Kart legendario</h3>'); let g = grid();
+    body.insertAdjacentHTML('beforeend', '<h3 class="shopH">🏎 Karts legendarios</h3>'); let g = grid();
     for (const K of KARTS) { if (!K.gems || K.secret || K.event) continue;
       g.appendChild(card(K.name, K.desc, K.gems, G.owned.includes(K.id), () => buy(K.gems, `${K.name} es tuyo`, () => G.owned.push(K.id)),
         `<em>${STATS.map(S => `${S.name.slice(0, 3)} ${K.stats[S.id] > 0 ? '+' : ''}${K.stats[S.id]}`).join(' · ')}</em>`, { kart: K.id })); }
+    { const K = kartById(G.kart), C = kartCfg(sv, K.id); body.insertAdjacentHTML('beforeend', `<h3 class="shopH">🛞 Piezas legendarias para tu ${esc(K.name)}</h3>`); g = grid();
+      for (const cat of Object.keys(PARTS)) for (const P of PARTS[cat].list) { if (!P.gems || P.lock) continue; const key = cat + ':' + P.id;
+        g.appendChild(card(P.name, P.desc, P.gems, C.own.includes(key), () => buy(P.gems, `${P.name} para el ${K.name}`, () => C.own.push(key)), '', { part: [cat, P.id] })); } }
+    note(`⭐ Nivel Máster: en el Taller, cada mejora tiene un 6.º nivel que solo se compra con Gemas (💎 ${UP_GEMS}).`);
     body.insertAdjacentHTML('beforeend', '<h3 class="shopH">🎨 Pinturas exclusivas</h3>'); g = grid();
     for (const P of PAINTS) { if (!P.gems) continue;
       g.appendChild(card(P.name, `<i class="shopSw" style="background:#${P.color.toString(16).padStart(6, '0')}"></i> para todos tus karts`, P.gems, own.includes('p:' + P.id), () => buy(P.gems, `Pintura ${P.name}`, () => own.push('p:' + P.id)), '', { kart: G.kart, paint: P.color })); }
@@ -121,6 +127,14 @@ export function renderTienda(ctx) {
     const g = grid();
     ECO_PACKS.forEach((P, i) => g.appendChild(card(`${P.e.toLocaleString('es')} Monedas`, 'Para el Taller y todo lo que se paga con Monedas.', P.g, false, () => buy(P.g, `+${P.e} Monedas`, () => { sv.ecos = (sv.ecos || 0) + P.e; }), '', { src: `assets/ui/monedas_${i + 1}.webp` })));
     note('Comprar directo con Gemas rinde más: 1 Gema vale 50 Monedas en la tienda, y al cambiarla por Monedas te da 40 a 45.');
+    body.insertAdjacentHTML('beforeend', '<h3 class="shopH">💎 Cambiar Monedas por Gemas</h3>'); const g2 = grid();
+    GEM_BUYS.forEach(P => { const el = card(`${P.g} Gemas`, `Por ${P.e.toLocaleString('es')} Monedas.`, 0, false, null, '', { src: 'assets/ui/gema.webp' }), b = el.querySelector('button');
+      b.innerHTML = `${ECO} ${P.e.toLocaleString('es')}`; b.className = 'btn small' + ((sv.ecos || 0) >= P.e ? '' : ' alt');
+      b.onclick = () => { if ((sv.ecos || 0) < P.e) { ctx.audio.play('powerFail'); ctx.toast(`Te faltan ${P.e - (sv.ecos || 0)} Monedas`); return; }
+        if (!b.dataset.ask) { b.dataset.ask = 1; b.innerHTML = `¿Cambiar? ${ECO} ${P.e.toLocaleString('es')}`; b.classList.add('ask'); ctx.audio.play('uiMove'); setTimeout(() => { delete b.dataset.ask; b.classList.remove('ask'); b.innerHTML = `${ECO} ${P.e.toLocaleString('es')}`; }, 4000); return; }
+        sv.ecos -= P.e; addGems(sv, P.g); ctx.audio.play('unlock'); ctx.toast(`💎 +${P.g} Gemas`); ctx.write(); renderTienda(ctx); };
+      g2.appendChild(el); });
+    note('Cambiar Monedas por Gemas es caro a propósito (100 Monedas por Gema): las Gemas son para lo especial.');
   }
   /* sin compras con dinero real: en los portales no se permiten */
 }

@@ -1629,7 +1629,6 @@ export const EXACT = {
 "Secretos": "Secrets",
 "Solo se consiguen con Gemas. Las pinturas y estelas sirven para todos tus karts.": "Only available with Gems. Paints and trails work on all your karts.",
 "🏎 Kart legendario": "🏎 Legendary kart",
-"Kart legendario": "Legendary kart",
 "🎨 Pinturas exclusivas": "🎨 Exclusive paints",
 "Pinturas exclusivas": "Exclusive paints",
 "🔥 Estelas exclusivas": "🔥 Exclusive trails",
@@ -1651,7 +1650,14 @@ export const EXACT = {
 "Desbloquear ya": "Unlock now",
 "exclusiva de Gemas, para todos tus karts": "Gem exclusive, for all your karts",
 "Galaxia": "Galaxy",
-"Caramelo": "Candy"
+"Caramelo": "Candy",
+"nivel Máster": "Master level",
+"🏎 Karts legendarios": "🏎 Legendary karts",
+"Karts legendarios": "Legendary karts",
+"💎 Cambiar Monedas por Gemas": "💎 Trade Coins for Gems",
+"Cambiar Monedas por Gemas": "Trade Coins for Gems",
+"¿Cambiar?": "Trade?",
+"Cambiar Monedas por Gemas es caro a propósito (100 Monedas por Gema): las Gemas son para lo especial.": "Trading Coins for Gems is expensive on purpose (100 Coins per Gem): Gems are for special things."
 };
 export const TPL = [
 [
@@ -1685,6 +1691,14 @@ export const TPL = [
 [
 "El iPhone no dejó compartir ({x}). Prueba de nuevo, o usa «Abrir video» y el botón Compartir de Safari.",
 "The iPhone didn't allow sharing ({x}). Try again, or use «Open video» and Safari's Share button."
+],
+[
+"⭐ Nivel Máster: en el Taller, cada mejora tiene un 6.º nivel que solo se compra con Gemas (💎 {x}).",
+"⭐ Master level: in the Garage, every upgrade has a 6th level that can only be bought with Gems (💎 {x})."
+],
+[
+"Nivel Máster: en el Taller, cada mejora tiene un 6.º nivel que solo se compra con Gemas (💎 {x}).",
+"Master level: in the Garage, every upgrade has a 6th level that can only be bought with Gems (💎 {x})."
 ],
 [
 "Ponte delante de un pilar de cristal. Cuando embista, esquiva {x} y chocará contra el pilar.",
@@ -2059,6 +2073,10 @@ export const TPL = [
 "Finish {x} races on the podium"
 ],
 [
+"🛞 Piezas legendarias para tu {x}",
+"🛞 Legendary parts for your {x}"
+],
+[
 "Tu mejor resultado: {x}.º lugar",
 "Your best result: {x} place"
 ],
@@ -2105,6 +2123,10 @@ export const TPL = [
 [
 "Recoge {x} cajas ❓ en la arena",
 "Pick up {x} ❓ boxes in the arena"
+],
+[
+"Piezas legendarias para tu {x}",
+"Legendary parts for your {x}"
 ],
 [
 "¡{x} derribó a El Triturador!",
@@ -2263,6 +2285,10 @@ export const TPL = [
 "{x}Prize: +{x} Coins ·"
 ],
 [
+"💎 {x} · solo con Gemas",
+"💎 {x} · Gems only"
+],
+[
 "Reliquia ({x}/{x}) · +{x} ✧",
 "Relic ({x}/{x}) · +{x} ✧"
 ],
@@ -2333,6 +2359,10 @@ export const TPL = [
 [
 "{x} entró a la arena",
 "{x} entered the arena"
+],
+[
+"{x} · solo con Gemas",
+"{x} · Gems only"
 ],
 [
 "{x} de {x} conseguidos",
@@ -2471,6 +2501,10 @@ export const TPL = [
 "{x} extra Coins"
 ],
 [
+"{x}: nivel Máster",
+"{x}: Master level"
+],
+[
 "{x} para empezar",
 "{x} to start"
 ],
@@ -2521,6 +2555,10 @@ export const TPL = [
 [
 "¿Comprar el {x}?",
 "Buy the {x}?"
+],
+[
+"Por {x} Monedas.",
+"For {x} Coins."
 ],
 [
 "Dificultad: {x}",
@@ -2739,6 +2777,10 @@ export const TPL = [
 "Secret: {x}."
 ],
 [
+"¿Cambiar? {x}",
+"Trade? {x}"
+],
+[
 "Misión «{x}»",
 "Mission «{x}»"
 ],
@@ -2789,6 +2831,10 @@ export const TPL = [
 [
 "Para tu {x}.",
 "For your {x}."
+],
+[
+"💎 {x} Máster",
+"💎 {x} Master"
 ],
 [
 "Bajar a {x}",
@@ -2933,6 +2979,10 @@ export const TPL = [
 [
 "+{x} Gemas",
 "+{x} Gems"
+],
+[
+"{x} Máster",
+"{x} Master"
 ],
 [
 "Tecla {x}",
