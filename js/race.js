@@ -1500,7 +1500,7 @@ export class Race {
     if (this.opts.bets && this.ctx.onBets) try { const m = this.ctx.onBets(this); if (m) $('raceEndSub').innerHTML += `<div class="raceUnl">${m}</div>`; } catch (e) { console.warn('desafío', e); }
     $('raceEnd').classList.remove('hidden'); $('racePause').classList.add('hidden'); document.body.classList.add('raceover');
     try { this._general(p); } catch (e) { console.warn('clasificación', e); }
-    if (this.trialKart) { const K = kartById(this.trialKart); if (K) $('raceEndSub').insertAdjacentHTML('beforeend', `<div class="raceUnl">Probaste el ${K.name}. Si te gustó, está en el Taller por ${K.cost} Monedas.</div>`); }
+    if (this.trialKart) { const K = kartById(this.trialKart); if (K) $('raceEndSub').insertAdjacentHTML('beforeend', `<div class="raceUnl">Probaste el ${K.name}. Si te gustó, está en el Taller por ${K.gems ? `${K.gems} Gemas` : `${K.cost} Monedas`}.</div>`); }
     // anuncio con premio (solo en Poki y nunca en línea: la sala sigue): duplicar las Monedas
     offerDouble(this.net ? 0 : rew, n => { C.addEcos(n); const el = $('raceEndSub').querySelector('.rewN'); if (el) el.textContent = `+${n * 2}`; C.save && C.save(); });
     try {

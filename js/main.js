@@ -30,7 +30,7 @@ import { escudoSVG, randomEscudo, ESC_COLORS, ESC_EMBLEMS, ESC_SHAPES, ESC_PATTE
 import { Cuenta, amigosInvitar, invitaciones, codeOf, conectar, recuperar, guardarDatos, usar, bajarDatos, marcarSubido, entrarConPin, crearPin, subirTraspaso, bajarTraspaso, copaInicio, copaFin, apuestaEntrar, apuestaFin, apuestaEstado, fromServer, setNick, amigosLista, amigosPedir, amigosResponder, amigosQuitar, amigosVitrina, setSala, setAvatar } from './cuenta.js';
 import { AVATARS, AVATAR_LOCKS, avatarOk, avatarSrc } from './avatars.js';
 import { TROPHIES, MEDALS, trophyById, trophiesOf, addTrophy, trophyLabel, TrophyViewer } from './trophies.js';
-import { KARTS, STATS, UP_COST, PAINTS, TRAILS, PARTS, DRIVERS, RETOS, retoOk, newUnlocks, garageOf, kartById, kartPoints, kartCfg, EVENTS, currentEvent, evPoints } from './garage.js';
+import { KARTS, STATS, UP_COST, PAINTS, TRAILS, PARTS, DRIVERS, RETOS, retoOk, newUnlocks, garageOf, kartById, kartPoints, kartCfg, EVENTS, currentEvent, evPoints, gemOwn, gemsOf } from './garage.js';
 import { loadPropIds, loadPropSeq, hasProp, setLoadBusy } from './props.js';
 import { initNavidad, xmasSeason } from './navidad.js';
 const KD = true; document.body.classList.add('kd'); // Kart Destruction: solo carreras y destrucción (sin la aventura) // adornos de temporada (se pueden apagar en Ajustes)
@@ -3496,8 +3496,10 @@ function derbyMenu(sv) {
   if (!vehicleOk(sv, V) && !tierOpen(sv, V)) { const em = tb.querySelector('.raceCard em'); em.insertAdjacentHTML('afterend', `<div class="dBuy"><small>🔒 ${V.tier === 5 ? 'La élite se compra cuando tengas un vehículo de Nivel 3 (Pesados)' : `Desbloquea primero un vehículo de Nivel ${V.tier - 1} (${TIERS[V.tier - 1].short})`}</small></div>`); }
   else if (!vehicleOk(sv, V)) { const em = tb.querySelector('.raceCard em'), row2 = document.createElement('div'); row2.className = 'dBuy';
     if (V.price) { const b = document.createElement('button'); b.className = 'btn small' + ((sv.ecos || 0) >= V.price ? '' : ' alt'); b.textContent = `Comprar · ✧ ${V.price} Monedas`;
-      b.onclick = () => { if ((save.ecos || 0) < V.price) { audio.play('powerFail'); toast(`Te faltan ${V.price - (save.ecos || 0)} Monedas`); return; } save.ecos -= V.price; const dg = derbyGarage(save); (dg.owned = dg.owned || []).push(V.id); audio.play('unlock'); writeSave(save); toast(`✔ ${V.name} es tuyo`); refreshRaceMenu(); }; row2.appendChild(b); }
-    if (V.reto) { em.after(row2); } else { const g = document.createElement('button'); g.className = 'btn small alt'; g.textContent = `💎 ${V.gems || 45} Gemas`; g.onclick = () => openTienda('raceMenu', 'destruccion'); row2.appendChild(g); em.after(row2); } }
+      b.onclick = () => { if ((save.ecos || 0) < V.price) { audio.play('powerFail'); toast(`Te faltan ${V.price - (save.ecos || 0)} Monedas`); return; }
+        if (!b.dataset.ask) { b.dataset.ask = 1; b.textContent = `¿Comprar? ✧ ${V.price} · toca otra vez`; b.classList.add('ask'); audio.play('uiMove'); setTimeout(() => { delete b.dataset.ask; b.classList.remove('ask'); b.textContent = `Comprar · ✧ ${V.price} Monedas`; }, 4000); return; } // confirmar
+        save.ecos -= V.price; const dg = derbyGarage(save); (dg.owned = dg.owned || []).push(V.id); audio.play('unlock'); writeSave(save); toast(`✔ ${V.name} es tuyo`); refreshRaceMenu(); }; row2.appendChild(b); }
+    if (V.lock && !V.reto) { const g = document.createElement('button'); g.className = 'btn small alt'; g.textContent = `💎 Desbloquear ya`; g.onclick = () => openTienda('raceMenu', 'secretos'); row2.appendChild(g); } em.after(row2); }
   { const up = upOf(save || {}, V.id), pt = (derbyGarage(save || {}).paint[V.id]) || 'orig'; tb.querySelector('.raceCard em').insertAdjacentHTML('afterend', `<div class="dPerk" style="color:#9fd8ff">🔧 Taller: blindaje ${up[0]}/3 · motor ${up[1]}/3 · embestida ${up[2]}/3 · pintura ${(DPAINTS.find(p => p.id === pt) || DPAINTS[0]).name.toLowerCase()}</div>`); }
   const opts = (box, list, key, label) => { box.innerHTML = ''; for (const v of list) { const b = document.createElement('button'); b.className = 'btn alt small' + (raceUI[key] === v ? ' sel' : ''); b.textContent = label(v); b.onclick = () => { raceUI[key] = v; audio.play('uiMove'); refreshRaceMenu(); }; box.appendChild(b); } };
   // arena: en la pública cambia cada ronda; contra la CPU o con código la eliges
@@ -3566,12 +3568,12 @@ function openTaller(from = 'raceMenu') {
 const colorOf = list => id => { const it = list.find(x => x.id === id) || list[0]; return it.color; };
 const driverOk = (sv, D) => D.lock ? retoOk(sv, D.lock) : D.hero ? heroUnlocked(HEROES.find(h => h.id === D.id) || {}, pieceCount(sv)) : true;
 // barra de la vista previa con «Comprar / Quitar»: tocar algo solo lo muestra en el kart; comprar siempre pide este segundo paso
-function buyBar(body, label, cost, have, onBuy, onCancel, verb = 'Comprar') {
+function buyBar(body, label, cost, have, onBuy, onCancel, verb = 'Comprar', gem = false) {
   const d = document.createElement('div'); d.className = 'tryBar buyBar';
   d.innerHTML = `<span>👁 ${label}</span><span class="bbBtns"></span>`;
   const ok = document.createElement('button'), can = have >= cost; ok.className = 'btn small' + (can ? '' : ' alt');
-  ok.textContent = can ? `${verb} · ✧ ${cost}` : `✧ ${cost} · te faltan ${cost - have}`;
-  ok.onclick = () => { if (have < cost) { audio.play('powerFail'); toast(`Te faltan ${cost - have} Monedas`); return; } onBuy(); };
+  const cur = gem ? '💎' : '✧'; ok.textContent = can ? `${verb} · ${cur} ${cost}` : `${cur} ${cost} · te faltan ${cost - have}`;
+  ok.onclick = () => { if (have < cost) { audio.play('powerFail'); toast(`Te faltan ${cost - have} ${gem ? 'Gemas' : 'Monedas'}`); return; } onBuy(); };
   const no = document.createElement('button'); no.className = 'btn alt small'; no.textContent = 'Quitar'; no.onclick = () => { audio.play('uiMove'); onCancel(); };
   d.querySelector('.bbBtns').append(ok, no); body.prepend(d); return d;
 }
@@ -3583,7 +3585,7 @@ function buildTaller() {
   const secretLocked = V.secret && !retoOk(sv, V.secret);
   $('tallSub').innerHTML = `Tienes <b class="ecoTag">✧ ${ecos} Monedas</b><span class="long">. Ganas Monedas subiendo al podio en las Carreras (el doble a 5 vueltas) y en todo el juego.</span>`;
   const idx = KARTS.indexOf(V);
-  $('tallName').innerHTML = secretLocked ? `??? <small>${idx + 1} de ${KARTS.length} · 🔒 Kart secreto</small>` : `${V.secret ? '★ ' : ''}${V.name}<small>${idx + 1} de ${KARTS.length} · ${mine ? '✔ En uso' : own ? 'Tuyo' : `✧ ${V.cost} Monedas`}</small>`;
+  $('tallName').innerHTML = secretLocked ? `??? <small>${idx + 1} de ${KARTS.length} · 🔒 Kart secreto</small>` : `${V.secret ? '★ ' : ''}${V.name}<small>${idx + 1} de ${KARTS.length} · ${mine ? '✔ En uso' : own ? 'Tuyo' : V.gems ? `💎 ${V.gems} Gemas` : `✧ ${V.cost} Monedas`}</small>`;
   $('tallPrev').style.visibility = $('tallNext').style.visibility = tallUI.tab === 'karts' ? 'visible' : 'hidden';
   // piloto en la vitrina: el elegido (o el que se está mirando en la pestaña Pilotos)
   const dId = tallUI.tab === 'pilotos' && tallUI.driverView ? tallUI.driverView : (G.driver || 'gato');
@@ -3612,15 +3614,15 @@ function buildTaller() {
       body.appendChild(box);
     } else {
       box.innerHTML = `<p>${V.secret ? '★ <b>¡Kart secreto desbloqueado!</b> ' : ''}${V.desc}</p>` + STATS.map(S => `<div class="statRow"><div><b>${S.icon} ${S.name}</b></div>${bars(V.stats[S.id], u[S.id] || 0, own ? pzOf(V.id)[S.id] : 0)}<span></span></div>`).join('') + (own ? barKey : '');
-      const b = document.createElement('button'), can = ecos >= V.cost;
+      const b = document.createElement('button'), gems = gemsOf(sv), can = V.gems ? gems >= V.gems : ecos >= V.cost;
       b.className = 'btn' + (mine ? ' alt' : !own && !can ? ' alt' : '');
-      b.textContent = mine ? '✔ Es tu kart' : own ? 'Usar este kart' : can ? `Comprar · ✧ ${V.cost} Monedas` : `✧ ${V.cost} Monedas (te faltan ${V.cost - ecos})`;
+      b.textContent = mine ? '✔ Es tu kart' : own ? 'Usar este kart' : V.gems ? (can ? `Comprar · 💎 ${V.gems} Gemas` : `💎 ${V.gems} Gemas · exclusivo (te faltan ${V.gems - gems})`) : can ? `Comprar · ✧ ${V.cost} Monedas` : `✧ ${V.cost} Monedas (te faltan ${V.cost - ecos})`;
       b.onclick = () => {
         if (mine) return;
         if (!own) { tallUI.confirmKart = V.id; audio.play('uiMove'); buildTaller(); return; } // primero se confirma la compra
         audio.play('open'); G.kart = V.id; save2(true, `Ahora corres con el ${V.name}`);
       };
-      if (!own && tallUI.confirmKart === V.id) buyBar(body, `<span>¿Comprar?</span> <b>${V.name}</b>`, V.cost, ecos, () => { tallUI.confirmKart = null; if (!buy(V.cost, () => G.owned.push(V.id))) return; music.stinger('hallazgo'); G.kart = V.id; save2(true, `Ahora corres con el ${V.name}`); }, () => { tallUI.confirmKart = null; buildTaller(); });
+      if (!own && tallUI.confirmKart === V.id) buyBar(body, `<span>¿Comprar?</span> <b>${V.name}</b>`, V.gems || V.cost, V.gems ? gems : ecos, () => { tallUI.confirmKart = null; if (V.gems) { sv.gemas = gems - V.gems; G.owned.push(V.id); audio.play('unlock'); } else if (!buy(V.cost, () => G.owned.push(V.id))) return; music.stinger('hallazgo'); G.kart = V.id; save2(true, `Ahora corres con el ${V.name}`); }, () => { tallUI.confirmKart = null; buildTaller(); }, 'Comprar', !!V.gems);
       box.querySelector('p').after(b); body.appendChild(box);
       // anuncio con premio (solo en Poki): probar un kart que no tienes en una carrera
       if (!own && AD.prueba && !V.event) { const ab = adButton({ small: true, label: 'Ver un anuncio: pruébalo en una carrera', done: '¡A correr!', onReward: () => kdTrial(V.id) }); if (ab) b.after(ab); }
@@ -3679,17 +3681,17 @@ function buildTaller() {
     body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:0 0 6px">${tallUI.tab === 'estela' ? 'El color del fuego que sale del escape con el turbo.' : 'Se pinta la carrocería; lo demás conserva su material.'}</div>`);
     const box = document.createElement('div'); box.className = 'swatches'; body.appendChild(box);
     for (const it of list) {
-      const own = G[ownKey].includes(it.id), on = G[curKey] === it.id, b = document.createElement('button'), lk = it.lock && !retoOk(sv, it.lock);
+      const gk = (tallUI.tab === 'pintura' ? 'p:' : 't:') + it.id, own = G[ownKey].includes(it.id) || (it.gems && gemOwn(sv).includes(gk)), on = G[curKey] === it.id, b = document.createElement('button'), lk = it.lock && !retoOk(sv, it.lock);
       const col = it.color === 'rainbow' ? 'conic-gradient(#f44,#fc4,#4f6,#4cf,#a6f,#f44)' : it.color == null ? 'linear-gradient(135deg,#2a4fa8 50%,#c8862a 50%)' : '#' + it.color.toString(16).padStart(6, '0');
       const lkK = tallUI.tab === 'pintura' ? 'paint' : 'trail', trying = TL && TL.k === lkK && TL.id === it.id, nm = `${tallUI.tab === 'pintura' ? 'Pintura' : 'Estela'}: ${it.name}`;
       b.className = 'swatch' + (on ? ' on' : '') + (lk ? ' locked' : '') + (trying ? ' try' : '');
-      b.innerHTML = `<i style="background:${lk ? '#555' : col}"></i><b>${lk ? '🔒 ' : it.lock ? '🎟 ' : ''}${it.name}</b><small>${lk ? 'Evento' : on ? '✔ Puesta' : own ? 'Tuya' : trying ? '👁 En tu kart' : it.cost ? `✧ ${it.cost}` : 'Gratis'}</small>`;
+      b.innerHTML = `<i style="background:${lk ? '#555' : col}"></i><b>${lk ? '🔒 ' : it.lock ? '🎟 ' : ''}${it.name}</b><small>${lk ? 'Evento' : on ? '✔ Puesta' : own ? 'Tuya' : trying ? '👁 En tu kart' : it.gems ? `💎 ${it.gems}` : it.cost ? `✧ ${it.cost}` : 'Gratis'}</small>`;
       b.onclick = () => {
         if (lk || !own) { tallUI.tryLook = trying ? null : { k: lkK, id: it.id }; audio.play('uiMove'); if (lk && !trying) toast('🔒 ' + RETOS[it.lock].text); buildTaller(); return; } // sin comprar: solo se mira
         audio.play('open'); tallUI.tryLook = null; G[curKey] = it.id; save2(tallUI.tab === 'estela', nm);
       };
       box.appendChild(b);
-      if (trying && !own && !lk) buyBar(body, nm, it.cost, ecos, () => { tallUI.tryLook = null; if (!buy(it.cost, () => G[ownKey].push(it.id))) return; G[curKey] = it.id; save2(true, nm); }, () => { tallUI.tryLook = null; buildTaller(); });
+      if (trying && !own && !lk) buyBar(body, `<span>${tallUI.tab === 'pintura' ? 'Pintura' : 'Estela'}</span>: <b>${it.name}</b>` + (it.gems ? ' · <small>exclusiva de Gemas, para todos tus karts</small>' : ''), it.gems || it.cost, it.gems ? gemsOf(sv) : ecos, () => { tallUI.tryLook = null; if (it.gems) { sv.gemas = gemsOf(sv) - it.gems; gemOwn(sv).push(gk); audio.play('unlock'); } else if (!buy(it.cost, () => G[ownKey].push(it.id))) return; G[curKey] = it.id; save2(true, nm); }, () => { tallUI.tryLook = null; buildTaller(); }, 'Comprar', !!it.gems);
     }
   }
 }

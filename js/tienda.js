@@ -1,6 +1,6 @@
-// Tienda de Gemas: la divisa propia de Aethra. Todo lo que se compra con Ecos también se puede comprar con Gemas,
-// y algunas cosas que se desbloquean con retos se pueden adelantar. Lo de los eventos sigue siendo solo del evento.
-import { KARTS, PARTS, STATS, UP_COST, PAINTS, TRAILS, RETOS, retoOk, garageOf, kartCfg, kartById, gemsOf, gemPrice } from './garage.js';
+// Tienda de Gemas. Monedas = progreso (todo el Taller). Gemas = lo especial: cosas exclusivas que solo se compran con Gemas,
+// saltarse los retos de lo secreto y cambiarlas por Monedas. Lo de los eventos sigue siendo solo del evento.
+import { KARTS, PARTS, STATS, UP_COST, PAINTS, TRAILS, RETOS, retoOk, garageOf, kartCfg, kartById, gemsOf, gemPrice, gemOwn } from './garage.js';
 import { AD, adButton, adsToday, canAd } from './rewards.js';
 import { VEHICLES, UPGRADES, derbyGarage, upOf, vehicleOk, vehicleShown, tierOpen, buildVehicle, loadVehicleModelsDone } from './derby.js';
 import * as THREE from 'three';
@@ -50,7 +50,8 @@ export function claimDaily(sv) {
 export function renderTienda(ctx) {
   const sv = ctx.save(); if (!sv) return; const G = garageOf(sv), body = $('tiendaBody'), gems = gemsOf(sv);
   $('tiendaGems').innerHTML = `${GEM} <b>${gems}</b> Gemas · ${ECO} <b>${sv.ecos || 0}</b> Monedas`;
-  const TABS = [['gratis', '🎁 Gemas gratis'], ['karts', '🏎 Karts'], ['piezas', '🛞 Piezas'], ['mejoras', '⚙ Mejoras'], ['estilo', '🎨 Estilo'], ['destruccion', '💥 Destrucción'], ['ecos', '✧ Monedas']];
+  const TABS = [['gratis', '🎁 Gemas gratis'], ['exclusivos', '💎 Exclusivos'], ['secretos', '🔓 Secretos'], ['ecos', '✧ Monedas']]; // Gemas: lo exclusivo, saltar retos y cambiarlas por Monedas (el progreso normal es con Monedas en el Taller)
+  if (!TABS.some(t => t[0] === ui.tab)) ui.tab = 'gratis';
   $('tiendaTabs').innerHTML = TABS.map(([k, t]) => `<button class="btn alt small${ui.tab === k ? ' sel' : ''}" data-k="${k}">${t}</button>`).join('');
   $('tiendaTabs').querySelectorAll('button').forEach(b => b.onclick = () => { ui.tab = b.dataset.k; renderTienda(ctx); });
   const buy = (price, what, then) => {
@@ -73,6 +74,7 @@ export function renderTienda(ctx) {
   body.innerHTML = '';
 
   if (ui.tab === 'gratis') {
+    note('💎 Las Gemas son para lo especial: cosas <b>exclusivas</b>, desbloquear <b>secretos</b> sin esperar el reto y cambiarlas por <b>Monedas</b>. Las Monedas son para mejorar en el Taller.');
     const D = dailyState(sv);
     const box = document.createElement('div'); box.className = 'shopDaily';
     box.innerHTML = `<b>🎁 Premio del día</b><small>Entra cada día seguido y vale más: ${GEM_EARN.diario.join(' → ')} Gemas. Racha: <b>${D.streak}</b> ${D.streak === 1 ? 'día' : 'días'}.</small>`;
@@ -87,45 +89,33 @@ export function renderTienda(ctx) {
       if (ab || (canAd() && left <= 0)) { const vb = document.createElement('div'); vb.className = 'shopDaily'; vb.innerHTML = `<b>Gemas por video</b><small>${left > 0 ? `Mira un anuncio corto y gana ${AD.gemasVideo} Gemas. Hasta ${AD.gemasVideoDia} por día.` : 'Ya viste los de hoy. Vuelve mañana por más.'}</small>`; if (ab) vb.appendChild(ab); body.appendChild(vb); } }
     note(`Más formas de ganar Gemas jugando (hasta ${GEM_EARN.topeDia} por día):<br>🏁 Carrera: 1.º ${GEM_EARN.podio[0]} · 2.º ${GEM_EARN.podio[1]} · 🏆 Copa: ${GEM_EARN.copa.join(' / ')} · 💥 Destrucción: 1.º ${GEM_EARN.derby[0]} · 2.º ${GEM_EARN.derby[1]} · 🏅 Cada logro nuevo: ${GEM_EARN.logro}<br>🎉 Y los eventos especiales regalan Gemas aparte. Hoy llevas ${(sv.gemasHoy && sv.gemasHoy.d === dayKey() ? sv.gemasHoy.n : 0)} de ${GEM_EARN.topeDia}.`);
   }
-  else if (ui.tab === 'karts') {
-    const g = grid();
-    for (const K of KARTS) { if (K.event) continue; const own = G.owned.includes(K.id), sec = K.secret && !retoOk(sv, K.secret);
-      const price = K.gems || (K.secret ? 120 : gemPrice(K.cost));
-      g.appendChild(card(sec ? `🔒 ${K.name}` : K.name, sec ? `Secreto: ${RETOS[K.secret].text}. Con Gemas lo tienes ya.` : K.desc, price, own, () => buy(price, `${K.name} es tuyo`, () => G.owned.push(K.id)),
-        `<em>${STATS.map(S => `${S.name.slice(0, 3)} ${K.stats[S.id] > 0 ? '+' : ''}${K.stats[S.id]}`).join(' · ')}</em>`, { kart: K.id, dark: sec && !own })); }
-    note('Los karts de los eventos solo se ganan mientras dura su evento.');
+  else if (ui.tab === 'exclusivos') { // lo que solo se consigue con Gemas
+    const own = gemOwn(sv);
+    note('Solo se consiguen con Gemas. Las pinturas y estelas sirven para todos tus karts.');
+    body.insertAdjacentHTML('beforeend', '<h3 class="shopH">🏎 Kart legendario</h3>'); let g = grid();
+    for (const K of KARTS) { if (!K.gems || K.secret || K.event) continue;
+      g.appendChild(card(K.name, K.desc, K.gems, G.owned.includes(K.id), () => buy(K.gems, `${K.name} es tuyo`, () => G.owned.push(K.id)),
+        `<em>${STATS.map(S => `${S.name.slice(0, 3)} ${K.stats[S.id] > 0 ? '+' : ''}${K.stats[S.id]}`).join(' · ')}</em>`, { kart: K.id })); }
+    body.insertAdjacentHTML('beforeend', '<h3 class="shopH">🎨 Pinturas exclusivas</h3>'); g = grid();
+    for (const P of PAINTS) { if (!P.gems) continue;
+      g.appendChild(card(P.name, `<i class="shopSw" style="background:#${P.color.toString(16).padStart(6, '0')}"></i> para todos tus karts`, P.gems, own.includes('p:' + P.id), () => buy(P.gems, `Pintura ${P.name}`, () => own.push('p:' + P.id)), '', { kart: G.kart, paint: P.color })); }
+    body.insertAdjacentHTML('beforeend', '<h3 class="shopH">🔥 Estelas exclusivas</h3>'); g = grid();
+    for (const T of TRAILS) { if (!T.gems) continue;
+      g.appendChild(card(T.name, 'Sirve para todos tus karts.', T.gems, own.includes('t:' + T.id), () => buy(T.gems, `Estela ${T.name}`, () => own.push('t:' + T.id)), '', { trail: T.color })); }
+    note('Pruébalas antes en el Taller: tócalas y mira cómo quedan en tu kart.');
   }
-  else if (ui.tab === 'piezas') {
+  else if (ui.tab === 'secretos') { // saltarse el reto de lo que se desbloquea jugando
+    note('Esto se desbloquea jugando. Con Gemas lo tienes ya, sin esperar el reto.');
+    let g = grid(), any = false;
+    for (const K of KARTS) { if (!K.secret || K.event || retoOk(sv, K.secret)) continue; any = true; const price = 120;
+      g.appendChild(card(`🔒 ${K.name}`, `Secreto: ${RETOS[K.secret].text}.`, price, G.owned.includes(K.id), () => buy(price, `${K.name} es tuyo`, () => G.owned.push(K.id)), '', { kart: K.id, dark: true })); }
     const K = kartById(G.kart), C = kartCfg(sv, K.id);
-    note(`Piezas para tu <b>${esc(K.name)}</b> (cada kart tiene las suyas; cambia de kart en el Taller para comprarle a otro).`);
-    for (const cat of Object.keys(PARTS)) { body.insertAdjacentHTML('beforeend', `<h3 class="shopH">${PARTS[cat].icon} ${PARTS[cat].name}</h3>`); const g = grid();
-      for (const P of PARTS[cat].list) { if (P.id === 'std' || isEvent(P.lock)) continue; const key = cat + ':' + P.id, price = gemPrice(P.cost, P.gems);
-        g.appendChild(card(P.name, P.desc + (P.lock && !retoOk(sv, P.lock) ? ` · 🔒 ${RETOS[P.lock].text} (con Gemas la tienes ya)` : ''), price, C.own.includes(key), () => buy(price, `${P.name} para el ${K.name}`, () => C.own.push(key)), '', { part: [cat, P.id] })); } }
-  }
-  else if (ui.tab === 'mejoras') {
-    const K = kartById(G.kart), u = G.up[K.id];
-    note(`Mejoras del <b>${esc(K.name)}</b>.`); const g = grid();
-    for (const S of STATS) { const lv = u[S.id] || 0, cost = UP_COST[lv], price = cost == null ? 0 : gemPrice(cost);
-      g.appendChild(card(`${S.icon} ${S.name} · nivel ${lv}/${UP_COST.length}`, S.desc, price, cost == null, () => buy(price, `${S.name} a nivel ${lv + 1}`, () => { u[S.id] = lv + 1; }), '', { part: STAT_PART[S.id] })); }
-  }
-  else if (ui.tab === 'estilo') {
-    const K = kartById(G.kart), C = kartCfg(sv, K.id);
-    body.insertAdjacentHTML('beforeend', `<h3 class="shopH">🎨 Pinturas para tu ${esc(K.name)}</h3>`); let g = grid();
-    for (const P of PAINTS) { if (P.id === 'original' || isEvent(P.lock)) continue; const price = gemPrice(P.cost);
-      g.appendChild(card(P.name, `<i class="shopSw" style="background:#${P.color.toString(16).padStart(6, '0')}"></i> para tu ${esc(K.name)}`, price, C.paints.includes(P.id), () => buy(price, `Pintura ${P.name}`, () => C.paints.push(P.id)), '', { kart: K.id, paint: P.color })); }
-    body.insertAdjacentHTML('beforeend', '<h3 class="shopH">🔥 Estelas del turbo</h3>'); g = grid();
-    for (const T of TRAILS) { if (T.cost === 0 || isEvent(T.lock)) continue; const price = gemPrice(T.cost);
-      g.appendChild(card(T.name, 'Sirve para todos tus karts.', price, G.trails.includes(T.id), () => buy(price, `Estela ${T.name}`, () => G.trails.push(T.id)), '', { trail: T.color })); }
-  }
-  else if (ui.tab === 'destruccion') {
-    const d = derbyGarage(sv); d.owned = d.owned || []; let g = grid();
-    for (const V of VEHICLES) { const ok = vehicleOk(sv, V); if ((!V.price && !V.lock) || !vehicleShown(sv, V)) continue;
-      const price = V.gems || 80; g.appendChild(card(`${V.icon} ${V.name}${V.season ? ' · 🎄 Edición de Navidad' : ''}`, V.desc + (!ok && !tierOpen(sv, V) ? ` · 🔒 ${V.tier === 5 ? 'Se compra desde el Nivel 3' : `Primero un vehículo de Nivel ${V.tier - 1}`}` : V.lock && !ok ? ` · 🔒 ${V.lock.text} (con Gemas lo tienes ya)` : ''), price, ok, () => { if (!tierOpen(sv, V)) { ctx.audio.play('powerFail'); ctx.toast(V.tier === 5 ? '🔒 La élite se compra cuando tengas un vehículo de Nivel 3' : `🔒 Primero desbloquea un vehículo de Nivel ${V.tier - 1}`); return; } buy(price, `${V.name} es tuyo`, () => d.owned.push(V.id)); }, '', { src: `assets/vehicles/${V.id}.webp` })); }
-    body.insertAdjacentHTML('beforeend', '<h3 class="shopH">🔧 Mejoras del vehículo elegido</h3>'); g = grid();
-    const vid = ctx.vehicle(), VV = VEHICLES.find(v => v.id === vid) || VEHICLES[0], up = upOf(sv, VV.id);
-    UPGRADES.forEach((U, i) => { const lv = up[i], cost = U.cost[lv], price = cost == null ? 0 : gemPrice(cost);
-      const ua = up.slice(); ua[i] = Math.min(3, lv + 1);
-      g.appendChild(card(`${U.icon} ${U.name} · ${lv}/3`, `${VV.name}: ${U.desc}`, price, cost == null, () => buy(price, `${U.name} del ${VV.name} a nivel ${lv + 1}`, () => { const o = d.up[VV.id] = d.up[VV.id] || {}; o[U.id] = lv + 1; }), '', { vehicle: VV, up: ua, view: UP_VIEW[i] })); });
+    for (const cat of Object.keys(PARTS)) for (const P of PARTS[cat].list) { if (!P.lock || isEvent(P.lock) || retoOk(sv, P.lock)) continue; any = true; const key = cat + ':' + P.id, price = gemPrice(P.cost, P.gems);
+      g.appendChild(card(`🔒 ${P.name}`, `${P.desc} · ${RETOS[P.lock].text}. Para tu ${esc(K.name)}.`, price, C.own.includes(key), () => buy(price, `${P.name} para el ${K.name}`, () => C.own.push(key)), '', { part: [cat, P.id] })); }
+    const d = derbyGarage(sv); d.owned = d.owned || [];
+    for (const V of VEHICLES) { if (!V.lock || vehicleOk(sv, V) || !vehicleShown(sv, V)) continue; any = true; const price = V.gems || 80;
+      g.appendChild(card(`🔒 ${V.icon} ${V.name}`, `${V.desc} · ${V.lock.text}.`, price, false, () => { if (!tierOpen(sv, V)) { ctx.audio.play('powerFail'); ctx.toast(`🔒 Primero desbloquea un vehículo de Nivel ${V.tier - 1}`); return; } buy(price, `${V.name} es tuyo`, () => d.owned.push(V.id)); }, '', { src: `assets/vehicles/${V.id}.webp` })); }
+    if (!any) note('¡Ya desbloqueaste todos los secretos!');
   }
   else if (ui.tab === 'ecos') {
     const g = grid();

@@ -1399,27 +1399,13 @@ export const EXACT = {
 "la Base de los Ovnis": "the UFO Base",
 "🎁 Gemas gratis": "🎁 Free Gems",
 "Gemas gratis": "Free Gems",
-"🛞 Piezas": "🛞 Parts",
-"⚙ Mejoras": "⚙ Upgrades",
-"🎨 Estilo": "🎨 Style",
 "✧ Monedas": "✧ Coins",
 "✔ Ya es tuyo": "✔ Already yours",
 "🎁 Premio del día": "🎁 Daily prize",
 "Premio del día": "Daily prize",
 "✔ Ya lo recogiste hoy (vuelve mañana)": "✔ You already collected it today (come back tomorrow)",
 "Ya lo recogiste hoy (vuelve mañana)": "You already collected it today (come back tomorrow)",
-"Los karts de los eventos solo se ganan mientras dura su evento.": "Event karts can only be won while their event lasts.",
-"Piezas para tu": "Parts for your",
-"(cada kart tiene las suyas; cambia de kart en el Taller para comprarle a otro).": "(each kart has its own; switch karts in the Garage to buy for another).",
-"🔥 Estelas del turbo": "🔥 Boost trails",
-"Estelas del turbo": "Boost trails",
 "Sirve para todos tus karts.": "Works for all your karts.",
-"· 🎄 Edición de Navidad": "· 🎄 Christmas edition",
-"Edición de Navidad": "Christmas edition",
-"🔒 La élite se compra cuando tengas un vehículo de Nivel 3": "🔒 Elite vehicles can be bought once you have a Tier 3 vehicle",
-"La élite se compra cuando tengas un vehículo de Nivel 3": "Elite vehicles can be bought once you have a Tier 3 vehicle",
-"🔧 Mejoras del vehículo elegido": "🔧 Upgrades for the chosen vehicle",
-"Mejoras del vehículo elegido": "Upgrades for the chosen vehicle",
 "Comprar directo con Gemas rinde más: 1 Gema vale 50 Monedas en la tienda, y al cambiarla por Monedas te da 40 a 45.": "Buying directly with Gems goes further: 1 Gem is worth 50 Coins in the shop, and exchanging it for Coins gives you 40 to 45.",
 "Bomba": "Bomb",
 "Cohete": "Rocket",
@@ -1636,7 +1622,36 @@ export const EXACT = {
 "Viendo": "Previewing",
 "👁 En tu kart": "👁 On your kart",
 "En tu kart": "On your kart",
-"¿Comprar?": "Buy?"
+"¿Comprar?": "Buy?",
+"💎 Exclusivos": "💎 Exclusives",
+"Exclusivos": "Exclusives",
+"🔓 Secretos": "🔓 Secrets",
+"Secretos": "Secrets",
+"Solo se consiguen con Gemas. Las pinturas y estelas sirven para todos tus karts.": "Only available with Gems. Paints and trails work on all your karts.",
+"🏎 Kart legendario": "🏎 Legendary kart",
+"Kart legendario": "Legendary kart",
+"🎨 Pinturas exclusivas": "🎨 Exclusive paints",
+"Pinturas exclusivas": "Exclusive paints",
+"🔥 Estelas exclusivas": "🔥 Exclusive trails",
+"Estelas exclusivas": "Exclusive trails",
+"para todos tus karts": "for all your karts",
+"Pruébalas antes en el Taller: tócalas y mira cómo quedan en tu kart.": "Try them first in the Garage: tap them and see how they look on your kart.",
+"Esto se desbloquea jugando. Con Gemas lo tienes ya, sin esperar el reto.": "These unlock by playing. With Gems you get them now, without waiting for the challenge.",
+"¡Ya desbloqueaste todos los secretos!": "You've unlocked all the secrets!",
+"💎 Las Gemas son para lo especial: cosas": "💎 Gems are for special things:",
+"Las Gemas son para lo especial: cosas": "Gems are for special things:",
+"exclusivas": "exclusive",
+", desbloquear": "items, unlocking",
+"desbloquear": "items, unlocking",
+"secretos": "secrets",
+"sin esperar el reto y cambiarlas por": "without waiting for the challenge, and trading them for",
+". Las Monedas son para mejorar en el Taller.": ". Coins are for upgrading in the Garage.",
+"Las Monedas son para mejorar en el Taller.": "Coins are for upgrading in the Garage.",
+"💎 Desbloquear ya": "💎 Unlock now",
+"Desbloquear ya": "Unlock now",
+"exclusiva de Gemas, para todos tus karts": "Gem exclusive, for all your karts",
+"Galaxia": "Galaxy",
+"Caramelo": "Candy"
 };
 export const TPL = [
 [
@@ -1742,6 +1757,10 @@ export const TPL = [
 [
 "Listo: entra desde cualquier dispositivo con «{x}» y tu PIN",
 "Done: sign in from any device with «{x}» and your PIN"
+],
+[
+"Probaste el {x}. Si te gustó, está en el Taller por {x} Gemas.",
+"You tried the {x}. If you liked it, it's in the Garage for {x} Gems."
 ],
 [
 "¡Está aturdido! Corre a su cola y golpea el cristal {x}",
@@ -1940,16 +1959,16 @@ export const TPL = [
 "The week resets in {x} (Monday)."
 ],
 [
-"Secreto: {x}. Con Gemas lo tienes ya.",
-"Secret: {x}. With Gems you get it now."
-],
-[
 "Cuenta de {x} recuperada ({x} trofeos).",
 "{x}'s account recovered ({x} trophies)."
 ],
 [
 "{x} esperando (máximo 8 por carrera)",
 "{x} waiting (max 8 per race)"
+],
+[
+"💎 {x} Gemas · exclusivo (te faltan {x})",
+"💎 {x} Gems · exclusive (you need {x} more)"
 ],
 [
 "{x} · oro {x} s · plata {x} s · bronce {x} s",
@@ -1996,6 +2015,10 @@ export const TPL = [
 "✔ Hi, {x}! Your save is here"
 ],
 [
+"{x} Gemas · exclusivo (te faltan {x})",
+"{x} Gems · exclusive (you need {x} more)"
+],
+[
 "¿Reemplazar «{x}»? Pulsa otra vez",
 "Replace «{x}»? Press again"
 ],
@@ -2032,14 +2055,6 @@ export const TPL = [
 "+{x} Coins for your damage to the boss"
 ],
 [
-"· 🔒 {x} (con Gemas la tienes ya)",
-"· 🔒 {x} (with Gems you get it now)"
-],
-[
-"· 🔒 {x} (con Gemas lo tienes ya)",
-"· 🔒 {x} (with Gems you get it now)"
-],
-[
 "Termina {x} carreras en el podio",
 "Finish {x} races on the podium"
 ],
@@ -2068,6 +2083,10 @@ export const TPL = [
 "Play {x} rounds of Destruction"
 ],
 [
+"¿Comprar? ✧ {x} · toca otra vez",
+"Buy? ✧ {x} · tap again"
+],
+[
 "{x} +{x} {x} del evento «{x}» · llevas {x}",
 "{x} +{x} {x} from the «{x}» event · you have {x}"
 ],
@@ -2094,14 +2113,6 @@ export const TPL = [
 [
 "· {x}.º en {x} · llevas 💥 {x} en {x} {x}",
 "· {x} in {x} · you have 💥 {x} in {x} {x}"
-],
-[
-"{x} (con Gemas la tienes ya)",
-"{x} (with Gems you get it now)"
-],
-[
-"{x} (con Gemas lo tienes ya)",
-"{x} (with Gems you get it now)"
 ],
 [
 "Fragmento encontrado ({x}/{x})",
@@ -2252,10 +2263,6 @@ export const TPL = [
 "{x}Prize: +{x} Coins ·"
 ],
 [
-"🎨 Pinturas para tu {x}",
-"🎨 Paints for your {x}"
-],
-[
 "Reliquia ({x}/{x}) · +{x} ✧",
 "Relic ({x}/{x}) · +{x} ✧"
 ],
@@ -2296,6 +2303,10 @@ export const TPL = [
 "{x} · tap to preview"
 ],
 [
+"Comprar · 💎 {x} Gemas",
+"Buy · 💎 {x} Gems"
+],
+[
 "Desafío {x} superado",
 "Challenge {x} cleared"
 ],
@@ -2322,10 +2333,6 @@ export const TPL = [
 [
 "{x} entró a la arena",
 "{x} entered the arena"
-],
-[
-"Pinturas para tu {x}",
-"Paints for your {x}"
 ],
 [
 "{x} de {x} conseguidos",
@@ -2420,6 +2427,10 @@ export const TPL = [
 "✧ {x} · you need {x} more"
 ],
 [
+"💎 {x} · te faltan {x}",
+"💎 {x} · you need {x} more"
+],
+[
 "{x}/30 miembros ·",
 "{x}/30 members ·"
 ],
@@ -2450,10 +2461,6 @@ export const TPL = [
 [
 "{x}.º en la ronda",
 "{x} in the round"
-],
-[
-"{x} del {x} a nivel {x}",
-"{x} of the {x} to level {x}"
 ],
 [
 "Gana {x} carreras",
@@ -2510,10 +2517,6 @@ export const TPL = [
 [
 "Temporada de {x}",
 "{x} season"
-],
-[
-"{x} · te faltan {x}",
-"{x} · you need {x} more"
 ],
 [
 "¿Comprar el {x}?",
@@ -2584,6 +2587,10 @@ export const TPL = [
 "Buy · ✧ {x}"
 ],
 [
+"Comprar · 💎 {x}",
+"Buy · 💎 {x}"
+],
+[
 "Obtuviste: {x}",
 "You got: {x}"
 ],
@@ -2622,10 +2629,6 @@ export const TPL = [
 [
 "la pintura {x}",
 "the {x} paint"
-],
-[
-"{x} {x} · nivel {x}/{x}",
-"{x} {x} · level {x}/{x}"
 ],
 [
 "Seguir en {x}",
@@ -2732,6 +2735,10 @@ export const TPL = [
 "Buy? {x}"
 ],
 [
+"Secreto: {x}.",
+"Secret: {x}."
+],
+[
 "Misión «{x}»",
 "Mission «{x}»"
 ],
@@ -2778,6 +2785,10 @@ export const TPL = [
 [
 "+{x} Monedas",
 "+{x} Coins"
+],
+[
+"Para tu {x}.",
+"For your {x}."
 ],
 [
 "Bajar a {x}",
@@ -2870,10 +2881,6 @@ export const TPL = [
 [
 "Gemas · {x}",
 "Gems · {x}"
-],
-[
-"para tu {x}",
-"for your {x}"
 ],
 [
 "Estela: {x}",

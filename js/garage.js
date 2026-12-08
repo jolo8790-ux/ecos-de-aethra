@@ -38,7 +38,7 @@ export const KARTS = [
     desc: 'Pez de las profundidades con farolito propio. Gira como nadie y acelera ligero.', stats: { vel: 0, acc: 2, giro: 3, turbo: 1 } },
   { id: 'reloj', name: 'Cuerda de Relojería', model: 'kart_reloj', img: 'assets/karts/reloj.jpg', cost: 3000, hue: [[22, 48]],
     desc: 'Latón, engranajes y una llave gigante: cada derrape le da cuerda a su turbo.', stats: { vel: 1, acc: 1, giro: 1, turbo: 3 } },
-  { id: 'solar', name: 'Carroza Solar', model: 'kart_solar', img: 'assets/karts/solar.jpg', cost: 3600, hue: [[18, 50]],
+  { id: 'solar', name: 'Carroza Solar', model: 'kart_solar', img: 'assets/karts/solar.jpg', cost: 3600, gems: 150, hue: [[18, 50]],
     desc: 'Oro pulido y aletas de sol: el más completo de los karts que se compran.', stats: { vel: 2, acc: 2, giro: 1, turbo: 2 } },
   // secretos: se ven oscurecidos hasta cumplir su reto (luego se compran)
   { id: 'dragon', name: 'Dragón de Ascuas', model: 'kart_dragon', img: 'assets/karts/dragon.jpg', cost: 1600, hue: [[345, 360], [0, 15]], secret: 'wins5',
@@ -172,6 +172,8 @@ export const PAINTS = [
   { id: 'dorado', name: 'Dorado', color: 0xffc83a, cost: 150 }, { id: 'violeta', name: 'Violeta', color: 0x9a5aff, cost: 150 },
   { id: 'rosa', name: 'Rosa', color: 0xff7ab8, cost: 150 }, { id: 'turquesa', name: 'Turquesa', color: 0x2ad0c0, cost: 150 },
   { id: 'azul', name: 'Azul', color: 0x3a7aff, cost: 150 }, { id: 'blanco', name: 'Blanco', color: 0xf4f2ee, cost: 220 }, { id: 'negro', name: 'Noche', color: 0x2a2a3a, cost: 220 },
+  // exclusivas: solo con Gemas (y sirven para todos tus karts)
+  { id: 'cromo', name: 'Cromo', color: 0xcfd8e4, cost: 0, gems: 20 }, { id: 'perla', name: 'Perla', color: 0xfff1e0, cost: 0, gems: 20 }, { id: 'galaxia', name: 'Galaxia', color: 0x4a2aa8, cost: 0, gems: 25 }, { id: 'caramelo', name: 'Caramelo', color: 0xff3a6a, cost: 0, gems: 25 },
   // de eventos
   { id: 'estreno', name: 'Estreno', color: 0x8a4aff, cost: 0, lock: 'ev_lanzamiento8' }, { id: 'navidad', name: 'Navidad', color: 0xd8202a, cost: 0, lock: 'ev_navidad8' },
   { id: 'neon', name: 'Neón', color: 0x39ff88, cost: 0, lock: 'ev_neon6' }, { id: 'oro24', name: 'Oro de 24', color: 0xffb800, cost: 0, lock: 'ev_oro3' },
@@ -183,6 +185,8 @@ export const TRAILS = [
   { id: 'veneno', name: 'Veneno', color: 0x7aff6a, cost: 300 },
   { id: 'dorada', name: 'Dorada', color: 0xffe070, cost: 450 },
   { id: 'arcoiris', name: 'Arcoíris', color: 'rainbow', cost: 650 },
+  // exclusivas: solo con Gemas
+  { id: 'plasma', name: 'Plasma', color: 0x40fff0, cost: 0, gems: 30 }, { id: 'sakura', name: 'Sakura', color: 0xffa6d0, cost: 0, gems: 30 }, { id: 'supernova', name: 'Supernova', color: 0xfffbe8, cost: 0, gems: 40 },
   // de eventos
   { id: 'confeti', name: 'Confeti', color: 'rainbow', cost: 0, lock: 'ev_lanzamiento12' }, { id: 'nieve', name: 'Nieve', color: 0xf4fbff, cost: 0, lock: 'ev_navidad4' },
   { id: 'neon', name: 'Neón', color: 0xff3af0, cost: 0, lock: 'ev_neon3' }, { id: 'electrica', name: 'Eléctrica', color: 0x9ad8ff, cost: 0, lock: 'ev_tormenta3' },
@@ -288,6 +292,8 @@ export function newUnlocks(sv) {
 }
 
 // ---------- Gemas: la divisa propia de Aethra (se ganan jugando; los paquetes con dinero real llegarán más adelante) ----------
+// lo exclusivo de Gemas se guarda aparte y sirve para todos los karts ('p:' pinturas, 't:' estelas)
+export const gemOwn = sv => { const g = garageOf(sv); return (g.gemOwn = g.gemOwn || []); };
 export const gemsOf = sv => Math.max(0, (sv && sv.gemas) | 0);
 // precio en Gemas de algo que se compra con Ecos (si no trae uno propio)
 export const GEM_ECOS = 50; // 1 Gema vale 50 Ecos al comprar (al cambiarla por Ecos rinde menos: 40)

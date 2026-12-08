@@ -109,3 +109,37 @@ Pintura: {x}	Paint: {x}
 Estela: {x}	Trail: {x}
 ¿Comprar?	Buy?
 nivel {x}	level {x}
+Probaste el {x}. Si te gustó, está en el Taller por {x} Gemas.	You tried the {x}. If you liked it, it's in the Garage for {x} Gems.
+💎 Exclusivos	💎 Exclusives
+🔓 Secretos	🔓 Secrets
+Solo se consiguen con Gemas. Las pinturas y estelas sirven para todos tus karts.	Only available with Gems. Paints and trails work on all your karts.
+🏎 Kart legendario	🏎 Legendary kart
+🎨 Pinturas exclusivas	🎨 Exclusive paints
+🔥 Estelas exclusivas	🔥 Exclusive trails
+para todos tus karts	for all your karts
+Pruébalas antes en el Taller: tócalas y mira cómo quedan en tu kart.	Try them first in the Garage: tap them and see how they look on your kart.
+Esto se desbloquea jugando. Con Gemas lo tienes ya, sin esperar el reto.	These unlock by playing. With Gems you get them now, without waiting for the challenge.
+¡Ya desbloqueaste todos los secretos!	You've unlocked all the secrets!
+Secreto: {x}.	Secret: {x}.
+Para tu {x}.	For your {x}.
+💎 Las Gemas son para lo especial: cosas	💎 Gems are for special things:
+exclusivas	exclusive
+, desbloquear	items, unlocking
+secretos	secrets
+sin esperar el reto y cambiarlas por	without waiting for the challenge, and trading them for
+. Las Monedas son para mejorar en el Taller.	. Coins are for upgrading in the Garage.
+💎 Desbloquear ya	💎 Unlock now
+¿Comprar? ✧ {x} · toca otra vez	Buy? ✧ {x} · tap again
+💎 {x} Gemas	💎 {x} Gems
+Comprar · 💎 {x} Gemas	Buy · 💎 {x} Gems
+💎 {x} Gemas · exclusivo (te faltan {x})	💎 {x} Gems · exclusive (you need {x} more)
+Comprar · 💎 {x}	Buy · 💎 {x}
+💎 {x} · te faltan {x}	💎 {x} · you need {x} more
+exclusiva de Gemas, para todos tus karts	Gem exclusive, for all your karts
+Cromo	Chrome
+Perla	Pearl
+Galaxia	Galaxy
+Caramelo	Candy
+Plasma	Plasma
+Sakura	Sakura
+Supernova	Supernova
