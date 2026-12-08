@@ -4437,13 +4437,13 @@ function backToLobby() { // después de una carrera en línea
 }
 function leaveRace(keepNet) {
   if (derby.active) { derby.exit(); player.mesh.visible = true; player.shadow.visible = true; applyPartida(); applyHero();
-    if (raceUI.from === 'title') { state = 'title'; zone = null; music.play('title'); showOverlay('title'); if (KD) kdMenu(); else openHub(); } else { state = 'play'; enterZone(save.zone, save.checkpoint); }
+    if (raceUI.from === 'title') { state = 'title'; zone = null; music.play('title'); showOverlay('title'); if (KD) kdAfterLeave(); else openHub(); } else { state = 'play'; enterZone(save.zone, save.checkpoint); }
     return; }
   if (!race.active) return;
   if (keepNet !== true && race.net) closeLobby();
   race.exit(); player.mesh.visible = true; player.shadow.visible = true;
   applyPartida(); applyHero();
-  if (raceUI.from === 'title') { state = 'title'; zone = null; music.play('title'); showOverlay('title'); if (KD) kdMenu(); else openHub(); }
+  if (raceUI.from === 'title') { state = 'title'; zone = null; music.play('title'); showOverlay('title'); if (KD) kdAfterLeave(); else openHub(); }
   else { state = 'play'; enterZone(save.zone, save.checkpoint); }
 }
 $('raceBtnPause').onclick = () => derby.active ? derby.togglePause() : race.togglePause();
@@ -4457,7 +4457,7 @@ $('bRaceAgain').onclick = () => {
   if (race.net) { backToLobby(); return; }
   const cup = race.opts && race.opts.cup, duel = race.opts && race.opts.duel;
   if (duel) { const N = duel.next && race.me.place === 1 && DUELS.find(d => d.id === duel.next); if (N) { const o = race.opts; race.exit(true); startDuel(N); void o; } else race.again(); return; }
-  if (!cup) { race.again(); return; }
+  if (!cup) { if (race.opts && race.opts.event && !fuelAgain()) return; race.again(); return; }
   if (race.phase === 'podium') { raceChangeTrack(); return; } // terminar: vuelve al menú de Carreras
   if (cup.round + 1 < cup.tracks.length) { cup.round++; race.next(cup.tracks[cup.round]); return; }
   cupFinish(cup);
@@ -4481,6 +4481,14 @@ function cupFinish(cup) {
     $('raceEndSub').innerHTML = `${place <= 3 ? '¡Subiste al podio! ' : ''}Premio: +${rew} Monedas · ` + (res && res.ok ? `Torneo: <b>${res.rank}.º general</b>${res.rankZona ? ` · ${res.rankZona}.º en ${String(res.zonaNombre || '').replace(/[<>&]/g, '')}` : ''}${res.mejor ? ' · ¡nuevo mejor resultado!' : ' (tu mejor sigue siendo el anterior)'}` : 'no se pudo enviar al torneo (sin conexión)');
   });
 }
+// otra carrera de evento: gasta 1 bidón (si no alcanza, la ventana de gasolina; al tenerlo, arranca sola)
+function fuelAgain() {
+  if (!save || isAutoMode()) return true; const cost = fuelCost('evento');
+  if (spendFuel(save, cost)) { writeSave(save); return true; }
+  audio.play('powerFail'); openFuelPanel(save, cost, { onReady: () => $('bRaceAgain').onclick(), save: () => writeSave(save), audio, toast,
+    spendGems: n => { if (gemsOf(save) < n) return false; save.gemas = gemsOf(save) - n; return true; } });
+  return false;
+}
 $('bRaceRestart').onclick = () => { if (derby.active) { derby.again(); return; } race.paused = false; race.again(); };
 // cambiar de pista: vuelve al menú de Carreras (en línea, a la sala: allí el anfitrión elige)
 function raceChangeTrack() {
@@ -4488,9 +4496,13 @@ function raceChangeTrack() {
   const from = raceUI.from; leaveRace();
   if (from === 'pause') { pause(); openRace('pause'); } else openRace('title');
 }
-function raceToMenu() { // al menú principal del juego
-  const from = raceUI.from; raceUI.from = 'title'; leaveRace(); raceUI.from = from;
+function raceToMenu() { // al menú principal del juego (en Kart Destruction: la portada con START)
+  const from = raceUI.from; raceUI.from = 'title'; raceUI.toTitle = true; leaveRace(); raceUI.from = from; raceUI.toTitle = false;
 }
+// al salir de una carrera o una partida: al menú de carreras, o a la portada si se pidió «Menú principal»
+function kdAfterLeave() { if (raceUI.toTitle) { raceUI.toTitle = false; $('raceMenu').classList.add('hidden'); titlePanel(null); showOverlay('title'); } else kdMenu(); }
+// en Kart Destruction «Salir de la carrera» hacía lo mismo que «Cambiar pista»: se quita para no repetir
+if (KD) { $('bRaceEndLeave').classList.add('hidden'); $('bRaceLeave').classList.add('hidden'); }
 $('bRaceTrack').onclick = raceChangeTrack; $('bRaceTrack2').onclick = raceChangeTrack;
 $('bRaceMenu').onclick = raceToMenu; $('bRaceMenu2').onclick = raceToMenu;
 $('bRacePauseMenu').onclick = () => { if (challenge) { toast('Termina o sal del desafío antes de ir a las Carreras'); return; } openRace('pause'); };

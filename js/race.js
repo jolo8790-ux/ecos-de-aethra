@@ -1523,7 +1523,7 @@ export class Race {
         this.newUnlocks = this.ctx.unlocksAfter ? this.ctx.unlocksAfter() : [];
         if (this.opts.duel && p === 1) { const d = r.duels = r.duels || {}; d[this.opts.duel.id] = (d[this.opts.duel.id] || 0) + 1; }
         if (this.ctx.onFinish && !this.opts.cup) setTimeout(() => { try { this.ctx.onFinish(); } catch (e) {} }, 4000);
-        if (this.newUnlocks.length) { $('raceEndSub').innerHTML += `<div class="raceUnl">${ICO.unlock}¡Desbloqueaste ${this.newUnlocks.map(u => u.name).join(', ')}!</div>`; C.audio.play('unlock'); }
+        if (this.newUnlocks.length) { $('raceEndSub').innerHTML += `<div class="raceUnl">${ICO.unlock}<span>¡Nuevos desbloqueos!</span> ${this.newUnlocks.map(u => `<span class="unlIt"><span>${u.kind || ''}</span>: <b>${u.track && TRACKS[u.track] ? TRACKS[u.track].name : u.nm || u.name}</b></span>`).join(' · ')}</div>`; C.audio.play('unlock'); }
         C.save && C.save();
       }
     } catch (e) { console.warn('No se pudo guardar el resultado de la carrera', e); }

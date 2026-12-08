@@ -227,3 +227,6 @@ Llenar el tanque	Fill the tank
 +1 en	+1 in
 Tanque lleno	Full tank
 💎 No tienes Gemas suficientes	💎 You don't have enough Gems
+Pista	Track
+Kart secreto	Secret kart
+¡Nuevos desbloqueos!	New unlocks!

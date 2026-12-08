@@ -287,22 +287,22 @@ export const DRIVERS = [
 // todo lo que se desbloquea con retos (para avisar al terminar una carrera)
 export function unlockables() {
   const out = [];
-  for (const k of KARTS) if (k.secret) out.push({ key: 'k:' + k.id, name: `el kart secreto ${k.name}`, reto: k.secret });
-  for (const [cat, C] of Object.entries(PARTS)) for (const p of C.list) if (p.lock) out.push({ key: 'p:' + cat + p.id, name: `${C.name.toLowerCase()} «${p.name}»`, reto: p.lock });
-  for (const d of DRIVERS) if (d.lock) out.push({ key: 'd:' + d.id, name: `el piloto ${d.name}`, reto: d.lock });
-  for (const P of PAINTS) if (P.lock) out.push({ key: 'c:' + P.id, name: `la pintura ${P.name}`, reto: P.lock });
-  for (const T of TRAILS) if (T.lock) out.push({ key: 'e:' + T.id, name: `la estela ${T.name}`, reto: T.lock });
-  out.push({ key: 't:glaciar', name: 'la pista del Glaciar Helado', reto: 'bosque' });
-  out.push({ key: 't:canon', name: 'la pista del Cañón del Ocaso', reto: 'glaciar' });
-  out.push({ key: 't:cloaca', name: 'las Cloacas Neblinosas', reto: 'canon' });
-  out.push({ key: 't:forja', name: 'el Volcán de las Forjas', reto: 'cloaca' });
-  out.push({ key: 't:vidrio', name: 'el Espejismo de Vidrio', reto: 'forja' });
-  out.push({ key: 't:engranajes', name: 'la Fábrica de Engranajes', reto: 'vidrio' });
-  out.push({ key: 't:faroles', name: 'la Noche de los Faroles', reto: 'engranajes' });
-  out.push({ key: 't:cumbre', name: 'la Cumbre de las Nubes', reto: 'faroles' });
-  out.push({ key: 't:circo', name: 'el Gran Circo', reto: 'cumbre' });
-  out.push({ key: 't:sombras', name: 'el Reino de las Sombras', reto: 'circo' });
-  out.push({ key: 't:ovni', name: 'la Base de los Ovnis', reto: 'sombras' });
+  for (const k of KARTS) if (k.secret) out.push({ key: 'k:' + k.id, name: `el kart secreto ${k.name}`, kind: 'Kart secreto', nm: k.name, reto: k.secret });
+  for (const [cat, C] of Object.entries(PARTS)) for (const p of C.list) if (p.lock) out.push({ key: 'p:' + cat + p.id, name: `${C.name.toLowerCase()} «${p.name}»`, kind: C.name, nm: p.name, reto: p.lock });
+  for (const d of DRIVERS) if (d.lock) out.push({ key: 'd:' + d.id, name: `el piloto ${d.name}`, kind: 'Piloto', nm: d.name, reto: d.lock });
+  for (const P of PAINTS) if (P.lock) out.push({ key: 'c:' + P.id, name: `la pintura ${P.name}`, kind: 'Pintura', nm: P.name, reto: P.lock });
+  for (const T of TRAILS) if (T.lock) out.push({ key: 'e:' + T.id, name: `la estela ${T.name}`, kind: 'Estela', nm: T.name, reto: T.lock });
+  out.push({ key: 't:glaciar', name: 'la pista del Glaciar Helado', kind: 'Pista', track: 'glaciar', reto: 'bosque' });
+  out.push({ key: 't:canon', name: 'la pista del Cañón del Ocaso', kind: 'Pista', track: 'canon', reto: 'glaciar' });
+  out.push({ key: 't:cloaca', name: 'las Cloacas Neblinosas', kind: 'Pista', track: 'cloaca', reto: 'canon' });
+  out.push({ key: 't:forja', name: 'el Volcán de las Forjas', kind: 'Pista', track: 'forja', reto: 'cloaca' });
+  out.push({ key: 't:vidrio', name: 'el Espejismo de Vidrio', kind: 'Pista', track: 'vidrio', reto: 'forja' });
+  out.push({ key: 't:engranajes', name: 'la Fábrica de Engranajes', kind: 'Pista', track: 'engranajes', reto: 'vidrio' });
+  out.push({ key: 't:faroles', name: 'la Noche de los Faroles', kind: 'Pista', track: 'faroles', reto: 'engranajes' });
+  out.push({ key: 't:cumbre', name: 'la Cumbre de las Nubes', kind: 'Pista', track: 'cumbre', reto: 'faroles' });
+  out.push({ key: 't:circo', name: 'el Gran Circo', kind: 'Pista', track: 'circo', reto: 'cumbre' });
+  out.push({ key: 't:sombras', name: 'el Reino de las Sombras', kind: 'Pista', track: 'sombras', reto: 'circo' });
+  out.push({ key: 't:ovni', name: 'la Base de los Ovnis', kind: 'Pista', track: 'ovni', reto: 'sombras' });
   return out;
 }
 export function newUnlocks(sv) {

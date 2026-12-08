@@ -1721,7 +1721,10 @@ export const EXACT = {
 "1 en": "1 in",
 "Tanque lleno": "Full tank",
 "💎 No tienes Gemas suficientes": "💎 You don't have enough Gems",
-"No tienes Gemas suficientes": "You don't have enough Gems"
+"No tienes Gemas suficientes": "You don't have enough Gems",
+"Pista": "Track",
+"Kart secreto": "Secret kart",
+"¡Nuevos desbloqueos!": "New unlocks!"
 };
 export const TPL = [
 [
@@ -2495,10 +2498,6 @@ export const TPL = [
 [
 "¡Podio! {x}.º lugar",
 "Podium! {x} place"
-],
-[
-"{x}¡Desbloqueaste {x}!",
-"{x}You unlocked {x}!"
 ],
 [
 "¡Destrozaste a {x}!",
