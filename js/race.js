@@ -1145,8 +1145,10 @@ export class Race {
     const others0 = KARTS.filter(k => k.id !== G.kart && !k.secret), loaded = others0.filter(k => hasProp(k.model)), others = (opts.cup && opts.cup.hotrod && loaded.some(k => HOTRODS.has(k.id))) ? loaded.filter(k => HOTRODS.has(k.id)) : loaded.length ? loaded : others0; // nunca un kart sin su modelo; en la Copa Hot Rod, solo hot rods // cada rival en un kart distinto (y de los modelos que ya están cargados)
     const cupR = opts.cup && opts.cup.roster;
     if (duel) { // misión: uno contra uno contra un villano con uno de los mejores karts
-      const D = DRIVERS.find(d => d.id === duel.villain), V = new Racer(this, { id: 'villano', name: i18t(D.name), color: COLORS[1], kartId: duel.kart, paint: duel.paint ?? null, trail: duel.trail || 'fuego', look: driverLook(sv, duel.villain), skill: level * duel.skill, lane: 0.3 });
-      V.mods = kartMods(KARTS.find(k => k.id === duel.kart).stats); V.duel = duel; V.bombT = 2.5; V.lead = false; grid.push(V);
+      const D = DRIVERS.find(d => d.id === duel.villain), V = new Racer(this, { id: 'villano', name: i18t(D.name), color: COLORS[1], kartId: duel.kart, paint: duel.paint ?? null, trail: duel.trail || 'fuego', look: driverLook(sv, duel.villain), skill: level * duel.skill * (1 + Math.min(0.06, 0.02 * (((sv.race || {}).duels || {})[duel.id] || 0))), lane: 0.3 }); // cada revancha que ganas, un poco más difícil
+      // el villano nunca corre con un kart peor que el tuyo: toma lo mejor de su kart y del tuyo (con mejoras y piezas) y le suma su rango
+      const vb = KARTS.find(k => k.id === duel.kart).stats, mine = kartPoints(sv), vs = {}; for (const k of Object.keys(vb)) vs[k] = Math.max(vb[k], mine[k] || 0) + (duel.tier || 1);
+      V.mods = kartMods(vs); V.duel = duel; V.bombT = 2.5; V.lead = false; grid.push(V);
     }
     if (!opts.online && !duel) for (let k = 0; k < n; k++) { const h = cupR ? cupR[k % cupR.length] : pool[k % pool.length], D = DRIVERS.find(d => d.id === h); grid.push(new Racer(this, { id: 'cpu' + k, name: i18t(D.name), color: COLORS[(k + 1) % COLORS.length], kartId: !(opts.cup && opts.cup.hotrod) && ({ gato: 'gatuno', perro: 'cohete', robot: 'tuerca' })[h] && G.kart !== ({ gato: 'gatuno', perro: 'cohete', robot: 'tuerca' })[h] && hasProp(kartById(({ gato: 'gatuno', perro: 'cohete', robot: 'tuerca' })[h]).model) ? ({ gato: 'gatuno', perro: 'cohete', robot: 'tuerca' })[h] : others[k % others.length].id, paint: null, trail: ['fuego', 'hielo', 'veneno', 'dorada'][k % 4], look: driverLook(sv, h), skill: level * ((opts.cup && opts.cup.skill) || opts.cpuSkill || 1) * (0.94 + 0.08 * (k / Math.max(1, n - 1))), lane: ((k % 3) - 1) * 0.45 })); }
     // la jugadora sale desde el medio de la parrilla
@@ -1263,7 +1265,7 @@ export class Race {
     } else {
       // goma elástica suave: quien va muy atrás de la jugadora acelera un poco, quien va muy adelante afloja
       const gap = (this.me.progress - R.progress) / T.L;
-      R.skillNow = R.skill * (R.duel ? clamp(1 + gap * 0.35, 0.86, 1.12) : clamp(1 + gap * 0.22, 0.9, 1.1)); // el villano no te deja escapar
+      R.skillNow = R.skill * (R.duel ? clamp(1 + gap * 0.45, 0.95, 1.18) : clamp(1 + gap * 0.22, 0.9, 1.1)); // el villano no te deja escapar y casi no afloja cuando va adelante
     }
     R.laneT = (R.laneT || 0) - dt;
     if (R.laneT <= 0) { R.laneT = 2 + Math.random() * 3; R.laneW = clamp((R.lane || 0) + (Math.random() - 0.5) * 0.5, -0.6, 0.6); }

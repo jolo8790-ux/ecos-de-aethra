@@ -3290,16 +3290,16 @@ const CUPS = [
 // ---------- Misiones: duelos uno contra uno contra un villano ----------
 // El villano lleva uno de los mejores karts, no necesita cajas y, cuando te adelanta, siembra bombas.
 const DUELS = [
-  { id: 'brumanegra', villain: 'brumanegra', icon: '💣', track: 'puerto', kart: 'dragon', skill: 1.06, rate: 1.9, fx: null, reward: 250, next: 'escarcha',
+  { id: 'brumanegra', villain: 'brumanegra', icon: '💣', track: 'puerto', kart: 'dragon', skill: 1.11, rate: 1.6, tier: 1, fx: null, reward: 250, next: 'escarcha',
     title: 'Los barriles del Capitán', desc: 'El Capitán Niebla robó los vientos del puerto. Si te pasa, llena la pista de bombas.',
     win: '¡Ja! El viento siempre sopla a favor de Niebla.', lose: '¡Arrr! Me ganaste… esta vez.' },
-  { id: 'escarcha', villain: 'escarcha', icon: '❄', track: 'glaciar', kart: 'espectro', skill: 1.09, rate: 1.7, fx: 'congela', reward: 350, next: 'sombra', lock: 'brumanegra',
+  { id: 'escarcha', villain: 'escarcha', icon: '❄', track: 'glaciar', kart: 'espectro', skill: 1.14, rate: 1.4, tier: 1, fx: 'congela', reward: 350, next: 'sombra', lock: 'brumanegra',
     title: 'La reina del hielo', desc: 'La Reina Escarcha deja bombas de hielo que te congelan. Y gira como nadie.',
     win: 'Tu corazón se quedó helado de envidia.', lose: 'Imposible… nadie me había alcanzado.' },
-  { id: 'sombra', villain: 'sombra', icon: '👻', track: 'sombras', kart: 'sombra', skill: 1.11, rate: 1.5, fx: 'oscura', reward: 450, next: 'vaelor', lock: 'escarcha',
+  { id: 'sombra', villain: 'sombra', icon: '👻', track: 'sombras', kart: 'sombra', skill: 1.17, rate: 1.25, tier: 2, fx: 'oscura', reward: 450, next: 'vaelor', lock: 'escarcha',
     title: 'Tu propia sombra', desc: 'El Sombra Oscura copia cada curva tuya y siembra bombas de sombra.',
     win: 'Soy tú, pero más rápido.', lose: 'La sombra… vuelve a la luz.' },
-  { id: 'vaelor', villain: 'vaelor', icon: '⚔', track: 'forja', kart: 'ecos', skill: 1.13, rate: 1.4, fx: null, rocket: true, reward: 700, lock: 'sombra',
+  { id: 'vaelor', villain: 'vaelor', icon: '⚔', track: 'forja', kart: 'ecos', skill: 1.2, rate: 1.1, tier: 3, fx: null, rocket: true, reward: 700, lock: 'sombra',
     title: 'El caballero oscuro', desc: 'Barón Negro corre con el Carro Legendario. Bombas y cohetes hacia atrás: el duelo final.',
     win: 'Arrodíllate ante el campeón de la Fortaleza.', lose: 'Tienes el corazón de un verdadero héroe.' },
 ];
