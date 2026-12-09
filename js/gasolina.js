@@ -6,11 +6,11 @@ import { gemsOf } from './garage.js';
 
 const FI = '<img class="fuelIc" src="assets/emoji/gasolina.webp" alt="">';
 export const FUEL = {
-  max: 5,          // bidones con el tanque lleno
+  max: 10,         // bidones con el tanque lleno
   regenMin: 20,    // minutos para recargar 1 bidón
-  adGive: 2,       // bidones por anuncio
+  adGive: 3,       // bidones por anuncio
   adsDay: 3,       // anuncios de gasolina por día
-  gemFull: 5,      // Gemas para llenar el tanque
+  gemFull: 10,     // Gemas para llenar el tanque
   trackChance: 0.35, // probabilidad de que una carrera traiga un bidón en la pista
   trackDay: 3,     // bidones de pista por día
 };
@@ -29,10 +29,12 @@ export function spendFuel(sv, k) { const f = fuelOf(sv); if (f.n < k) return fal
 export function addFuel(sv, k) { const f = fuelOf(sv); f.n = Math.min(FUEL.max, f.n + k); if (f.n >= FUEL.max) f.t = Date.now(); }
 
 // cuánto cuesta lo elegido en el menú de carreras
+// eventos 2 · copas especiales 3 · las copas más difíciles y el torneo 5
+const HARD = ['tormenta', 'leyenda'];
 export function fuelCost(mode, cup) {
-  if (mode === 'evento') return 1;
-  if (mode === 'torneo') return 2;
-  if (mode === 'copa' && cup && (cup.hotrod || cup.skill)) return 2;
+  if (mode === 'evento') return 2;
+  if (mode === 'torneo') return 5;
+  if (mode === 'copa' && cup && (cup.hotrod || cup.skill)) return HARD.includes(cup.id) ? 5 : 3;
   return 0;
 }
 const mmss = ms => { const s = Math.ceil(ms / 1000), m = Math.floor(s / 60); return `${m}:${String(s % 60).padStart(2, '0')}`; };
