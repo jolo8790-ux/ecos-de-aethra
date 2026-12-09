@@ -14,6 +14,7 @@ function init() {
 // build(): devuelve un Object3D; view: { dir:[x,y,z] desde dónde mira, focus:[x,y,z] relativo al centro (en tamaños), zoom }
 function render(build, view = {}) {
   if (!R) init();
+  const W = view.w || 256, H = view.h || 160; R.setSize(W, H, false); cam.aspect = W / H; // las cartas piden un formato vertical
   const obj = build(); if (!obj) return null; scene.add(obj); obj.updateMatrixWorld(true);
   const bb = new THREE.Box3().setFromObject(obj), size = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
   const f = view.focus || [0, 0, 0]; c.add(new THREE.Vector3(f[0] * size.x, f[1] * size.y, f[2] * size.z));

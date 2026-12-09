@@ -1,0 +1,148 @@
+// Cartas coleccionables de Kart Destruction: pilotos, héroes, villanos y karts en cuatro rarezas.
+// Se consiguen en sobres de 3; el álbum muestra las que tienes y las que faltan (silueta).
+// Las imágenes se dibujan con los modelos 3D del juego (las pide main.js con ctx.art), así una carta nueva sale sola.
+import { KARTS, DRIVERS } from './garage.js';
+
+export const RAR = {
+  bronce:   { n: 1, name: 'Bronce',   w: 52, dup: 10 },
+  plata:    { n: 2, name: 'Plata',    w: 31, dup: 25 },
+  oro:      { n: 3, name: 'Oro',      w: 14, dup: 60 },
+  diamante: { n: 4, name: 'Diamante', w: 3,  dup: 150 },
+};
+const BASE_K = ['velero', 'gatuno', 'cohete', 'tuerca'];
+export const SECTIONS = [
+  { id: 'pilotos', name: 'Pilotos' }, { id: 'heroes', name: 'Héroes' }, { id: 'villanos', name: 'Villanos' }, { id: 'karts', name: 'Karts' },
+];
+let LIST = null;
+export function cards() {
+  if (LIST) return LIST; LIST = [];
+  for (const d of DRIVERS) {
+    const sec = d.villain ? 'villanos' : d.hero ? 'heroes' : 'pilotos';
+    const r = d.villain ? 'diamante' : d.gems || d.lock ? 'oro' : d.hero ? 'plata' : 'bronce';
+    LIST.push({ id: 'd:' + d.id, kind: 'driver', ref: d.id, sec, rar: r, name: d.name, desc: d.desc });
+  }
+  for (const k of KARTS) {
+    const r = k.secret ? 'diamante' : k.gems ? 'oro' : BASE_K.includes(k.id) ? 'bronce' : 'plata';
+    LIST.push({ id: 'k:' + k.id, kind: 'kart', ref: k.id, sec: 'karts', rar: r, name: k.name, desc: k.desc || '' });
+  }
+  LIST.forEach((c, i) => c.no = i + 1);
+  return LIST;
+}
+export const cardById = id => cards().find(c => c.id === id);
+
+// estado guardado: { own: { id: cuántas }, packs: sobres sin abrir, seen: [ids ya vistas en el álbum] }
+export function albumOf(sv) {
+  if (!sv.cartas) sv.cartas = { own: {}, packs: 3, seen: [] }; // 3 sobres de bienvenida para estrenar el álbum
+  const a = sv.cartas; a.own = a.own || {}; a.packs = a.packs || 0; a.seen = a.seen || []; return a;
+}
+export const ownedCount = sv => cards().filter(c => albumOf(sv).own[c.id]).length;
+
+// abrir un sobre: 3 cartas al azar; la tercera es al menos de Plata
+function rollRar(min = 1) {
+  const pool = Object.entries(RAR).filter(([, R]) => R.n >= min), tot = pool.reduce((s, [, R]) => s + R.w, 0);
+  let x = Math.random() * tot; for (const [id, R] of pool) { if ((x -= R.w) < 0) return id; } return pool[0][0];
+}
+export function openPack(sv) {
+  const a = albumOf(sv); if (a.packs <= 0) return null; a.packs--;
+  const out = [];
+  for (let i = 0; i < 3; i++) {
+    const r = rollRar(i === 2 ? 2 : 1), pool = cards().filter(c => c.rar === r && !out.some(o => o.card.id === c.id));
+    const c = pool[Math.floor(Math.random() * pool.length)], had = a.own[c.id] || 0;
+    a.own[c.id] = had + 1; out.push({ card: c, isNew: !had, coins: had ? RAR[c.rar].dup : 0 });
+  }
+  return out;
+}
+
+// ---------- dibujo de una carta ----------
+const stars = r => '★'.repeat(RAR[r].n);
+export function cardHTML(c, { big = false, missing = false } = {}) {
+  if (missing) return `<div class="kcard missing ${big ? 'big' : ''}" data-id="${c.id}"><div class="kcIn"><span class="kcNo">Nº ${c.no}</span><span class="kcQ">?</span></div></div>`;
+  const total = cards().length;
+  return `<div class="kcard r-${c.rar} ${big ? 'big' : ''}" data-id="${c.id}">
+    <div class="kcIn">
+      <div class="kcTop"><img class="kcLogo" src="assets/kd/logo_kd.webp" alt=""><span class="kcStars">${stars(c.rar)}</span></div>
+      <div class="kcArt"><div class="kcRays"></div><img class="kcImg" alt=""></div>
+      <div class="kcPlate"><span>${c.name}</span></div>
+      <div class="kcFoot"><span class="kcRar"><span>${RAR[c.rar].name}</span></span><span class="kcNum">${c.no}/${total}</span></div>
+      <div class="kcShine"></div>${c.rar === 'diamante' ? '<div class="kcHolo"></div><div class="kcSpark"></div>' : ''}
+    </div></div>`;
+}
+// inclinar la carta grande con el dedo o el mouse (y el brillo sigue al dedo)
+function tilt(el) {
+  const mv = e => { const r = el.getBoundingClientRect(), p = e.touches ? e.touches[0] : e, x = (p.clientX - r.left) / r.width, y = (p.clientY - r.top) / r.height;
+    el.style.setProperty('--rx', ((0.5 - y) * 22).toFixed(1) + 'deg'); el.style.setProperty('--ry', ((x - 0.5) * 26).toFixed(1) + 'deg');
+    el.style.setProperty('--mx', (x * 100).toFixed(0) + '%'); el.style.setProperty('--my', (y * 100).toFixed(0) + '%'); };
+  const out = () => { el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); el.style.setProperty('--mx', '50%'); el.style.setProperty('--my', '30%'); };
+  el.addEventListener('pointermove', mv); el.addEventListener('touchmove', mv, { passive: true }); el.addEventListener('pointerleave', out); out();
+}
+
+// ---------- álbum ----------
+let sec = 'pilotos';
+export function openAlbum(ctx) {
+  closeAlbum();
+  const sv = ctx.save, a = albumOf(sv), ov = document.createElement('div'); ov.id = 'albumPanel'; ov.className = 'albumPanel';
+  document.body.appendChild(ov);
+  const draw = () => {
+    const all = cards(), mine = all.filter(c => a.own[c.id]).length;
+    ov.innerHTML = `<div class="albHead"><button class="btn alt small" id="albBack">◀ Volver</button>
+        <div class="albTitle"><h2>Álbum de cartas</h2><div class="albProg"><i style="width:${(mine / all.length * 100).toFixed(1)}%"></i><b>${mine}/${all.length}</b></div></div>
+        <button class="btn ${a.packs ? '' : 'alt'} albPackBtn" id="albPack"><span class="albPackIc"></span><span>Abrir sobre</span> <b>${a.packs}</b></button></div>
+      <div class="albTabs">${SECTIONS.map(S => { const L = all.filter(c => c.sec === S.id), m = L.filter(c => a.own[c.id]).length;
+        return `<button class="chipBtn ${S.id === sec ? 'on' : ''}" data-s="${S.id}"><span>${S.name}</span> <small>${m}/${L.length}</small></button>`; }).join('')}</div>
+      <div class="albGrid">${all.filter(c => c.sec === sec).map(c => {
+        const n = a.own[c.id] || 0, fresh = n && !a.seen.includes(c.id);
+        return `<div class="albSlot">${cardHTML(c, { missing: !n })}${n > 1 ? `<span class="albX">x${n}</span>` : ''}${fresh ? '<span class="albNew">¡Nueva!</span>' : ''}</div>`; }).join('')}</div>`;
+    ov.querySelector('#albBack').onclick = () => { ctx.audio.play('back'); closeAlbum(); ctx.onClose && ctx.onClose(); };
+    ov.querySelector('#albPack').onclick = () => { if (!a.packs) { ctx.audio.play('powerFail'); ctx.toast && ctx.toast('No tienes sobres. Gana copas, misiones y eventos para conseguir más.'); return; } packShow(ctx, draw); };
+    ov.querySelectorAll('.albTabs button').forEach(b => b.onclick = () => { ctx.audio.play('ui'); sec = b.dataset.s; draw(); });
+    ov.querySelectorAll('.albGrid .kcard').forEach(el => {
+      const c = cardById(el.dataset.id);
+      if (!el.classList.contains('missing')) { ctx.art(c, el.querySelector('.kcImg')); if (!a.seen.includes(c.id)) a.seen.push(c.id); }
+      el.onclick = () => { ctx.audio.play('ui'); zoom(ctx, c, !!a.own[c.id]); };
+    });
+    ctx.save && ctx.writeSave();
+  };
+  draw();
+}
+export function closeAlbum() { const o = document.getElementById('albumPanel'); if (o) o.remove(); const z = document.getElementById('cardZoom'); if (z) z.remove(); }
+
+// carta en grande, con su descripción
+function zoom(ctx, c, own) {
+  const z = document.createElement('div'); z.id = 'cardZoom'; z.className = 'cardZoom';
+  const n = albumOf(ctx.save).own[c.id] || 0;
+  z.innerHTML = `<div class="czBox">${cardHTML(c, { big: true, missing: !own })}
+    <div class="czInfo">${own ? `<h3>${c.name}</h3><p>${c.desc}</p><p class="czMeta"><span>${RAR[c.rar].name}</span> · <span>Tienes</span> <b>${n}</b></p>`
+      : `<h3>Nº ${c.no}</h3><p><span>Todavía no tienes esta carta.</span></p><p class="czMeta"><span>${RAR[c.rar].name}</span></p>`}
+    <button class="btn alt small">◀ Volver</button></div></div>`;
+  document.body.appendChild(z);
+  const el = z.querySelector('.kcard'); if (own) { ctx.art(c, el.querySelector('.kcImg'), true); tilt(el); }
+  z.querySelector('.czInfo .btn').onclick = () => { ctx.audio.play('back'); z.remove(); };
+  z.onclick = e => { if (e.target === z) z.remove(); };
+}
+
+// ---------- abrir un sobre ----------
+function packShow(ctx, after) {
+  const res = openPack(ctx.save); if (!res) return;
+  const coins = res.reduce((s, r) => s + r.coins, 0); if (coins) ctx.addCoins(coins);
+  ctx.writeSave();
+  const z = document.createElement('div'); z.id = 'cardZoom'; z.className = 'cardZoom packOpen';
+  z.innerHTML = `<div class="packStage"><div class="kpack"><img src="assets/kd/logo_kd.webp" alt=""><span>Sobre de cartas</span><small>3</small></div>
+    <p class="packHint"><span>Toca el sobre para abrirlo</span></p></div>`;
+  document.body.appendChild(z); ctx.audio.play('ui');
+  const pk = z.querySelector('.kpack');
+  pk.onclick = () => {
+    pk.onclick = null; pk.classList.add('rip'); ctx.audio.play('unlock');
+    setTimeout(() => {
+      const best = res.reduce((m, r) => Math.max(m, RAR[r.card.rar].n), 0);
+      z.querySelector('.packStage').innerHTML = `<div class="packCards">${res.map((r, i) => `<div class="pcSlot" data-i="${i}"><div class="pcFlip"><div class="pcBack"><img src="assets/kd/logo_kd.webp" alt=""></div><div class="pcFront">${cardHTML(r.card)}</div></div>
+          <div class="pcTag">${r.isNew ? '<b class="pcNew">¡Nueva!</b>' : `<span class="pcDup"><span>Repetida</span> +${r.coins} <span>Monedas</span></span>`}</div></div>`).join('')}</div>
+        <p class="packHint"><span>Toca cada carta para darla vuelta</span></p><div class="packBtns"><button class="btn alt small" id="pkDone">◀ Volver</button>${albumOf(ctx.save).packs ? `<button class="btn" id="pkMore"><span>Abrir otro</span> <b>${albumOf(ctx.save).packs}</b></button>` : ''}</div>`;
+      z.querySelectorAll('.pcSlot').forEach(s => { const r = res[+s.dataset.i]; ctx.art(r.card, s.querySelector('.kcImg'));
+        s.onclick = () => { if (s.classList.contains('open')) return; s.classList.add('open'); ctx.audio.play(RAR[r.card.rar].n >= 3 ? 'unlock' : 'ui'); if (r.card.rar === 'diamante') s.classList.add('wow'); }; });
+      if (best >= 4) z.querySelector('.packCards').classList.add('hasDiamond');
+      const done = () => { z.remove(); after && after(); };
+      z.querySelector('#pkDone').onclick = () => { ctx.audio.play('back'); done(); };
+      const m = z.querySelector('#pkMore'); if (m) m.onclick = () => { z.remove(); packShow(ctx, after); };
+    }, 650);
+  };
+}

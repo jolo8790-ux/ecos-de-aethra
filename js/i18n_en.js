@@ -1726,7 +1726,21 @@ export const EXACT = {
 "Kart secreto": "Secret kart",
 "¡Nuevos desbloqueos!": "New unlocks!",
 "+1 bidón de gasolina": "+1 fuel can",
-"1 bidón de gasolina": "1 fuel can"
+"1 bidón de gasolina": "1 fuel can",
+"Álbum": "Album",
+"Álbum de cartas": "Card album",
+"Abrir sobre": "Open pack",
+"Abrir otro": "Open another",
+"Sobre de cartas": "Card pack",
+"Toca el sobre para abrirlo": "Tap the pack to open it",
+"Toca cada carta para darla vuelta": "Tap each card to flip it",
+"¡Nueva!": "New!",
+"Repetida": "Duplicate",
+"Héroes": "Heroes",
+"Villanos": "Villains",
+"Diamante": "Diamond",
+"Todavía no tienes esta carta.": "You don't have this card yet.",
+"No tienes sobres. Gana copas, misiones y eventos para conseguir más.": "No packs left. Win cups, missions and events to get more."
 };
 export const TPL = [
 [

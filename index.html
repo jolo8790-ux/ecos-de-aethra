@@ -69,6 +69,101 @@ body.touch .fuelBox { padding: 8px 12px; } body.touch .fuelBox .fuelBig { width:
 #raceEnd { overflow-y: auto; overflow-x: hidden; justify-content: safe center; overscroll-behavior: contain; }
 #raceEnd > * { flex-shrink: 0; }
 #raceEnd .raceBtns { position: sticky; bottom: 0; z-index: 2; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: rgba(5,10,25,.82); box-shadow: 0 -8px 18px rgba(5,10,25,.6); margin-top: auto; }
+
+/* ===== cartas coleccionables ===== */
+.kcard { --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 30%; container-type: inline-size; position: relative; width: 100%; aspect-ratio: 5 / 7; border-radius: 7% / 5%; padding: 3.4%; box-sizing: border-box;
+  box-shadow: 0 3px 10px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.35); cursor: pointer; user-select: none; -webkit-user-select: none; }
+.kcard .kcIn { position: relative; height: 100%; border-radius: 5cqw; overflow: hidden; display: flex; flex-direction: column; padding: 3cqw; box-sizing: border-box; gap: 2cqw; }
+.kcTop { display: flex; align-items: center; justify-content: space-between; height: 11cqw; }
+.kcLogo { height: 10cqw; filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
+.kcStars { font-size: 8cqw; letter-spacing: .5cqw; color: #ffe27a; text-shadow: 0 0 2cqw rgba(255,200,60,.8), 0 1px 0 #6a4300; }
+.kcArt { position: relative; flex: 1; border-radius: 4cqw; overflow: hidden; display: grid; place-items: center; box-shadow: inset 0 0 0 1cqw rgba(0,0,0,.25), inset 0 0 6cqw rgba(0,0,0,.35); }
+.kcRays { position: absolute; inset: -40%; opacity: .35; background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.55) 0 6deg, transparent 6deg 18deg); animation: kcSpin 24s linear infinite; }
+@keyframes kcSpin { to { transform: rotate(360deg); } }
+.kcImg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s; filter: drop-shadow(0 2cqw 2cqw rgba(0,0,0,.45)); }
+.kcImg.ok { opacity: 1; } .kcImg.flat { width: 100%; height: 100%; object-fit: cover; filter: none; }
+.kcPlate { margin: 0 -1cqw; padding: 2.2cqw 3cqw; border-radius: 3cqw; text-align: center; font-family: var(--font-title, inherit); font-weight: 800; font-size: 8.6cqw; line-height: 1.05; color: #fff; text-shadow: 0 .6cqw 0 rgba(0,0,0,.45); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kcFoot { display: flex; justify-content: space-between; align-items: center; font-size: 5.6cqw; font-weight: 700; opacity: .9; padding: 0 1cqw; }
+.kcShine { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.55) 45%, transparent 60%); background-size: 260% 100%; mix-blend-mode: overlay; animation: kcSweep 4.5s ease-in-out infinite; }
+@keyframes kcSweep { 0%, 55% { background-position: 130% 0; } 100% { background-position: -130% 0; } }
+/* bronce */
+.kcard.r-bronce { background: linear-gradient(135deg, #f6c896, #b8703a 38%, #6e3a17 58%, #e0a066 82%, #8a4c22); }
+.r-bronce .kcIn { background: radial-gradient(ellipse at 50% 30%, #7a4c2c, #3a2416 75%); color: #ffe2c4; }
+.r-bronce .kcArt { background: radial-gradient(circle at 50% 42%, #c98a55, #5a331a 70%); }
+.r-bronce .kcPlate { background: linear-gradient(#a8622f, #6b3818); box-shadow: inset 0 0 0 .8cqw #e8a86c; }
+.r-bronce .kcRays, .r-bronce .kcShine { display: none; }
+/* plata */
+.kcard.r-plata { background: linear-gradient(135deg, #ffffff, #aeb8c8 32%, #6c768a 52%, #eef2f8 76%, #8f9ab0); }
+.r-plata .kcIn { background: radial-gradient(ellipse at 50% 30%, #3d4c6c, #1c2438 78%); color: #e6eefc; }
+.r-plata .kcArt { background: radial-gradient(circle at 50% 42%, #8fb6e8, #2b3e66 70%); }
+.r-plata .kcPlate { background: linear-gradient(#8792a8, #4b556c); box-shadow: inset 0 0 0 .8cqw #e9eef8; }
+.r-plata .kcRays { opacity: .18; }
+/* oro: marco dorado con relieve, círculo rojo detrás del personaje y cinta roja con el nombre */
+.kcard.r-oro { background: linear-gradient(135deg, #fff6c0, #f2bb2c 28%, #a8680c 50%, #ffe582 72%, #c98a12); box-shadow: 0 3px 14px rgba(255,190,60,.45), inset 0 0 0 1px rgba(255,255,255,.5); }
+.r-oro .kcIn { background: radial-gradient(ellipse at 40% 25%, #fff0b0, #e2ae3a 45%, #a36d12 95%); color: #4a2c00; box-shadow: inset 0 0 0 1cqw #fff0a8, inset 0 0 0 2cqw #b37a14; }
+.r-oro .kcArt { background: radial-gradient(circle at 50% 46%, #e2453c 0 34%, #fff0a8 34.5% 36.5%, #b37a14 37% 38.5%, transparent 39%), radial-gradient(ellipse at 50% 40%, #ffeaa0, #d3a03a 80%); }
+.r-oro .kcPlate { background: linear-gradient(#e04a3c, #9c1d16); box-shadow: inset 0 0 0 .8cqw #ffe27a, 0 0 0 .8cqw #a8680c; color: #ffe9a8; }
+.r-oro .kcFoot { color: #5a3800; } .r-oro .kcStars { color: #fff; text-shadow: 0 0 2cqw #ffb21a, 0 1px 0 #6a4300; }
+.r-oro .kcRays { opacity: .25; background: repeating-conic-gradient(from 0deg, rgba(255,250,210,.9) 0 5deg, transparent 5deg 15deg); }
+.r-oro .kcShine { background: linear-gradient(115deg, transparent 30%, rgba(255,255,230,.9) 45%, transparent 60%); background-size: 260% 100%; }
+/* diamante: marco de plata con brillantes, fondo de prisma holográfico que se mueve con el dedo */
+.kcard.r-diamante { background: radial-gradient(circle, #fff 0 22%, transparent 26%) 0 0 / 7cqw 7cqw, linear-gradient(135deg, #f4fbff, #9fb3d1 30%, #ffffff 50%, #b9c9e6 70%, #e8f6ff); box-shadow: 0 0 18px rgba(170,220,255,.55), 0 3px 12px rgba(0,0,0,.5); }
+.r-diamante .kcIn { background: conic-gradient(from 200deg at 50% 45%, #2a2d6a, #3b6fb8, #6a3ea8, #2a8a9a, #a8487a, #2a2d6a); color: #f2f6ff; box-shadow: inset 0 0 0 .9cqw rgba(255,255,255,.85); }
+.r-diamante .kcArt { background: radial-gradient(circle at 50% 45%, rgba(255,255,255,.55), transparent 55%), conic-gradient(from 0deg, #7af0ff, #b98cff, #ff8ad8, #ffe07a, #8affb0, #7af0ff); }
+.r-diamante .kcRays { opacity: .5; background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.75) 0 4deg, transparent 4deg 12deg); animation-duration: 16s; }
+.r-diamante .kcPlate { background: linear-gradient(90deg, #5ad8ff, #b98cff, #ff8ad8); box-shadow: inset 0 0 0 .8cqw #fff; color: #fff; text-shadow: 0 .5cqw 1cqw rgba(40,0,80,.7); }
+.r-diamante .kcStars { color: #fff; text-shadow: 0 0 2cqw #9fe8ff, 0 0 4cqw #ff9ae0; }
+.kcHolo { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: color-dodge; opacity: .55;
+  background: linear-gradient(115deg, transparent 20%, rgba(255,120,200,.7) 32%, rgba(120,220,255,.7) 44%, rgba(160,255,160,.6) 56%, rgba(255,230,120,.7) 68%, transparent 80%);
+  background-size: 250% 250%; background-position: var(--mx) var(--my); animation: kcHolo 5s ease-in-out infinite alternate; }
+@keyframes kcHolo { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(60deg); } }
+.kcard.big .kcHolo { animation: none; }
+.kcSpark { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle, #fff 0 1.2cqw, transparent 1.6cqw) 12% 18% / 30% 30%, radial-gradient(circle, #fff 0 .9cqw, transparent 1.3cqw) 70% 60% / 26% 34%; animation: kcTw 1.6s ease-in-out infinite alternate; opacity: .8; }
+@keyframes kcTw { from { opacity: .25; } to { opacity: .95; } }
+/* la que falta: silueta con el número */
+.kcard.missing { background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 2px rgba(255,255,255,.18); }
+.kcard.missing .kcIn { background: repeating-linear-gradient(45deg, rgba(255,255,255,.03) 0 6px, transparent 6px 12px); display: grid; place-items: center; }
+.kcQ { font-size: 40cqw; font-weight: 900; color: rgba(255,255,255,.18); } .kcNo { position: absolute; top: 4cqw; left: 5cqw; font-size: 8cqw; color: rgba(255,255,255,.4); font-weight: 700; }
+/* carta grande: se inclina */
+.kcard.big { height: min(76vh, 430px); width: auto; transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .12s; touch-action: none; }
+.kcard.big .kcShine { background-position: var(--mx) 0; animation: none; }
+/* álbum */
+.albumPanel { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 0%, #2c2f7a, #0e1230 70%); color: #fff; padding: 10px 14px 0; box-sizing: border-box; }
+.albHead { display: flex; align-items: center; gap: 12px; } .albTitle { flex: 1; text-align: center; } .albTitle h2 { margin: 0; font-size: 26px; }
+.albProg { position: relative; margin: 4px auto 0; width: min(320px, 60vw); height: 16px; border-radius: 9px; background: rgba(255,255,255,.12); overflow: hidden; }
+.albProg i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ffd25a, #ff8a3c); border-radius: 9px; } .albProg b { position: relative; font-size: 12px; line-height: 16px; }
+.albPackBtn { display: inline-flex; align-items: center; gap: 6px; } .albPackIc { width: 22px; height: 28px; border-radius: 4px; background: linear-gradient(135deg, #ff5a3c, #ffb52a 45%, #ff3c8a 75%, #7a3cff); box-shadow: inset 0 0 0 2px rgba(255,255,255,.6); }
+.albTabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 8px 0; } .albTabs .chipBtn.on { outline: 3px solid #ffd25a; }
+.albGrid { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 12px; padding: 6px 4px 16px; align-content: start; }
+.albSlot { position: relative; } .albX { position: absolute; right: -4px; bottom: -6px; background: #1c2450; border: 2px solid #ffd25a; border-radius: 10px; padding: 0 6px; font-weight: 800; font-size: 13px; }
+.albNew { position: absolute; left: 50%; top: -8px; transform: translateX(-50%); background: #ff3c5a; color: #fff; font-weight: 800; font-size: 11px; padding: 1px 8px; border-radius: 8px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+body.touch .albGrid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 9px; } body.touch .albTitle h2 { font-size: 19px; } body.touch .albumPanel { padding: 6px 12px 0; }
+/* vista grande y sobre */
+.cardZoom { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(4,6,18,.82); }
+.czBox { display: flex; align-items: center; gap: 26px; padding: 12px; max-width: 96vw; }
+.czInfo { max-width: 300px; color: #fff; } .czInfo h3 { margin: 0 0 6px; font-size: 26px; } .czInfo p { margin: 4px 0 10px; } .czMeta { opacity: .85; }
+.packStage { display: flex; flex-direction: column; align-items: center; gap: 12px; color: #fff; }
+.kpack { position: relative; width: 190px; height: 260px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; cursor: pointer;
+  background: linear-gradient(135deg, #ff5a3c, #ffb52a 35%, #ff3c8a 65%, #7a3cff); box-shadow: 0 10px 30px rgba(0,0,0,.6), inset 0 0 0 4px rgba(255,255,255,.55); animation: kpFloat 2.2s ease-in-out infinite; overflow: hidden; }
+.kpack::before { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.7) 48%, transparent 60%); background-size: 260% 100%; animation: kcSweep 2.6s ease-in-out infinite; }
+.kpack::after { content: ''; position: absolute; left: 0; right: 0; top: 18px; height: 6px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.8) 0 8px, transparent 8px 14px); }
+.kpack img { width: 150px; filter: drop-shadow(0 3px 3px rgba(0,0,0,.5)); position: relative; } .kpack span { font-weight: 900; font-size: 20px; text-shadow: 0 2px 0 rgba(0,0,0,.4); position: relative; }
+.kpack small { position: absolute; right: 10px; bottom: 8px; font-weight: 900; font-size: 22px; background: rgba(0,0,0,.3); border-radius: 50%; width: 34px; height: 34px; display: grid; place-items: center; }
+@keyframes kpFloat { 50% { transform: translateY(-8px) rotate(-1.5deg); } }
+.kpack.rip { animation: kpRip .65s ease-in forwards; } @keyframes kpRip { 0% { transform: scale(1); } 30% { transform: scale(1.08) rotate(3deg); } 55% { transform: scale(1.12) rotate(-4deg); } 100% { transform: scale(1.6); opacity: 0; filter: brightness(3); } }
+.packHint { margin: 0; opacity: .85; }
+.packCards { display: flex; gap: 18px; justify-content: center; }
+.pcSlot { width: min(160px, 26vw); cursor: pointer; } .pcFlip { position: relative; aspect-ratio: 5 / 7; transform-style: preserve-3d; transition: transform .6s cubic-bezier(.3,1.4,.5,1); }
+.pcSlot.open .pcFlip { transform: rotateY(180deg); } .pcBack, .pcFront { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; } .pcFront { transform: rotateY(180deg); }
+.pcBack { border-radius: 9px; display: grid; place-items: center; background: repeating-linear-gradient(45deg, #1c2a6a 0 10px, #24357e 10px 20px); box-shadow: inset 0 0 0 5px #ffd25a, inset 0 0 0 8px #a8680c, 0 4px 12px rgba(0,0,0,.5); animation: kpFloat 2s ease-in-out infinite; }
+.pcBack img { width: 80%; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+.pcSlot:not(.open):hover .pcBack { filter: brightness(1.2); }
+.pcTag { text-align: center; margin-top: 8px; min-height: 22px; opacity: 0; transition: opacity .3s .4s; } .pcSlot.open .pcTag { opacity: 1; }
+.pcNew { background: #ff3c5a; color: #fff; padding: 2px 10px; border-radius: 9px; } .pcDup { font-size: 13px; opacity: .9; }
+.pcSlot.wow .pcFront .kcard { animation: pcWow 1.2s ease-in-out infinite alternate; } @keyframes pcWow { from { box-shadow: 0 0 12px #9fe8ff; } to { box-shadow: 0 0 34px #ff9ae0, 0 0 60px #9fe8ff; } }
+.packBtns { display: flex; gap: 10px; }
+body.touch .czBox { gap: 14px; } body.touch .czInfo h3 { font-size: 19px; } body.touch .czInfo { font-size: 14px; }
+body.touch .kpack { width: 140px; height: 190px; } body.touch .kpack img { width: 110px; } body.touch .pcSlot { width: min(118px, 24vw); } body.touch .packCards { gap: 12px; }
 </style>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -934,82 +1029,83 @@ body.kd #kdHero{display:flex;flex-direction:column;align-items:center;gap:12px;p
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
-  "./js/arena.js": "./js/arena.js?v=2612082120",
-  "./js/assetver.js": "./js/assetver.js?v=2612082120",
-  "./js/audio.js": "./js/audio.js?v=2612082120",
-  "./js/autonav.js": "./js/autonav.js?v=2612082120",
-  "./js/avatars.js": "./js/avatars.js?v=2612082120",
-  "./js/badwords.js": "./js/badwords.js?v=2612082120",
-  "./js/camera.js": "./js/camera.js?v=2612082120",
-  "./js/characters.js": "./js/characters.js?v=2612082120",
-  "./js/combat.js": "./js/combat.js?v=2612082120",
-  "./js/comunidad.js": "./js/comunidad.js?v=2612082120",
-  "./js/credits.js": "./js/credits.js?v=2612082120",
-  "./js/cuenta.js": "./js/cuenta.js?v=2612082120",
-  "./js/derby.js": "./js/derby.js?v=2612082120",
-  "./js/derbyfx.js": "./js/derbyfx.js?v=2612082120",
-  "./js/desafios.js": "./js/desafios.js?v=2612082120",
-  "./js/endless.js": "./js/endless.js?v=2612082120",
-  "./js/engine.js": "./js/engine.js?v=2612082120",
-  "./js/exhaust.js": "./js/exhaust.js?v=2612082120",
-  "./js/fireworks.js": "./js/fireworks.js?v=2612082120",
-  "./js/fx.js": "./js/fx.js?v=2612082120",
-  "./js/garage.js": "./js/garage.js?v=2612082120",
-  "./js/gasolina.js": "./js/gasolina.js?v=2612082120",
-  "./js/gear.js": "./js/gear.js?v=2612082120",
-  "./js/glbload.js": "./js/glbload.js?v=2612082120",
-  "./js/hazards.js": "./js/hazards.js?v=2612082120",
-  "./js/hd.js": "./js/hd.js?v=2612082120",
-  "./js/heroes.js": "./js/heroes.js?v=2612082120",
-  "./js/i18n.js": "./js/i18n.js?v=2612082120",
-  "./js/i18n_en.js": "./js/i18n_en.js?v=2612082120",
-  "./js/icons.js": "./js/icons.js?v=2612082120",
-  "./js/input.js": "./js/input.js?v=2612082120",
-  "./js/intro.js": "./js/intro.js?v=2612082120",
-  "./js/kartparts.js": "./js/kartparts.js?v=2612082120",
-  "./js/logros.js": "./js/logros.js?v=2612082120",
-  "./js/main.js": "./js/main.js?v=2612082120",
-  "./js/music.js": "./js/music.js?v=2612082120",
-  "./js/navidad.js": "./js/navidad.js?v=2612082120",
-  "./js/net.js": "./js/net.js?v=2612082120",
-  "./js/partmodels.js": "./js/partmodels.js?v=2612082120",
-  "./js/physics.js": "./js/physics.js?v=2612082120",
-  "./js/piezas.js": "./js/piezas.js?v=2612082120",
-  "./js/player.js": "./js/player.js?v=2612082120",
-  "./js/portal.js": "./js/portal.js?v=2612082120",
-  "./js/powers.js": "./js/powers.js?v=2612082120",
-  "./js/props.js": "./js/props.js?v=2612082120",
-  "./js/race.js": "./js/race.js?v=2612082120",
-  "./js/racebg.js": "./js/racebg.js?v=2612082120",
-  "./js/racehaz.js": "./js/racehaz.js?v=2612082120",
-  "./js/raceitems.js": "./js/raceitems.js?v=2612082120",
-  "./js/reef.js": "./js/reef.js?v=2612082120",
-  "./js/report.js": "./js/report.js?v=2612082120",
-  "./js/rewards.js": "./js/rewards.js?v=2612082120",
-  "./js/rig.js": "./js/rig.js?v=2612082120",
-  "./js/save.js": "./js/save.js?v=2612082120",
-  "./js/sea.js": "./js/sea.js?v=2612082120",
-  "./js/seafoes.js": "./js/seafoes.js?v=2612082120",
-  "./js/showroom.js": "./js/showroom.js?v=2612082120",
-  "./js/songs.js": "./js/songs.js?v=2612082120",
-  "./js/thumbs.js": "./js/thumbs.js?v=2612082120",
-  "./js/tienda.js": "./js/tienda.js?v=2612082120",
-  "./js/traps.js": "./js/traps.js?v=2612082120",
-  "./js/trophies.js": "./js/trophies.js?v=2612082120",
-  "./js/vfx.js": "./js/vfx.js?v=2612082120",
-  "./js/world.js": "./js/world.js?v=2612082120",
-  "./js/worldnet.js": "./js/worldnet.js?v=2612082120",
-  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2612082120",
-  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2612082120",
-  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2612082120",
-  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2612082120",
-  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2612082120",
-  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2612082120",
-  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2612082120",
-  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2612082120",
-  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2612082120",
-  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2612082120",
-  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2612082120"
+  "./js/arena.js": "./js/arena.js?v=2612082338",
+  "./js/assetver.js": "./js/assetver.js?v=2612082338",
+  "./js/audio.js": "./js/audio.js?v=2612082338",
+  "./js/autonav.js": "./js/autonav.js?v=2612082338",
+  "./js/avatars.js": "./js/avatars.js?v=2612082338",
+  "./js/badwords.js": "./js/badwords.js?v=2612082338",
+  "./js/camera.js": "./js/camera.js?v=2612082338",
+  "./js/cartas.js": "./js/cartas.js?v=2612082338",
+  "./js/characters.js": "./js/characters.js?v=2612082338",
+  "./js/combat.js": "./js/combat.js?v=2612082338",
+  "./js/comunidad.js": "./js/comunidad.js?v=2612082338",
+  "./js/credits.js": "./js/credits.js?v=2612082338",
+  "./js/cuenta.js": "./js/cuenta.js?v=2612082338",
+  "./js/derby.js": "./js/derby.js?v=2612082338",
+  "./js/derbyfx.js": "./js/derbyfx.js?v=2612082338",
+  "./js/desafios.js": "./js/desafios.js?v=2612082338",
+  "./js/endless.js": "./js/endless.js?v=2612082338",
+  "./js/engine.js": "./js/engine.js?v=2612082338",
+  "./js/exhaust.js": "./js/exhaust.js?v=2612082338",
+  "./js/fireworks.js": "./js/fireworks.js?v=2612082338",
+  "./js/fx.js": "./js/fx.js?v=2612082338",
+  "./js/garage.js": "./js/garage.js?v=2612082338",
+  "./js/gasolina.js": "./js/gasolina.js?v=2612082338",
+  "./js/gear.js": "./js/gear.js?v=2612082338",
+  "./js/glbload.js": "./js/glbload.js?v=2612082338",
+  "./js/hazards.js": "./js/hazards.js?v=2612082338",
+  "./js/hd.js": "./js/hd.js?v=2612082338",
+  "./js/heroes.js": "./js/heroes.js?v=2612082338",
+  "./js/i18n.js": "./js/i18n.js?v=2612082338",
+  "./js/i18n_en.js": "./js/i18n_en.js?v=2612082338",
+  "./js/icons.js": "./js/icons.js?v=2612082338",
+  "./js/input.js": "./js/input.js?v=2612082338",
+  "./js/intro.js": "./js/intro.js?v=2612082338",
+  "./js/kartparts.js": "./js/kartparts.js?v=2612082338",
+  "./js/logros.js": "./js/logros.js?v=2612082338",
+  "./js/main.js": "./js/main.js?v=2612082338",
+  "./js/music.js": "./js/music.js?v=2612082338",
+  "./js/navidad.js": "./js/navidad.js?v=2612082338",
+  "./js/net.js": "./js/net.js?v=2612082338",
+  "./js/partmodels.js": "./js/partmodels.js?v=2612082338",
+  "./js/physics.js": "./js/physics.js?v=2612082338",
+  "./js/piezas.js": "./js/piezas.js?v=2612082338",
+  "./js/player.js": "./js/player.js?v=2612082338",
+  "./js/portal.js": "./js/portal.js?v=2612082338",
+  "./js/powers.js": "./js/powers.js?v=2612082338",
+  "./js/props.js": "./js/props.js?v=2612082338",
+  "./js/race.js": "./js/race.js?v=2612082338",
+  "./js/racebg.js": "./js/racebg.js?v=2612082338",
+  "./js/racehaz.js": "./js/racehaz.js?v=2612082338",
+  "./js/raceitems.js": "./js/raceitems.js?v=2612082338",
+  "./js/reef.js": "./js/reef.js?v=2612082338",
+  "./js/report.js": "./js/report.js?v=2612082338",
+  "./js/rewards.js": "./js/rewards.js?v=2612082338",
+  "./js/rig.js": "./js/rig.js?v=2612082338",
+  "./js/save.js": "./js/save.js?v=2612082338",
+  "./js/sea.js": "./js/sea.js?v=2612082338",
+  "./js/seafoes.js": "./js/seafoes.js?v=2612082338",
+  "./js/showroom.js": "./js/showroom.js?v=2612082338",
+  "./js/songs.js": "./js/songs.js?v=2612082338",
+  "./js/thumbs.js": "./js/thumbs.js?v=2612082338",
+  "./js/tienda.js": "./js/tienda.js?v=2612082338",
+  "./js/traps.js": "./js/traps.js?v=2612082338",
+  "./js/trophies.js": "./js/trophies.js?v=2612082338",
+  "./js/vfx.js": "./js/vfx.js?v=2612082338",
+  "./js/world.js": "./js/world.js?v=2612082338",
+  "./js/worldnet.js": "./js/worldnet.js?v=2612082338",
+  "./js/zones/abismo_mareth.js": "./js/zones/abismo_mareth.js?v=2612082338",
+  "./js/zones/bosque_colgante.js": "./js/zones/bosque_colgante.js?v=2612082338",
+  "./js/zones/ciudad_engranajes.js": "./js/zones/ciudad_engranajes.js?v=2612082338",
+  "./js/zones/ciudadela_orden.js": "./js/zones/ciudadela_orden.js?v=2612082338",
+  "./js/zones/desafios.js": "./js/zones/desafios.js?v=2612082338",
+  "./js/zones/eco_olvidado.js": "./js/zones/eco_olvidado.js?v=2612082338",
+  "./js/zones/forja_ignis.js": "./js/zones/forja_ignis.js?v=2612082338",
+  "./js/zones/glaciar_eco.js": "./js/zones/glaciar_eco.js?v=2612082338",
+  "./js/zones/puerto_bruma.js": "./js/zones/puerto_bruma.js?v=2612082338",
+  "./js/zones/ruinas_vidrio.js": "./js/zones/ruinas_vidrio.js?v=2612082338",
+  "./js/zones/senderos.js": "./js/zones/senderos.js?v=2612082338"
 } }
 </script>
 </head>
@@ -1174,7 +1270,7 @@ window.__tdPlay = () => new Promise(res => {
   <div class="raceOpts" id="raceRivals"></div>
   <div class="raceSoon">Cajas ❓ en la pista: 🔥 nitro · 💣 bomba · 🚀 cohete · 🎯 teledirigido · 🫧 escudo<br>Cada pista esconde un atajo con su propia regla y un carril colgante al que solo llegas saltando con nitro. Derrapa largo sin tocar los bordes para el 🌈 ultra turbo</div>
   <div class="raceKartRow" id="raceKart"></div>
-  <div class="actionBar"><button class="btn alt small" id="bRaceBack">◀ Volver</button><span class="abMid"><button class="chipBtn" id="bRaceTaller">🔧 Taller</button><button class="chipBtn" id="bRaceDes">🎯 Desafíos<i class="dot hidden" id="desDot"></i></button><button class="chipBtn" id="bRaceCom">⛨ Comunidad</button><button class="chipBtn" id="bRaceTienda">💎 Tienda</button><button class="chipBtn" id="bRaceVit">🏆 Vitrina</button><button class="chipBtn" id="bRaceGen">📊 Clasificación</button><button class="chipBtn amigosBtn" id="bRaceAmigos">👥 Amigos</button></span><button class="btn" id="bRaceGo">¡A correr!</button></div>
+  <div class="actionBar"><button class="btn alt small" id="bRaceBack">◀ Volver</button><span class="abMid"><button class="chipBtn" id="bRaceTaller">🔧 Taller</button><button class="chipBtn" id="bRaceDes">🎯 Desafíos<i class="dot hidden" id="desDot"></i></button><button class="chipBtn" id="bRaceCom">⛨ Comunidad</button><button class="chipBtn" id="bRaceTienda">💎 Tienda</button><button class="chipBtn" id="bRaceAlbum">🃏 Álbum</button><button class="chipBtn" id="bRaceVit">🏆 Vitrina</button><button class="chipBtn" id="bRaceGen">📊 Clasificación</button><button class="chipBtn amigosBtn" id="bRaceAmigos">👥 Amigos</button></span><button class="btn" id="bRaceGo">¡A correr!</button></div>
 </div>
 
 
@@ -1247,6 +1343,6 @@ window.__tdPlay = () => new Promise(res => {
 
 
 
-<script type="module" src="js/main.js?v=2612082120"></script>
+<script type="module" src="js/main.js?v=2612082338"></script>
 </body>
 </html>

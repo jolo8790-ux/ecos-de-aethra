@@ -37,6 +37,7 @@ import { initNavidad, xmasSeason } from './navidad.js';
 const KD = true; document.body.classList.add('kd'); // Kart Destruction: solo carreras y destrucción (sin la aventura) // adornos de temporada (se pueden apagar en Ajustes)
 import { Showroom } from './showroom.js';
 import { thumbInto } from './thumbs.js';
+import { openAlbum, albumOf } from './cartas.js';
 import { kartPartThumb } from './kartparts.js';
 import { preloadParts, partReady, PART_IDS, DERBY_PARTS, onPartLoaded } from './partmodels.js';
 import { newSave, loadSave, peekSave, getSlot, setSlot, SLOTS, freeSlot, listSaves, writeSlot, deleteSave, writeSave as writeSaveRaw, loadSettings, writeSettings, exportCode, importCode } from './save.js';
@@ -3932,6 +3933,18 @@ function buildVitrina() {
   }
 }
 $('bRaceVit').onclick = () => openVitrina('raceMenu');
+// álbum de cartas: las imágenes se dibujan con los modelos del juego (piloto sentado en su kart, o el kart solo)
+function cardArt(c, img, big) {
+  const W = big ? 380 : 240, H = big ? 420 : 265; // casi del mismo formato que el recuadro de la carta
+  if (c.kind === 'kart') { const K = kartById(c.ref); if (!hasProp(K.model)) { img.src = 'assets/karts/' + K.id + '.jpg'; img.classList.add('ok', 'flat'); return; }
+    return thumbInto(img, 'card:' + c.id + ':' + W, () => makeKart(K.id).kart, { dir: [0.95, 0.5, 1.25], zoom: 1.05, w: W, h: H }); }
+  const D = DRIVERS.find(d => d.id === c.ref); if (!charLib) return;
+  const kid = D.villain ? ({ vaelor: 'ecos', brumanegra: 'dragon', escarcha: 'espectro', sombra: 'sombra' })[D.id] || 'cohete' : (D.look && D.look.startsWith('gato') ? 'gatuno' : D.look && D.look.startsWith('perro') ? 'cohete' : D.look && D.look.startsWith('robot') ? 'tuerca' : 'velero');
+  const kk = hasProp(kartById(kid).model) ? kid : 'velero';
+  thumbInto(img, 'card:' + c.id + ':' + W, () => { const k = makeKart(kk).kart, hx = window.__xmasHats; window.__xmasHats = false; try { seatDriver(k, charLib, driverLook(save, D.id), true); } finally { window.__xmasHats = hx; } return k; }, { dir: [0.45, 0.3, 1.3], focus: [0, 0.26, 0.05], zoom: 1.9, w: W, h: H });
+}
+const albumCtx = () => ({ save, writeSave: () => writeSave(save), audio, toast, art: cardArt, addCoins: n => addEcos(n), onClose: () => refreshRaceMenu() });
+$('bRaceAlbum').onclick = () => { if (!save) return; audio.play('ui'); albumOf(save); openAlbum(albumCtx()); };
 // ---------- Comunidades ----------
 const comUI = { from: 'raceMenu', esc: null, com: undefined, lista: null, edit: false, q: '' };
 function openComunidad(from) {
