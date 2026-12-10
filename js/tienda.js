@@ -4,7 +4,7 @@ import { KARTS, PARTS, STATS, UP_COST, UP_GEMS, DRIVERS, PAINTS, TRAILS, RETOS, 
 import { AD, adButton, adsToday, canAd } from './rewards.js';
 import { VEHICLES, UPGRADES, derbyGarage, upOf, vehicleOk, vehicleShown, tierOpen, buildVehicle, loadVehicleModelsDone } from './derby.js';
 import * as THREE from 'three';
-import { thumbInto } from './thumbs.js';
+import { thumbInto, preInto, lookSig } from './thumbs.js';
 import { makeKart, seatDriver, driverLook } from './race.js';
 import { loadPropIds, hasProp } from './props.js';
 import { kartPartThumb } from './kartparts.js';
@@ -148,21 +148,23 @@ const PART_VIEW = { llantas: { dir: [1, 0.35, 0.5] }, motor: { dir: [0.9, 0.7, 1
 const KART_VIEW = { dir: [1, 0.5, 1.25], zoom: 1.05 };
 function showPic(img, P) {
   if (P.src) { img.src = P.src; img.classList.add('ok', 'flat'); return; }
-  if (P.kart) { const K = KARTS.find(k => k.id === P.kart); if (!K) return; const go = () => thumbInto(img, `sk:${K.id}:${P.paint ?? ''}:${hasProp(K.model)}`, () => makeKart(K.id, P.paint ?? null).kart, KART_VIEW);
+  if (P.kart) { const K = KARTS.find(k => k.id === P.kart); if (!K) return; if (preInto(img, `sk:${K.id}:${P.paint ?? ''}`)) return; const go = () => thumbInto(img, `sk:${K.id}:${P.paint ?? ''}:${hasProp(K.model)}`, () => makeKart(K.id, P.paint ?? null).kart, KART_VIEW);
     if (hasProp(K.model)) go(); else loadPropIds([K.model]).then(go, go); return; }
-  if (P.part) { const [cat, id] = P.part, pid = (PART_IDS[cat] || {})[id]; const go = () => thumbInto(img, `kp:${cat}:${id}:${partReady(pid)}`, () => kartPartThumb(cat, id), PART_VIEW[cat]);
+  if (P.part) { const [cat, id] = P.part, pid = (PART_IDS[cat] || {})[id]; if (preInto(img, `kp:${cat}:${id}`)) return; const go = () => thumbInto(img, `kp:${cat}:${id}:${partReady(pid)}`, () => kartPartThumb(cat, id), PART_VIEW[cat]);
     if (!pid || partReady(pid)) go(); else preloadParts([pid]).then(go, go); return; }
-  if (P.vehicle) { const go = () => thumbInto(img, `dv:${P.vehicle.id}:null:${P.up.join('')}:${DERBY_PARTS.every(partReady)}`, () => buildVehicle(P.vehicle, null, P.up).root, P.view);
+  if (P.vehicle) { if (preInto(img, `dv:${P.vehicle.id}:null:${P.up.join('')}`)) return; const go = () => thumbInto(img, `dv:${P.vehicle.id}:null:${P.up.join('')}:${DERBY_PARTS.every(partReady)}`, () => buildVehicle(P.vehicle, null, P.up).root, P.view);
     if (loadVehicleModelsDone() && DERBY_PARTS.every(partReady)) go(); else { img.src = `assets/vehicles/${P.vehicle.id}.webp`; img.classList.add('ok', 'flat'); preloadParts(DERBY_PARTS).then(() => { if (loadVehicleModelsDone()) { img.classList.remove('flat'); go(); } }); } return; }
   if (P.driver) { if (!P.lib) { img.remove(); return; } // el piloto sentado en su kart (el gato en el Bólido, el perro en el Cohete, el robot en el Todoterreno)
     const kid = { gato: 'gatuno', perro: 'cohete', robot: 'tuerca' }[P.driver.look.split('_')[0]] || 'gatuno', K = KARTS.find(k => k.id === kid);
-    const go = () => thumbInto(img, 'drv:' + P.driver.id + ':' + hasProp(K.model), () => { const k = makeKart(kid).kart; seatDriver(k, P.lib, driverLook(P.sv, P.driver.id), true); return k; }, { dir: [0.9, 0.55, 1.2], zoom: 1.15 });
+    const hat = (window.__xmasHats ? 'h' : '') + lookSig(P.sv, P.driver); if (preInto(img, 'drv:' + P.driver.id + ':' + hat)) return;
+    const go = () => thumbInto(img, 'drv:' + P.driver.id + ':' + hat + ':' + hasProp(K.model), () => { const k = makeKart(kid).kart; seatDriver(k, P.lib, driverLook(P.sv, P.driver.id), true); return k; }, { dir: [0.9, 0.55, 1.2], zoom: 1.15 });
     if (hasProp(K.model)) go(); else loadPropIds([K.model]).then(go, go); return; }
   if (P.trail) { thumbInto(img, 'tr:' + P.trail, () => trailModel(P.trail), { dir: [0.3, 0.55, 1], zoom: 1.1 }); return; }
   if (P.ecos) { thumbInto(img, 'ec2:' + P.ecos, () => pileModel('eco', P.ecos * 2 + 1), { dir: [0.6, 0.7, 1], zoom: 1.05 }); return; }
   if (P.gems) { thumbInto(img, 'gm:' + P.gems, () => pileModel('gema', [1, 3, 6, 10][P.gems - 1] || 1), { dir: [0.6, 0.7, 1], zoom: 1.05 }); return; }
 }
 // estela del turbo: una llama larga del color de la estela, con chispas
+export { showPic };
 export function trailModel(color) {
   if (color === 'rainbow') color = 0xff7ab8;
   const g = new THREE.Group(), c = new THREE.Color(color), hot = c.clone().lerp(new THREE.Color(0xffffff), 0.55);

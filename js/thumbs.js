@@ -1,5 +1,19 @@
 // Miniaturas de piezas y mejoras para las tarjetas del taller: se dibujan una vez con un renderer pequeño y se guardan.
 import * as THREE from 'three';
+import PRE from '../assets/thumbs/index.js';
+// 1) imágenes ya dibujadas que vienen con el juego (aparecen al instante, sin bajar modelos 3D)
+// 2) memoria del navegador (IndexedDB) para las que dependen del jugador (un kart con su pintura, un vehículo con mejoras)
+// 3) si no está en ninguna, se dibuja en 3D y se guarda
+// marca del aspecto del piloto propio (si lo cambia, su imagen se vuelve a dibujar)
+export const lookSig = (sv, D) => { if (!D || D.look !== 'mine') return ''; const t = JSON.stringify([sv && sv.hero, sv && sv.custom]); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return '~' + (h >>> 0).toString(36); };
+export const normKey = k => String(k).replace(/:(true|false)(?=:|$)/g, '');
+export const preFile = k => (!window.__noPre && PRE[normKey(k)]) ? 'assets/thumbs/' + PRE[normKey(k)] : null;
+export function preInto(img, key) { const f = preFile(key); if (!f) return false; img.src = f; img.classList.add('ok'); img.classList.remove('flat'); return true; }
+const TV = 'tv1', DBN = 'kd_thumbs';
+let dbP = null;
+const db = () => dbP || (dbP = new Promise(res => { try { const r = indexedDB.open(DBN, 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } }));
+const idbGet = k => db().then(d => d && new Promise(res => { try { const q = d.transaction('t').objectStore('t').get(TV + k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(null); } }));
+const idbPut = (k, v) => db().then(d => { try { d && d.transaction('t', 'readwrite').objectStore('t').put(v, TV + k); } catch (e) {} });
 
 let R = null, scene = null, cam = null; const cache = new Map(), queue = []; let busy = false;
 function init() {
@@ -22,21 +36,26 @@ function render(build, view = {}) {
   const dist = rad / Math.sin(THREE.MathUtils.degToRad(cam.fov / 2)) * 0.82 / (view.zoom || 1);
   cam.position.copy(c).addScaledVector(dir, dist); cam.lookAt(c); cam.near = dist / 50; cam.far = dist * 4; cam.updateProjectionMatrix();
   R.render(scene, cam); scene.remove(obj);
-  return R.domElement.toDataURL('image/png');
+  return R.domElement.toDataURL(window.__thumbDump ? 'image/png' : 'image/webp', 0.9);
 }
 // pide una miniatura: la entrega a cb cuando esté (una por cuadro para no trabar el menú)
 export function thumb(key, build, view, cb) {
   if (cache.has(key)) { cb(cache.get(key)); return; }
-  queue.push({ key, build, view, cb }); pump();
+  const f = preFile(key); if (f) { cb(f); return; }
+  // solo se guardan en el navegador las que ya tienen su modelo cargado (las «false» son provisorias)
+  const keep = !/:false(?=:|$)/.test(key) && !window.__thumbDump;
+  if (!keep) { queue.push({ key, build, view, cb }); pump(); return; }
+  idbGet(key).then(v => { if (v) { cache.set(key, v); cb(v); return; } queue.push({ key, build, view, cb, keep }); pump(); });
 }
 function pump() {
   if (busy || !queue.length) return; busy = true;
   requestAnimationFrame(() => {
     const q = queue.shift(); let url = cache.get(q.key);
-    if (!url) { try { url = render(q.build, q.view); } catch (e) { console.warn('miniatura', e); url = null; } if (url) cache.set(q.key, url); }
+    if (!url) { try { url = render(q.build, q.view); } catch (e) { console.warn('miniatura', e); url = null; } if (url) { cache.set(q.key, url); if (q.keep) idbPut(q.key, url); if (window.__thumbDump) window.__thumbDump[normKey(q.key)] = url; } }
     for (let i = queue.length - 1; i >= 0; i--) if (queue[i].key === q.key) { const w = queue.splice(i, 1)[0]; if (url) w.cb(url); }
     if (url) q.cb(url); busy = false; pump();
   });
 }
 // pone la miniatura en un <img> cuando llega (si la tarjeta sigue en pantalla)
-export function thumbInto(img, key, build, view) { thumb(key, build, view, url => { if (img.isConnected || !img.src) img.src = url; img.classList.add('ok'); }); }
+export function thumbInto(img, key, build, view) { if (preInto(img, key)) return; thumb(key, build, view, url => { if (img.isConnected || !img.src) img.src = url; img.classList.add('ok'); }); }
+export const thumbsIdle = () => !busy && !queue.length;

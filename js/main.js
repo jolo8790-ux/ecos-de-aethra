@@ -36,9 +36,9 @@ import { loadPropIds, loadPropSeq, hasProp, setLoadBusy } from './props.js';
 import { initNavidad, xmasSeason } from './navidad.js';
 const KD = true; document.body.classList.add('kd'); // Kart Destruction: solo carreras y destrucción (sin la aventura) // adornos de temporada (se pueden apagar en Ajustes)
 import { Showroom } from './showroom.js';
-import { thumbInto } from './thumbs.js';
-import { trailModel } from './tienda.js';
-import { openAlbum, albumOf } from './cartas.js';
+import { thumbInto, preInto, thumbsIdle, lookSig } from './thumbs.js';
+import { trailModel, showPic } from './tienda.js';
+import { openAlbum, albumOf, cards as allCards } from './cartas.js';
 import { lvOf, addXP as addXPsv, badgeHTML, showLevelUps, medalImg } from './nivel.js';
 import { kartPartThumb } from './kartparts.js';
 import { preloadParts, partReady, PART_IDS, DERBY_PARTS, onPartLoaded } from './partmodels.js';
@@ -3715,8 +3715,9 @@ function buildTaller() {
       b.innerHTML = gemD ? `<b>💎 ${Dr.name}</b><small>${Dr.desc}</small><em>${viewing ? '👁 Al volante' : `💎 ${Dr.gems} · toca para verlo`}</em>` : ok ? `<b>${Dr.villain ? '😈 ' : ''}${Dr.id === 'hero' ? (sv.name || Dr.name) : Dr.name}</b><small>${Dr.desc}</small><em>${on ? '✔ Al volante' : 'Elegir'}</em>` : `<b>🔒 ${Dr.villain ? 'Villano' : 'Héroe'} secreto</b><small>${why}</small>`;
       if ((ok || gemD) && charLib) { const im = document.createElement('img'); im.className = 'drvPic'; im.alt = ''; b.prepend(im); // ficha: el piloto sentado en su kart
         const kid = { gato: 'gatuno', perro: 'cohete', robot: 'tuerca' }[String((Dr.look || '')).split('_')[0]] || 'gatuno', K = kartById(kid);
-        const go = () => thumbInto(im, 'drv:' + Dr.id + ':' + hasProp(K.model), () => { const k = makeKart(kid).kart; seatDriver(k, charLib, driverLook(sv, Dr.id), true); return k; }, { dir: [0.9, 0.55, 1.2], zoom: 1.15 });
-        if (hasProp(K.model)) go(); else loadPropIds([K.model]).then(go, go); }
+        const hat = (window.__xmasHats ? 'h' : '') + lookSig(sv, Dr); if (preInto(im, 'drv:' + Dr.id + ':' + hat)) { /* ya dibujada */ } else
+        { const go = () => thumbInto(im, 'drv:' + Dr.id + ':' + hat + ':' + hasProp(K.model), () => { const k = makeKart(kid).kart; seatDriver(k, charLib, driverLook(sv, Dr.id), true); return k; }, { dir: [0.9, 0.55, 1.2], zoom: 1.15 });
+        if (hasProp(K.model)) go(); else loadPropIds([K.model]).then(go, go); } }
       b.onclick = () => {
         if (gemD) { tallUI.driverView = viewing ? null : Dr.id; audio.play('uiMove'); buildTaller(); return; } // exclusivo: primero se mira al volante
         tallUI.driverView = Dr.id;
@@ -3952,6 +3953,7 @@ $('bRaceVit').onclick = () => openVitrina('raceMenu');
 // álbum de cartas: las imágenes se dibujan con los modelos del juego (piloto sentado en su kart, o el kart solo)
 function cardArt(c, img, big) {
   const W = big ? 380 : 240, H = big ? 420 : 265; // casi del mismo formato que el recuadro de la carta
+  if (preInto(img, 'card:' + c.id + ':' + W + (c.kind === 'driver' ? lookSig(save, DRIVERS.find(d => d.id === c.ref)) : ''))) return; // ya dibujada: viene con el juego
   if (c.kind === 'kart') { const K = kartById(c.ref); if (!hasProp(K.model)) { img.src = 'assets/karts/' + K.id + '.jpg'; img.classList.add('ok', 'flat'); return; }
     return thumbInto(img, 'card:' + c.id + ':' + W, () => makeKart(K.id).kart, { dir: [0.95, 0.5, 1.25], zoom: 1.05, w: W, h: H }); }
   if (c.kind === 'part') { const pid = (PART_IDS[c.cat] || {})[c.ref]; if (pid && !partReady(pid)) preloadParts([pid]).then(() => { if (img.isConnected) cardArt(c, img, big); }); }
@@ -3964,8 +3966,26 @@ function cardArt(c, img, big) {
   const D = DRIVERS.find(d => d.id === c.ref); if (!charLib) return;
   const kid = D.villain ? ({ vaelor: 'ecos', brumanegra: 'dragon', escarcha: 'espectro', sombra: 'sombra' })[D.id] || 'cohete' : (D.look && D.look.startsWith('gato') ? 'gatuno' : D.look && D.look.startsWith('perro') ? 'cohete' : D.look && D.look.startsWith('robot') ? 'tuerca' : 'velero');
   const kk = hasProp(kartById(kid).model) ? kid : 'velero';
-  thumbInto(img, 'card:' + c.id + ':' + W, () => { const k = makeKart(kk).kart, hx = window.__xmasHats; window.__xmasHats = !!c.xmas; /* la edición de Navidad lleva gorro; las demás, no */ try { seatDriver(k, charLib, driverLook(save, D.id), true); } finally { window.__xmasHats = hx; } return k; }, { dir: [0.45, 0.3, 1.3], focus: [0, 0.26, 0.05], zoom: 1.9, w: W, h: H });
+  thumbInto(img, 'card:' + c.id + ':' + W + lookSig(save, D), () => { const k = makeKart(kk).kart, hx = window.__xmasHats; window.__xmasHats = !!c.xmas; /* la edición de Navidad lleva gorro; las demás, no */ try { seatDriver(k, charLib, driverLook(save, D.id), true); } finally { window.__xmasHats = hx; } return k; }, { dir: [0.45, 0.3, 1.3], focus: [0, 0.26, 0.05], zoom: 1.9, w: W, h: H });
 }
+// herramienta de armado (tools/prebake_thumbs.py): dibuja de una vez todas las imágenes fijas para que vengan con el juego
+window.__prebake = async () => {
+  window.__noPre = true; window.__thumbDump = {};
+  await loadPropIds(KARTS.map(k => k.model));
+  await preloadParts([...new Set(Object.values(PART_IDS).flatMap(o => Object.values(o)).concat(DERBY_PARTS))]);
+  try { loadVehicleModels(); } catch (e) {} for (let i = 0; i < 200 && !loadVehicleModelsDone(); i++) await new Promise(r => setTimeout(r, 100));
+  const idle = async () => { await new Promise(r => setTimeout(r, 300)); while (!thumbsIdle()) await new Promise(r => setTimeout(r, 100)); };
+  const im = () => document.createElement('img'), hx = window.__xmasHats;
+  for (const K of KARTS) showPic(im(), { kart: K.id });
+  for (const [cat, C] of Object.entries(PARTS)) for (const P of C.list) showPic(im(), { part: [cat, P.id] });
+  for (const T of TRAILS) showPic(im(), { trail: T.color });
+  await idle();
+  for (const h of [false, true]) { window.__xmasHats = h; for (const D of DRIVERS) if (D.look !== 'mine') showPic(im(), { driver: D, lib: charLib, sv: save }); await idle(); }
+  window.__xmasHats = hx;
+  for (const c of allCards()) { if (['track', 'arena', 'item'].includes(c.kind)) continue; if (c.kind === 'driver' && (DRIVERS.find(d => d.id === c.ref) || {}).look === 'mine') continue; cardArt(c, im(), false); cardArt(c, im(), true); }
+  await idle();
+  return Object.keys(window.__thumbDump).length;
+};
 const albumCtx = () => ({ save, writeSave: () => writeSave(save), audio, toast, art: cardArt, addCoins: n => addEcos(n), onClose: () => refreshRaceMenu() });
 $('bRaceAlbum').onclick = () => { if (!save) return; audio.play('ui'); albumOf(save); openAlbum(albumCtx()); };
 // ---------- Comunidades ----------
