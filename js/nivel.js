@@ -67,6 +67,7 @@ export function showLevelUps(ups, audio, onDone) {
       <h2>¡Subiste a nivel ${u.lv}!</h2>
       ${u.medal ? `<p class="lvNewMed"><span>Nueva medalla:</span> <b>${u.medal.name}</b></p>` : ''}
       <div class="lvRws">${items.join('')}</div>
+      ${u.feats ? `<p class="lvFeats"><b>🔓 <span>Se abrió en el menú:</span></b> ${u.feats.map(f => `<span class="lvFeat">${f}</span>`).join(' ')}</p>` : ''}
       <button class="btn">✔ Genial</button></div>`;
   document.body.appendChild(ov); audio && audio.play('unlock');
   ov.querySelector('.btn').onclick = () => { audio && audio.play('ui'); ov.remove(); showLevelUps(ups.slice(1), audio, onDone); };

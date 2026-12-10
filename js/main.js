@@ -3394,7 +3394,7 @@ function endRacePreview() {
   if (F.zone === save.zone) { player.teleport(F.pos.x, F.pos.y, F.pos.z, F.facing); cam.snap && cam.snap(player); }
   state = st;
 }
-function refreshRaceMenu() { refreshRaceMenu0(); try { fuelUI(); } catch (e) { console.warn('gasolina', e); } try { if (save) $('raceLv').innerHTML = badgeHTML(save, { bar: true }); } catch (e) { console.warn('nivel', e); } }
+function refreshRaceMenu() { refreshRaceMenu0(); try { fuelUI(); } catch (e) { console.warn('gasolina', e); } try { if (save) $('raceLv').innerHTML = badgeHTML(save, { bar: true }); featUI(); } catch (e) { console.warn('nivel', e); } }
 // bidones en la pista: solo en algunas carreras (y nunca en la de práctica), en una vuelta, un tramo y un carril al azar.
 // Tope por día para que no se pueda juntar gasolina sin fin; si el tanque está lleno no aparecen.
 function fuelRollFor(R) {
@@ -3405,11 +3405,28 @@ function fuelRollFor(R) {
   const side = Math.random() < 0.5 ? -1 : 1, lat = side * (0.45 + Math.random() * 0.35); // cerca de un borde: hay que ir a buscarlo
   return { lap: Math.floor(Math.random() * Math.max(1, R.laps)), f, lat, sky: !!R.track.sky && Math.random() < 0.35 };
 }
+// menú progresivo (solo partidas nuevas): al principio solo Carrera y Taller; el resto se abre en los niveles 2, 3 y 4,
+// así quien llega desde Poki no ve todo de golpe. Las partidas que ya existían ven todo como antes.
+const FEATS = [
+  { lv: 2, ids: ['m:copa', 'm:derby', 'bRaceTienda'], names: ['Copas', 'Destrucción', 'Tienda'] },
+  { lv: 3, ids: ['m:mision', 'm:evento', 'bRaceDes', 'bRaceAlbum'], names: ['Misiones', 'Evento', 'Desafíos', 'Álbum'] },
+  { lv: 4, ids: ['m:torneo', 'online', 'bRaceVit', 'bRaceGen', 'bRaceAmigos', 'bRaceCom'], names: ['Torneo', 'En línea', 'Vitrina', 'Clasificación', 'Amigos', 'Comunidad'] },
+];
+const featLv = id => (FEATS.find(F => F.ids.includes(id)) || { lv: 1 }).lv;
+const featOpen = (sv, id) => !sv || !sv.menuProg || lvOf(sv).lv >= featLv(id);
+const featNew = (sv, id) => !!(sv && sv.menuProg && featLv(id) > 1 && featOpen(sv, id) && !(sv.featSeen || []).includes(id));
+const featSeen = id => { if (save && featNew(save, id)) { (save.featSeen = save.featSeen || []).push(id); writeSave(save); } };
+function featUI() {
+  for (const F of FEATS) for (const id of F.ids) { if (id.startsWith('m:') || id === 'online') continue; const el = $(id); if (!el || !el.classList) continue;
+    el.classList.toggle('hidden', !featOpen(save, id)); el.classList.toggle('newFeat', featNew(save, id));
+    if (!el.dataset.featHook) { el.dataset.featHook = '1'; el.addEventListener('click', () => { featSeen(id); el.classList.remove('newFeat'); }, true); } }
+}
 // nivel del jugador: suma XP, entrega los premios de cada nivel nuevo y muestra la ventana (después de los resultados)
 function gainXP(n) {
   if (!save || isAutoMode() || !n) return '';
   const ups = addXPsv(save, n, r => { addEcos(r.coins); if (r.gems) addGemsSv(save, r.gems); if (r.packs) albumOf(save).packs += r.packs; });
-  writeSave(save); if (ups.length) setTimeout(() => showLevelUps(ups, audio, () => refreshRaceMenu()), 1400);
+  writeSave(save); if (save.menuProg) for (const u of ups) { const F = FEATS.find(f => f.lv === u.lv); if (F) u.feats = F.names; }
+  if (ups.length) setTimeout(() => showLevelUps(ups, audio, () => refreshRaceMenu()), 1400);
   return `<div class="raceUnl lvLine">${badgeHTML(save, { bar: true, cls: 'inEnd' })} <b class="lvGain">+${n} XP</b></div>`;
 }
 // gasolina: cartel en el menú y costo en el botón cuando el modo elegido la gasta
@@ -3425,8 +3442,11 @@ function refreshRaceMenu0() { try { desDot(); } catch (e) {} $('raceDModeLbl').c
   racePreview();
   const sv = save || {}, best = (sv.race || {})[recKey(raceUI.track, raceUI.laps)];
   // modo: carrera suelta, copa (contra la CPU) o torneo semanal (con todos)
-  $('raceMode').innerHTML = [['suelta', '🏁 Carrera'], ['copa', '🏆 Copas'], ['mision', '⚔ Misiones'], ['evento', '🎟 Evento'], ['torneo', '🌐 Torneo'], ['derby', '💥 Destrucción']].map(([m, t]) => `<button class="btn alt small${raceUI.mode === m ? ' sel' : ''}" data-m="${m}">${t}</button>`).join('');
-  $('raceMode').querySelectorAll('button').forEach(b => b.onclick = () => { raceUI.mode = b.dataset.m; audio.play('uiMove'); refreshRaceMenu(); });
+  const MODES = [['suelta', '🏁 Carrera'], ['copa', '🏆 Copas'], ['mision', '⚔ Misiones'], ['evento', '🎟 Evento'], ['torneo', '🌐 Torneo'], ['derby', '💥 Destrucción']].filter(([m]) => featOpen(sv, 'm:' + m));
+  if (!MODES.some(([m]) => m === raceUI.mode)) raceUI.mode = 'suelta';
+  $('raceMode').innerHTML = MODES.map(([m, t]) => `<button class="btn alt small${raceUI.mode === m ? ' sel' : ''}${featNew(sv, 'm:' + m) ? ' newFeat' : ''}" data-m="${m}">${t}</button>`).join('');
+  $('raceMode').classList.toggle('hidden', MODES.length < 2); // al principio, con una sola opción, no hace falta la fila
+  $('raceMode').querySelectorAll('button').forEach(b => b.onclick = () => { featSeen('m:' + b.dataset.m); raceUI.mode = b.dataset.m; audio.play('uiMove'); refreshRaceMenu(); });
   document.body.classList.toggle('raceCupMode', raceUI.mode !== 'suelta');
   $('raceModeSub').textContent = ({ suelta: 'Elige pista, vueltas y rivales: contra la CPU o con amigos en línea.', copa: 'Varias pistas seguidas: suma puntos en cada carrera y llévate el trofeo.', mision: 'Duelos uno contra uno contra los villanos.', evento: 'Por tiempo limitado: gana fichas y premios que no vuelven.', torneo: 'La copa de la semana: todos corren la misma y se clasifican en una tabla.', derby: 'Arenas de choques: destroza a los rivales con tu vehículo y sus armas.' })[raceUI.mode] || '';
   $('taller') && ($('bRaceTaller').innerHTML = raceUI.mode === 'derby' ? '🔧 Taller de vehículos' : '🔧 Taller de karts');
@@ -3489,7 +3509,8 @@ function refreshRaceMenu0() { try { desDot(); } catch (e) {} $('raceDModeLbl').c
     for (const v of list) { const b = document.createElement('button'); b.className = 'btn alt small' + (raceUI[key] === v ? ' sel' : ''); b.textContent = label(v); b.onclick = () => { raceUI[key] = v; audio.play('uiMove'); refreshRaceMenu(); }; box.appendChild(b); }
   };
   opts($('raceLaps'), RACE_LAPS, 'laps', v => `${v} vueltas`);
-  opts($('raceWho'), ['cpu', 'online'], 'who', v => v === 'cpu' ? '🤖 Contra la CPU' : '🌐 En línea');
+  { const on = featOpen(save, 'online'); if (!on) raceUI.who = 'cpu';
+    opts($('raceWho'), on ? ['cpu', 'online'] : ['cpu'], 'who', v => v === 'cpu' ? '🤖 Contra la CPU' : '🌐 En línea'); }
   $('raceOnline').classList.toggle('hidden', raceUI.who !== 'online');
   if (!raceUI.code) raceUI.code = randomCode(); if (document.activeElement !== $('raceCode')) $('raceCode').value = raceUI.code;
   $('raceRivLbl').textContent = raceUI.who === 'online' ? 'Lugares libres para la CPU (si eres el anfitrión)' : 'Rivales de la CPU';
@@ -3558,10 +3579,11 @@ function derbyMenu(sv) {
   if (raceUI.dWho === 'cpu') { // ranking mundial: resumen y acceso directo (se suma jugando en la Arena pública, contra jugadores reales)
     const T = ARK.t; if (!T && !ARK.err) arenaRankLoad(); const e2 = x => String(x).replace(/[<>&"]/g, ''), top = T && (T.general || []).slice(0, 3);
     tb.insertAdjacentHTML('beforeend', `<div class="raceCard"><span class="ic">🏆</span><div><b>Ranking mundial de la semana</b><small>${top && top.length ? top.map((r, k) => `${['🥇', '🥈', '🥉'][k]} ${e2(r.nombre)} 💥${r.kills}`).join(' · ') : T ? 'Nadie jugó todavía esta semana: ¡puedes ser el primero!' : ARK.err ? 'Sin conexión para ver el ranking ahora.' : 'Cargando…'}</small><small>${T && T.yo ? `Tú: <b>${T.yo.rank}.º</b> con 💥 ${T.yo.kills}` : 'Se gana jugando contra personas reales en 🌐 Arena pública'}</small><button class="btn small" id="bRankGo" style="margin-top:6px">🌐 Ver ranking y jugar</button></div></div>`);
-    $('bRankGo').onclick = () => { raceUI.dWho = 'publica'; audio.play('uiMove'); refreshRaceMenu(); };
+    $('bRankGo').onclick = () => { raceUI.dWho = 'publica'; audio.play('uiMove'); refreshRaceMenu(); }; $('bRankGo').classList.toggle('hidden', !featOpen(save, 'online'));
   }
   if (raceUI.dWho === 'publica') { tb.insertAdjacentHTML('beforeend', arenaRankHTML()); tb.querySelectorAll('.torTabs button').forEach(b => b.onclick = () => { ARK.zone = b.dataset.z; audio.play('uiMove'); refreshRaceMenu(); }); }
-  opts($('raceWho'), ['cpu', 'publica', 'codigo'], 'dWho', v => v === 'cpu' ? '🤖 Contra la CPU' : v === 'publica' ? '🌐 Arena pública' : '🔒 Con código');
+  if (!featOpen(save, 'online')) raceUI.dWho = 'cpu';
+  opts($('raceWho'), featOpen(save, 'online') ? ['cpu', 'publica', 'codigo'] : ['cpu'], 'dWho', v => v === 'cpu' ? '🤖 Contra la CPU' : v === 'publica' ? '🌐 Arena pública' : '🔒 Con código');
   $('raceOnline').classList.toggle('hidden', raceUI.dWho !== 'codigo');
   if (!raceUI.code) raceUI.code = randomCode(); if (document.activeElement !== $('raceCode')) $('raceCode').value = raceUI.code;
   $('raceRivLbl').textContent = raceUI.dWho === 'cpu' ? 'Rivales de la CPU' : '';
@@ -4595,7 +4617,7 @@ function kdTrial(kid) {
 // Kart Destruction, primera vez: sin pedir nombre (uno automático, se cambia en Ajustes) y directo a una carrera corta y fácil
 function kdFirstRun() {
   const slot = freeSlot() || 1, nm = (LANG === 'es' ? 'Piloto ' : 'Driver ') + (1000 + Math.floor(Math.random() * 9000));
-  const sv = newSave({ name: nm, difficulty: 'normal', custom: settings.custom || null }); storeOf(sv); sv.logros = { got: {}, n: {} }; sv.kdTuto = 1;
+  const sv = newSave({ name: nm, difficulty: 'normal', custom: settings.custom || null }); storeOf(sv); sv.logros = { got: {}, n: {} }; sv.kdTuto = 1; sv.menuProg = 1; // menú progresivo: se va abriendo al subir de nivel
   setSlot(slot); writeSlot(slot, sv); refreshTitle();
   Object.assign(raceUI, { mode: 'suelta', who: 'cpu', track: 'puerto', laps: 2, rivals: 4, tuto: true });
   openRace('title'); $('bRaceGo').onclick();

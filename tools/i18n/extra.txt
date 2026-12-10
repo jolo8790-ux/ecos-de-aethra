@@ -287,3 +287,4 @@ Avenida Dorada	Golden Avenue
 Corona Estelar	Star Crown
 Mármol y oro al atardecer: la pista de los que ya saben correr. Solo se abre desde el nivel 10.	Marble and gold at sunset: the track for those who know how to race. Opens at level 10.
 Entre estrellas y faroles violetas, la pista más alta y difícil. Solo se abre desde el nivel 25.	Among stars and violet lanterns, the highest and hardest track. Opens at level 25.
+Se abrió en el menú:	Unlocked in the menu:
