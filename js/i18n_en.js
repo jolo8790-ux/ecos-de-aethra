@@ -1744,7 +1744,30 @@ export const EXACT = {
 "Edición limitada": "Limited edition",
 "Edición limitada de Navidad: solo sale en sobres mientras dura el evento.": "Christmas limited edition: only found in packs while the event lasts.",
 "Edición limitada: estas cartas salen en los sobres solo mientras dura el evento.": "Limited edition: these cards only appear in packs while the event lasts.",
-"Edición limitada: el evento terminó. Volverán a salir la próxima vez.": "Limited edition: the event is over. They'll be back next time."
+"Edición limitada: el evento terminó. Volverán a salir la próxima vez.": "Limited edition: the event is over. They'll be back next time.",
+"Nivel": "Level",
+"Novato": "Rookie",
+"Corredor": "Racer",
+"Veterano": "Veteran",
+"Experto": "Expert",
+"Maestro": "Master",
+"Campeón": "Champion",
+"Mítico": "Mythic",
+"Nueva medalla:": "New medal:",
+"✔ Genial": "✔ Awesome",
+"Genial": "Awesome",
+"sobre de cartas": "card pack",
+"sobres de cartas": "card packs",
+"Exclusiva": "Exclusive",
+"Nv": "Lv",
+"Copa Élite": "Elite Cup",
+"Desafío Corona": "Crown Challenge",
+"Exclusiva desde el nivel 10. Estrena la Avenida Dorada, una pista que solo se corre aquí.": "Exclusive from level 10. Debuts Golden Avenue, a track you can only race here.",
+"Exclusivo desde el nivel 25. Estrena la Corona Estelar y los rivales corren como nunca.": "Exclusive from level 25. Debuts Star Crown, and rivals race like never before.",
+"Avenida Dorada": "Golden Avenue",
+"Corona Estelar": "Star Crown",
+"Mármol y oro al atardecer: la pista de los que ya saben correr. Solo se abre desde el nivel 10.": "Marble and gold at sunset: the track for those who know how to race. Opens at level 10.",
+"Entre estrellas y faroles violetas, la pista más alta y difícil. Solo se abre desde el nivel 25.": "Among stars and violet lanterns, the highest and hardest track. Opens at level 25."
 };
 export const TPL = [
 [
@@ -2296,10 +2319,6 @@ export const TPL = [
 "{x} m · ✦ {x} · Record {x} m · {x}"
 ],
 [
-"🔒 Sube al podio en la {x}",
-"🔒 Finish on the podium in the {x}"
-],
-[
 "Tu récord: {x} · {x}.º lugar",
 "Your record: {x} · {x} place"
 ],
@@ -2464,6 +2483,10 @@ export const TPL = [
 "{x} · tap to preview"
 ],
 [
+"¡Subiste a nivel {x}!",
+"You reached level {x}!"
+],
+[
 "Desafío {x} superado",
 "Challenge {x} cleared"
 ],
@@ -2590,6 +2613,10 @@ export const TPL = [
 [
 "💎 {x} · te faltan {x}",
 "💎 {x} · you need {x} more"
+],
+[
+"Desde el nivel {x}",
+"From level {x}"
 ],
 [
 "{x}/30 miembros ·",

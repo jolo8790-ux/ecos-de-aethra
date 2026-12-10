@@ -3,6 +3,7 @@
 // echan humo y fuego, y al quedarse sin vida estallan en pedazos y vuelven a salir.
 // Contra la CPU o en línea (sala pública o con código): cada uno decide sobre su vehículo; quien dispara avisa
 // del golpe y el dueño del vehículo golpeado se resta la vida.
+import { raceXP } from './nivel.js';
 import * as THREE from 'three';
 import { offerDouble, offerChest } from './rewards.js';
 import { t as i18t } from './i18n.js';
@@ -1989,6 +1990,7 @@ export class Derby {
     $('raceEnd').classList.remove('hidden'); document.body.classList.add('raceover'); C.audio.play(place <= 3 ? 'unlock' : 'checkpoint'); if (place === 1) setTimeout(() => this._say('campeon', null, null, 5), 600); if (C.track) { C.track('dgame'); if (place === 1) C.track('dwin'); }
     offerChest(this.net ? 0 : place, C, C.getSave());
     offerDouble(this.net ? 0 : rew, n => { C.addEcos(n); C.save && C.save(); }); // anuncio con premio: ×2 Monedas
+    try { if (C.addXP) { const h = C.addXP(raceXP(place, sorted.length)); if (h) $('raceEndSub').insertAdjacentHTML('beforeend', h); } } catch (e) { console.warn('nivel', e); }
     try { C.addEcos(rew); if (place <= 2 && C.addGems) setTimeout(() => C.addGems([2, 1][place - 1], 'podio en Destrucción'), 1800); const sv = C.getSave(); if (sv) { const d = sv.derby = sv.derby || {}; d.games = (d.games || 0) + 1; d.kills = (d.kills || 0) + this.me.kills; if (place === 1) d.wins = (d.wins || 0) + 1; C.save && C.save(); } } catch (e) {}
     { let row = $('replayRow'); if (!row) { row = document.createElement('div'); row.id = 'replayRow'; row.className = 'arenaRow'; const L = $('raceEndList'); L.parentNode.insertBefore(row, L.nextSibling); }
       row.innerHTML = this.best ? `<button class="btn small" id="bReplay">▶ Ver mi mejor jugada</button><button class="btn alt small" id="bReplayRec">🎬 Guardar como video</button>` : ''; row.classList.toggle('hidden', !this.best);
@@ -2018,6 +2020,7 @@ export class Derby {
     $('raceEndList').innerHTML = sorted.slice(0, 10).map((c, k) => `<li class="${c.you ? 'me' : ''}"><b>${k < 3 ? ['🥇', '🥈', '🥉'][k] : (k + 1) + '.º'}</b> <span>${esc(c.name)}</span> <em>💥 ${c.kills} · ✖ ${c.deaths}</em></li>`).join('');
     $('bRaceAgain').classList.add('hidden'); offerDouble(0); offerChest(0);
     $('raceEnd').classList.remove('hidden'); document.body.classList.add('raceover'); C.audio.play(place <= 3 ? 'unlock' : 'checkpoint'); if (place === 1) setTimeout(() => this._say('campeon', null, null, 5), 600);
+    try { if (C.addXP) { const h = C.addXP(raceXP(place, sorted.length)); if (h) $('raceEndSub').insertAdjacentHTML('beforeend', h); } } catch (e) { console.warn('nivel', e); }
     try { C.addEcos(rew); if (place <= 2 && C.addGems) setTimeout(() => C.addGems([2, 1][place - 1], 'podio en Destrucción'), 1800); const sv = C.getSave(); if (sv) { const d = sv.derby = sv.derby || {}; d.games = (d.games || 0) + 1; d.kills = (d.kills || 0) + me.kills; if (place === 1 && me.kills > 0) d.wins = (d.wins || 0) + 1; C.save && C.save(); } } catch (e) {}
     if (this.played > 45) this.submit(me.kills, me.deaths).then(r => { const el = $('derbyRank'); if (el) el.innerHTML = r && r.ok ? `Ranking de la semana: <b>${r.rank}.º general</b> · ${r.rankZona}.º en ${esc(r.zonaNombre || '')} · llevas 💥 ${r.kills} en ${r.rondas} ${r.rondas === 1 ? 'ronda' : 'rondas'}` : 'No se pudo enviar al ranking'; });
   }

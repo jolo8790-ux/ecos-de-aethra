@@ -30,7 +30,7 @@ export function addFuel(sv, k) { const f = fuelOf(sv); f.n = Math.min(FUEL.max, 
 
 // cuánto cuesta lo elegido en el menú de carreras
 // eventos 2 · copas especiales 3 · las copas más difíciles y el torneo 5
-const HARD = ['tormenta', 'leyenda'];
+const HARD = ['tormenta', 'leyenda', 'corona'];
 export function fuelCost(mode, cup) {
   if (mode === 'evento') return 2;
   if (mode === 'torneo') return 5;

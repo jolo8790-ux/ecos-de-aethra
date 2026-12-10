@@ -6,6 +6,7 @@ import { offerDouble, offerChest } from './rewards.js';
 import * as THREE from 'three';
 import { t as i18t } from './i18n.js';
 import { santaHat } from './navidad.js';
+import { raceXP } from './nivel.js';
 import { createCharacter, recolor } from './characters.js';
 import { HEROES, heroById, heroLook, heroUnlocked } from './heroes.js';
 import { prop, hasProp } from './props.js';
@@ -217,6 +218,35 @@ export const TRACKS = {
     reward: [220, 132, 88, 55],
     feat: { ramps: [0.31, 0.62, 0.88], tunnels: [[0.42, 0.49]], bridges: [[0.66, 0.74]] },
     theme: { tunnel: 0x3a4a5a, tunnelGlass: true, cable: 0x6affc8, road: 'neon', curb: ['#6affc8', '#0a1a24'], side: 0x1a2a34, rail: 0x6affc8, post: 0x2a3a44, pile: 0x1a2a34, banner: '◆  BASE DE LOS OVNIS  ◆', decor: 'ovni', palette: { top: 0x2a4a4a, side: 0x1a2a34 } },
+  },
+  // exclusivas por nivel (Copa Élite y Desafío Corona): se abren al llegar al nivel
+  dorada: {
+    atajo: 'riesgo',
+    name: 'Avenida Dorada', short: 'Avenida Dorada', icon: '🎖', lvl: 10,
+    desc: 'Mármol y oro al atardecer: la pista de los que ya saben correr. Solo se abre desde el nivel 10.',
+    w: 13,
+    p: [[0, 0, 0.0], [55, 0, 2.1], [101, 9, 4.3], [115, 41, 6.2], [110, 92, 9.1], [103, 138, 11.9], [74, 161, 13.4], [18, 164, 14.3], [-37, 164, 11.3], [-87, 155, 8.8], [-109, 129, 7.1], [-87, 109, 5.8], [-28, 109, 3.7], [14, 99, 2.4], [20, 75, 2.8], [-18, 57, 4.2], [-87, 55, 6.8], [-110, 35, 4.9], [-94, 4, 3.2], [-46, -5, 1.1]],
+    boosts: [0.07, 0.225, 0.59, 0.91], items: [0.15, 0.43, 0.7],
+    sky: { top: 0xff8a3a, bottom: 0xffe6a0, fog: 0xffd8a0, fogNear: 100, fogFar: 340 },
+    light: { hemiSky: 0xfff0c8, hemiGround: 0xa07a3a, sun: 0xffd890 },
+    water: { y: -30, color: 0xffe8b0 },
+    reward: [220, 132, 88, 55],
+    feat: { ramps: [0.22, 0.6], tunnels: [[0.4, 0.47]], bridges: [[0.7, 0.8]] },
+    theme: { tunnel: 0xf8e8c0, tunnelGlass: true, cable: 0xd8a030, road: 'marble', curb: ['#ffffff', '#f2b92a'], side: 0xf0e0b8, rail: 0xffd24a, post: 0xc89a3a, pile: 0xf0e0b8, banner: '◆  AVENIDA DORADA  ◆', decor: 'nubes', palette: { top: 0xfff4d8, side: 0xe8c880 } },
+  },
+  corona: {
+    atajo: 'llave',
+    name: 'Corona Estelar', short: 'Corona Estelar', icon: '👑', lvl: 25,
+    desc: 'Entre estrellas y faroles violetas, la pista más alta y difícil. Solo se abre desde el nivel 25.',
+    w: 13,
+    p: [[0, 0, 0], [54, 0, 2.9], [103, 10, 5.2], [119, 40, 7.2], [92, 64, 9.0], [49, 81, 9.6], [39, 104, 7.8], [75, 129, 4.9], [86, 161, 2.8], [80, 194, 0.9], [56, 222, -1.2], [21, 237, -0.6], [-21, 237, 0.9], [-56, 222, 3.4], [-80, 194, 6.0], [-86, 161, 9.0], [-75, 129, 11.7], [-39, 104, 9.1], [-49, 81, 7.6], [-92, 64, 4.9], [-119, 40, 3.0], [-103, 10, 1.9], [-54, 0, 1.0]],
+    boosts: [0.08, 0.22, 0.6, 0.91], items: [0.16, 0.45, 0.72],
+    sky: { top: 0x0a0428, bottom: 0x5a1a7a, fog: 0x2a0a40, fogNear: 60, fogFar: 260 },
+    light: { hemiSky: 0xc08aff, hemiGround: 0x2a0a3a, sun: 0xffb8ff },
+    water: { y: -18, color: 0x3a1a6a },
+    reward: [260, 156, 104, 65],
+    feat: { ramps: [0.215, 0.78], tunnels: [[0.44, 0.52]], bridges: [[0.62, 0.7]] },
+    theme: { tunnel: 0x4a2a6a, cable: 0x8a5aff, road: 'marble', curb: ['#ffe27a', '#9a4ae0'], side: 0x3a2050, rail: 0xc08aff, post: 0x4a2a6a, pile: 0x2a1a3a, banner: '◆  CORONA ESTELAR  ◆', decor: 'faroles', palette: { top: 0x4a3a6a, side: 0x2a1a3a } },
   },
 };
 export const RACE_LAPS = [3, 5];
@@ -1510,6 +1540,7 @@ export class Race {
     try {
       if (C.track) { C.track('rplay'); if (p === 1) C.track('rwin'); if (p <= 3) C.track('rpod'); }
       C.addEcos(rew); if (p <= 2 && C.addGems && !this.opts.cup) setTimeout(() => C.addGems([2, 1][p - 1], 'podio'), 1800); // las copas dan sus Gemas al final
+      if (C.addXP) { const h = C.addXP(raceXP(p, this.racers.length, { duelWin: !!this.opts.duel && p === 1, cup: !!this.opts.cup })); if (h) $('raceEndSub').insertAdjacentHTML('beforeend', h); }
       const sv = C.getSave();
       if (sv) {
         sv.race = sv.race || {}; const key = recKey(this.opts.track, this.laps);

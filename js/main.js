@@ -39,6 +39,7 @@ import { Showroom } from './showroom.js';
 import { thumbInto } from './thumbs.js';
 import { trailModel } from './tienda.js';
 import { openAlbum, albumOf } from './cartas.js';
+import { lvOf, addXP as addXPsv, badgeHTML, showLevelUps, medalImg } from './nivel.js';
 import { kartPartThumb } from './kartparts.js';
 import { preloadParts, partReady, PART_IDS, DERBY_PARTS, onPartLoaded } from './partmodels.js';
 import { newSave, loadSave, peekSave, getSlot, setSlot, SLOTS, freeSlot, listSaves, writeSlot, deleteSave, writeSave as writeSaveRaw, loadSettings, writeSettings, exportCode, importCode } from './save.js';
@@ -3213,7 +3214,7 @@ const race = new Race({
   charLib: () => charLib, getSave: () => save, save: () => { if (save) writeSave(save); }, unlocksAfter: () => save ? newUnlocks(save) : [], fuelRoll: R => fuelRollFor(R), fuelPick: () => { if (!save) return 0; addFuel(save, 1); adsToday(save, 'bidonPista').n++; writeSave(save); return fuelOf(save).n; },
   onFinish: () => { if (!maybeProtect('carrera')) maybeAskOpinion('carrera'); }, onBets: R => settleBets(R), openGeneral: () => openGeneral(),
   onError: (where, e) => { reportError('carrera:' + where, e); const el = $('raceErr'); if (!el) return; $('raceErrMsg').textContent = 'Algo falló en la carrera. Ya nos llegó el aviso.'; el.classList.remove('hidden'); },
-  addEcos: n => { addEcos(n); if (save) writeSave(save); }, addGems: (n, why) => addGems(n, why),
+  addEcos: n => { addEcos(n); if (save) writeSave(save); }, addGems: (n, why) => addGems(n, why), addXP: n => gainXP(n),
   loadRaceZone(Z) {
     if (flyover) flyover = null; document.body.classList.remove('cine');
     zone = Z; player.inSub = false; player.swimming = false; clearSeaFx(); audio.surface = 'wood';
@@ -3235,7 +3236,7 @@ const derby = new Derby({
   scene, camera, world, audio, music, input, player, toast, renderer,
   charLib: () => charLib, getSave: () => save, save: () => { if (save) writeSave(save); },
   onFinish: () => { if (!maybeProtect('arena')) maybeAskOpinion('arena'); }, onError: (where, e) => reportError(where, e),
-  addEcos: n => { addEcos(n); if (save) writeSave(save); }, addGems: (n, why) => addGems(n, why),
+  addEcos: n => { addEcos(n); if (save) writeSave(save); }, addGems: (n, why) => addGems(n, why), addXP: n => gainXP(n),
   loadRaceZone: Z => race.ctx.loadRaceZone(Z), track: (ev, n) => trackStat(ev, n),
 });
 const raceUI = { track: 'puerto', laps: 3, rivals: 5, from: 'title', who: 'cpu', code: '', mode: 'suelta', cupId: 'brisa', vehicle: 'monstruo', dWho: 'cpu', dBots: 5, dArena: 'chatarreria', dMode: 'clasico' };
@@ -3288,6 +3289,9 @@ const CUPS = [
   { id: 'volcan', name: 'Copa Volcán', icon: '🌋', tracks: ['forja', 'canon', 'cloaca', 'circo', 'engranajes'], reward: [850, 510, 310], lock: 'cristal', skill: 1.05, note: 'Rivales más rápidos.' },
   { id: 'tormenta', name: 'Copa Tormenta', icon: '⚡', tracks: ['puerto', 'ovni', 'sombras', 'bosque', 'glaciar'], reward: [1000, 600, 360], lock: 'volcan', skill: 1.07, note: 'Rivales muy rápidos.' },
   { id: 'leyenda', name: 'Copa Leyenda', icon: '👑', tracks: ['cumbre', 'ovni', 'sombras', 'forja', 'vidrio', 'engranajes'], reward: [1400, 840, 500], lock: 'tormenta', skill: 1.1, note: 'Seis carreras contra los mejores pilotos del mundo.' },
+  // exclusivas por nivel: hay que subir de nivel para entrar; estrenan pistas que solo se corren aquí
+  { id: 'elite', name: 'Copa Élite', icon: '🎖', tracks: ['dorada', 'cumbre', 'engranajes', 'faroles'], reward: [1100, 660, 400], lvl: 10, skill: 1.06, note: 'Exclusiva desde el nivel 10. Estrena la Avenida Dorada, una pista que solo se corre aquí.' },
+  { id: 'corona', name: 'Desafío Corona', icon: '👑', tracks: ['corona', 'dorada', 'ovni', 'sombras', 'cumbre'], reward: [1800, 1080, 650], lvl: 25, skill: 1.12, note: 'Exclusivo desde el nivel 25. Estrena la Corona Estelar y los rivales corren como nunca.' },
 ];
 // ---------- Misiones: duelos uno contra uno contra un villano ----------
 // El villano lleva uno de los mejores karts, no necesita cajas y, cuando te adelanta, siembra bombas.
@@ -3309,7 +3313,8 @@ const duelOk = (sv, D) => !D.lock || !!(((sv.race || {}).duels || {})[D.lock]);
 function startDuel(D) { raceUI.duelId = D.id; (derby.endPreview(), race).start({ track: D.track, laps: 3, rivals: 1, from: raceUI.from, duel: D }); }
 // mejor puesto en una copa: lo guardado en la carrera o, si faltara, el trofeo de la vitrina (así nadie pierde lo que ganó)
 const cupMedal = (sv, id) => { const a = ((sv.race || {}).cups || {})[id]; let m = a >= 1 && a <= 3 ? a : 0; try { for (const T of trophiesOf(sv)) if (T.k === id && T.m >= 1 && T.m <= 3 && (!m || T.m < m)) m = T.m; } catch (e) {} return m || a; };
-const cupOk = (sv, C) => !C.lock || cupMedal(sv, C.lock) <= 3;
+const cupLvLock = (sv, C) => !!C.lvl && (!sv || lvOf(sv).lv < C.lvl); // exclusivas: desde cierto nivel
+const cupOk = (sv, C) => !cupLvLock(sv, C) && (!C.lock || cupMedal(sv, C.lock) <= 3);
 const medalOf = p => p === 1 ? 'oro' : p === 2 ? 'plata' : p === 3 ? 'bronce' : '';
 function newCup(C, event = null) {
   const pool = DRIVERS.filter(d => d.id !== 'hero' && !String(d.lock || '').startsWith('ev_') && d.id !== (garageOf(save).driver || 'gato')).map(d => d.id).sort(() => Math.random() - 0.5);
@@ -3389,7 +3394,7 @@ function endRacePreview() {
   if (F.zone === save.zone) { player.teleport(F.pos.x, F.pos.y, F.pos.z, F.facing); cam.snap && cam.snap(player); }
   state = st;
 }
-function refreshRaceMenu() { refreshRaceMenu0(); try { fuelUI(); } catch (e) { console.warn('gasolina', e); } }
+function refreshRaceMenu() { refreshRaceMenu0(); try { fuelUI(); } catch (e) { console.warn('gasolina', e); } try { if (save) $('raceLv').innerHTML = badgeHTML(save, { bar: true }); } catch (e) { console.warn('nivel', e); } }
 // bidones en la pista: solo en algunas carreras (y nunca en la de práctica), en una vuelta, un tramo y un carril al azar.
 // Tope por día para que no se pueda juntar gasolina sin fin; si el tanque está lleno no aparecen.
 function fuelRollFor(R) {
@@ -3399,6 +3404,13 @@ function fuelRollFor(R) {
   for (let k = 0; k < 12; k++) { f = 0.08 + Math.random() * 0.84; if (items.every(x => Math.abs(x - f) > 0.05)) break; } // lejos de las filas de cajas
   const side = Math.random() < 0.5 ? -1 : 1, lat = side * (0.45 + Math.random() * 0.35); // cerca de un borde: hay que ir a buscarlo
   return { lap: Math.floor(Math.random() * Math.max(1, R.laps)), f, lat, sky: !!R.track.sky && Math.random() < 0.35 };
+}
+// nivel del jugador: suma XP, entrega los premios de cada nivel nuevo y muestra la ventana (después de los resultados)
+function gainXP(n) {
+  if (!save || isAutoMode() || !n) return '';
+  const ups = addXPsv(save, n, r => { addEcos(r.coins); if (r.gems) addGemsSv(save, r.gems); if (r.packs) albumOf(save).packs += r.packs; });
+  writeSave(save); if (ups.length) setTimeout(() => showLevelUps(ups, audio, () => refreshRaceMenu()), 1400);
+  return `<div class="raceUnl lvLine">${badgeHTML(save, { bar: true, cls: 'inEnd' })} <b class="lvGain">+${n} XP</b></div>`;
 }
 // gasolina: cartel en el menú y costo en el botón cuando el modo elegido la gasta
 const fuelCostNow = () => fuelCost(raceUI.mode, raceUI.mode === 'copa' ? CUPS.find(c => c.id === raceUI.cupId) || CUPS[0] : null);
@@ -3437,8 +3449,10 @@ function refreshRaceMenu0() { try { desDot(); } catch (e) {} $('raceDModeLbl').c
       const row = document.createElement('div'); row.className = 'trackRow'; tb.appendChild(row);
       for (const C of CUPS) { const ok = cupOk(sv, C), med = cupMedal(sv, C.id), b = document.createElement('button');
         b.className = 'trackCard' + (raceUI.cupId === C.id ? ' sel' : '') + (ok ? '' : ' locked');
-        b.innerHTML = `<span class="ic">${ok ? (med === 1 ? '🥇' : med === 2 ? '🥈' : med === 3 ? '🥉' : C.icon) : '🔒'}</span><b>${C.name}</b><small>${ok ? `${C.tracks.length} carreras` : `Sube al podio en la ${CUPS.find(x => x.id === C.lock).name}`}</small>`;
-        b.onclick = () => { if (!ok) { audio.play('powerFail'); toast(`🔒 Sube al podio en la ${CUPS.find(x => x.id === C.lock).name}`); return; } raceUI.cupId = C.id; audio.play('uiMove'); refreshRaceMenu(); };
+        const lvL = cupLvLock(sv, C), why = lvL ? `Desde el nivel ${C.lvl}` : C.lock ? `Sube al podio en la ${CUPS.find(x => x.id === C.lock).name}` : '';
+        if (C.lvl) b.classList.add('lvCup');
+        b.innerHTML = `<span class="ic">${ok ? (med === 1 ? '🥇' : med === 2 ? '🥈' : med === 3 ? '🥉' : C.icon) : lvL ? `<img class="cupMed" src="${medalImg(C.lvl)}" alt="">` : '🔒'}</span><b>${C.name}</b><small>${ok ? `${C.tracks.length} carreras` : why}</small>${C.lvl ? `<em class="lvTag"><span>Exclusiva</span> · <span>Nv</span> ${C.lvl}</em>` : ''}`;
+        b.onclick = () => { if (!ok) { audio.play('powerFail'); toast(`🔒 ${why}`); return; } raceUI.cupId = C.id; audio.play('uiMove'); refreshRaceMenu(); };
         row.appendChild(b); }
       const C = CUPS.find(c => c.id === raceUI.cupId) || CUPS[0], med = cupMedal(sv, C.id);
       tb.insertAdjacentHTML('beforeend', `<div class="raceCard"><span class="ic">🏆</span><div><b>${C.name}</b><small>${C.tracks.map(t => TRACKS[t].short).join(' → ')}. ${C.note ? C.note + ' ' : ''}Puntos por carrera: 10, 8, 6, 5, 4, 3, 2, 1. Los tres primeros de la general suben al podio. Premios: ${C.reward.map(r => '✧ ' + r).join(' · ')}.</small><em>${med ? `Tu mejor resultado: ${med}.º lugar` : 'Aún sin trofeo en esta copa'}</em></div></div>`);
@@ -3461,10 +3475,11 @@ function refreshRaceMenu0() { try { desDot(); } catch (e) {} $('raceDModeLbl').c
   const tb = $('raceTracks'); tb.innerHTML = '';
   const row = document.createElement('div'); row.className = 'trackRow'; tb.appendChild(row);
   for (const [id, TT] of Object.entries(TRACKS)) {
-    const locked = TT.lock && !retoOk(sv, TT.lock), b = document.createElement('button');
+    const lvL = TT.lvl && (!sv || lvOf(sv).lv < TT.lvl), locked = lvL || (TT.lock && !retoOk(sv, TT.lock)), b = document.createElement('button');
     b.className = 'trackCard' + (raceUI.track === id ? ' sel' : '') + (locked ? ' locked' : '');
-    b.innerHTML = `<span class="ic">${locked ? '🔒' : TT.icon}</span>${locked ? '' : trackSvg(TT, 'trkMini')}<b>${locked ? '???' : TT.short}</b>${locked ? `<small>${RETOS[TT.lock].text}</small>` : ''}`;
-    b.onclick = () => { if (locked) { audio.play('powerFail'); toast(`🔒 ${RETOS[TT.lock].text}`); return; } raceUI.track = id; audio.play('uiMove'); refreshRaceMenu(); };
+    const why = lvL ? `Desde el nivel ${TT.lvl}` : locked ? RETOS[TT.lock].text : '';
+    b.innerHTML = `<span class="ic">${lvL ? `<img class="cupMed" src="${medalImg(TT.lvl)}" alt="">` : locked ? '🔒' : TT.icon}</span>${locked ? '' : trackSvg(TT, 'trkMini')}<b>${locked && !lvL ? '???' : TT.short}</b>${locked ? `<small>${why}</small>` : ''}`;
+    b.onclick = () => { if (locked) { audio.play('powerFail'); toast(`🔒 ${why}`); return; } raceUI.track = id; audio.play('uiMove'); refreshRaceMenu(); };
     row.appendChild(b);
   }
   { const selB = row.querySelector('.sel'); if (selB) requestAnimationFrame(() => { const a = selB.getBoundingClientRect(), r = row.getBoundingClientRect(); row.scrollLeft += (a.left + a.width / 2) - (r.left + r.width / 2); }); }
@@ -4170,7 +4185,7 @@ function lobbyOptsFill() {
   const sv = save, G = garageOf(sv), N = lobby.net, iAmHost = !!(N && lobbyHostId() === N.me), esc = x => String(x).replace(/[<>&"]/g, '');
   const host = !iAmHost && N ? N.peers().find(p => p.id === lobbyHostId()) : null, hs = iAmHost ? { tr: raceUI.track, lp: raceUI.laps, cpu: raceUI.rivals } : (host && host.pres && host.pres.hs) || { tr: raceUI.track, lp: raceUI.laps, cpu: raceUI.rivals };
   const key = JSON.stringify([iAmHost, hs, G.kart, G.driver, G.owned.length]); if (lobby.optsKey === key) return; lobby.optsKey = key; lobby.optsHost = iAmHost;
-  const tracks = Object.entries(TRACKS).filter(([id, T]) => iAmHost ? !(T.lock && !retoOk(sv, T.lock)) : id === hs.tr);
+  const tracks = Object.entries(TRACKS).filter(([id, T]) => iAmHost ? !(T.lock && !retoOk(sv, T.lock)) && !(T.lvl && (!sv || lvOf(sv).lv < T.lvl)) : id === hs.tr);
   const tCards = tracks.map(([id, T]) => `<button class="lsCard${id === hs.tr ? ' on' : ''}" data-tr="${id}"${iAmHost ? '' : ' disabled'}>${trackSvg(T, 'trkMini')}<small>${esc(T.icon + ' ' + (T.short || T.name))}</small></button>`).join('');
   const step = (k, lab, v, txt, min, max) => `<div class="lsStep"><span>${lab}</span>${iAmHost ? `<button data-st="${k}" data-d="-1"${v <= min ? ' disabled' : ''}>−</button>` : ''}<b>${txt}</b>${iAmHost ? `<button data-st="${k}" data-d="1"${v >= max ? ' disabled' : ''}>+</button>` : ''}</div>`;
   const karts = KARTS.filter(K => G.owned.includes(K.id)).map(K => `<button class="lsCard${K.id === G.kart ? ' on' : ''}" data-k="${K.id}"><img src="${K.img || ''}" alt="" loading="lazy"><small>${esc(K.name)}</small></button>`).join('');

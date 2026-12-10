@@ -19,7 +19,7 @@ export const SECTIONS = [
   { id: 'objetos', name: 'Objetos' }, { id: 'navidad', name: 'Navidad', limited: 'navidad' },
 ];
 const UP = { bronce: 'plata', plata: 'oro', oro: 'diamante', diamante: 'diamante' };
-const TRACK_RAR = { puerto: 'bronce', bosque: 'bronce', glaciar: 'bronce', canon: 'plata', cloaca: 'plata', forja: 'plata', vidrio: 'plata', engranajes: 'oro', faroles: 'oro', cumbre: 'oro', circo: 'oro', sombras: 'diamante', ovni: 'diamante' };
+const TRACK_RAR = { puerto: 'bronce', bosque: 'bronce', glaciar: 'bronce', canon: 'plata', cloaca: 'plata', forja: 'plata', vidrio: 'plata', engranajes: 'oro', faroles: 'oro', cumbre: 'oro', circo: 'oro', sombras: 'diamante', ovni: 'diamante', dorada: 'oro', corona: 'diamante' };
 const ITEM_RAR = { nitro: 'bronce', bomba: 'bronce', cohete: 'plata', escudo: 'plata', nitro3: 'plata', guiado: 'oro', reloj: 'oro', rayo: 'diamante', estrella: 'diamante' };
 const shopRar = (x, cheap) => x.lock ? 'diamante' : x.gems ? 'oro' : (x.cost || 0) <= cheap ? 'bronce' : 'plata';
 let LIST = null;
