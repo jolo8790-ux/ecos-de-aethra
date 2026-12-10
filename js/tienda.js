@@ -163,7 +163,7 @@ function showPic(img, P) {
   if (P.gems) { thumbInto(img, 'gm:' + P.gems, () => pileModel('gema', [1, 3, 6, 10][P.gems - 1] || 1), { dir: [0.6, 0.7, 1], zoom: 1.05 }); return; }
 }
 // estela del turbo: una llama larga del color de la estela, con chispas
-function trailModel(color) {
+export function trailModel(color) {
   if (color === 'rainbow') color = 0xff7ab8;
   const g = new THREE.Group(), c = new THREE.Color(color), hot = c.clone().lerp(new THREE.Color(0xffffff), 0.55);
   const mat = (col, o) => new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.3, transparent: true, opacity: o, roughness: 0.4, depthWrite: false });

@@ -251,3 +251,13 @@ Diamante	Diamond
 Tienes	You have
 Todavía no tienes esta carta.	You don't have this card yet.
 No tienes sobres. Gana copas, misiones y eventos para conseguir más.	No packs left. Win cups, missions and events to get more.
+Destrucción	Destruction
+Piezas	Parts
+Estilo	Style
+Objetos	Items
+Navidad	Christmas
+Edición limitada	Limited edition
+Edición limitada de Navidad: solo sale en sobres mientras dura el evento.	Christmas limited edition: only found in packs while the event lasts.
+Edición limitada: estas cartas salen en los sobres solo mientras dura el evento.	Limited edition: these cards only appear in packs while the event lasts.
+Edición limitada: el evento terminó. Volverán a salir la próxima vez.	Limited edition: the event is over. They'll be back next time.
+Estela	Trail

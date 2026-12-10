@@ -37,6 +37,7 @@ import { initNavidad, xmasSeason } from './navidad.js';
 const KD = true; document.body.classList.add('kd'); // Kart Destruction: solo carreras y destrucción (sin la aventura) // adornos de temporada (se pueden apagar en Ajustes)
 import { Showroom } from './showroom.js';
 import { thumbInto } from './thumbs.js';
+import { trailModel } from './tienda.js';
 import { openAlbum, albumOf } from './cartas.js';
 import { kartPartThumb } from './kartparts.js';
 import { preloadParts, partReady, PART_IDS, DERBY_PARTS, onPartLoaded } from './partmodels.js';
@@ -3938,10 +3939,17 @@ function cardArt(c, img, big) {
   const W = big ? 380 : 240, H = big ? 420 : 265; // casi del mismo formato que el recuadro de la carta
   if (c.kind === 'kart') { const K = kartById(c.ref); if (!hasProp(K.model)) { img.src = 'assets/karts/' + K.id + '.jpg'; img.classList.add('ok', 'flat'); return; }
     return thumbInto(img, 'card:' + c.id + ':' + W, () => makeKart(K.id).kart, { dir: [0.95, 0.5, 1.25], zoom: 1.05, w: W, h: H }); }
+  if (c.kind === 'part') { const pid = (PART_IDS[c.cat] || {})[c.ref]; if (pid && !partReady(pid)) preloadParts([pid]).then(() => { if (img.isConnected) cardArt(c, img, big); }); }
+  if (c.kind === 'part') return thumbInto(img, 'card:' + c.id + ':' + W + ':' + partReady((PART_IDS[c.cat] || {})[c.ref]), () => kartPartThumb(c.cat, c.ref), { ...(c.cat === 'llantas' ? { dir: [1, 0.35, 0.5] } : c.cat === 'motor' ? { dir: [0.9, 0.7, 1.1] } : { dir: [0.7, 0.45, 1.2] }), zoom: 1.05, w: W, h: H });
+  if (c.kind === 'paint') return thumbInto(img, 'card:' + c.id + ':' + W + ':' + hasProp(kartById('velero').model), () => makeKart('velero', c.color ?? null).kart, { dir: [0.95, 0.5, 1.25], zoom: 1.05, w: W, h: H });
+  if (c.kind === 'trail') return thumbInto(img, 'card:' + c.id + ':' + W, () => trailModel(c.color), { dir: [0.3, 0.55, 1], zoom: 1.05, w: W, h: H });
+  if (c.kind === 'vehicle') { const V = VEHICLES.find(v => v.id === c.ref);
+    if (!(loadVehicleModelsDone() && DERBY_PARTS.every(partReady))) { img.src = 'assets/vehicles/' + V.id + '.webp'; img.classList.add('ok'); return; }
+    return thumbInto(img, 'card:' + c.id + ':' + W, () => buildVehicle(V, null, V.up).root, { dir: [0.95, 0.5, 1.25], zoom: 1.1, w: W, h: H }); }
   const D = DRIVERS.find(d => d.id === c.ref); if (!charLib) return;
   const kid = D.villain ? ({ vaelor: 'ecos', brumanegra: 'dragon', escarcha: 'espectro', sombra: 'sombra' })[D.id] || 'cohete' : (D.look && D.look.startsWith('gato') ? 'gatuno' : D.look && D.look.startsWith('perro') ? 'cohete' : D.look && D.look.startsWith('robot') ? 'tuerca' : 'velero');
   const kk = hasProp(kartById(kid).model) ? kid : 'velero';
-  thumbInto(img, 'card:' + c.id + ':' + W, () => { const k = makeKart(kk).kart, hx = window.__xmasHats; window.__xmasHats = false; try { seatDriver(k, charLib, driverLook(save, D.id), true); } finally { window.__xmasHats = hx; } return k; }, { dir: [0.45, 0.3, 1.3], focus: [0, 0.26, 0.05], zoom: 1.9, w: W, h: H });
+  thumbInto(img, 'card:' + c.id + ':' + W, () => { const k = makeKart(kk).kart, hx = window.__xmasHats; window.__xmasHats = !!c.xmas; /* la edición de Navidad lleva gorro; las demás, no */ try { seatDriver(k, charLib, driverLook(save, D.id), true); } finally { window.__xmasHats = hx; } return k; }, { dir: [0.45, 0.3, 1.3], focus: [0, 0.26, 0.05], zoom: 1.9, w: W, h: H });
 }
 const albumCtx = () => ({ save, writeSave: () => writeSave(save), audio, toast, art: cardArt, addCoins: n => addEcos(n), onClose: () => refreshRaceMenu() });
 $('bRaceAlbum').onclick = () => { if (!save) return; audio.play('ui'); albumOf(save); openAlbum(albumCtx()); };
