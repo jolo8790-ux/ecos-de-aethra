@@ -3214,7 +3214,7 @@ const race = new Race({
   charLib: () => charLib, getSave: () => save, save: () => { if (save) writeSave(save); }, unlocksAfter: () => save ? newUnlocks(save) : [], fuelRoll: R => fuelRollFor(R), fuelPick: () => { if (!save) return 0; addFuel(save, 1); adsToday(save, 'bidonPista').n++; writeSave(save); return fuelOf(save).n; },
   onFinish: () => { if (!maybeProtect('carrera')) maybeAskOpinion('carrera'); }, onBets: R => settleBets(R), openGeneral: () => openGeneral(),
   onError: (where, e) => { reportError('carrera:' + where, e); const el = $('raceErr'); if (!el) return; $('raceErrMsg').textContent = 'Algo falló en la carrera. Ya nos llegó el aviso.'; el.classList.remove('hidden'); },
-  addEcos: n => { addEcos(n); if (save) writeSave(save); }, addGems: (n, why) => addGems(n, why), addXP: n => gainXP(n),
+  addEcos: n => { addEcos(n); if (save) writeSave(save); }, addGems: (n, why) => addGems(n, why), addXP: n => gainXP(n), addPacks: n => addPacks(n),
   loadRaceZone(Z) {
     if (flyover) flyover = null; document.body.classList.remove('cine');
     zone = Z; player.inSub = false; player.swimming = false; clearSeaFx(); audio.surface = 'wood';
@@ -3236,7 +3236,7 @@ const derby = new Derby({
   scene, camera, world, audio, music, input, player, toast, renderer,
   charLib: () => charLib, getSave: () => save, save: () => { if (save) writeSave(save); },
   onFinish: () => { if (!maybeProtect('arena')) maybeAskOpinion('arena'); }, onError: (where, e) => reportError(where, e),
-  addEcos: n => { addEcos(n); if (save) writeSave(save); }, addGems: (n, why) => addGems(n, why), addXP: n => gainXP(n),
+  addEcos: n => { addEcos(n); if (save) writeSave(save); }, addGems: (n, why) => addGems(n, why), addXP: n => gainXP(n), addPacks: n => addPacks(n),
   loadRaceZone: Z => race.ctx.loadRaceZone(Z), track: (ev, n) => trackStat(ev, n),
 });
 const raceUI = { track: 'puerto', laps: 3, rivals: 5, from: 'title', who: 'cpu', code: '', mode: 'suelta', cupId: 'brisa', vehicle: 'monstruo', dWho: 'cpu', dBots: 5, dArena: 'chatarreria', dMode: 'clasico' };
@@ -3421,6 +3421,8 @@ function featUI() {
     el.classList.toggle('hidden', !featOpen(save, id)); el.classList.toggle('newFeat', featNew(save, id));
     if (!el.dataset.featHook) { el.dataset.featHook = '1'; el.addEventListener('click', () => { featSeen(id); el.classList.remove('newFeat'); }, true); } }
 }
+// sobres de cartas ganados jugando (copas, misiones, eventos, cofre, desafíos): devuelve la línea para la pantalla final
+function addPacks(n) { if (!save || isAutoMode() || !n) return ''; albumOf(save).packs += n; writeSave(save); return `<div class="raceUnl packLine">🃏 <span>+${n}</span> <span>${n > 1 ? 'sobres de cartas' : 'sobre de cartas'}</span> · <span>ábrelos en el Álbum</span></div>`; }
 // nivel del jugador: suma XP, entrega los premios de cada nivel nuevo y muestra la ventana (después de los resultados)
 function gainXP(n) {
   if (!save || isAutoMode() || !n) return '';
@@ -4008,7 +4010,7 @@ window.__prebake = async () => {
   await idle();
   return Object.keys(window.__thumbDump).length;
 };
-const albumCtx = () => ({ save, writeSave: () => writeSave(save), audio, toast, art: cardArt, addCoins: n => addEcos(n), onClose: () => refreshRaceMenu() });
+const albumCtx = () => ({ save, writeSave: () => writeSave(save), audio, toast, art: cardArt, addCoins: n => addEcos(n), addGems: n => addGemsSv(save, n), gems: () => gemsOf(save), spendGems: n => { if (gemsOf(save) < n) return false; save.gemas = gemsOf(save) - n; return true; }, onClose: () => refreshRaceMenu() });
 $('bRaceAlbum').onclick = () => { if (!save) return; audio.play('ui'); albumOf(save); openAlbum(albumCtx()); };
 // ---------- Comunidades ----------
 const comUI = { from: 'raceMenu', esc: null, com: undefined, lista: null, edit: false, q: '' };
@@ -4088,7 +4090,7 @@ function trackStat(ev, n = 1) {
   if (!save || isAutoMode()) return;
   try { const done = trackDaily(save, ev, n); if (!done.length) return;
     let k = 0; for (const c of done) { const I = infoOf(c); setTimeout(() => { addEcos(I.reward); toast(`🎯 Desafío cumplido: ${I.text} · +${I.reward} Monedas`); audio.play('unlock'); }, 2200 + k++ * 2600); }
-    if (done.allDone) setTimeout(() => { addGems(5, '¡los tres desafíos de hoy!', true); }, 2200 + k * 2600); // los tres: 5 Gemas (una razón para volver cada día)
+    if (done.allDone) setTimeout(() => { addGems(5, '¡los tres desafíos de hoy!', true); addPacks(1); toast('🃏 +1 sobre de cartas por los tres desafíos'); }, 2200 + k * 2600); // los tres: 5 Gemas (una razón para volver cada día)
     for (const t of pendingTiers(save)) { const T = SEASON_TIERS[t]; save.season.got.push(t); const I = tierInfo(T);
       if (T.type === 'ecos') addEcos(T.n); else if (T.type === 'gems') setTimeout(() => addGems(T.n, 'temporada', true), 400); else { const DG = derbyGarage(save); (DG.cos = DG.cos || []).push(T.type + ':' + T.id); }
       setTimeout(() => toast(`⭐ Temporada nivel ${t + 1}: ${I.t}`), 2200 + (k + 1) * 2600); }
@@ -4554,8 +4556,8 @@ function cupFinish(cup) {
   const st = race.cupStandings(), place = st.findIndex(x => x.id === 'me') + 1, rew = cup.reward[place - 1] || 40;
   race.showPodium();
   addEcos(rew); if (place <= 3) setTimeout(() => addGems(GEM_EARN.copa[place - 1], 'copa'), 1500);
-  let gift = ''; if (cup.hotrod && place === 1) { const G = garageOf(save), H = ['oxido', 'llamarada', 'menta'].find(k => !G.owned.includes(k));
-    if (H) { G.owned.push(H); gift = `<div class="raceUnl">🎁 ¡Te ganaste un hot rod: <b>${kartById(H).name}</b>! Ya está en tu Taller.</div>`; } else { addEcos(400); gift = '<div class="raceUnl">🎁 Ya tienes todos los hot rods: +400 Monedas extra</div>'; } } // las Gemas jugando tienen tope por día
+  let gift = place === 1 ? addPacks(2) : place <= 3 ? addPacks(1) : ''; if (cup.hotrod && place === 1) { const G = garageOf(save), H = ['oxido', 'llamarada', 'menta'].find(k => !G.owned.includes(k));
+    if (H) { G.owned.push(H); gift += `<div class="raceUnl">🎁 ¡Te ganaste un hot rod: <b>${kartById(H).name}</b>! Ya está en tu Taller.</div>`; } else { addEcos(400); gift += '<div class="raceUnl">🎁 Ya tienes todos los hot rods: +400 Monedas extra</div>'; } } // las Gemas jugando tienen tope por día
   const r = (save.race = save.race || {}); r.cups = r.cups || {}; if (!r.cups[cup.id] || place < r.cups[cup.id]) r.cups[cup.id] = place;
   trophiesOf(save); writeSave(save); const newT = place <= 3;
   if (newT) awardCup(cup, cup.event ? 'torneo' : cup.id, place).then(T => { const el = document.getElementById('cupTro'); if (el) el.innerHTML = T ? `🏆 Nuevo trofeo en tu vitrina: ${trophyLabel(T)}${T.l ? ' (sin conexión: queda solo en este dispositivo)' : ''}` : '🏆 No se pudo entregar el trofeo'; });

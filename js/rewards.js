@@ -53,8 +53,9 @@ export function offerChest(place, C, sv) {
     if (b.disabled) return; b.disabled = true; box.classList.add('open');
     const G = garageOf(sv), K = kartCfg(sv, G.kart), r = Math.random(), free = PAINTS.filter(p => p.cost && !p.gems && !p.lock && !K.paints.includes(p.id));
     let txt;
-    if (r < 0.2 && free.length) { const P = free[Math.floor(Math.random() * free.length)]; K.paints.push(P.id); txt = `🎨 Pintura ${P.name} para tu kart`; }
-    else if (r < 0.45) { const n = 2 + Math.floor(Math.random() * 4); C.addGems(n, 'cofre sorpresa'); txt = `💎 +${n} Gemas`; }
+    if (r < 0.2 && C.addPacks) { C.addPacks(1); txt = '🃏 +1 sobre de cartas'; }
+    else if (r < 0.38 && free.length) { const P = free[Math.floor(Math.random() * free.length)]; K.paints.push(P.id); txt = `🎨 Pintura ${P.name} para tu kart`; }
+    else if (r < 0.6) { const n = 2 + Math.floor(Math.random() * 4); C.addGems(n, 'cofre sorpresa'); txt = `💎 +${n} Gemas`; }
     else { const n = (place === 1 ? 80 : 50) + Math.floor(Math.random() * 7) * 10; C.addEcos(n); txt = `✧ +${n} Monedas`; }
     C.audio.play('unlock'); C.save && C.save();
     box.querySelector('small').textContent = txt; box.querySelector('b').textContent = '¡Te tocó!'; b.remove();

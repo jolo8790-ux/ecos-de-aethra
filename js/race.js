@@ -1562,6 +1562,7 @@ export class Race {
       if (C.track) { C.track('rplay'); if (p === 1) C.track('rwin'); if (p <= 3) C.track('rpod'); }
       C.addEcos(rew); if (p <= 2 && C.addGems && !this.opts.cup) setTimeout(() => C.addGems([2, 1][p - 1], 'podio'), 1800); // las copas dan sus Gemas al final
       if (C.addXP) { const h = C.addXP(raceXP(p, this.racers.length, { duelWin: !!this.opts.duel && p === 1, cup: !!this.opts.cup })); if (h) $('raceEndSub').insertAdjacentHTML('beforeend', h); }
+      if (C.addPacks && p === 1 && (this.opts.duel || this.opts.event)) { const h = C.addPacks(1); if (h) $('raceEndSub').insertAdjacentHTML('beforeend', h); } // misión o evento ganado: un sobre de cartas
       const sv = C.getSave();
       if (sv) {
         sv.race = sv.race || {}; const key = recKey(this.opts.track, this.laps);

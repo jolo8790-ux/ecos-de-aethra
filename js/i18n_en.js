@@ -1768,7 +1768,23 @@ export const EXACT = {
 "Corona Estelar": "Star Crown",
 "Mármol y oro al atardecer: la pista de los que ya saben correr. Solo se abre desde el nivel 10.": "Marble and gold at sunset: the track for those who know how to race. Opens at level 10.",
 "Entre estrellas y faroles violetas, la pista más alta y difícil. Solo se abre desde el nivel 25.": "Among stars and violet lanterns, the highest and hardest track. Opens at level 25.",
-"Se abrió en el menú:": "Unlocked in the menu:"
+"Se abrió en el menú:": "Unlocked in the menu:",
+"Completa el álbum de cartas": "Complete the card album",
+"Holográfica": "Holographic",
+"Comprar sobre": "Buy pack",
+"Sobre gratis": "Free pack",
+"+1 sobre": "+1 pack",
+"1 sobre": "1 pack",
+"¡Sección completa!": "Section complete!",
+"¡Álbum completo!": "Album complete!",
+"sobres": "packs",
+"Pintura Holográfica para todos tus karts": "Holographic paint for all your karts",
+"Álbum completo": "Album complete",
+"ábrelos en el Álbum": "open them in the Album",
+"🃏 +1 sobre de cartas por los tres desafíos": "🃏 +1 card pack for all three challenges",
+"1 sobre de cartas por los tres desafíos": "1 card pack for all three challenges",
+"🃏 +1 sobre de cartas": "🃏 +1 card pack",
+"1 sobre de cartas": "1 card pack"
 };
 export const TPL = [
 [

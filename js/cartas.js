@@ -5,6 +5,7 @@ import { KARTS, DRIVERS, PARTS, PAINTS, TRAILS, currentEvent } from './garage.js
 import { TRACKS, trackSvg } from './race.js';
 import { ARENAS, VEHICLES } from './derby.js';
 import { ITEMS } from './raceitems.js';
+import { adButton, adsToday, canAd } from './rewards.js';
 
 export const RAR = {
   bronce:   { n: 1, name: 'Bronce',   w: 52, dup: 10 },
@@ -48,6 +49,26 @@ export const cardById = id => cards().find(c => c.id === id);
 export function albumOf(sv) {
   if (!sv.cartas) sv.cartas = { own: {}, packs: 3, seen: [] }; // 3 sobres de bienvenida para estrenar el álbum
   const a = sv.cartas; a.own = a.own || {}; a.packs = a.packs || 0; a.seen = a.seen || []; return a;
+}
+export const PACK_GEMS = 10; // un sobre con Gemas
+// premios por completar: cada sección (Gemas y sobres) y el álbum entero (Gemas y la pintura Holográfica).
+// Las ediciones limitadas no cuentan para el álbum entero (no sería justo si alguien se perdió el evento).
+export function secReward(id) { const n = cards().filter(c => c.sec === id).length; return { gems: id === 'navidad' ? 60 : 15 + Math.round(n * 0.8), packs: 2 }; }
+export const FULL_REWARD = { gems: 250 };
+export function checkRewards(sv, give) {
+  const a = albumOf(sv), got = a.rew = a.rew || [], out = [];
+  for (const S of SECTIONS) {
+    if (got.includes('s:' + S.id)) continue;
+    if (cards().filter(c => c.sec === S.id).every(c => a.own[c.id])) { got.push('s:' + S.id); const r = secReward(S.id); give(r); out.push({ title: S.name, r }); }
+  }
+  if (!got.includes('full') && cards().filter(c => !c.limited).every(c => a.own[c.id])) {
+    got.push('full'); (sv.race = sv.race || {}).albumFull = true; give(FULL_REWARD); out.push({ title: 'Álbum completo', r: FULL_REWARD, full: true });
+  }
+  return out;
+}
+function rewardHTML(list) {
+  return list.map(x => `<div class="albRew ${x.full ? 'full' : ''}"><b>${x.full ? '🏆' : '✅'} ${x.full ? '<span>¡Álbum completo!</span>' : `<span>¡Sección completa!</span> ${x.title}`}</b>
+    <span>💎 +${x.r.gems}</span>${x.r.packs ? ` · <span>🃏 +${x.r.packs} <span>sobres</span></span>` : ''}${x.full ? ' · <span>🎨 <span>Pintura Holográfica para todos tus karts</span></span>' : ''}</div>`).join('');
 }
 export const ownedCount = sv => cards().filter(c => albumOf(sv).own[c.id]).length;
 
@@ -111,14 +132,23 @@ export function openAlbum(ctx) {
     const all = cards(), mine = all.filter(c => a.own[c.id]).length;
     ov.innerHTML = `<div class="albHead"><button class="btn alt small" id="albBack">◀ Volver</button>
         <div class="albTitle"><h2>Álbum de cartas</h2><div class="albProg"><i style="width:${(mine / all.length * 100).toFixed(1)}%"></i><b>${mine}/${all.length}</b></div></div>
-        <button class="btn ${a.packs ? '' : 'alt'} albPackBtn" id="albPack"><span class="albPackIc"></span><span>Abrir sobre</span> <b>${a.packs}</b></button></div>
+        <div class="albPackCol"><button class="btn ${a.packs ? '' : 'alt'} albPackBtn" id="albPack"><span class="albPackIc"></span><span>Abrir sobre</span> <b>${a.packs}</b></button>
+        <div class="albGet"><span id="albAd"></span><button class="btn alt small" id="albBuy"><span>Comprar sobre</span> · 💎 ${PACK_GEMS}</button></div></div></div>
+      ${a.rewNote ? `<div class="albRews">${a.rewNote}</div>` : ''}
       <div class="albTabs" id="albTabs">${SECTIONS.map(S => { const L = all.filter(c => c.sec === S.id), m = L.filter(c => a.own[c.id]).length;
         return `<button class="chipBtn ${S.id === sec ? 'on' : ''}" data-s="${S.id}"><span>${S.name}</span> <small>${m}/${L.length}</small></button>`; }).join('')}</div>
       ${SECTIONS.find(S => S.id === sec).limited ? `<p class="albLtd"><span>${inPool({ limited: SECTIONS.find(S => S.id === sec).limited }) ? 'Edición limitada: estas cartas salen en los sobres solo mientras dura el evento.' : 'Edición limitada: el evento terminó. Volverán a salir la próxima vez.'}</span></p>` : ''}
       <div class="albGrid">${all.filter(c => c.sec === sec).map(c => {
         const n = a.own[c.id] || 0, fresh = n && !a.seen.includes(c.id);
         return `<div class="albSlot">${cardHTML(c, { missing: !n })}${n > 1 ? `<span class="albX">x${n}</span>` : ''}${fresh ? '<span class="albNew">¡Nueva!</span>' : ''}</div>`; }).join('')}</div>`;
+    a.rewNote = ''; // el aviso de premio se muestra una sola vez
     ov.querySelector('#albBack').onclick = () => { ctx.audio.play('back'); closeAlbum(); ctx.onClose && ctx.onClose(); };
+    // sobre gratis viendo un anuncio (1 por día) y sobre con Gemas (dos toques para confirmar)
+    const adD = adsToday(sv, 'sobre'); if (canAd() && adD.n < 1) { const b = adButton({ label: 'Sobre gratis', done: '+1 sobre', onReward: () => { adD.n++; a.packs++; ctx.writeSave(); ctx.audio.play('unlock'); setTimeout(draw, 500); } }); if (b) { b.classList.add('small'); ov.querySelector('#albAd').appendChild(b); } }
+    const buy = ov.querySelector('#albBuy'); buy.onclick = () => {
+      if (!ctx.spendGems || !ctx.gems || ctx.gems() < PACK_GEMS) { ctx.audio.play('powerFail'); ctx.toast && ctx.toast('💎 No tienes Gemas suficientes'); return; }
+      if (buy.dataset.ok !== '1') { buy.dataset.ok = '1'; buy.innerHTML = `<span>¿Seguro? Toca otra vez para pagar</span> 💎 ${PACK_GEMS}`; return; }
+      if (ctx.spendGems(PACK_GEMS)) { a.packs++; ctx.writeSave(); ctx.audio.play('unlock'); draw(); } };
     ov.querySelector('#albPack').onclick = () => { if (!a.packs) { ctx.audio.play('powerFail'); ctx.toast && ctx.toast('No tienes sobres. Gana copas, misiones y eventos para conseguir más.'); return; } packShow(ctx, draw); };
     const tb = ov.querySelector('#albTabs'); tb.scrollLeft = tabX; tb.onscroll = () => { tabX = tb.scrollLeft; };
     ov.querySelectorAll('.albTabs button').forEach(b => b.onclick = () => { ctx.audio.play('ui'); sec = b.dataset.s; draw(); });
@@ -151,6 +181,8 @@ function zoom(ctx, c, own) {
 function packShow(ctx, after) {
   const res = openPack(ctx.save); if (!res) return;
   const coins = res.reduce((s, r) => s + r.coins, 0); if (coins) ctx.addCoins(coins);
+  const rews = checkRewards(ctx.save, r => { if (r.gems) ctx.addGems(r.gems); if (r.packs) albumOf(ctx.save).packs += r.packs; });
+  albumOf(ctx.save).rewNote = rews.length ? rewardHTML(rews) : '';
   ctx.writeSave();
   const z = document.createElement('div'); z.id = 'cardZoom'; z.className = 'cardZoom packOpen';
   z.innerHTML = `<div class="packStage"><div class="kpack"><img src="assets/kd/logo_kd.webp" alt=""><span>Sobre de cartas</span><small>3</small></div>
@@ -163,7 +195,7 @@ function packShow(ctx, after) {
       const best = res.reduce((m, r) => Math.max(m, RAR[r.card.rar].n), 0);
       z.querySelector('.packStage').innerHTML = `<div class="packCards">${res.map((r, i) => `<div class="pcSlot" data-i="${i}"><div class="pcFlip"><div class="pcBack"><img src="assets/kd/logo_kd.webp" alt=""></div><div class="pcFront">${cardHTML(r.card)}</div></div>
           <div class="pcTag">${r.isNew ? '<b class="pcNew">¡Nueva!</b>' : `<span class="pcDup"><span>Repetida</span> +${r.coins} <span>Monedas</span></span>`}</div></div>`).join('')}</div>
-        <p class="packHint"><span>Toca cada carta para darla vuelta</span></p><div class="packBtns"><button class="btn alt small" id="pkDone">◀ Volver</button>${albumOf(ctx.save).packs ? `<button class="btn" id="pkMore"><span>Abrir otro</span> <b>${albumOf(ctx.save).packs}</b></button>` : ''}</div>`;
+        <p class="packHint"><span>Toca cada carta para darla vuelta</span></p>${rews.length ? `<div class="albRews">${rewardHTML(rews)}</div>` : ''}<div class="packBtns"><button class="btn alt small" id="pkDone">◀ Volver</button>${albumOf(ctx.save).packs ? `<button class="btn" id="pkMore"><span>Abrir otro</span> <b>${albumOf(ctx.save).packs}</b></button>` : ''}</div>`;
       z.querySelectorAll('.pcSlot').forEach(s => { const r = res[+s.dataset.i]; artInto(ctx, r.card, s);
         s.onclick = () => { if (s.classList.contains('open')) return; s.classList.add('open'); ctx.audio.play(RAR[r.card.rar].n >= 3 ? 'unlock' : 'ui'); if (r.card.rar === 'diamante') s.classList.add('wow'); }; });
       if (best >= 4) z.querySelector('.packCards').classList.add('hasDiamond');

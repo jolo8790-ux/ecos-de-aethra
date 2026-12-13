@@ -66,6 +66,7 @@ export const KARTS = [
 ];
 // retos para desbloquear (karts secretos, piezas y pilotos)
 export const RETOS = {
+  album_full: { text: 'Completa el álbum de cartas', ok: r => !!r.albumFull },
   wins1: { text: 'Gana una carrera', ok: r => (r.wins || 0) >= 1 },
   wins3: { text: 'Gana 3 carreras', ok: r => (r.wins || 0) >= 3 },
   wins5: { text: 'Gana 5 carreras', ok: r => (r.wins || 0) >= 5 },
@@ -192,6 +193,7 @@ export const PAINTS = [
   { id: 'estreno', name: 'Estreno', color: 0x8a4aff, cost: 0, lock: 'ev_lanzamiento8' }, { id: 'navidad', name: 'Navidad', color: 0xd8202a, cost: 0, lock: 'ev_navidad8' },
   { id: 'neon', name: 'Neón', color: 0x39ff88, cost: 0, lock: 'ev_neon6' }, { id: 'oro24', name: 'Oro de 24', color: 0xffb800, cost: 0, lock: 'ev_oro3' },
   { id: 'fantasma', name: 'Fantasma', color: 0xcfeeff, cost: 0, lock: 'ev_fantasma3' }, { id: 'magma', name: 'Magma', color: 0xff4a10, cost: 0, lock: 'ev_fuego6' },
+  { id: 'coleccion', name: 'Holográfica', color: 0xc8a8ff, cost: 0, lock: 'album_full' }, // premio por completar el álbum de cartas
 ];
 export const TRAILS = [
   { id: 'fuego', name: 'Fuego', color: 0xffa040, cost: 0 },
