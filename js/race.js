@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { t as i18t } from './i18n.js';
 import { santaHat } from './navidad.js';
 import { raceXP } from './nivel.js';
-import { skyEnv, shineKart, unshine, SkidMarks, TireSmoke, speedLines } from './gfx.js';
+import { skyEnv, shineKart, unshine, SkidMarks, TireSmoke, Sparks, makeFlare, isDay, glowTex, speedLines } from './gfx.js';
+import { HD } from './hd.js';
 import { createCharacter, recolor } from './characters.js';
 import { HEROES, heroById, heroLook, heroUnlocked } from './heroes.js';
 import { prop, hasProp } from './props.js';
@@ -794,9 +795,15 @@ class Track {
       const rows = b - a + 1; for (let i = 0; i < rows - 1; i++) for (let k = 0; k < seg; k++) { const p0 = i * (seg + 1) + k, p1 = p0 + seg + 1; idx.push(p0, p1, p0 + 1, p0 + 1, p1, p1 + 1); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
       const mat = TH.tunnelGlass ? new THREE.MeshStandardMaterial({ color: TH.tunnel, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.55, side: THREE.DoubleSide, emissive: 0x2a5a8a, emissiveIntensity: 0.25 })
-        : new THREE.MeshStandardMaterial({ color: TH.tunnel, roughness: 0.95, side: THREE.DoubleSide, flatShading: true });
+        : new THREE.MeshStandardMaterial({ color: TH.tunnel, roughness: 0.95, side: THREE.DoubleSide, flatShading: true, emissive: 0x6a4a2a, emissiveIntensity: 0.28 }); // adentro no queda negro: lo alumbran sus lámparas
+      // luces en el techo y manchas de luz cálida en el piso
+      { const lc = TH.tunnelGlass ? 0xc8ecff : 0xfff0c8, barM = new THREE.MeshBasicMaterial({ color: lc }), poolM = new THREE.MeshBasicMaterial({ map: glowTex(), color: TH.tunnelGlass ? 0x9fd8ff : 0xffc878, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending });
+        const barG = new THREE.BoxGeometry(0.45, 0.12, 2.4), poolG = new THREE.PlaneGeometry(hw * 1.5, 5.5); poolG.rotateX(-Math.PI / 2);
+        for (let i = a + 2; i < b - 1; i += 4) { const c = this.c[i], t = this.t[i], yaw = Math.atan2(t.x, t.z);
+          const bar = new THREE.Mesh(barG, barM); bar.position.set(c.x, c.y - 0.6 + R * 0.72 - 0.22, c.z); bar.rotation.y = yaw; root.add(bar);
+          const pool = new THREE.Mesh(poolG, poolM); pool.position.set(c.x, c.y + 0.07, c.z); pool.rotation.y = yaw; pool.renderOrder = 2; root.add(pool); } }
       const arch = new THREE.Mesh(g, mat); arch.receiveShadow = true; root.add(arch);
-      const rockM = new THREE.MeshStandardMaterial({ color: TH.tunnel, roughness: 1, flatShading: true, transparent: !!TH.tunnelGlass, opacity: TH.tunnelGlass ? 0.85 : 1 });
+      const rockM = new THREE.MeshStandardMaterial({ color: TH.tunnel, roughness: 1, flatShading: true, transparent: !!TH.tunnelGlass, opacity: TH.tunnelGlass ? 0.85 : 1, emissive: TH.tunnel, emissiveIntensity: TH.tunnelGlass ? 0 : 0.22 });
       for (let i = a + 4; i < b - 2; i += 9) { const c = this.c[i]; const rr = hw + 4 + Math.random() * 3, m = new THREE.Mesh(new THREE.IcosahedronGeometry(rr, 0), rockM); m.position.set(c.x, c.y + R * 0.72 + rr * 0.45 * 0.55, c.z); m.scale.set(1, 0.45, 1); m.rotation.y = Math.random() * 3; root.add(m); }
       const lamp = new THREE.MeshBasicMaterial({ color: 0xffd27a });
       for (let i = a + 3; i < b; i += 8) for (const sg of [-1, 1]) { const c = this.c[i], r = this.r[i], l = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), lamp); l.position.set(c.x + r.x * (hw + 0.9) * sg, c.y + 2.4, c.z + r.z * (hw + 0.9) * sg); root.add(l); }
@@ -1191,6 +1198,8 @@ export class Race {
     // gráficas: los karts reflejan el cielo de la pista (y en Alta, pintura con barniz); marcas de derrape en el piso
     this.gq = C.gfx ? C.gfx() : 'media';
     if (this.gq !== 'baja' && C.renderer && !window.__noShine) { try { const env = skyEnv(C.renderer, def.sky.top, def.sky.bottom, (def.light && def.light.hemiGround) || 0x5c6a50); for (const R of grid) shineKart(R.body, env, this.gq === 'alta'); } catch (e) { console.warn('reflejos', e); } }
+    this.sparks = this.gq !== 'baja' ? new Sparks(C.scene, this.gq === 'alta' ? 120 : 60) : null;
+    if (this.gq === 'alta' && isDay(def.sky)) makeFlare().then(f => { if (!this.active || this.flare) return; this.flare = f; C.scene.add(f); }).catch(() => {}); // destello del sol
     this.skid = this.gq !== 'baja' ? new SkidMarks(C.scene) : null; this.smoke = this.gq !== 'baja' ? new TireSmoke(C.scene, this.gq === 'alta' ? 90 : 45) : null; this._twoYou = grid.filter(q => q.you).length > 1; // pantalla dividida: sin líneas
     const T = this.track;
     grid.forEach((R, k) => {
@@ -1246,7 +1255,7 @@ export class Race {
       if (this.st >= INTRO + 4 * LIGHT_STEP + LIGHTS_OUT) { // ¡se apagan las luces! (al ritmo de la grabación de largada)
         this.phase = 'race'; this._wall0 = performance.now(); this.track.setLights(0); this._hudLights(-1); this._flash('¡FUERA!', '#7affa0'); if (!(C.audio.playBuf && C.audio.playBuf('kart/apagon', 1))) C.audio.play('go'); C.input.rumble(220, 0.8);
       }
-    } else this.clock += dt; if (this.smoke) this.smoke.update(dt);
+    } else this.clock += dt; if (this.smoke) this.smoke.update(dt); if (this.sparks) this.sparks.update(dt);
     const go = this.phase === 'race' || this.phase === 'end';
     if (this.net) this._netTick(dt);
     for (const R of this.racers) {
@@ -1376,7 +1385,7 @@ export class Race {
           R.pos.x -= r.x * sg * push; R.pos.z -= r.z * sg * push;
           const d = angD(R.yaw, Math.atan2(AL.t[R.ai].x, AL.t[R.ai].z)); if (Math.abs(d) > 0.12) R.yaw -= d * 0.35;
           if (T.kind === 'riesgo') { if ((R.wallT || 0) <= 0 && R.v > 6 && !((R.starT || 0) > 0)) { R.v *= 1 - 0.55 * (R.mods.trap ?? 1); R.spin = Math.max(R.spin || 0, 0.6 * (R.mods.trap ?? 1)); R.wallT = 0.8; if (R.you) { this._wallSfx(R); this._fx('trompo', R, 0.7, 'hurt'); this._flash('¡Al barro!', '#e8c890'); } } }
-          else if (R.v > 10 && (R.wallT || 0) <= 0) { R.v *= 1 - 0.2 * (R.mods.wall ?? 1); R.wallT = 0.4; if (R.you) this._wallSfx(R); }
+          else if (R.v > 10 && (R.wallT || 0) <= 0) { R.v *= 1 - 0.2 * (R.mods.wall ?? 1); R.wallT = 0.4; if (R.you) this._wallSfx(R); if (this.sparks) this.sparks.burst(R.pos.x, R.pos.y + 0.5, R.pos.z, 12); }
         }
         // trampas del atajo peligroso
         if (AL.traps) for (const tp of AL.traps) if (Math.abs(R.ai - tp.k) < 2 && Math.abs(AF.lat - tp.lat) < 1.3 && !((R.trapT || 0) > 0) && !((R.shieldT || 0) > 0) && !((R.starT || 0) > 0)) {
@@ -1404,7 +1413,7 @@ export class Race {
         const ty = Math.atan2(T.t[R.i].x, T.t[R.i].z), d = angD(R.yaw, ty);
         if (Math.abs(d) > 0.12) R.yaw -= d * 0.35;
         if (R.drift) R.dirty = true;
-        if (R.v > 10 && (R.wallT || 0) <= 0) { R.v *= 1 - 0.28 * (R.mods.wall ?? 1); R.wallT = 0.4; if (R.you) { this._wallSfx(R); this.ctx.input.rumble(90, 0.4); } }
+        if (R.v > 10 && (R.wallT || 0) <= 0) { R.v *= 1 - 0.28 * (R.mods.wall ?? 1); R.wallT = 0.4; if (R.you) { this._wallSfx(R); this.ctx.input.rumble(90, 0.4); } if (this.sparks) this.sparks.burst(R.pos.x, R.pos.y + 0.5, R.pos.z, 12); }
         R.lat = sg * lim;
       } else if (!T.tube && Math.abs(F.lat) > T.hw + 0.4) { R.pos.x -= T.r[R.i].x * Math.sign(F.lat) * (Math.abs(F.lat) - T.hw - 0.4); R.pos.z -= T.r[R.i].z * Math.sign(F.lat) * (Math.abs(F.lat) - T.hw - 0.4); }
       // rampa de nitro: solo con el nitro encendido se sube al carril colgante
@@ -1858,6 +1867,7 @@ export class Race {
     }
     const fov = 64 + clamp(R.v / MAXV, 0, 1.4) * 10 + (R.boostT > 0 ? 6 : 0);
     cam.fov += (fov - cam.fov) * damp(4, dt); cam.updateProjectionMatrix();
+    if (this.flare && R.you) this.flare.position.copy(cam.position).addScaledVector(HD.sunDir, 450);
     if (R.you) speedLines(R.done || this._twoYou ? 0 : R.boostT > 0 ? 0.6 : clamp((R.v / MAXV - 1.02) * 2.5, 0, 0.3)); // líneas de velocidad con el turbo
     this.fov = cam.fov;
   }
@@ -2068,7 +2078,7 @@ export class Race {
     this.active = false; this._engine(false); if (this.fw) { try { this.fw.dispose(); } catch (e) {} this.fw = null; } if (this.items && this.items._starLoop) { this.items._starLoop.stop(); this.items._starLoop = null; }
     for (const R of this.racers) { try { unshine(R.body); } catch (e) {} R.remove(); }
     this.racers = [];
-    if (this.skid) { this.skid.dispose(); this.skid = null; } if (this.smoke) { this.smoke.dispose(); this.smoke = null; } speedLines(0);
+    if (this.skid) { this.skid.dispose(); this.skid = null; } if (this.smoke) { this.smoke.dispose(); this.smoke = null; } if (this.sparks) { this.sparks.dispose(); this.sparks = null; } if (this.flare) { C.scene.remove(this.flare); this.flare.dispose(); this.flare = null; } speedLines(0);
     if (this.root) { C.scene.remove(this.root); this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); this.root = null; }
     if (this._offset) { C.camera.clearViewOffset(); this._offset = false; }
     C.camera.up.set(0, 1, 0); this._camUp = null;

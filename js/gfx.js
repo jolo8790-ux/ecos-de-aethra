@@ -104,3 +104,62 @@ export class TireSmoke {
   }
   dispose() { for (const P of this.list) { this.scene.remove(P.s); P.s.material.dispose(); } this.list = []; }
 }
+
+// ---------- chispas: al chocar con la pared o recibir un objeto saltan chispas que caen ----------
+let sparkTex = null;
+function sparkTexture() {
+  if (sparkTex) return sparkTex;
+  const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
+  const r = g.createRadialGradient(16, 16, 0, 16, 16, 15); r.addColorStop(0, 'rgba(255,255,240,1)'); r.addColorStop(0.35, 'rgba(255,200,90,0.9)'); r.addColorStop(1, 'rgba(255,120,20,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 32, 32); sparkTex = new THREE.CanvasTexture(c); return sparkTex;
+}
+export class Sparks {
+  constructor(scene, n = 90) {
+    this.scene = scene; this.list = []; this.k = 0;
+    for (let i = 0; i < n; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTexture(), color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.visible = false; scene.add(s); this.list.push({ s, t: 9, life: 0.5, v: new THREE.Vector3() }); }
+  }
+  burst(x, y, z, n = 18, color = 0xffc070, power = 7) {
+    for (let i = 0; i < n; i++) {
+      const P = this.list[this.k]; this.k = (this.k + 1) % this.list.length;
+      P.t = 0; P.life = 0.35 + Math.random() * 0.45; const a = Math.random() * Math.PI * 2, up = 0.4 + Math.random() * 0.9;
+      P.v.set(Math.cos(a) * power * (0.4 + Math.random()), up * power, Math.sin(a) * power * (0.4 + Math.random()));
+      P.s.position.set(x, y, z); P.s.material.color.setHex(color); P.s.visible = true;
+    }
+  }
+  update(dt) {
+    for (const P of this.list) {
+      if (P.t > P.life) { if (P.s.visible) P.s.visible = false; continue; }
+      P.t += dt; P.v.y -= 22 * dt; P.s.position.addScaledVector(P.v, dt);
+      const k = 1 - P.t / P.life; P.s.scale.setScalar(0.75 * k + 0.15); P.s.material.opacity = k;
+    }
+  }
+  dispose() { for (const P of this.list) { this.scene.remove(P.s); P.s.material.dispose(); } this.list = []; }
+}
+
+// ---------- destello del sol (lente de cámara) en las pistas de día ----------
+let flareTex = null;
+function flareTextures() {
+  if (flareTex) return flareTex;
+  const mk = (sz, stops) => { const c = document.createElement('canvas'); c.width = c.height = sz; const g = c.getContext('2d'), r = g.createRadialGradient(sz / 2, sz / 2, 0, sz / 2, sz / 2, sz / 2); stops.forEach(([o, col]) => r.addColorStop(o, col)); g.fillStyle = r; g.fillRect(0, 0, sz, sz); return new THREE.CanvasTexture(c); };
+  flareTex = { main: mk(256, [[0, 'rgba(255,255,240,1)'], [0.12, 'rgba(255,240,200,0.8)'], [0.4, 'rgba(255,200,120,0.15)'], [1, 'rgba(255,180,100,0)']]),
+    ring: mk(128, [[0, 'rgba(255,255,255,0)'], [0.7, 'rgba(255,255,255,0)'], [0.8, 'rgba(200,230,255,0.35)'], [1, 'rgba(200,230,255,0)']]),
+    dot: mk(64, [[0, 'rgba(255,230,190,0.5)'], [1, 'rgba(255,230,190,0)']]) };
+  return flareTex;
+}
+export async function makeFlare() {
+  const { Lensflare, LensflareElement } = await import('three/addons/objects/Lensflare.js');
+  const T = flareTextures(), f = new Lensflare();
+  f.addElement(new LensflareElement(T.main, 420, 0, new THREE.Color(0xfff0d0)));
+  f.addElement(new LensflareElement(T.dot, 60, 0.45, new THREE.Color(0xffc890)));
+  f.addElement(new LensflareElement(T.ring, 140, 0.65, new THREE.Color(0xc8e8ff)));
+  f.addElement(new LensflareElement(T.dot, 90, 0.85, new THREE.Color(0xb8ffd0)));
+  f.addElement(new LensflareElement(T.dot, 50, 1.0, new THREE.Color(0xffb0e0)));
+  return f;
+}
+// ¿la pista es de día? (cielo claro arriba)
+const lum = h => (((h >> 16) & 255) + ((h >> 8) & 255) + (h & 255)) / 765;
+export const isDay = sky => (lum(sky.top) + lum(sky.bottom)) / 2 > 0.33; // de noche (cielo oscuro) no hay destello de sol
+
+// textura de luz redonda y suave (manchas de luz en el piso)
+let glowT = null;
+export function glowTex() { if (glowT) return glowT; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 63); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.45, 'rgba(255,255,255,0.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); glowT = new THREE.CanvasTexture(c); return glowT; }

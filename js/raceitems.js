@@ -356,6 +356,7 @@ export class RaceItems {
     if (R.shieldT > 0 && (kind === 'rayo' || kind === 'estrella')) { this._glint(R); return; } // la burbuja aguanta el rayo y la estrella sin romperse
     if (R.shieldT > 0) { R.shieldT = 0; R.inv = 0.8; this._pop(R.pos.clone().setY(R.pos.y + 1), 0x9fe3ff, 2.4); if (R.bubble) { R.root.remove(R.bubble); R.bubble = null; } race._fx('burbuja_pop', R, 0.95, 'reflect'); return; }
     R.inv = 2.2; R.drift = 0; R.charge = 0; R.boostT = 0;
+    if (race.sparks) race.sparks.burst(R.pos.x, R.pos.y + 0.9, R.pos.z, 24, kind === 'congela' ? 0x9fe3ff : kind === 'rayo' ? 0xfff27a : 0xffb060, 8); // chispas del golpe
     if (kind === 'aplasta') { R.stunT = 0.9 * ((R.mods && R.mods.hit) || 1); R.v = 0; R.fx = kind; R.fxT = 1.0; }
     else if (kind === 'rayo') { R.spin = 0.8 * ((R.mods && R.mods.hit) || 1); R.v *= 0.35; R.inv = 1.2; R.fx = 'quema'; R.fxT = 0.8; }
     else if (kind === 'congela') { R.stunT = 1.5 * ((R.mods && R.mods.hit) || 1); R.v *= 0.2; R.fx = kind; R.fxT = 1.7; this._pop(R.pos.clone().setY(R.pos.y + 1), 0xbff0ff, 2.2); }
