@@ -152,6 +152,9 @@ export const PARTS = {
     { id: 'cl_negro', classic: true, name: 'Rin negro mate', desc: '+2 giro y +1 aceleración. No patinas en el hielo ni en el vidrio. Chispas de escarcha.', cost: 900, add: { giro: 2, acc: 1 }, perk: { slide: 0.35, wall: 0.6 }, spark: 0xd8f4ff },
     { id: 'cl_fuego', classic: true, name: 'Rin de fuego', desc: '+3 giro y +1 turbo. El derrape carga un 30 % más rápido y las barandas no te frenan. Chispas de fuego.', cost: 1400, add: { giro: 3, turbo: 1 }, perk: { mini: 1.3, wall: 0.3, trap: 0.7 }, spark: 0xff7030 },
     { id: 'cl_neon', classic: true, name: 'Rin de neón', desc: '+3 giro y +1 aceleración. No patinas nunca y el derrape carga un 25 % más rápido. Chispas rosas.', cost: 2000, add: { giro: 3, acc: 1 }, perk: { slide: 0.3, mini: 1.25, wall: 0.5 }, spark: 0xff5ad8 },
+    { id: 'cl_pintada', classic: true, name: 'Gomas pintadas', desc: '+2 aceleración y +1 giro. El barro y las trampas te frenan menos. Chispas rojas.', cost: 800, add: { acc: 2, giro: 1 }, perk: { trap: 0.6 }, spark: 0xff4a4a },
+    { id: 'cl_rayos', classic: true, name: 'Rayos antiguos', desc: '+2 giro y +1 aceleración. Rozar las barandas casi no te frena y el derrape carga un 15 % más rápido. Chispas plateadas.', cost: 1100, add: { giro: 2, acc: 1 }, perk: { wall: 0.4, mini: 1.15 }, spark: 0xe8eef6 },
+    { id: 'cl_marca', classic: true, name: 'Gomas de marca', desc: '+2 giro y +2 aceleración. Las barandas casi no te frenan y el derrape carga un 20 % más rápido. Chispas blancas.', cost: 1600, add: { giro: 2, acc: 2 }, perk: { wall: 0.35, mini: 1.2 }, spark: 0xffffff },
   ] },
   motor: { icon: '⚙', name: 'Motor', list: [
     { id: 'std', name: 'Estándar', desc: 'El de fábrica.', cost: 0, add: {}, sound: 1 },

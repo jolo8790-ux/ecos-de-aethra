@@ -121,7 +121,7 @@ function measure(kart, key) { const meshes = []; kart.traverse(m => { if (m.isMe
 }
 // las ruedas de fábrica son parte del mismo modelo que el kart: donde va una llanta nueva, el kart deja de dibujarse
 // (se borra justo el volumen de la llanta nueva), así no se asoman por los huecos del rin
-const WCLIP_V = 'uniform mat4 uKM;\nvarying vec3 vKP;\n', WCLIP_F = 'uniform vec4 uRW[4];\nuniform int uRN;\nuniform int uRMode;\nuniform vec3 uRC;\nuniform float uRE;\nuniform vec4 uKW[4];\nuniform int uKN;\nuniform vec3 uKBa[8];\nuniform vec3 uKBb[8];\nuniform int uKBN;\nvarying vec3 vKP;\n';
+const WCLIP_V = 'uniform mat4 uKM;\nvarying vec3 vKP;\n', WCLIP_F = 'uniform vec4 uRW[4];\nuniform int uRN;\nuniform int uRS;\nuniform vec3 uRC2;\nuniform float uRTi;\nuniform float uRTo;\nuniform sampler2D uRT;\nuniform int uRMode;\nuniform vec3 uRC;\nuniform float uRE;\nuniform vec4 uKW[4];\nuniform int uKN;\nuniform vec3 uKBa[8];\nuniform vec3 uKBb[8];\nuniform int uKBN;\nvarying vec3 vKP;\n';
 export function reclipKart(kart) { if (kart && kart.userData._clipArgs) clipWheels(kart, ...kart.userData._clipArgs); }
 function clipWheels(kart, W, B = null, R = null) {
   kart.userData._clipArgs = [W, B, R];
@@ -134,13 +134,13 @@ function clipWheels(kart, W, B = null, R = null) {
       if (U && mat.userData.wclipFor !== mat.uuid) U = null;
       if (!U) {
         if (!W && !B && !R) continue;
-        U = mat.userData.wclip = { uKW: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uKN: { value: 0 }, uKBa: { value: [0, 1, 2, 3, 4, 5, 6, 7].map(() => new THREE.Vector3()) }, uKBb: { value: [0, 1, 2, 3, 4, 5, 6, 7].map(() => new THREE.Vector3()) }, uKBN: { value: 0 }, uKM: { value: new THREE.Matrix4() }, uRW: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uRN: { value: 0 }, uRMode: { value: 0 }, uRC: { value: new THREE.Color() }, uRE: { value: 0 } };
+        U = mat.userData.wclip = { uKW: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uKN: { value: 0 }, uKBa: { value: [0, 1, 2, 3, 4, 5, 6, 7].map(() => new THREE.Vector3()) }, uKBb: { value: [0, 1, 2, 3, 4, 5, 6, 7].map(() => new THREE.Vector3()) }, uKBN: { value: 0 }, uKM: { value: new THREE.Matrix4() }, uRW: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uRN: { value: 0 }, uRMode: { value: 0 }, uRC: { value: new THREE.Color() }, uRE: { value: 0 }, uRS: { value: 1 }, uRC2: { value: new THREE.Color() }, uRTi: { value: 1.05 }, uRTo: { value: 1.6 }, uRT: { value: brandTex() } };
         const prev = mat.onBeforeCompile;
         mat.onBeforeCompile = (sh, r) => {
           if (prev) prev(sh, r);
           Object.assign(sh.uniforms, U);
           sh.vertexShader = WCLIP_V + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvKP = (uKM * vec4(transformed, 1.0)).xyz;');
-          sh.fragmentShader = WCLIP_F + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfor (int i = 0; i < 4; i++) { if (i >= uKN) break; vec4 w = uKW[i]; if ((w.x > 0.0 ? vKP.x > w.x : vKP.x < w.x) && length(vKP.yz - w.yz) < w.w) discard; }\nfor (int i = 0; i < 8; i++) { if (i >= uKBN) break; if (all(greaterThan(vKP, uKBa[i])) && all(lessThan(vKP, uKBb[i]))) discard; }').replace('#include <map_fragment>', '#include <map_fragment>\nfloat rimM = 0.0; for (int i = 0; i < 4; i++) { if (i >= uRN) break; vec4 w = uRW[i]; float d = length(vKP.yz - w.yz); if ((w.x > 0.0 ? vKP.x > w.x : vKP.x < w.x) && d < w.w) { vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), sat = (mx - mn) / (mx + 0.001); bool hit = uRMode == 0 ? (c.r > c.g * 1.15 && c.r > c.b * 1.2 && sat > 0.15 && mx > 0.1) : (mx > 0.42 && sat < 0.22); if (hit) { float l = dot(c, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = uRC * (0.12 + 1.5 * l); rimM = 1.0; } } }').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uRC * uRE * rimM;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif (!gl_FrontFacing && (uKN > 0 || uKBN > 0)) gl_FragColor = vec4(0.02, 0.022, 0.03, 1.0);'); // por dentro del hueco: oscuro, como el pasarrueda de un auto de verdad
+          sh.fragmentShader = WCLIP_F + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfor (int i = 0; i < 4; i++) { if (i >= uKN) break; vec4 w = uKW[i]; if ((w.x > 0.0 ? vKP.x > w.x : vKP.x < w.x) && length(vKP.yz - w.yz) < w.w) discard; }\nfor (int i = 0; i < 8; i++) { if (i >= uKBN) break; if (all(greaterThan(vKP, uKBa[i])) && all(lessThan(vKP, uKBb[i]))) discard; }').replace('#include <map_fragment>', '#include <map_fragment>\nfloat rimM = 0.0; for (int i = 0; i < 4; i++) { if (i >= uRN) break; vec4 w = uRW[i]; vec2 q = vKP.yz - w.yz; float d = length(q); if (!((w.x > 0.0 ? vKP.x > w.x : vKP.x < w.x) && d < w.w * uRTo)) continue; vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), sat = (mx - mn) / (mx + 0.001), l = dot(c, vec3(0.3, 0.59, 0.11)); float an = atan(q.x, q.y * sign(w.x)); bool white = mx > 0.42 && sat < 0.22; bool hit = d < w.w && (uRMode == 0 ? (c.r > c.g * 1.15 && c.r > c.b * 1.2 && sat > 0.15 && mx > 0.1) : white); if (hit) { rimM = 1.0; if ((uRS & 2) != 0) { float rr = d / w.w, sp = abs(fract(an * 24.0 / 6.2832) - 0.5) * 2.0, wd = clamp(0.012 * 24.0 / (6.2832 * max(d, 0.001)), 0.0, 0.5), cr = 0.55 + 0.7 * l; vec3 chrome = uRC * cr; diffuseColor.rgb = (rr < 0.2 || rr > 0.86 || (rr > 0.78 && rr < 0.82) || sp > 1.0 - wd) ? chrome : vec3(0.035, 0.035, 0.04); if (rr < 0.12) diffuseColor.rgb = chrome * 1.1; } else diffuseColor.rgb = uRC * (0.12 + 1.5 * l); } else if (d >= w.w || uRMode == 0) { bool black = mx < 0.3; white = white || (mx > 0.3 && sat < 0.2); if ((uRS & 4) != 0 && (white || black)) { vec3 col = vec3(0.045, 0.045, 0.05) * (0.7 + 0.8 * l); float v = (d / w.w - uRTi) / (uRTo * 0.94 - uRTi); if (v > 0.0 && v < 1.0) { float a = texture2D(uRT, vec2(fract(an / 6.2832 * 2.0), v)).a; col = mix(col, vec3(0.93, 0.93, 0.9), a); } diffuseColor.rgb = col; } else if ((uRS & 8) != 0 && white) diffuseColor.rgb = uRC2 * (0.2 + 1.05 * l); } }').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uRC * uRE * rimM;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif (!gl_FrontFacing && (uKN > 0 || uKBN > 0)) gl_FragColor = vec4(0.02, 0.022, 0.03, 1.0);'); // por dentro del hueco: oscuro, como el pasarrueda de un auto de verdad
         };
         const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
         mat.customProgramCacheKey = () => pk() + '|wclip'; mat.needsUpdate = true; mat.userData.wclipFor = mat.uuid;
@@ -149,7 +149,7 @@ function clipWheels(kart, W, B = null, R = null) {
       U.uKM.value.multiplyMatrices(inv, m.matrixWorld);
       U.uKN.value = W ? Math.min(4, W.length) : 0;
       if (W) W.slice(0, 4).forEach((w, i) => U.uKW.value[i].set(w.xin, w.y, w.z, w.r));
-      if (U.uRW) { U.uRN.value = R ? R.w.length : 0; if (R) { R.w.forEach((w, i) => U.uRW.value[i].set(w.x, w.y, w.z, w.r)); U.uRMode.value = R.mode; U.uRC.value.setHex(R.color); U.uRE.value = R.e || 0; } }
+      if (U.uRW) { U.uRN.value = R ? R.w.length : 0; if (R) { R.w.forEach((w, i) => U.uRW.value[i].set(w.x, w.y, w.z, w.r)); U.uRMode.value = R.mode; U.uRC.value.setHex(R.color); U.uRE.value = R.e || 0; U.uRS.value = R.st || 1; U.uRC2.value.setHex(R.tire || 0xffffff); U.uRTi.value = R.ti || 1.08; U.uRTo.value = R.to || 1.6; } }
       U.uKBN.value = B ? Math.min(8, B.length) : 0; if (B) B.slice(0, 8).forEach((b, i) => { U.uKBa.value[i].copy(b.min); U.uKBb.value[i].copy(b.max); });
     }
   });
@@ -157,6 +157,13 @@ function clipWheels(kart, W, B = null, R = null) {
 const AXLE_MAT = new THREE.MeshStandardMaterial({ color: 0x4a4f58, metalness: 0.85, roughness: 0.32 });
 const AXLE_DARK = new THREE.MeshStandardMaterial({ color: 0x2a2d33, metalness: 0.7, roughness: 0.45 });
 
+let _brandTex = null;
+function brandTex() { // la marca impresa en la goma, dos veces alrededor (la textura se repite)
+  if (_brandTex) return _brandTex; const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 96; const x = cv.getContext('2d');
+  x.clearRect(0, 0, 1024, 96); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 60px "Fredoka", "Arial Black", sans-serif';
+  x.fillText('KART DESTRUCTION', 400, 50); x.font = '900 44px sans-serif'; x.fillText('\u2605', 880, 50);
+  _brandTex = new THREE.CanvasTexture(cv); _brandTex.wrapS = THREE.RepeatWrapping; _brandTex.anisotropy = 4; return _brandTex;
+}
 // centro real de cada rueda de fábrica, medido sobre la malla: se ajusta un círculo a la cara de afuera de la goma (solo la mitad de abajo, la de arriba la tapan los guardabarros)
 const _hubCache = new Map();
 function fitHubs(kart, est, ck) {
@@ -182,8 +189,8 @@ function fitHubs(kart, est, ck) {
 }
 
 export const CLASSIC_WHEELS = new Set(['oxido', 'menta']);
-const WHEEL_FIX = { oxido: { keep: 1, r: 1.16, mode: 0, k: 1.05, dx: 0.9 }, menta: { keep: 1, r: 1.24, fz: 0.15, rz: 0.2, mode: 1, k: 0.95, dx: 0.9, dy: 0.13 } };
-export const CLASSIC_RIMS = { cl_cromo: { c: 0xe4e9f0 }, cl_oro: { c: 0xffc232, e: 0.12 }, cl_negro: { c: 0x2a2d34 }, cl_fuego: { c: 0xff4a12, e: 0.35 }, cl_neon: { c: 0xff3ad0, e: 0.45 } }; // rines del juego clásico: tiñen el rin de fábrica // r: tamaño; fz: cuánto más adelante van las ruedas delanteras (tapadas por el guardabarros, la medición las ubica atrás)
+const WHEEL_FIX = { oxido: { keep: 1, r: 1.16, mode: 0, k: 1.05, dx: 0.9, ti: 1.06, to: 1.62 }, menta: { keep: 1, r: 1.24, fz: 0.15, rz: 0.2, mode: 1, k: 0.95, dx: 0.9, dy: 0.13, ti: 1.06, to: 1.6 } };
+export const CLASSIC_RIMS = { cl_cromo: { c: 0xe4e9f0 }, cl_oro: { c: 0xffc232, e: 0.12 }, cl_negro: { c: 0x2a2d34 }, cl_fuego: { c: 0xff4a12, e: 0.35 }, cl_neon: { c: 0xff3ad0, e: 0.45 }, cl_rayos: { c: 0xe8ecf2, st: 2 }, cl_marca: { c: 0xd8dde4, st: 1 | 4 }, cl_pintada: { c: 0xf2ead8, st: 1 | 8, t: 0xd8282a } }; // rines del juego clásico: tiñen el rin de fábrica // r: tamaño; fz: cuánto más adelante van las ruedas delanteras (tapadas por el guardabarros, la medición las ubica atrás)
 export function addKartParts(kart, ids = {}, key = '') {
   if (!kart) return null; const old = kart.getObjectByName('piezas'); if (old) kart.remove(old);
   const L = ids.llantas || 'std', Mo = ids.motor || 'std', T = ids.turbo || 'std';
@@ -201,7 +208,7 @@ export function addKartParts(kart, ids = {}, key = '') {
   if (L !== 'std') { const clip = []; // llantas de fábrica: se dejan tal cual; solo al elegir otro juego se cambian por las nuevas
     const kid = String(key).split(':')[0], WF = WHEEL_FIX[kid] || null, zf = P.wheels && P.wheels[0] ? P.wheels[0].z : 0; // hot rods de ruedas enormes con banda blanca: la medición las achica, se corrige
     for (const w0 of P.wheels4 || P.wheels.flatMap(q => [1, -1].map(sd => ({ ...q, y: P.y0 + q.r, sd })))) {
-      if (WF && WF.keep) { const rim = CLASSIC_RIMS[L]; if (rim) { const zf2 = P.wheels && P.wheels[0] ? P.wheels[0].z : 0; const est = (P.wheels4 || []).slice(0, 4).map(q => { const r = q.r * (WF.r || 1); return { sd: q.sd, y: P.y0 + r, z: q.z + (Math.abs(q.z - zf2) < 0.05 ? WF.fz || 0 : WF.rz || 0), R: r, xo: q.x }; }); const hubs = fitHubs(kart, est, kid + ':' + key); if (window.__hubDbg) window.__hubDbg.push({ est, hubs }); P._rim = { mode: WF.mode, color: rim.c, e: rim.e, w: hubs.map(h => ({ x: h.sd * Math.max(0.05, h.xo - h.R * (WF.dx || 0.5)), y: h.y + h.R * (WF.dy || 0), z: h.z, r: h.R * (WF.k || 0.5) })) }; } break; } // clásicos: la rueda viene fundida con la carrocería; se ve igual, la llanta mejora solo el manejo
+      if (WF && WF.keep) { const rim = CLASSIC_RIMS[L]; if (rim) { const zf2 = P.wheels && P.wheels[0] ? P.wheels[0].z : 0; const est = (P.wheels4 || []).slice(0, 4).map(q => { const r = q.r * (WF.r || 1); return { sd: q.sd, y: P.y0 + r, z: q.z + (Math.abs(q.z - zf2) < 0.05 ? WF.fz || 0 : WF.rz || 0), R: r, xo: q.x }; }); const hubs = fitHubs(kart, est, kid + ':' + key); if (window.__hubDbg) window.__hubDbg.push({ est, hubs }); P._rim = { mode: WF.mode, color: rim.c, e: rim.e, st: rim.st || 1, tire: rim.t, ti: WF.ti, to: WF.to, w: hubs.map(h => ({ x: h.sd * Math.max(0.05, h.xo - h.R * (WF.dx || 0.5)), y: h.y + h.R * (WF.dy || 0), z: h.z, r: h.R * (WF.k || 0.5) })) }; } break; } // clásicos: la rueda viene fundida con la carrocería; se ve igual, la llanta mejora solo el manejo
       const w = !WF ? w0 : { ...w0, r: w0.r * (WF.r || 1), y: P.y0 + w0.r * (WF.r || 1), z: w0.z + (WF.fz && Math.abs(w0.z - zf) < 0.05 ? WF.fz : 0), xi: Math.max(0.05, (w0.xi != null ? w0.xi : w0.x - 0.4) - (WF.in || 0)) }; // in: la rueda de fábrica es más ancha hacia adentro
       const sd = w.sd, m = WF && WF.hub ? null : M(PART_IDS.llantas[L], w.r * 2 * 1.16); // hub: hot rod clásico, conserva sus gomas de banda blanca y solo cambia el rin (sin huecos en la carrocería)
       if (m) { // gruesas, de perfil ancho, y cubriendo toda la rueda de fábrica a lo ancho (desde su cara de adentro hasta un poco por fuera)

@@ -1789,7 +1789,16 @@ export const EXACT = {
 "Rin dorado": "Gold rims",
 "Rin negro mate": "Matte black rims",
 "Rin de fuego": "Fire rims",
-"Rin de neón": "Neon rims"
+"Rin de neón": "Neon rims",
+"Gomas pintadas": "Painted tires",
+"Rayos antiguos": "Vintage spokes",
+"Gomas de marca": "Branded tires",
+"+2 aceleración y +1 giro. El barro y las trampas te frenan menos. Chispas rojas.": "+2 acceleration and +1 turning. Mud and traps slow you down less. Red sparks.",
+"2 aceleración y +1 giro. El barro y las trampas te frenan menos. Chispas rojas.": "2 acceleration and +1 turning. Mud and traps slow you down less. Red sparks.",
+"+2 giro y +1 aceleración. Rozar las barandas casi no te frena y el derrape carga un 15 % más rápido. Chispas plateadas.": "+2 turning and +1 acceleration. Scraping the rails barely slows you and drifting charges 15% faster. Silver sparks.",
+"2 giro y +1 aceleración. Rozar las barandas casi no te frena y el derrape carga un 15 % más rápido. Chispas plateadas.": "2 turning and +1 acceleration. Scraping the rails barely slows you and drifting charges 15% faster. Silver sparks.",
+"+2 giro y +2 aceleración. Las barandas casi no te frenan y el derrape carga un 20 % más rápido. Chispas blancas.": "+2 turning and +2 acceleration. Rails barely slow you and drifting charges 20% faster. White sparks.",
+"2 giro y +2 aceleración. Las barandas casi no te frenan y el derrape carga un 20 % más rápido. Chispas blancas.": "2 turning and +2 acceleration. Rails barely slow you and drifting charges 20% faster. White sparks."
 };
 export const TPL = [
 [
