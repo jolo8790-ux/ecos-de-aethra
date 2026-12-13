@@ -301,3 +301,4 @@ Pintura Holográfica para todos tus karts	Holographic paint for all your karts
 ábrelos en el Álbum	open them in the Album
 🃏 +1 sobre de cartas por los tres desafíos	🃏 +1 card pack for all three challenges
 🃏 +1 sobre de cartas	🃏 +1 card pack
+Según todo lo que ya jugaste, empiezas en el nivel {x} · {x}	Based on everything you already played, you start at level {x} · {x}

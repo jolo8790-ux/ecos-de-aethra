@@ -1908,6 +1908,10 @@ export const TPL = [
 "You tried the {x}. If you liked it, it's in the Garage for {x} Gems."
 ],
 [
+"Según todo lo que ya jugaste, empiezas en el nivel {x} · {x}",
+"Based on everything you already played, you start at level {x} · {x}"
+],
+[
 "Se recarga 1 bidón cada {x} minutos. El próximo llega en",
 "1 fuel can refills every {x} minutes. The next one arrives in"
 ],

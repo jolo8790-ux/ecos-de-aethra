@@ -39,7 +39,7 @@ import { Showroom } from './showroom.js';
 import { thumbInto, preInto, thumbsIdle, lookSig } from './thumbs.js';
 import { trailModel, showPic } from './tienda.js';
 import { openAlbum, albumOf, cards as allCards } from './cartas.js';
-import { lvOf, addXP as addXPsv, badgeHTML, showLevelUps, medalImg } from './nivel.js';
+import { lvOf, addXP as addXPsv, badgeHTML, showLevelUps, medalImg, applyRetro, medalOf as lvMedal } from './nivel.js';
 import { kartPartThumb } from './kartparts.js';
 import { preloadParts, partReady, PART_IDS, DERBY_PARTS, onPartLoaded } from './partmodels.js';
 import { newSave, loadSave, peekSave, getSlot, setSlot, SLOTS, freeSlot, listSaves, writeSlot, deleteSave, writeSave as writeSaveRaw, loadSettings, writeSettings, exportCode, importCode } from './save.js';
@@ -3394,7 +3394,7 @@ function endRacePreview() {
   if (F.zone === save.zone) { player.teleport(F.pos.x, F.pos.y, F.pos.z, F.facing); cam.snap && cam.snap(player); }
   state = st;
 }
-function refreshRaceMenu() { refreshRaceMenu0(); try { fuelUI(); } catch (e) { console.warn('gasolina', e); } try { if (save) $('raceLv').innerHTML = badgeHTML(save, { bar: true }); featUI(); } catch (e) { console.warn('nivel', e); } }
+function refreshRaceMenu() { refreshRaceMenu0(); try { fuelUI(); } catch (e) { console.warn('gasolina', e); } try { if (save && !isAutoMode()) { const L = applyRetro(save); if (L) { writeSave(save); setTimeout(() => toast(`Según todo lo que ya jugaste, empiezas en el nivel ${L} · ${lvMedal(L).name}`), 800); } } if (save) $('raceLv').innerHTML = badgeHTML(save, { bar: true }); featUI(); } catch (e) { console.warn('nivel', e); } }
 // bidones en la pista: solo en algunas carreras (y nunca en la de práctica), en una vuelta, un tramo y un carril al azar.
 // Tope por día para que no se pueda juntar gasolina sin fin; si el tanque está lleno no aparecen.
 function fuelRollFor(R) {

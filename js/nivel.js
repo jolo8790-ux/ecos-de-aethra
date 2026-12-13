@@ -72,3 +72,16 @@ export function showLevelUps(ups, audio, onDone) {
   document.body.appendChild(ov); audio && audio.play('unlock');
   ov.querySelector('.btn').onclick = () => { audio && audio.play('ui'); ov.remove(); showLevelUps(ups.slice(1), audio, onDone); };
 }
+
+// partidas que ya existían antes de los niveles: se calcula un nivel según lo que ya jugaron (sin premios, para no regalar de más)
+export function retroXP(sv) {
+  const r = sv.race || {}, logros = Object.keys((sv.logros && sv.logros.got) || {}).length, cups = Object.keys(r.cups || {}).length;
+  const karts = ((sv.garage && sv.garage.owned) || []).length;
+  return Math.round((r.races || 0) * 45 + (r.wins || 0) * 20 + logros * 40 + cups * 80 + Math.max(0, karts - 4) * 30);
+}
+export function applyRetro(sv) {
+  if (sv.nivelRetro || sv.menuProg) return null; sv.nivelRetro = 1;
+  const xp = retroXP(sv); if (xp < 60) return null;
+  const S = lvOf(sv), was = S.lv; addXP(sv, xp, null);
+  return S.lv > was ? S.lv : null;
+}
