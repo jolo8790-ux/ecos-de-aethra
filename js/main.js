@@ -4790,7 +4790,7 @@ function askPlayedBefore() {
 // gancho para pruebas automáticas
 // step(n): avanza n pasos de 1/60 s sin depender de la velocidad de dibujo (para pruebas en máquinas lentas)
 if (!window.__POKI_BUILD && !window.__CG_BUILD) window.__aethra = { // ganchos de prueba (no van en el build de Poki)
-  kartThumb: (id, parts) => new Promise(res => { window.__noPre = true; const im = document.createElement('img'); const go = () => thumbInto(im, 'dbg:' + id + ':' + JSON.stringify(parts) + Math.random(), () => makeKart(id, null, undefined, parts).kart, { dir: [0.95, 0.35, 0.9], zoom: 1.05, w: 260, h: 200 }); loadKartNow(id).then(() => preloadParts(Object.values(PART_IDS.llantas)).then(() => { go(); const t = setInterval(() => { if (im.src) { clearInterval(t); window.__noPre = false; res(im.src); } }, 100); })); }),
+  kartThumb: (id, parts, dir = [0.95, 0.35, 0.9]) => new Promise(res => { window.__noPre = true; const im = document.createElement('img'); const go = () => thumbInto(im, 'dbg:' + id + ':' + JSON.stringify(parts) + Math.random(), () => makeKart(id, null, undefined, parts).kart, { dir, zoom: 1.05, w: 400, h: 300 }); loadKartNow(id).then(() => preloadParts(Object.values(PART_IDS.llantas)).then(() => { go(); const t = setInterval(() => { if (im.src) { clearInterval(t); window.__noPre = false; res(im.src); } }, 100); })); }),
  settleBets: R => settleBets(R), openVitrina: f => openVitrina(f),
   get worldNet() { return worldNet; },
   music, renderer, auto, navLog, nav, autoTarget: () => autoTarget(), get focus() { return focus; },
