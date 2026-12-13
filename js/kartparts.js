@@ -156,8 +156,33 @@ function clipWheels(kart, W, B = null, R = null) {
 }
 const AXLE_MAT = new THREE.MeshStandardMaterial({ color: 0x4a4f58, metalness: 0.85, roughness: 0.32 });
 const AXLE_DARK = new THREE.MeshStandardMaterial({ color: 0x2a2d33, metalness: 0.7, roughness: 0.45 });
+
+// centro real de cada rueda de fábrica, medido sobre la malla: se ajusta un círculo a la cara de afuera de la goma (solo la mitad de abajo, la de arriba la tapan los guardabarros)
+const _hubCache = new Map();
+function fitHubs(kart, est, ck) {
+  if (_hubCache.has(ck)) return _hubCache.get(ck);
+  kart.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(kart.matrixWorld).invert(), M4 = new THREE.Matrix4(), v = new THREE.Vector3(), pts = [];
+  kart.traverse(m => { if (!m.isMesh || m.userData.kartPart || !m.userData.kartBody || !m.geometry || !m.geometry.attributes.position) return; const a = m.geometry.attributes.position; M4.multiplyMatrices(inv, m.matrixWorld); const st = Math.max(1, Math.floor(a.count / 80000)); for (let i = 0; i < a.count; i += st) { v.fromBufferAttribute(a, i).applyMatrix4(M4); pts.push(v.x, v.y, v.z); } });
+  const out = est.map(e => {
+    const R = e.R, sel = []; let mx = 0;
+    for (let i = 0; i < pts.length; i += 3) { const x = pts[i] * e.sd, y = pts[i + 1], z = pts[i + 2]; if (x <= 0.02 || Math.abs(z - e.z) > R * 1.3 || y > e.y + R * 0.1 || y < e.y - R * 1.4) continue; sel.push(x, y, z); if (x > mx) mx = x; }
+    const b = []; for (let i = 0; i < sel.length; i += 3) if (sel[i] > mx - R * 0.2) b.push(sel[i + 1], sel[i + 2]);
+    const n = b.length / 2; if (n < 12) return { ...e, xo: mx || e.xo };
+    let Syy = 0, Szz = 0, Syz = 0, Sy = 0, Sz = 0, Sw = 0, Swy = 0, Swz = 0; // círculo por mínimos cuadrados (Kasa)
+    for (let i = 0; i < b.length; i += 2) { const y = b[i], z = b[i + 1], w = y * y + z * z; Syy += y * y; Szz += z * z; Syz += y * z; Sy += y; Sz += z; Sw += w; Swy += w * y; Swz += w * z; }
+    const A = [[Syy, Syz, Sy], [Syz, Szz, Sz], [Sy, Sz, n]], B = [-Swy, -Swz, -Sw];
+    const det = m => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    const d = det(A); if (Math.abs(d) < 1e-12) return { ...e, xo: mx };
+    const col = k => A.map((r, i) => r.map((c, j) => j === k ? B[i] : c)), D = det(col(0)) / d, E = det(col(1)) / d, F = det(col(2)) / d;
+    const cy = -D / 2, cz = -E / 2, rr = Math.sqrt(Math.max(0, cy * cy + cz * cz - F));
+    if (!(rr > R * 0.35 && rr < R * 1.6) || Math.hypot(cy - e.y, cz - e.z) > R * 0.7) return { ...e, xo: mx };
+    return { sd: e.sd, y: cy, z: cz, R: rr, xo: mx, fit: 1 };
+  });
+  _hubCache.set(ck, out); return out;
+}
+
 export const CLASSIC_WHEELS = new Set(['oxido', 'menta']);
-const WHEEL_FIX = { oxido: { keep: 1, r: 1.16, mode: 0 }, menta: { keep: 1, r: 1.24, fz: 0.15, rz: 0.2, xf: 0.95, mode: 1 } };
+const WHEEL_FIX = { oxido: { keep: 1, r: 1.16, mode: 0, k: 1.05, dx: 0.9 }, menta: { keep: 1, r: 1.24, fz: 0.15, rz: 0.2, mode: 1, k: 0.95, dx: 0.9, dy: 0.13 } };
 export const CLASSIC_RIMS = { cl_cromo: { c: 0xe4e9f0 }, cl_oro: { c: 0xffc232, e: 0.12 }, cl_negro: { c: 0x2a2d34 }, cl_fuego: { c: 0xff4a12, e: 0.35 }, cl_neon: { c: 0xff3ad0, e: 0.45 } }; // rines del juego clásico: tiñen el rin de fábrica // r: tamaño; fz: cuánto más adelante van las ruedas delanteras (tapadas por el guardabarros, la medición las ubica atrás)
 export function addKartParts(kart, ids = {}, key = '') {
   if (!kart) return null; const old = kart.getObjectByName('piezas'); if (old) kart.remove(old);
@@ -176,7 +201,7 @@ export function addKartParts(kart, ids = {}, key = '') {
   if (L !== 'std') { const clip = []; // llantas de fábrica: se dejan tal cual; solo al elegir otro juego se cambian por las nuevas
     const kid = String(key).split(':')[0], WF = WHEEL_FIX[kid] || null, zf = P.wheels && P.wheels[0] ? P.wheels[0].z : 0; // hot rods de ruedas enormes con banda blanca: la medición las achica, se corrige
     for (const w0 of P.wheels4 || P.wheels.flatMap(q => [1, -1].map(sd => ({ ...q, y: P.y0 + q.r, sd })))) {
-      if (WF && WF.keep) { const rim = CLASSIC_RIMS[L]; if (rim) { const zf2 = P.wheels && P.wheels[0] ? P.wheels[0].z : 0; P._rim = { mode: WF.mode, color: rim.c, e: rim.e, w: (P.wheels4 || []).slice(0, 4).map(q => { const r = q.r * (WF.r || 1); return { x: q.sd * Math.max(0.05, q.x - (q.x - (q.xi != null ? q.xi : q.x - 0.3)) * (WF.xf || 0.45)), y: P.y0 + r, z: q.z + (Math.abs(q.z - zf2) < 0.05 ? WF.fz || 0 : WF.rz || 0), r: r * (WF.mode ? 0.5 : 1.02) }; }) }; } break; } // clásicos: la rueda viene fundida con la carrocería; se ve igual, la llanta mejora solo el manejo
+      if (WF && WF.keep) { const rim = CLASSIC_RIMS[L]; if (rim) { const zf2 = P.wheels && P.wheels[0] ? P.wheels[0].z : 0; const est = (P.wheels4 || []).slice(0, 4).map(q => { const r = q.r * (WF.r || 1); return { sd: q.sd, y: P.y0 + r, z: q.z + (Math.abs(q.z - zf2) < 0.05 ? WF.fz || 0 : WF.rz || 0), R: r, xo: q.x }; }); const hubs = fitHubs(kart, est, kid + ':' + key); if (window.__hubDbg) window.__hubDbg.push({ est, hubs }); P._rim = { mode: WF.mode, color: rim.c, e: rim.e, w: hubs.map(h => ({ x: h.sd * Math.max(0.05, h.xo - h.R * (WF.dx || 0.5)), y: h.y + h.R * (WF.dy || 0), z: h.z, r: h.R * (WF.k || 0.5) })) }; } break; } // clásicos: la rueda viene fundida con la carrocería; se ve igual, la llanta mejora solo el manejo
       const w = !WF ? w0 : { ...w0, r: w0.r * (WF.r || 1), y: P.y0 + w0.r * (WF.r || 1), z: w0.z + (WF.fz && Math.abs(w0.z - zf) < 0.05 ? WF.fz : 0), xi: Math.max(0.05, (w0.xi != null ? w0.xi : w0.x - 0.4) - (WF.in || 0)) }; // in: la rueda de fábrica es más ancha hacia adentro
       const sd = w.sd, m = WF && WF.hub ? null : M(PART_IDS.llantas[L], w.r * 2 * 1.16); // hub: hot rod clásico, conserva sus gomas de banda blanca y solo cambia el rin (sin huecos en la carrocería)
       if (m) { // gruesas, de perfil ancho, y cubriendo toda la rueda de fábrica a lo ancho (desde su cara de adentro hasta un poco por fuera)
