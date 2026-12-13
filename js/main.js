@@ -3652,7 +3652,7 @@ function buildTaller() {
   $('tallSub').innerHTML = `Tienes <b class="ecoTag">✧ ${ecos} Monedas</b><span class="long">. Ganas Monedas subiendo al podio en las Carreras (el doble a 5 vueltas) y en todo el juego.</span>`;
   const idx = KARTS.indexOf(V);
   $('tallName').innerHTML = secretLocked ? `??? <small>${idx + 1} de ${KARTS.length} · 🔒 Kart secreto</small>` : `${V.secret ? '★ ' : ''}${V.name}<small>${idx + 1} de ${KARTS.length} · ${mine ? '✔ En uso' : own ? 'Tuyo' : V.gems ? `💎 ${V.gems} Gemas` : `✧ ${V.cost} Monedas`}</small>`;
-  $('tallPrev').style.visibility = $('tallNext').style.visibility = tallUI.tab === 'karts' ? 'visible' : 'hidden';
+  $('tallPrev').style.visibility = $('tallNext').style.visibility = ['karts', 'mejoras', 'piezas', 'pintura'].includes(tallUI.tab) && (tallUI.tab === 'karts' || G.owned.length > 1) ? 'visible' : 'hidden'; // en mejoras, piezas y pintura: se pasa entre tus karts
   // piloto en la vitrina: el elegido (o el que se está mirando en la pestaña Pilotos)
   const dId = tallUI.tab === 'pilotos' && tallUI.driverView ? tallUI.driverView : (G.driver || 'gato');
   const D = DRIVERS.find(d => d.id === dId) || DRIVERS[0];
@@ -3664,7 +3664,7 @@ function buildTaller() {
     { loading: !ready, locked: secretLocked, lib: charLib, look: driverLook(sv, D.id), lookKey: D.id, lockedDriver: !driverOk(sv, D) && !D.gems, parts: tallUI.tryPart ? { ...G.parts, [tallUI.tryPart.cat]: tallUI.tryPart.id } : (VC ? VC.parts : null) });
   const tabs = [['karts', '🏎', 'Karts'], ['mejoras', '⚙', 'Mejoras'], ['piezas', '🛞', 'Piezas'], ['pintura', '🎨', 'Pintura'], ['estela', '🔥', 'Estela'], ['pilotos', '🧑‍✈️', 'Pilotos']];
   $('tallTabs').innerHTML = tabs.map(([id, ic, n]) => `<button class="${tallUI.tab === id ? 'sel' : ''}" data-t="${id}"><b>${ic}</b><small>${n}</small></button>`).join('');
-  $('tallTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tallUI.tab = b.dataset.t; tallUI.driverView = null; tallUI.tryPart = tallUI.tryUp = tallUI.trySty = tallUI.tryLook = tallUI.tryUpK = tallUI.confirmKart = null; audio.play('uiMove'); buildTaller(); });
+  $('tallTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tallNotice(b.dataset.t); tallUI.tab = b.dataset.t; tallUI.driverView = null; tallUI.tryPart = tallUI.tryUp = tallUI.trySty = tallUI.tryLook = tallUI.tryUpK = tallUI.confirmKart = null; audio.play('uiMove'); buildTaller(); });
   const body = $('tallBody'); body.innerHTML = '';
   { const K = kartById(G.kart), Dn = DRIVERS.find(d => d.id === (G.driver || 'gato')) || DRIVERS[0], Pn = PAINTS.find(p => p.id === G.paint) || PAINTS[0], Tn = TRAILS.find(t => t.id === G.trail) || TRAILS[0];
     $('tallSum').innerHTML = `Llevas: <b>${K.name}</b> · ${Dn.id === 'hero' ? (sv.name || '') : Dn.name} · pintura ${Pn.name.toLowerCase()} · estela ${Tn.name.toLowerCase()}`; }
@@ -3787,7 +3787,7 @@ function buildTallerDerby() {
   if (showroom) { const ready = loadVehicleModelsDone(); showroom.showVehicle(V.id, shownPaint, { up: tallUI.tryUp || up, sty: shownStyle, loading: !ready, lib: charLib, look: driverLook(sv, D.id), lookKey: D.id }); }
   const tabs = [['mejoras', '⚙', 'Mejoras'], ['pintura', '🎨', 'Pintura'], ['estilo', '✦', 'Estilo'], ['pilotos', '🧑‍✈️', 'Pilotos']];
   $('tallTabs').innerHTML = tabs.map(([id, ic, n]) => `<button class="${tallUI.tab === id ? 'sel' : ''}" data-t="${id}"><b>${ic}</b><small>${n}</small></button>`).join('');
-  $('tallTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tallUI.tab = b.dataset.t; tallUI.driverView = null; tallUI.tryPart = tallUI.tryUp = tallUI.trySty = tallUI.tryLook = tallUI.tryUpK = tallUI.confirmKart = null; audio.play('uiMove'); buildTaller(); });
+  $('tallTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tallNotice(b.dataset.t); tallUI.tab = b.dataset.t; tallUI.driverView = null; tallUI.tryPart = tallUI.tryUp = tallUI.trySty = tallUI.tryLook = tallUI.tryUpK = tallUI.confirmKart = null; audio.play('uiMove'); buildTaller(); });
   const Dn = DRIVERS.find(d => d.id === (G.driver || 'gato')) || DRIVERS[0];
   $('tallSum').innerHTML = `Llevas: <b>${V.name}</b> · ${Dn.id === 'hero' ? (sv.name || '') : Dn.name} · pintura ${pt.name.toLowerCase()} · blindaje ${up[0]} · motor ${up[1]} · embestida ${up[2]}`;
   const body = $('tallBody'); body.innerHTML = '';
@@ -3841,7 +3841,14 @@ function buildTallerDerby() {
       box.appendChild(b); }
   }
 }
+// al pasar de Karts a otra pestaña mirando un kart que no es tuyo: se avisa cuál se muestra (antes cambiaba sin decir nada)
+function tallNotice(t) { if (tallUI.tab !== 'karts' || t === 'karts' || !save) return; const G = garageOf(save), v = tallUI.view; if (v && v !== G.kart && !G.owned.includes(v)) toast(`${kartById(v).name} todavía no es tuyo: estás viendo tu kart, ${kartById(G.kart).name}`); }
 const tallStep = d => {
+  if (tallUI.tab !== 'karts') { // en mejoras, piezas y pintura: solo tus karts (es a cuál le cambias cosas)
+    const G = garageOf(save), own = KARTS.filter(k => G.owned.includes(k.id)), i = own.findIndex(k => k.id === G.kart);
+    G.kart = own[(i + d + own.length) % own.length].id; tallUI.view = G.kart; tallUI.tryPart = tallUI.tryUp = tallUI.trySty = tallUI.tryLook = tallUI.tryUpK = null; writeSave(save); refreshRaceMenu();
+    audio.play('uiMove'); $('tallBody').scrollTop = 0; buildTaller(); return;
+  }
   const i = KARTS.findIndex(k => k.id === tallUI.view); tallUI.view = KARTS[(i + d + KARTS.length) % KARTS.length].id; audio.play('uiMove'); tallUI.confirmKart = null;
   const G = garageOf(save); if (G.owned.includes(tallUI.view) && G.kart !== tallUI.view) { G.kart = tallUI.view; writeSave(save); refreshRaceMenu(); } // los tuyos se eligen al pasar
   $('tallBody').scrollTop = 0; buildTaller();
@@ -4783,6 +4790,7 @@ function askPlayedBefore() {
 // gancho para pruebas automáticas
 // step(n): avanza n pasos de 1/60 s sin depender de la velocidad de dibujo (para pruebas en máquinas lentas)
 if (!window.__POKI_BUILD && !window.__CG_BUILD) window.__aethra = { // ganchos de prueba (no van en el build de Poki)
+  kartThumb: (id, parts) => new Promise(res => { window.__noPre = true; const im = document.createElement('img'); const go = () => thumbInto(im, 'dbg:' + id + ':' + JSON.stringify(parts) + Math.random(), () => makeKart(id, null, undefined, parts).kart, { dir: [0.95, 0.35, 0.9], zoom: 1.05, w: 260, h: 200 }); loadKartNow(id).then(() => preloadParts(Object.values(PART_IDS.llantas)).then(() => { go(); const t = setInterval(() => { if (im.src) { clearInterval(t); window.__noPre = false; res(im.src); } }, 100); })); }),
  settleBets: R => settleBets(R), openVitrina: f => openVitrina(f),
   get worldNet() { return worldNet; },
   music, renderer, auto, navLog, nav, autoTarget: () => autoTarget(), get focus() { return focus; },

@@ -154,6 +154,7 @@ function clipWheels(kart, W, B = null) {
 }
 const AXLE_MAT = new THREE.MeshStandardMaterial({ color: 0x4a4f58, metalness: 0.85, roughness: 0.32 });
 const AXLE_DARK = new THREE.MeshStandardMaterial({ color: 0x2a2d33, metalness: 0.7, roughness: 0.45 });
+const WHEEL_FIX = { oxido: { r: 1.16 }, menta: { r: 1.24, fz: 0.15 } }; // r: tamaño; fz: cuánto más adelante van las ruedas delanteras (tapadas por el guardabarros, la medición las ubica atrás)
 export function addKartParts(kart, ids = {}, key = '') {
   if (!kart) return null; const old = kart.getObjectByName('piezas'); if (old) kart.remove(old);
   const L = ids.llantas || 'std', Mo = ids.motor || 'std', T = ids.turbo || 'std';
@@ -169,7 +170,9 @@ export function addKartParts(kart, ids = {}, key = '') {
   const M = (id, size) => { const m = partClone(id); if (!m) return null; m.scale.setScalar(size); m.userData.dim = m.userData.size.clone().multiplyScalar(size); tintPart(m, tintOf(id)); return m; };
   // llantas nuevas: un poco más grandes que las de fábrica y con la cara de afuera apenas por fuera, así las tapan del todo
   if (L !== 'std') { const clip = []; // llantas de fábrica: se dejan tal cual; solo al elegir otro juego se cambian por las nuevas
-    for (const w of P.wheels4 || P.wheels.flatMap(q => [1, -1].map(sd => ({ ...q, y: P.y0 + q.r, sd })))) {
+    const kid = String(key).split(':')[0], WF = WHEEL_FIX[kid] || null, zf = P.wheels && P.wheels[0] ? P.wheels[0].z : 0; // hot rods de ruedas enormes con banda blanca: la medición las achica, se corrige
+    for (const w0 of P.wheels4 || P.wheels.flatMap(q => [1, -1].map(sd => ({ ...q, y: P.y0 + q.r, sd })))) {
+      const w = !WF ? w0 : { ...w0, r: w0.r * (WF.r || 1), y: P.y0 + w0.r * (WF.r || 1), z: w0.z + (WF.fz && Math.abs(w0.z - zf) < 0.05 ? WF.fz : 0) };
       const sd = w.sd, m = M(PART_IDS.llantas[L], w.r * 2 * 1.16);
       if (m) { // gruesas, de perfil ancho, y cubriendo toda la rueda de fábrica a lo ancho (desde su cara de adentro hasta un poco por fuera)
         const out = 0.07, inner = w.xi != null ? w.xi - 0.03 : w.x - w.r, span = Math.min(w.r * 2.6, Math.max(w.r * 0.95, w.x + out - inner));

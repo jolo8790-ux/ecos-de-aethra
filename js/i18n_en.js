@@ -2008,6 +2008,10 @@ export const TPL = [
 "🚚 Done! {x} {x} arrived: tap it in «Continue»"
 ],
 [
+"{x} todavía no es tuyo: estás viendo tu kart, {x}",
+"{x} isn't yours yet: you're seeing your kart, {x}"
+],
+[
 "🔒 Cómpralo primero (✧ {x} Monedas o 💎 {x} Gemas)",
 "🔒 Buy it first (✧ {x} Coins or 💎 {x} Gems)"
 ],
