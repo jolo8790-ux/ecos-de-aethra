@@ -3233,7 +3233,7 @@ const race = new Race({
 const _lv = new THREE.Vector3();
 // arena de destrucción: usa el mismo escenario y pantalla que las carreras
 const derby = new Derby({
-  scene, camera, world, audio, music, input, player, toast, renderer,
+  scene, camera, world, audio, music, input, player, toast, renderer, gfx: () => qualityLevel(),
   charLib: () => charLib, getSave: () => save, save: () => { if (save) writeSave(save); },
   onFinish: () => { if (!maybeProtect('arena')) maybeAskOpinion('arena'); }, onError: (where, e) => reportError(where, e),
   addEcos: n => { addEcos(n); if (save) writeSave(save); }, addGems: (n, why) => addGems(n, why), addXP: n => gainXP(n), addPacks: n => addPacks(n),

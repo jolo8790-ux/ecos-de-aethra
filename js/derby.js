@@ -3,6 +3,8 @@
 // echan humo y fuego, y al quedarse sin vida estallan en pedazos y vuelven a salir.
 // Contra la CPU o en línea (sala pública o con código): cada uno decide sobre su vehículo; quien dispara avisa
 // del golpe y el dueño del vehículo golpeado se resta la vida.
+import { skyEnv, shineKart, unshine, SkidMarks, TireSmoke, speedLines, makeFlare, isDay } from './gfx.js';
+import { HD } from './hd.js';
 import { raceXP } from './nivel.js';
 import * as THREE from 'three';
 import { offerDouble, offerChest } from './rewards.js';
@@ -751,6 +753,7 @@ class Car {
     Object.assign(this, { x: 0, z: 0, y: 0, vy: 0, yaw: 0, vx: 0, vz: 0, steerA: 0, item: null, n: 0, inv: 0, shieldT: 0, boostT: 0, fireT: 0, burst: 0, burstT: 0, dead: 0, kills: 0, deaths: 0, smokeT: 0, lost: 0, air: false, bump: 0, roll: 0, pitch: 0 }, o);
     this.D = D; this.V = withUp(vehicleById(this.vid), this.up); this.hp = this.V.hp;
     const B = buildVehicle(this.V, this.paint, undefined, this.sty); this.B = B; this.root = B.root; D.root.add(this.root);
+    if (D.env) try { shineKart(this.root, D.env, D.gq === 'alta'); } catch (e) {}
     this.parts = []; B.body.traverse(m => { if (m.isMesh && m.userData.part) this.parts.push(m); });
     this.parts.sort(() => Math.random() - 0.5);
     this.mats = []; this.root.traverse(m => { if (m.isMesh && m.material && (!m.material.transparent || m.userData.decal)) { m.material = m.material.clone(); this.mats.push({ mt: m.material, c: m.material.color.clone() }); } });
@@ -777,6 +780,11 @@ export class Derby {
     this.mode = opts.net ? 'clasico' : (opts.mode || 'clasico');
     const F = this.F = buildField(this, this.A, this.mode); this.root.add(F.g);
     this.fx = new THREE.Group(); this.root.add(this.fx); this.parts = []; this.poolA = []; this.poolN = []; this.poolS = []; this.poolSA = []; this.scorch = []; this.boomL = null; this.aimRet = null; this.shots = []; this.debris = []; this.crates = []; this.strikes = []; this.planes = []; this.tw = null; this._evSlot = undefined; this._evToast = false;
+    // gráficas (como en las carreras): vehículos con reflejos y barniz, marcas y humo al derrapar, líneas con el nitro
+    this.gq = C.gfx ? C.gfx() : 'media'; this.env = null;
+    if (this.gq !== 'baja' && C.renderer && this.A.sky) try { this.env = skyEnv(C.renderer, this.A.sky.top, this.A.sky.bottom, (this.A.light && this.A.light.hemiGround) || 0x5c5040); } catch (e) { console.warn('reflejos', e); }
+    this.skid = this.gq !== 'baja' ? new SkidMarks(C.scene, 500) : null; this.smoke = this.gq !== 'baja' ? new TireSmoke(C.scene, this.gq === 'alta' ? 90 : 45) : null;
+    if (this.gq === 'alta' && this.A.sky && isDay(this.A.sky)) makeFlare().then(f => { if (!this.active || this.flare) return; this.flare = f; C.scene.add(f); }).catch(() => {});
     const sv = C.getSave() || {}, G = garageOf(sv);
     this.net = opts.net || null; if (this.net) this.net.hz = 20; this.ep = opts.ep || 0;
     const DG = derbyGarage(sv), pt = DPAINTS.find(p => p.id === DG.paint[opts.vehicle]) || STYLE.paint.find(p => p.id === DG.paint[opts.vehicle]), sty = { ...(DG.style && DG.style[opts.vehicle] || {}), paint: DG.paint[opts.vehicle] };
@@ -1037,6 +1045,7 @@ export class Derby {
     safe('motor', () => this._engTick(dt));
     safe('armas', () => { this._weapons(dt); this._shotsTick(dt); this._crates(dt); this._barrels(dt); });
     safe('dibujo', () => { for (const c of this.cars) this._sync(c, dt); this._fxTick(dt); });
+    safe('marcas', () => this._gfxTick(dt));
     safe('montajes', () => this._mounts(dt));
     safe('cámara', () => this._camera(dt));
     safe('pantalla', () => this._hudTick());
@@ -1084,6 +1093,22 @@ export class Derby {
     if (c.air) { c.vy -= 30 * dt; c.y += c.vy * dt; if (c.y <= gh) { const hard = -c.vy; c.y = gh; c.air = false; c.vy = 0; c.bump = clamp(hard / 14, 0, 1); if (c.slam) { c.slam = false; if (c.boss) { this._shock(c, 19, 38, 0xff7a3a); this._explode(c.x, 0.5, c.z, 1.2); if (this._near(c)) this.ctx.input.rumble(400, 1); } else this._shock(c, 10, 42); } if (c.hop) { c.hop = false; if (hard > 8) for (const o of this.cars) if (o !== c && !o.dead && Math.hypot(o.x - c.x, o.z - c.z) < 3.2) { this._damage(o, 24, c, 'aplastar'); this._sparks(o.x, o.y + 1.2, o.z, 12); this._sfx('choque2', o.x, o.z, 0.8, 'slam'); } } if (hard > 6) { this._dust(c.x, c.z, 10); if (this._near(c)) this.ctx.audio.play('land'); } } }
     else { const climb = (gh - c.y) / Math.max(dt, 1e-3); if (gh < c.y - 0.05) { c.air = true; c.vy = Math.max(0, c.lastClimb || 0) * (V.id === 'monstruo' ? 1.25 : 1); } else c.y = gh; c.lastClimb = climb; }
     c.fwdV = fwd; c.ctl = ctl;
+  }
+  _gfxTick(dt) {
+    if (this.smoke) this.smoke.update(dt);
+    const cam = this.ctx.camera;
+    for (const c of this.cars) {
+      if (!this.skid || c.dead || c.air || c.y > 0.5) { if (c._skL) c._skL[0].ok = c._skL[1].ok = false; continue; }
+      const sn = Math.sin(c.yaw), cs = Math.cos(c.yaw), sp = Math.hypot(c.vx, c.vz);
+      let dy = c.yaw - (c._yawP ?? c.yaw); dy = Math.atan2(Math.sin(dy), Math.cos(dy)); c._yawP = c.yaw; const turn = dt > 0 ? Math.abs(dy) / dt : 0; // giro fuerte a buena velocidad: las ruedas marcan el piso
+      if (turn * sp > 17 && sp > 8 && Math.hypot(cam.position.x - c.x, cam.position.z - c.z) < 60) {
+        c._skL = c._skL || [{}, {}]; c._sk = (c._sk || 0) + dt;
+        if (c._sk > 0.03) { c._sk = 0; c._smk = !c._smk; [-0.95, 0.95].forEach((lx, k) => { const wx = c.x + cs * lx - sn * 1.25, wz = c.z - sn * lx - cs * 1.25;
+          this.skid.seg(c._skL[k], wx, c.y, wz); if (this.smoke && c._smk) this.smoke.emit(wx, c.y, wz, c.vx, c.vz, 0xd8d0c4); }); }
+      } else if (c._skL) c._skL[0].ok = c._skL[1].ok = false;
+    }
+    if (this.me) speedLines(this.over || this.me.dead ? 0 : this.me.boostT > 0 ? 0.55 : 0);
+    if (this.flare) this.flare.position.copy(cam.position).addScaledVector(HD.sunDir, 450);
   }
   _collide(dt) {
     const F = this.F;
@@ -2047,7 +2072,8 @@ export class Derby {
   exit(keep) {
     if (this.replay) this._replayStop(); $('replayRow') && $('replayRow').classList.add('hidden');
     const C = this.ctx; this.active = false; if (this.eng) { this.eng.stop(); this.eng = null; } this.boss = null; $('bossBar') && $('bossBar').classList.add('hidden');
-    for (const c of this.cars) c.remove(); this.cars = [];
+    for (const c of this.cars) { try { unshine(c.root); } catch (e) {} c.remove(); } this.cars = [];
+    if (this.skid) { this.skid.dispose(); this.skid = null; } if (this.smoke) { this.smoke.dispose(); this.smoke = null; } if (this.flare) { this.ctx.scene.remove(this.flare); this.flare.dispose(); this.flare = null; } speedLines(0);
     C.scene.remove(this.root); this.root = null;
     if (this._li) { const L = this._li; if (L.hemi) L.hemi.intensity = L.hi; if (L.sun) L.sun.intensity = L.si; this._li = null; }
     this._hud(false); document.body.classList.remove('raceover'); $('bRaceAgain').classList.remove('hidden');
