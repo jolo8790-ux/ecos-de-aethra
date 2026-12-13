@@ -149,9 +149,9 @@ function flareTextures() {
 export async function makeFlare() {
   const { Lensflare, LensflareElement } = await import('three/addons/objects/Lensflare.js');
   const T = flareTextures(), f = new Lensflare();
-  f.addElement(new LensflareElement(T.main, 420, 0, new THREE.Color(0xfff0d0)));
+  f.addElement(new LensflareElement(T.main, 240, 0, new THREE.Color(0xffe8c8)));
   f.addElement(new LensflareElement(T.dot, 60, 0.45, new THREE.Color(0xffc890)));
-  f.addElement(new LensflareElement(T.ring, 140, 0.65, new THREE.Color(0xc8e8ff)));
+  f.addElement(new LensflareElement(T.ring, 110, 0.65, new THREE.Color(0xa8c8e8)));
   f.addElement(new LensflareElement(T.dot, 90, 0.85, new THREE.Color(0xb8ffd0)));
   f.addElement(new LensflareElement(T.dot, 50, 1.0, new THREE.Color(0xffb0e0)));
   return f;

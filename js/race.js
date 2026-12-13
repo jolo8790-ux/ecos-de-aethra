@@ -1839,7 +1839,7 @@ export class Race {
   }
   _camera(dt) {
     const C = this.ctx, cam = C.camera, R = this.me;
-    const back = this.lookBack ? -1 : 1, dist = 7.2 + clamp(R.v / MAXV, 0, 1.4) * 1.6, h = 3.3;
+    const back = this.lookBack ? -1 : 1, dist = 7.2 + clamp(R.v / MAXV, 0, 1.25) * 0.9, h = 3.3; // con el turbo no se aleja tanto: el kart se sigue viendo grande (las líneas de velocidad ya dan la sensación)
     const yaw = R.yaw - R.slip * 0.5;
     const want = new THREE.Vector3(R.pos.x - Math.sin(yaw) * dist * back, R.pos.y + h, R.pos.z - Math.cos(yaw) * dist * back);
     const look = new THREE.Vector3(R.pos.x + Math.sin(yaw) * 4 * back, R.pos.y + 1.1, R.pos.z + Math.cos(yaw) * 4 * back);
@@ -1869,10 +1869,10 @@ export class Race {
       if (this.shown) { const w = innerWidth, h = innerHeight; cam.setViewOffset(w, h, -w * 0.24, 0, w, h); this._offset = true; } // el kart a la derecha, los resultados a la izquierda
     } else {
       if (!this.camPos) this.camPos = want.clone();
-      this.camPos.lerp(want, damp(this.lookBack ? 30 : 7, dt));
+      this.camPos.lerp(want, damp(this.lookBack ? 30 : 7 + clamp(R.v, 0, 45) * 0.22, dt)); // a más velocidad la cámara sigue más de cerca: con el turbo el kart no se pierde a lo lejos
       this._camSet(this.camPos, look, R);
     }
-    const fov = 64 + clamp(R.v / MAXV, 0, 1.4) * 10 + (R.boostT > 0 ? 6 : 0);
+    const fov = 64 + clamp(R.v / MAXV, 0, 1.3) * 8 + (R.boostT > 0 ? 4 : 0);
     cam.fov += (fov - cam.fov) * damp(4, dt); cam.updateProjectionMatrix();
     if (this.flare && R.you) this.flare.position.copy(cam.position).addScaledVector(HD.sunDir, 450);
     if (R.you) speedLines(R.done || this._twoYou ? 0 : R.boostT > 0 ? 0.6 : clamp((R.v / MAXV - 1.02) * 2.5, 0, 0.3)); // líneas de velocidad con el turbo
