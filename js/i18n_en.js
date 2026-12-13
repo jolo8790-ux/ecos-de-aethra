@@ -1808,6 +1808,10 @@ export const TPL = [
 "Master and Legend levels: in the Garage, every upgrade has a 6th and 7th level that can only be bought with Gems (💎 {x} and 💎 {x})."
 ],
 [
+"{x} es un clásico: conserva el look de sus ruedas de fábrica. Las llantas que instales mejoran igual su manejo.",
+"{x} is a classic: it keeps the look of its factory wheels. Any wheels you install still improve its handling."
+],
+[
 "✖ Sin conexión con el servidor{x}. Se sigue guardando en este dispositivo y se sube cuando vuelva la conexión.",
 "✖ No connection to the server{x}. It keeps saving on this device and uploads when the connection is back."
 ],

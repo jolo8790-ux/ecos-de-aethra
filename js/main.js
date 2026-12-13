@@ -40,7 +40,7 @@ import { thumbInto, preInto, thumbsIdle, lookSig } from './thumbs.js';
 import { trailModel, showPic } from './tienda.js';
 import { openAlbum, albumOf, cards as allCards } from './cartas.js';
 import { lvOf, addXP as addXPsv, badgeHTML, showLevelUps, medalImg, applyRetro, medalOf as lvMedal } from './nivel.js';
-import { kartPartThumb } from './kartparts.js';
+import { kartPartThumb } from './kartparts.js'; import { CLASSIC_WHEELS } from './kartparts.js';
 import { preloadParts, partReady, PART_IDS, DERBY_PARTS, onPartLoaded } from './partmodels.js';
 import { newSave, loadSave, peekSave, getSlot, setSlot, SLOTS, freeSlot, listSaves, writeSlot, deleteSave, writeSave as writeSaveRaw, loadSettings, writeSettings, exportCode, importCode } from './save.js';
 import puertoBruma from './zones/puerto_bruma.js';
@@ -3709,6 +3709,7 @@ function buildTaller() {
   } else if (tallUI.tab === 'piezas') {
     preloadParts(Object.values(PART_IDS).flatMap(o => Object.values(o)));
     body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:0 0 4px">Cada kart tiene sus propias piezas: lo que compres e instales es solo para <b>${kartById(G.kart).name}</b>. Las de 🔒 se ganan con retos de carrera.</div>`);
+    if (CLASSIC_WHEELS.has(G.kart)) body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:0 0 4px;color:#ffd25a">${kartById(G.kart).name} es un clásico: conserva el look de sus ruedas de fábrica. Las llantas que instales mejoran igual su manejo.</div>`);
     for (const [cat, C] of Object.entries(PARTS)) {
       body.insertAdjacentHTML('beforeend', `<div class="partHead">${C.icon} ${C.name}</div>`);
       const box = document.createElement('div'); box.className = 'partGrid'; body.appendChild(box);

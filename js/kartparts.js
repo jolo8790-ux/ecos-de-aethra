@@ -155,7 +155,8 @@ function clipWheels(kart, W, B = null) {
 }
 const AXLE_MAT = new THREE.MeshStandardMaterial({ color: 0x4a4f58, metalness: 0.85, roughness: 0.32 });
 const AXLE_DARK = new THREE.MeshStandardMaterial({ color: 0x2a2d33, metalness: 0.7, roughness: 0.45 });
-const WHEEL_FIX = { oxido: { r: 1.16, hub: 1 }, menta: { r: 1.24, fz: 0.15, in: 0.14, cr: 1.1 } }; // r: tamaño; fz: cuánto más adelante van las ruedas delanteras (tapadas por el guardabarros, la medición las ubica atrás)
+export const CLASSIC_WHEELS = new Set(['oxido', 'menta']);
+const WHEEL_FIX = { oxido: { keep: 1 }, menta: { keep: 1 } }; // r: tamaño; fz: cuánto más adelante van las ruedas delanteras (tapadas por el guardabarros, la medición las ubica atrás)
 export function addKartParts(kart, ids = {}, key = '') {
   if (!kart) return null; const old = kart.getObjectByName('piezas'); if (old) kart.remove(old);
   const L = ids.llantas || 'std', Mo = ids.motor || 'std', T = ids.turbo || 'std';
@@ -173,6 +174,7 @@ export function addKartParts(kart, ids = {}, key = '') {
   if (L !== 'std') { const clip = []; // llantas de fábrica: se dejan tal cual; solo al elegir otro juego se cambian por las nuevas
     const kid = String(key).split(':')[0], WF = WHEEL_FIX[kid] || null, zf = P.wheels && P.wheels[0] ? P.wheels[0].z : 0; // hot rods de ruedas enormes con banda blanca: la medición las achica, se corrige
     for (const w0 of P.wheels4 || P.wheels.flatMap(q => [1, -1].map(sd => ({ ...q, y: P.y0 + q.r, sd })))) {
+      if (WF && WF.keep) break; // clásicos: la rueda viene fundida con la carrocería; se ve igual, la llanta mejora solo el manejo
       const w = !WF ? w0 : { ...w0, r: w0.r * (WF.r || 1), y: P.y0 + w0.r * (WF.r || 1), z: w0.z + (WF.fz && Math.abs(w0.z - zf) < 0.05 ? WF.fz : 0), xi: Math.max(0.05, (w0.xi != null ? w0.xi : w0.x - 0.4) - (WF.in || 0)) }; // in: la rueda de fábrica es más ancha hacia adentro
       const sd = w.sd, m = WF && WF.hub ? null : M(PART_IDS.llantas[L], w.r * 2 * 1.16); // hub: hot rod clásico, conserva sus gomas de banda blanca y solo cambia el rin (sin huecos en la carrocería)
       if (m) { // gruesas, de perfil ancho, y cubriendo toda la rueda de fábrica a lo ancho (desde su cara de adentro hasta un poco por fuera)
@@ -184,7 +186,7 @@ export function addKartParts(kart, ids = {}, key = '') {
     }
     P._clip = clip.length === 4 ? clip : null;
     // ejes: una barra de metal que une cada par de llantas, y un soporte corto hasta la carrocería
-    const W4 = P.wheels4; if (W4 && W4.length === 4) for (const [a, b] of [[W4[0], W4[1]], [W4[2], W4[3]]]) {
+    const W4 = P.wheels4; if (W4 && W4.length === 4 && !CLASSIC_WHEELS.has(String(key).split(':')[0])) for (const [a, b] of [[W4[0], W4[1]], [W4[2], W4[3]]]) {
       const rr = Math.max(0.035, Math.min(0.07, (a.r + b.r) * 0.09)), y = (a.y + b.y) / 2, z = (a.z + b.z) / 2, len = a.x + b.x - 0.04;
       const ax = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr, len, 14), AXLE_MAT); ax.rotation.z = Math.PI / 2; ax.position.set((a.x - b.x) / 2, y, z); ax.castShadow = true; g.add(ax);
       for (const w of [a, b]) {
