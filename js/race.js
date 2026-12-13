@@ -719,7 +719,7 @@ class Track {
       const m = new THREE.Mesh(g, mat); m.receiveShadow = true; root.add(m); return m;
     };
     // calzada de tablones
-    const TH = this.def.theme; const pl = roadOf(TH.road); const glowRoad = TH.road === 'neon' || TH.road === 'sombra'; ribbon(-hw, hw, 0, 0, TH.road === 'planks' ? 6 : 10, new THREE.MeshStandardMaterial({ map: pl, roughness: TH.road === 'ice' || TH.road === 'glass' || TH.road === 'marble' ? 0.25 : TH.road === 'metal' ? 0.45 : TH.road === 'neon' ? 0.4 : 0.8, metalness: TH.road === 'ice' ? 0.1 : TH.road === 'metal' ? 0.2 : 0, side: THREE.DoubleSide, ...(glowRoad ? { emissive: 0xffffff, emissiveMap: pl, emissiveIntensity: 0.35 } : {}) }));
+    const TH = this.def.theme; const pl = roadOf(TH.road); const glowRoad = TH.road === 'neon' || TH.road === 'sombra'; ribbon(-hw, hw, 0, 0, TH.road === 'planks' ? 6 : 10, (this.roadMat = new THREE.MeshStandardMaterial({ map: pl, roughness: TH.road === 'ice' || TH.road === 'glass' || TH.road === 'marble' ? 0.25 : TH.road === 'metal' ? 0.45 : TH.road === 'neon' ? 0.4 : 0.8, metalness: TH.road === 'ice' ? 0.1 : TH.road === 'metal' ? 0.2 : 0, side: THREE.DoubleSide, ...(glowRoad ? { emissive: 0xffffff, emissiveMap: pl, emissiveIntensity: 0.35 } : {}) })));
     // bordillos rojos y blancos (un poco elevados)
     const cb = curbTex(TH.curb[0], TH.curb[1]); const cm = new THREE.MeshStandardMaterial({ map: cb, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, side: THREE.DoubleSide });
     ribbon(-hw, -hw + 0.9, 0.03, 0.03, 2.4, cm); ribbon(hw - 0.9, hw, 0.03, 0.03, 2.4, cm);
@@ -1201,7 +1201,9 @@ export class Race {
     this.racers = grid; this.me = me;
     // gráficas: los karts reflejan el cielo de la pista (y en Alta, pintura con barniz); marcas de derrape en el piso
     this.gq = C.gfx ? C.gfx() : 'media';
-    if (this.gq !== 'baja' && C.renderer && !window.__noShine) { try { const env = skyEnv(C.renderer, def.sky.top, def.sky.bottom, (def.light && def.light.hemiGround) || 0x5c6a50); for (const R of grid) shineKart(R.body, env, this.gq === 'alta'); } catch (e) { console.warn('reflejos', e); } }
+    if (this.gq !== 'baja' && C.renderer && !window.__noShine) { try { const env = skyEnv(C.renderer, def.sky.top, def.sky.bottom, (def.light && def.light.hemiGround) || 0x5c6a50); for (const R of grid) shineKart(R.body, env, this.gq === 'alta');
+      // caminos pulidos (hielo, vidrio, mármol, metal, neón): reflejan el cielo
+      const RM = this.track.roadMat, rk = def.theme.road; if (RM && ['ice', 'glass', 'marble', 'metal', 'neon'].includes(rk)) { RM.envMap = env; RM.envMapIntensity = { ice: 0.22, glass: 0.32, marble: 0.3, metal: 0.5, neon: 0.5 }[rk]; RM.needsUpdate = true; } /* los claros reflejan poco: si no, encandilan */ } catch (e) { console.warn('reflejos', e); } }
     this.sparks = this.gq !== 'baja' ? new Sparks(C.scene, this.gq === 'alta' ? 120 : 60) : null;
     if (this.gq === 'alta' && isDay(def.sky)) makeFlare().then(f => { if (!this.active || this.flare) return; this.flare = f; C.scene.add(f); }).catch(() => {}); // destello del sol
     this.skid = this.gq !== 'baja' ? new SkidMarks(C.scene) : null; this.smoke = this.gq !== 'baja' ? new TireSmoke(C.scene, this.gq === 'alta' ? 90 : 45) : null; this._twoYou = grid.filter(q => q.you).length > 1; // pantalla dividida: sin líneas
