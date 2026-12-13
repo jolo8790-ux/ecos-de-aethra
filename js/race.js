@@ -981,9 +981,13 @@ class Track {
         const glow = new THREE.Mesh(new THREE.SphereGeometry(1.2, 10, 8), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending })); g.add(body, glow);
         g.position.set(x, 3 + rnd() * 25, z); add(g); this.bobs.push({ m: g, y0: g.position.y, a: 0.8 + rnd(), sp: 0.4 + rnd() * 0.5 }); }
       // faroles en postes junto a la pista
-      for (let i = 10; i < this.N; i += 36) for (const sgn of [-1, 1]) { const c = this.c[i], r = this.r[i], x = c.x + r.x * (this.hw + 1.3) * sgn, z = c.z + r.z * (this.hw + 1.3) * sgn;
+      let _poolG = null, _poolM = null;
+      for (let i = 10; i < this.N; i += 24) for (const sgn of [-1, 1]) { const c = this.c[i], r = this.r[i], x = c.x + r.x * (this.hw + 1.3) * sgn, z = c.z + r.z * (this.hw + 1.3) * sgn;
         const pole = add(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 3.4, 6), M(0x2a1a10))); pole.position.set(x, c.y + 1.7, z);
-        const l = add(new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffb04a }))); l.position.set(x, c.y + 3.5, z); }
+        const l = add(new THREE.Mesh(new THREE.SphereGeometry(0.35, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffb04a }))); l.position.set(x, c.y + 3.5, z);
+        // el farol alumbra el camino: una mancha de luz cálida en el piso
+        const pool = add(new THREE.Mesh(_poolG || (_poolG = new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2)), _poolM || (_poolM = new THREE.MeshBasicMaterial({ map: glowTex(), color: 0xffc068, transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending }))));
+        pool.position.set(c.x + r.x * (this.hw - 2.2) * sgn, c.y + 0.08, c.z + r.z * (this.hw - 2.2) * sgn); pool.renderOrder = 2; }
       return EMPTY;
     }
     if (theme === 'nubes') { // nubes enormes, templos flotantes y un arcoíris
