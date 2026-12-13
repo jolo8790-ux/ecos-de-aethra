@@ -40,7 +40,7 @@ import { thumbInto, preInto, thumbsIdle, lookSig } from './thumbs.js';
 import { trailModel, showPic } from './tienda.js';
 import { openAlbum, albumOf, cards as allCards } from './cartas.js';
 import { lvOf, addXP as addXPsv, badgeHTML, showLevelUps, medalImg, applyRetro, medalOf as lvMedal } from './nivel.js';
-import { kartPartThumb } from './kartparts.js'; import { CLASSIC_WHEELS } from './kartparts.js';
+import { kartPartThumb } from './kartparts.js'; import { CLASSIC_WHEELS } from './kartparts.js'; import { partFits } from './garage.js';
 import { preloadParts, partReady, PART_IDS, DERBY_PARTS, onPartLoaded } from './partmodels.js';
 import { newSave, loadSave, peekSave, getSlot, setSlot, SLOTS, freeSlot, listSaves, writeSlot, deleteSave, writeSave as writeSaveRaw, loadSettings, writeSettings, exportCode, importCode } from './save.js';
 import puertoBruma from './zones/puerto_bruma.js';
@@ -3709,16 +3709,17 @@ function buildTaller() {
   } else if (tallUI.tab === 'piezas') {
     preloadParts(Object.values(PART_IDS).flatMap(o => Object.values(o)));
     body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:0 0 4px">Cada kart tiene sus propias piezas: lo que compres e instales es solo para <b>${kartById(G.kart).name}</b>. Las de 🔒 se ganan con retos de carrera.</div>`);
-    if (CLASSIC_WHEELS.has(G.kart)) body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:0 0 4px;color:#ffd25a">${kartById(G.kart).name} es un clásico: conserva el look de sus ruedas de fábrica. Las llantas que instales mejoran igual su manejo.</div>`);
+    if (CLASSIC_WHEELS.has(G.kart)) body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:0 0 4px;color:#ffd25a">${kartById(G.kart).name} es un clásico: sus gomas de banda blanca no se cambian, pero tiene su propio juego de rines. Cada uno mejora el manejo como las demás llantas.</div>`);
     for (const [cat, C] of Object.entries(PARTS)) {
       body.insertAdjacentHTML('beforeend', `<div class="partHead">${C.icon} ${C.name}</div>`);
       const box = document.createElement('div'); box.className = 'partGrid'; body.appendChild(box);
       for (const P of C.list) {
+        if (!partFits(cat, P, G.kart)) continue; // los clásicos solo ven su juego de rines, y los demás no lo ven
         const key = cat + ':' + P.id, own = G.ownParts.includes(key), on = G.parts[cat] === P.id, locked = P.lock && !retoOk(sv, P.lock), b = document.createElement('button');
         const trying = tallUI.tryPart && tallUI.tryPart.cat === cat && tallUI.tryPart.id === P.id;
         b.className = 'partCard' + (on ? ' on' : '') + (locked ? ' locked' : '') + (trying ? ' try' : '');
-        b.innerHTML = `<img class="pThumb" alt="">` + (locked ? `<b>🔒 ${P.name}</b><small>${RETOS[P.lock].text}</small><em>${trying ? '👁 En el kart' : '👁 Toca para verla'}</em>` : `<b>${P.name}</b><small>${P.desc}</small><em>${on ? '✔ Puesta' : own ? 'Tuya · ponérsela' : trying ? '👁 En tu kart' : P.gems ? `💎 ${P.gems} · solo con Gemas` : `✧ ${P.cost} · toca para verla`}</em>`);
-        thumbInto(b.querySelector('img'), 'kp:' + key + ':' + partReady((PART_IDS[cat] || {})[P.id]), () => kartPartThumb(cat, P.id), cat === 'llantas' ? { dir: [1, 0.35, 0.5] } : cat === 'motor' ? { dir: [0.9, 0.7, 1.1] } : { dir: [0.7, 0.45, -1.3] });
+        b.innerHTML = `<img class="pThumb" alt="">` + (locked ? `<b><span>🔒</span> <span>${P.name}</span></b><small>${RETOS[P.lock].text}</small><em>${trying ? '👁 En el kart' : '👁 Toca para verla'}</em>` : `<b>${P.name}</b><small>${P.desc}</small><em>${on ? '✔ Puesta' : own ? 'Tuya · ponérsela' : trying ? '👁 En tu kart' : P.gems ? `💎 ${P.gems} · solo con Gemas` : `✧ ${P.cost} · toca para verla`}</em>`);
+        thumbInto(b.querySelector('img'), 'kp:' + (P.classic ? G.kart + ':' : '') + key + ':' + partReady((PART_IDS[cat] || {})[P.id]), P.classic ? () => { const k = makeKart(G.kart, null, undefined, { llantas: P.id }).kart; k.rotation.y = 0; return k; } : () => kartPartThumb(cat, P.id), P.classic ? { dir: [1, 0.12, 0.05], zoom: 1.15 } : cat === 'llantas' ? { dir: [1, 0.35, 0.5] } : cat === 'motor' ? { dir: [0.9, 0.7, 1.1] } : { dir: [0.7, 0.45, -1.3] });
         b.onclick = () => {
           if (cat === 'motor') { audio.unlock(); try { race._pvKart = V.id; race.previewEngine(P.id, P.sound || 1); } catch (e) {} }
           if (locked || !own) { tallUI.tryPart = trying ? null : { cat, id: P.id }; audio.play('uiMove'); if (locked && !trying) toast(`🔒 ${RETOS[P.lock].text}`); buildTaller(); return; } // sin comprar: solo se mira
@@ -4009,7 +4010,7 @@ window.__prebake = async () => {
   const idle = async () => { await new Promise(r => setTimeout(r, 300)); while (!thumbsIdle()) await new Promise(r => setTimeout(r, 100)); };
   const im = () => document.createElement('img'), hx = window.__xmasHats;
   for (const K of KARTS) showPic(im(), { kart: K.id });
-  for (const [cat, C] of Object.entries(PARTS)) for (const P of C.list) showPic(im(), { part: [cat, P.id] });
+  for (const [cat, C] of Object.entries(PARTS)) for (const P of C.list) if (!P.classic) showPic(im(), { part: [cat, P.id] });
   for (const T of TRAILS) showPic(im(), { trail: T.color });
   await idle();
   for (const h of [false, true]) { window.__xmasHats = h; for (const D of DRIVERS) if (D.look !== 'mine') showPic(im(), { driver: D, lib: charLib, sv: save }); await idle(); }

@@ -146,6 +146,12 @@ export const PARTS = {
     { id: 'diamante', name: 'Llantas de diamante', desc: 'Exclusivas: +3 giro y +2 aceleración. No patinas nunca y las barandas no te frenan. Chispas de cristal.', cost: 0, gems: 45, add: { giro: 3, acc: 2 }, perk: { slide: 0.3, wall: 0.3, mini: 1.25 }, spark: 0xbff6ff },
     { id: 'magma', name: 'Llantas de magma', desc: 'Exclusivas: +2 giro, +2 aceleración y +1 turbo. El derrape carga un 35 % más rápido y las trampas casi no te frenan. Chispas de lava.', cost: 0, gems: 50, add: { giro: 2, acc: 2, turbo: 1 }, perk: { mini: 1.35, trap: 0.5, wall: 0.4 }, spark: 0xff4a10 },
     { id: 'garras', name: 'Garras de dragón', desc: '+3 giro y +1 turbo. El derrape carga un 30 % más rápido y las barandas no te frenan. Chispas de fuego.', cost: 1400, add: { giro: 3, turbo: 1 }, perk: { mini: 1.3, wall: 0.3, trap: 0.7 }, spark: 0xff7030, lock: 'podium8' },
+    // juego clásico: solo para los karts de ruedas de fábrica con banda blanca (Rusty Rat, Mint Cruiser); se cambia el color del rin
+    { id: 'cl_cromo', classic: true, name: 'Rin cromado', desc: '+2 giro. Rozar las barandas casi no te frena. Chispas verdes.', cost: 400, add: { giro: 2 }, perk: { wall: 0.35 }, spark: 0x7aff6a },
+    { id: 'cl_oro', classic: true, name: 'Rin dorado', desc: '+2 aceleración. El barro, el agua y las trampas te frenan la mitad. Chispas doradas.', cost: 450, add: { acc: 2 }, perk: { trap: 0.5 }, spark: 0xffd24a },
+    { id: 'cl_negro', classic: true, name: 'Rin negro mate', desc: '+2 giro y +1 aceleración. No patinas en el hielo ni en el vidrio. Chispas de escarcha.', cost: 900, add: { giro: 2, acc: 1 }, perk: { slide: 0.35, wall: 0.6 }, spark: 0xd8f4ff },
+    { id: 'cl_fuego', classic: true, name: 'Rin de fuego', desc: '+3 giro y +1 turbo. El derrape carga un 30 % más rápido y las barandas no te frenan. Chispas de fuego.', cost: 1400, add: { giro: 3, turbo: 1 }, perk: { mini: 1.3, wall: 0.3, trap: 0.7 }, spark: 0xff7030 },
+    { id: 'cl_neon', classic: true, name: 'Rin de neón', desc: '+3 giro y +1 aceleración. No patinas nunca y el derrape carga un 25 % más rápido. Chispas rosas.', cost: 2000, add: { giro: 3, acc: 1 }, perk: { slide: 0.3, mini: 1.25, wall: 0.5 }, spark: 0xff5ad8 },
   ] },
   motor: { icon: '⚙', name: 'Motor', list: [
     { id: 'std', name: 'Estándar', desc: 'El de fábrica.', cost: 0, add: {}, sound: 1 },
@@ -172,7 +178,9 @@ export const PARTS = {
     { id: 'cosmico', name: 'Turbo cósmico', desc: 'Evento: +4 turbo y +1 aceleración. Cada turbo va más rápido. Polvo de estrellas.', cost: 0, add: { turbo: 4, acc: 1 }, perk: { pad: 1.6, kick: 1.06 }, flame: 2.2, lock: 'ev_estrella6' },
   ] },
 };
-export const partOf = (sv, cat, kartId) => { const g = garageOf(sv), L = PARTS[cat].list, P = kartCfg(sv, kartId || g.kart).parts; return L.find(p => p.id === P[cat]) || L[0]; };
+export const CLASSIC_KARTS = new Set(['oxido', 'menta']); // ruedas fundidas con la carrocería: solo aceptan el juego clásico
+export const partFits = (cat, P, kartId) => cat !== 'llantas' || P.id === 'std' || !!P.classic === CLASSIC_KARTS.has(kartId);
+export const partOf = (sv, cat, kartId) => { const g = garageOf(sv), L = PARTS[cat].list, k = kartId || g.kart, P = kartCfg(sv, k).parts, f = L.find(p => p.id === P[cat]); return f && partFits(cat, f, k) ? f : L[0]; };
 export const STATS = [
   { id: 'vel', icon: '💨', name: 'Velocidad', desc: 'Velocidad máxima' },
   { id: 'acc', icon: '⚡', name: 'Aceleración', desc: 'Qué tan rápido arranca' },

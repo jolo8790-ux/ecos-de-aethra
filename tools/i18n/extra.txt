@@ -303,4 +303,11 @@ Pintura Holográfica para todos tus karts	Holographic paint for all your karts
 🃏 +1 sobre de cartas	🃏 +1 card pack
 Según todo lo que ya jugaste, empiezas en el nivel {x} · {x}	Based on everything you already played, you start at level {x} · {x}
 {x} todavía no es tuyo: estás viendo tu kart, {x}	{x} isn't yours yet: you're seeing your kart, {x}
-{x} es un clásico: conserva el look de sus ruedas de fábrica. Las llantas que instales mejoran igual su manejo.	{x} is a classic: it keeps the look of its factory wheels. Any wheels you install still improve its handling.
+{x} es un clásico: sus gomas de banda blanca no se cambian, pero tiene su propio juego de rines. Cada uno mejora el manejo como las demás llantas.	{x} is a classic: its whitewall tires stay, but it has its own set of rims. Each one improves handling just like the other wheels.
+Rin cromado	Chrome rims
+Rin dorado	Gold rims
+Rin negro mate	Matte black rims
+Rin de fuego	Fire rims
+Rin de neón	Neon rims
+Clavos de hielo	Ice studs
+Llantas de tormenta	Storm wheels

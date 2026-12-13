@@ -10,7 +10,7 @@ const ROT = {
   tu_doble: [0, Math.PI, 0], tu_dorado: [0, Math.PI, 0], tu_cosmico: [0, Math.PI, 0], tu_cristal: [-Math.PI / 2, 0, 0],
   dv_placa: [0, Math.PI / 2, 0],
 };
-export const PART_IDS = { llantas: { std: 'll_std', agarre: 'll_agarre', todoterreno: 'll_todoterreno', hielo: 'll_hielo', tormenta: 'll_tormenta', garras: 'll_garras', oro: 'll_agarre', neon: 'll_tormenta', diamante: 'll_hielo', magma: 'll_garras' },
+export const PART_IDS = { llantas: { std: 'll_std', agarre: 'll_agarre', todoterreno: 'll_todoterreno', hielo: 'll_hielo', tormenta: 'll_tormenta', garras: 'll_garras', oro: 'll_agarre', neon: 'll_tormenta', diamante: 'll_hielo', magma: 'll_garras', cl_cromo: 'll_std', cl_oro: 'll_std', cl_negro: 'll_std', cl_fuego: 'll_std', cl_neon: 'll_std' },
   motor: { std: 'mo_std', vapor: 'mo_vapor', rayo: 'mo_rayo', lava: 'mo_lava', eco: 'mo_eco', espectral: 'mo_espectral', solar: 'mo_rayo', cuantico: 'mo_eco', estelar: 'mo_espectral', dragon: 'mo_lava' },
   turbo: { std: 'tu_std', doble: 'tu_doble', cristal: 'tu_cristal', nitro: 'tu_nitro', dorado: 'tu_dorado', cosmico: 'tu_cosmico', plasma: 'tu_cristal', arcoiris: 'tu_cosmico', supernova: 'tu_dorado', agujero: 'tu_cosmico' } };
 // piezas nuevas que reusan un modelo con otro color

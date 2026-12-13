@@ -1784,12 +1784,21 @@ export const EXACT = {
 "🃏 +1 sobre de cartas por los tres desafíos": "🃏 +1 card pack for all three challenges",
 "1 sobre de cartas por los tres desafíos": "1 card pack for all three challenges",
 "🃏 +1 sobre de cartas": "🃏 +1 card pack",
-"1 sobre de cartas": "1 card pack"
+"1 sobre de cartas": "1 card pack",
+"Rin cromado": "Chrome rims",
+"Rin dorado": "Gold rims",
+"Rin negro mate": "Matte black rims",
+"Rin de fuego": "Fire rims",
+"Rin de neón": "Neon rims"
 };
 export const TPL = [
 [
 "Este tramo se está resistiendo: ya perdiste todas tus vidas dos veces. ¿Quieres seguir en {x} en vez de {x}? Podrás seguir igual que ahora, solo será un poco más fácil.",
 "This stretch is putting up a fight: you've lost all your lives twice. Want to continue on {x} instead of {x}? You'll keep going just the same, only a bit easier."
+],
+[
+"{x} es un clásico: sus gomas de banda blanca no se cambian, pero tiene su propio juego de rines. Cada uno mejora el manejo como las demás llantas.",
+"{x} is a classic: its whitewall tires stay, but it has its own set of rims. Each one improves handling just like the other wheels."
 ],
 [
 "Rondas de 5 minutos para todos a la vez. Cada ronda suma tus destrozos al ranking de la semana (general y por zona). Termina en {x} d {x} h.",
@@ -1806,10 +1815,6 @@ export const TPL = [
 [
 "Niveles Máster y Leyenda: en el Taller, cada mejora tiene un 6.º y un 7.º nivel que solo se compran con Gemas (💎 {x} y 💎 {x}).",
 "Master and Legend levels: in the Garage, every upgrade has a 6th and 7th level that can only be bought with Gems (💎 {x} and 💎 {x})."
-],
-[
-"{x} es un clásico: conserva el look de sus ruedas de fábrica. Las llantas que instales mejoran igual su manejo.",
-"{x} is a classic: it keeps the look of its factory wheels. Any wheels you install still improve its handling."
 ],
 [
 "✖ Sin conexión con el servidor{x}. Se sigue guardando en este dispositivo y se sube cuando vuelva la conexión.",
