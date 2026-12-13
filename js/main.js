@@ -3210,7 +3210,7 @@ $('bHubArena').onclick = () => { audio.unlock(); openArena('title'); };
 
 // ---------- Carreras ----------
 const race = new Race({
-  scene, camera, world, audio, music, input, player, toast, renderer,
+  scene, camera, world, audio, music, input, player, toast, renderer, gfx: () => qualityLevel(),
   charLib: () => charLib, getSave: () => save, save: () => { if (save) writeSave(save); }, unlocksAfter: () => save ? newUnlocks(save) : [], fuelRoll: R => fuelRollFor(R), fuelPick: () => { if (!save) return 0; addFuel(save, 1); adsToday(save, 'bidonPista').n++; writeSave(save); return fuelOf(save).n; },
   onFinish: () => { if (!maybeProtect('carrera')) maybeAskOpinion('carrera'); }, onBets: R => settleBets(R), openGeneral: () => openGeneral(),
   onError: (where, e) => { reportError('carrera:' + where, e); const el = $('raceErr'); if (!el) return; $('raceErrMsg').textContent = 'Algo falló en la carrera. Ya nos llegó el aviso.'; el.classList.remove('hidden'); },

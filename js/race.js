@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { t as i18t } from './i18n.js';
 import { santaHat } from './navidad.js';
 import { raceXP } from './nivel.js';
+import { skyEnv, shineKart, unshine, SkidMarks, TireSmoke, speedLines } from './gfx.js';
 import { createCharacter, recolor } from './characters.js';
 import { HEROES, heroById, heroLook, heroUnlocked } from './heroes.js';
 import { prop, hasProp } from './props.js';
@@ -36,6 +37,7 @@ export function trackSvg(def, cls = 'trkSvg') {
   const pad = 14, w = x1 - x0 + pad * 2, h = z1 - z0 + pad * 2, d = P.map((p, i) => (i ? 'L' : 'M') + (p.x - x0 + pad).toFixed(1) + ' ' + (p.z - z0 + pad).toFixed(1)).join('') + 'Z', s = P[0];
   return `<svg class="${cls}" viewBox="0 0 ${w.toFixed(0)} ${h.toFixed(0)}"><path d="${d}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="13" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><circle cx="${(s.x - x0 + pad).toFixed(1)}" cy="${(s.z - z0 + pad).toFixed(1)}" r="7" fill="#ffd24a"/></svg>`;
 }
+const _skv = new THREE.Vector3();
 export const TRACKS = {
   puerto: {
     atajo: 'seto',
@@ -1186,6 +1188,10 @@ export class Race {
     // en la copa, desde la 2.ª carrera la parrilla va al revés de la clasificación (el líder sale el último)
     if (opts.cup && opts.cup.round > 0) { const P = opts.cup.pts; grid.sort((a, b) => (P[a.id] || 0) - (P[b.id] || 0)); }
     this.racers = grid; this.me = me;
+    // gráficas: los karts reflejan el cielo de la pista (y en Alta, pintura con barniz); marcas de derrape en el piso
+    this.gq = C.gfx ? C.gfx() : 'media';
+    if (this.gq !== 'baja' && C.renderer && !window.__noShine) { try { const env = skyEnv(C.renderer, def.sky.top, def.sky.bottom, (def.light && def.light.hemiGround) || 0x5c6a50); for (const R of grid) shineKart(R.body, env, this.gq === 'alta'); } catch (e) { console.warn('reflejos', e); } }
+    this.skid = this.gq !== 'baja' ? new SkidMarks(C.scene) : null; this.smoke = this.gq !== 'baja' ? new TireSmoke(C.scene, this.gq === 'alta' ? 90 : 45) : null; this._twoYou = grid.filter(q => q.you).length > 1; // pantalla dividida: sin líneas
     const T = this.track;
     grid.forEach((R, k) => {
       const row = Math.floor(k / 2), col = k % 2 ? 1 : -1;
@@ -1240,7 +1246,7 @@ export class Race {
       if (this.st >= INTRO + 4 * LIGHT_STEP + LIGHTS_OUT) { // ¡se apagan las luces! (al ritmo de la grabación de largada)
         this.phase = 'race'; this._wall0 = performance.now(); this.track.setLights(0); this._hudLights(-1); this._flash('¡FUERA!', '#7affa0'); if (!(C.audio.playBuf && C.audio.playBuf('kart/apagon', 1))) C.audio.play('go'); C.input.rumble(220, 0.8);
       }
-    } else this.clock += dt;
+    } else this.clock += dt; if (this.smoke) this.smoke.update(dt);
     const go = this.phase === 'race' || this.phase === 'end';
     if (this.net) this._netTick(dt);
     for (const R of this.racers) {
@@ -1777,6 +1783,12 @@ export class Race {
       const lv = R.charge > 3.1 && !R.dirty ? 3 : R.charge > 1.8 ? 2 : R.charge > 0.9 ? 1 : 0;
       R.sparkMat.color.setHex(lv === 3 ? new THREE.Color().setHSL((performance.now() / 600) % 1, 0.9, 0.62).getHex() : lv === 2 ? 0xff8a30 : lv === 1 ? ((R.parts && R.parts.spark) || 0x6ad0ff) : 0xffffff);
       R.sparkMat.opacity = R.drift ? (lv ? 0.95 : 0.45) * (0.6 + Math.random() * 0.4) : 0;
+      // marcas de derrape en el piso (las ruedas de atrás), solo de los karts cerca de la cámara
+      if (this.skid && R.drift && !R.air && !R.onSky && R.v > 6 && (R.you || Math.hypot(cp.x - R.pos.x, cp.z - R.pos.z) < 45)) {
+        R._skL = R._skL || [{}, {}]; R._sk = (R._sk || 0) + dt;
+        if (R._sk > 0.03) { R._sk = 0; R._smk = !R._smk; [-0.85, 0.85].forEach((x, k) => { _skv.set(x, 0, -1.05); R.body.localToWorld(_skv); this.skid.seg(R._skL[k], _skv.x, R.pos.y, _skv.z);
+          if (this.smoke && R._smk) this.smoke.emit(_skv.x, R.pos.y, _skv.z, Math.sin(R.yaw) * R.v, Math.cos(R.yaw) * R.v); }); }
+      } else if (R._skL) { R._skL[0].ok = R._skL[1].ok = false; }
       for (const s of R.sparks) { s.scale.setScalar(0.6 + Math.random() * (lv + 0.5) * 0.6); s.rotation.set(Math.random() * 6, Math.random() * 6, 0); }
     }
     for (const B of T.boosts) B.mat.map.offset.y -= dt * 2.2;
@@ -1846,6 +1858,7 @@ export class Race {
     }
     const fov = 64 + clamp(R.v / MAXV, 0, 1.4) * 10 + (R.boostT > 0 ? 6 : 0);
     cam.fov += (fov - cam.fov) * damp(4, dt); cam.updateProjectionMatrix();
+    if (R.you) speedLines(R.done || this._twoYou ? 0 : R.boostT > 0 ? 0.6 : clamp((R.v / MAXV - 1.02) * 2.5, 0, 0.3)); // líneas de velocidad con el turbo
     this.fov = cam.fov;
   }
 
@@ -2053,8 +2066,9 @@ export class Race {
   exit(keep) {
     const C = this.ctx;
     this.active = false; this._engine(false); if (this.fw) { try { this.fw.dispose(); } catch (e) {} this.fw = null; } if (this.items && this.items._starLoop) { this.items._starLoop.stop(); this.items._starLoop = null; }
-    for (const R of this.racers) R.remove();
+    for (const R of this.racers) { try { unshine(R.body); } catch (e) {} R.remove(); }
     this.racers = [];
+    if (this.skid) { this.skid.dispose(); this.skid = null; } if (this.smoke) { this.smoke.dispose(); this.smoke = null; } speedLines(0);
     if (this.root) { C.scene.remove(this.root); this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); this.root = null; }
     if (this._offset) { C.camera.clearViewOffset(); this._offset = false; }
     C.camera.up.set(0, 1, 0); this._camUp = null;
