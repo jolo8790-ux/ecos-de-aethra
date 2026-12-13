@@ -12,7 +12,7 @@ const mesh = (g, m, x = 0, y = 0, z = 0) => { const k = new THREE.Mesh(g, m); k.
 // ---------- cómo se ve cada pieza (un grupo centrado en su punto de anclaje) ----------
 // llantas: tapacubo que mira hacia afuera (+x), r = radio de la rueda
 function hubPart(id, r) {
-  const g = new THREE.Group(), C = { agarre: 0x5aff6a, todoterreno: 0xffc83a, hielo: 0xd8f4ff, tormenta: 0x6ac8ff, garras: 0xff5a20 }[id] || 0xcccccc;
+  const g = new THREE.Group(), C = { agarre: 0x5aff6a, todoterreno: 0xffc83a, hielo: 0xd8f4ff, tormenta: 0x6ac8ff, garras: 0xff5a20, oro: 0xffc83a, neon: 0xff4ad8, diamante: 0x9af0ff, magma: 0xff6a1a }[id] || 0xcccccc;
   const disc = mesh(new THREE.CylinderGeometry(r * 0.56, r * 0.6, 0.06, 18), S(id === 'hielo' ? 0xe8f6ff : id === 'garras' ? 0x2a1a14 : 0xd8dde2, { r: 0.25, m: 0.9 })); disc.rotation.z = Math.PI / 2; g.add(disc);
   const ring = mesh(new THREE.TorusGeometry(r * 0.5, r * 0.07, 8, 24), S(C, { e: C, ei: id === 'tormenta' || id === 'garras' ? 2.2 : 0.9, m: 0.5 })); ring.rotation.y = Math.PI / 2; ring.position.x = 0.04; g.add(ring);
   const cap = mesh(new THREE.SphereGeometry(r * 0.16, 12, 8), S(C, { e: C, ei: 0.6 })); cap.position.x = 0.05; g.add(cap);
@@ -140,11 +140,12 @@ function clipWheels(kart, W, B = null) {
           if (prev) prev(sh, r);
           Object.assign(sh.uniforms, U);
           sh.vertexShader = WCLIP_V + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvKP = (uKM * vec4(transformed, 1.0)).xyz;');
-          sh.fragmentShader = WCLIP_F + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfor (int i = 0; i < 4; i++) { if (i >= uKN) break; vec4 w = uKW[i]; if ((w.x > 0.0 ? vKP.x > w.x : vKP.x < w.x) && length(vKP.yz - w.yz) < w.w) discard; }\nfor (int i = 0; i < 8; i++) { if (i >= uKBN) break; if (all(greaterThan(vKP, uKBa[i])) && all(lessThan(vKP, uKBb[i]))) discard; }');
+          sh.fragmentShader = WCLIP_F + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfor (int i = 0; i < 4; i++) { if (i >= uKN) break; vec4 w = uKW[i]; if ((w.x > 0.0 ? vKP.x > w.x : vKP.x < w.x) && length(vKP.yz - w.yz) < w.w) discard; }\nfor (int i = 0; i < 8; i++) { if (i >= uKBN) break; if (all(greaterThan(vKP, uKBa[i])) && all(lessThan(vKP, uKBb[i]))) discard; }').replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif (!gl_FrontFacing && (uKN > 0 || uKBN > 0)) gl_FragColor = vec4(0.02, 0.022, 0.03, 1.0);'); // por dentro del hueco: oscuro, como el pasarrueda de un auto de verdad
         };
         const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
         mat.customProgramCacheKey = () => pk() + '|wclip'; mat.needsUpdate = true; mat.userData.wclipFor = mat.uuid;
       }
+      if (!mat.transparent) { const sd = (W || B) ? THREE.DoubleSide : (mat.userData.wSide0 ?? mat.side); if (mat.userData.wSide0 == null) mat.userData.wSide0 = mat.side; if (mat.side !== sd) { mat.side = sd; mat.needsUpdate = true; } } // así no queda la carrocería "abierta" donde estaba la rueda de fábrica
       U.uKM.value.multiplyMatrices(inv, m.matrixWorld);
       U.uKN.value = W ? Math.min(4, W.length) : 0;
       if (W) W.slice(0, 4).forEach((w, i) => U.uKW.value[i].set(w.xin, w.y, w.z, w.r));
@@ -154,7 +155,7 @@ function clipWheels(kart, W, B = null) {
 }
 const AXLE_MAT = new THREE.MeshStandardMaterial({ color: 0x4a4f58, metalness: 0.85, roughness: 0.32 });
 const AXLE_DARK = new THREE.MeshStandardMaterial({ color: 0x2a2d33, metalness: 0.7, roughness: 0.45 });
-const WHEEL_FIX = { oxido: { r: 1.16, in: 0.32, cr: 1.1 }, menta: { r: 1.24, fz: 0.15, in: 0.14, cr: 1.1 } }; // r: tamaño; fz: cuánto más adelante van las ruedas delanteras (tapadas por el guardabarros, la medición las ubica atrás)
+const WHEEL_FIX = { oxido: { r: 1.16, hub: 1 }, menta: { r: 1.24, fz: 0.15, in: 0.14, cr: 1.1 } }; // r: tamaño; fz: cuánto más adelante van las ruedas delanteras (tapadas por el guardabarros, la medición las ubica atrás)
 export function addKartParts(kart, ids = {}, key = '') {
   if (!kart) return null; const old = kart.getObjectByName('piezas'); if (old) kart.remove(old);
   const L = ids.llantas || 'std', Mo = ids.motor || 'std', T = ids.turbo || 'std';
@@ -173,7 +174,7 @@ export function addKartParts(kart, ids = {}, key = '') {
     const kid = String(key).split(':')[0], WF = WHEEL_FIX[kid] || null, zf = P.wheels && P.wheels[0] ? P.wheels[0].z : 0; // hot rods de ruedas enormes con banda blanca: la medición las achica, se corrige
     for (const w0 of P.wheels4 || P.wheels.flatMap(q => [1, -1].map(sd => ({ ...q, y: P.y0 + q.r, sd })))) {
       const w = !WF ? w0 : { ...w0, r: w0.r * (WF.r || 1), y: P.y0 + w0.r * (WF.r || 1), z: w0.z + (WF.fz && Math.abs(w0.z - zf) < 0.05 ? WF.fz : 0), xi: Math.max(0.05, (w0.xi != null ? w0.xi : w0.x - 0.4) - (WF.in || 0)) }; // in: la rueda de fábrica es más ancha hacia adentro
-      const sd = w.sd, m = M(PART_IDS.llantas[L], w.r * 2 * 1.16);
+      const sd = w.sd, m = WF && WF.hub ? null : M(PART_IDS.llantas[L], w.r * 2 * 1.16); // hub: hot rod clásico, conserva sus gomas de banda blanca y solo cambia el rin (sin huecos en la carrocería)
       if (m) { // gruesas, de perfil ancho, y cubriendo toda la rueda de fábrica a lo ancho (desde su cara de adentro hasta un poco por fuera)
         const out = 0.07, inner = w.xi != null ? w.xi - 0.03 : w.x - w.r, span = Math.min(w.r * 2.6, Math.max(w.r * 0.95, w.x + out - inner));
         const wide = Math.max(1, Math.min(WF && WF.in ? 1 : 99, span / m.userData.dim.x)); m.scale.x *= wide; m.userData.dim.x *= wide; // estirada de más se ve como dos ruedas pegadas
