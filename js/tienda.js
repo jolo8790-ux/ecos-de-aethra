@@ -107,7 +107,7 @@ export function renderTienda(ctx) {
     note(`⭐ Niveles Máster y Leyenda: en el Taller, cada mejora tiene un 6.º y un 7.º nivel que solo se compran con Gemas (💎 ${UP_GEMS[0]} y 💎 ${UP_GEMS[1]}).`);
     body.insertAdjacentHTML('beforeend', '<h3 class="shopH">🎨 Pinturas exclusivas</h3>'); g = grid();
     for (const P of PAINTS) { if (!P.gems) continue;
-      g.appendChild(card(P.name, `<i class="shopSw" style="background:#${P.color.toString(16).padStart(6, '0')}"></i> para todos tus karts`, P.gems, own.includes('p:' + P.id), () => buy(P.gems, `Pintura ${P.name}`, () => own.push('p:' + P.id)), '', { kart: G.kart, paint: P.color })); }
+      g.appendChild(card(P.name, `<i class="shopSw" style="background:${P.sw || '#' + P.color.toString(16).padStart(6, '0')}"></i> para todos tus karts`, P.gems, own.includes('p:' + P.id), () => buy(P.gems, `Pintura ${P.name}`, () => own.push('p:' + P.id)), '', { kart: G.kart, paint: P.theme ? 'th:' + P.theme : P.color })); }
     body.insertAdjacentHTML('beforeend', '<h3 class="shopH">🔥 Estelas exclusivas</h3>'); g = grid();
     for (const T of TRAILS) { if (!T.gems) continue;
       g.appendChild(card(T.name, 'Sirve para todos tus karts.', T.gems, own.includes('t:' + T.id), () => buy(T.gems, `Estela ${T.name}`, () => own.push('t:' + T.id)), '', { trail: T.color })); }

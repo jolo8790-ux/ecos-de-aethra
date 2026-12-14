@@ -13,6 +13,7 @@ import { createCharacter, recolor } from './characters.js';
 import { HEROES, heroById, heroLook, heroUnlocked } from './heroes.js';
 import { prop, hasProp } from './props.js';
 import { addKartParts, reclipKart } from './kartparts.js';
+import { applyTheme, THEMES } from './kartthemes.js';
 import { fitExhaust, makeFlames, makeGlows, ExhaustFX } from './exhaust.js';
 import { Fireworks } from './fireworks.js';
 import { Cuenta, generalResultado, GEN_PTS } from './cuenta.js';
@@ -471,6 +472,7 @@ export function makeKart(kartId, paint = null, fallback = 0x3aa0ff, parts = null
   return made;
 }
 function makeKart0(kartId, paint, fallback) {
+  let theme = null; if (typeof paint === 'string' && paint.startsWith('th:')) { theme = paint.slice(3); paint = null; fallback = (THEMES[theme] || {}).base ?? fallback; } // pintura temática: el diseño va encima del modelo sin repintar
   const K = kartById(kartId), id = hasProp(K.model) ? K.model : hasProp('kart') ? 'kart' : null;
   if (!id) { const k = buildKart(paint ?? fallback); fitExhaust(k, '_formas'); return { kart: k, art: false }; }
   const kart = prop(id, { w: 2.25 }, { rotY: 0 });
@@ -480,6 +482,7 @@ function makeKart0(kartId, paint, fallback) {
     m.material = m.material.clone(); m.material.roughness = 0.55; m.material.metalness = 0.15;
     if (m.material.map && paint != null) m.material.map = kartTex(m.material.map, paint, hsl, id === K.model ? K.hue : KARTS[0].hue);
   });
+  if (theme) try { applyTheme(kart, theme, id === K.model ? K.hue : KARTS[0].hue); } catch (e) { console.warn('tema', e); }
   kart.userData.wheels = [];
   fitExhaust(kart, id); // de dónde sale el fuego del turbo (y los tubos del hot rod)
   return { kart, art: true };
@@ -1171,7 +1174,7 @@ export class Race {
     const G = garageOf(sv), P = PAINTS.find(p => p.id === G.paint) || PAINTS[0];
     const kartBack = G.kart; if (this.trialKart) G.kart = this.trialKart; // por un momento, el kart de prueba es «el tuyo» (con sus piezas y mejoras de fábrica)
     const PT = { spark: partOf(sv, 'llantas').spark, sound: partOf(sv, 'motor').sound, flame: partOf(sv, 'turbo').flame, ids: { llantas: partOf(sv, 'llantas').id, motor: partOf(sv, 'motor').id, turbo: partOf(sv, 'turbo').id } };
-    const me = new Racer(this, { id: 'me', name: sv.name || 'Tú', you: true, color: COLORS[0], paint: this.trialKart ? kartById(G.kart).tint ?? null : P.color ?? kartById(G.kart).tint ?? null, kartId: G.kart, trail: G.trail, mods: kartMods(kartPoints(sv), kartPerks(sv)), look: driverLook(sv, myDriver), skill: 1, parts: PT });
+    const me = new Racer(this, { id: 'me', name: sv.name || 'Tú', you: true, color: COLORS[0], paint: this.trialKart ? kartById(G.kart).tint ?? null : (P.theme ? 'th:' + P.theme : P.color) ?? kartById(G.kart).tint ?? null, kartId: G.kart, trail: G.trail, mods: kartMods(kartPoints(sv), kartPerks(sv)), look: driverLook(sv, myDriver), skill: 1, parts: PT });
     G.kart = kartBack;
     let grid = [];
     if (opts.online) { // carrera en línea: la parrilla la decide el anfitrión (jugadores por orden y luego la CPU)
@@ -1201,7 +1204,7 @@ export class Race {
     this.racers = grid; this.me = me;
     // gráficas: los karts reflejan el cielo de la pista (y en Alta, pintura con barniz); marcas de derrape en el piso
     this.gq = C.gfx ? C.gfx() : 'media';
-    if (this.gq !== 'baja' && C.renderer && !window.__noShine) { try { const env = skyEnv(C.renderer, def.sky.top, def.sky.bottom, (def.light && def.light.hemiGround) || 0x5c6a50); for (const R of grid) shineKart(R.body, env, this.gq === 'alta');
+    if (this.gq !== 'baja' && C.renderer && !window.__noShine) { try { const env = skyEnv(C.renderer, def.sky.top, def.sky.bottom, (def.light && def.light.hemiGround) || 0x5c6a50); for (const R of grid) { shineKart(R.body, env, this.gq === 'alta'); try { reclipKart(R.kart); } catch (e) {} }
       // caminos pulidos (hielo, vidrio, mármol, metal, neón): reflejan el cielo
       const RM = this.track.roadMat, rk = def.theme.road; if (RM && ['ice', 'glass', 'marble', 'metal', 'neon'].includes(rk)) { RM.envMap = env; RM.envMapIntensity = { ice: 0.22, glass: 0.32, marble: 0.3, metal: 0.5, neon: 0.5 }[rk]; RM.needsUpdate = true; } /* los claros reflejan poco: si no, encandilan */ } catch (e) { console.warn('reflejos', e); } }
     this.sparks = this.gq !== 'baja' ? new Sparks(C.scene, this.gq === 'alta' ? 120 : 60) : null;

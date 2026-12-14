@@ -1798,7 +1798,11 @@ export const EXACT = {
 "+2 giro y +1 aceleración. Rozar las barandas casi no te frena y el derrape carga un 15 % más rápido. Chispas plateadas.": "+2 turning and +1 acceleration. Scraping the rails barely slows you and drifting charges 15% faster. Silver sparks.",
 "2 giro y +1 aceleración. Rozar las barandas casi no te frena y el derrape carga un 15 % más rápido. Chispas plateadas.": "2 turning and +1 acceleration. Scraping the rails barely slows you and drifting charges 15% faster. Silver sparks.",
 "+2 giro y +2 aceleración. Las barandas casi no te frenan y el derrape carga un 20 % más rápido. Chispas blancas.": "+2 turning and +2 acceleration. Rails barely slow you and drifting charges 20% faster. White sparks.",
-"2 giro y +2 aceleración. Las barandas casi no te frenan y el derrape carga un 20 % más rápido. Chispas blancas.": "2 turning and +2 acceleration. Rails barely slow you and drifting charges 20% faster. White sparks."
+"2 giro y +2 aceleración. Las barandas casi no te frenan y el derrape carga un 20 % más rápido. Chispas blancas.": "2 turning and +2 acceleration. Rails barely slow you and drifting charges 20% faster. White sparks.",
+"Franjas de carrera": "Racing stripes",
+"Camuflaje": "Camo",
+"Dos tonos retro": "Retro two-tone",
+"Nebulosa": "Nebula"
 };
 export const TPL = [
 [

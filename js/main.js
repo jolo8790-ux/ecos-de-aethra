@@ -31,6 +31,7 @@ import { escudoSVG, randomEscudo, ESC_COLORS, ESC_EMBLEMS, ESC_SHAPES, ESC_PATTE
 import { Cuenta, amigosInvitar, invitaciones, codeOf, conectar, recuperar, guardarDatos, usar, bajarDatos, marcarSubido, entrarConPin, crearPin, subirTraspaso, bajarTraspaso, copaInicio, copaFin, apuestaEntrar, apuestaFin, apuestaEstado, fromServer, setNick, amigosLista, amigosPedir, amigosResponder, amigosQuitar, amigosVitrina, setSala, setAvatar } from './cuenta.js';
 import { AVATARS, AVATAR_LOCKS, avatarOk, avatarSrc } from './avatars.js';
 import { TROPHIES, MEDALS, trophyById, trophiesOf, addTrophy, trophyLabel, TrophyViewer } from './trophies.js';
+import { paintVal } from './garage.js';
 import { KARTS, STATS, UP_COST, PAINTS, TRAILS, PARTS, DRIVERS, RETOS, retoOk, newUnlocks, garageOf, kartById, kartPoints, kartCfg, EVENTS, currentEvent, evPoints, gemOwn, gemsOf, UP_GEMS } from './garage.js';
 import { loadPropIds, loadPropSeq, hasProp, setLoadBusy } from './props.js';
 import { initNavidad, xmasSeason } from './navidad.js';
@@ -3631,7 +3632,7 @@ function openTaller(from = 'raceMenu') {
   buildTaller(); if (showroom) showroom.start();
   if (tallUI.derby) loadVehicleModels().then(() => { if (!$('taller').classList.contains('hidden') && showroom) { showroom.key = ''; buildTaller(); } }); else loadKarts();
 }
-const colorOf = list => id => { const it = list.find(x => x.id === id) || list[0]; return it.color; };
+const colorOf = list => id => { const it = list.find(x => x.id === id) || list[0]; return it.theme ? 'th:' + it.theme : it.color; };
 const driverOk = (sv, D) => D.gems ? gemOwn(sv).includes('d:' + D.id) : D.lock ? retoOk(sv, D.lock) : D.hero ? heroUnlocked(HEROES.find(h => h.id === D.id) || {}, pieceCount(sv)) : true;
 // barra de la vista previa con «Comprar / Quitar»: tocar algo solo lo muestra en el kart; comprar siempre pide este segundo paso
 function buyBar(body, label, cost, have, onBuy, onCancel, verb = 'Comprar', gem = false) {
@@ -3759,7 +3760,7 @@ function buildTaller() {
     const box = document.createElement('div'); box.className = 'swatches'; body.appendChild(box);
     for (const it of list) {
       const gk = (tallUI.tab === 'pintura' ? 'p:' : 't:') + it.id, own = G[ownKey].includes(it.id) || (it.gems && gemOwn(sv).includes(gk)), on = G[curKey] === it.id, b = document.createElement('button'), lk = it.lock && !retoOk(sv, it.lock);
-      const col = it.color === 'rainbow' ? 'conic-gradient(#f44,#fc4,#4f6,#4cf,#a6f,#f44)' : it.color == null ? 'linear-gradient(135deg,#2a4fa8 50%,#c8862a 50%)' : '#' + it.color.toString(16).padStart(6, '0');
+      const col = it.sw ? it.sw : it.color === 'rainbow' ? 'conic-gradient(#f44,#fc4,#4f6,#4cf,#a6f,#f44)' : it.color == null ? 'linear-gradient(135deg,#2a4fa8 50%,#c8862a 50%)' : '#' + it.color.toString(16).padStart(6, '0');
       const lkK = tallUI.tab === 'pintura' ? 'paint' : 'trail', trying = TL && TL.k === lkK && TL.id === it.id, nm = `${tr(tallUI.tab === 'pintura' ? 'Pintura' : 'Estela')}: ${tr(it.name)}`;
       b.className = 'swatch' + (on ? ' on' : '') + (lk ? ' locked' : '') + (trying ? ' try' : '');
       b.innerHTML = `<i style="background:${lk ? '#555' : col}"></i><b>${lk ? '🔒 ' : it.lock ? '🎟 ' : ''}${it.name}</b><small>${lk ? 'Evento' : on ? '✔ Puesta' : own ? 'Tuya' : trying ? '👁 En tu kart' : it.gems ? `💎 ${it.gems}` : it.cost ? `✧ ${it.cost}` : 'Gratis'}</small>`;
@@ -4275,7 +4276,7 @@ $('lobbyInput').onkeyup = e => e.stopPropagation();
 $('bLobbySend').onclick = () => { lobbySay($('lobbyInput').value); $('lobbyInput').value = ''; };
 function myEntry() {
   const G = garageOf(save), P = PAINTS.find(p => p.id === G.paint) || PAINTS[0];
-  return { n: (save.name || 'Jugador').slice(0, 16), av: save.avatar || 'exploradora', k: G.kart, d: G.driver || 'hero', h: save.hero || 'lia', c: save.custom || {}, pa: P.color ?? kartById(G.kart).tint ?? null, tr: G.trail };
+  return { n: (save.name || 'Jugador').slice(0, 16), av: save.avatar || 'exploradora', k: G.kart, d: G.driver || 'hero', h: save.hero || 'lia', c: save.custom || {}, pa: paintVal(P) ?? kartById(G.kart).tint ?? null, tr: G.trail };
 }
 const setH = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } }; // solo toca la pantalla si cambió: evita el parpadeo
 function lobbyTick() {
@@ -4792,7 +4793,7 @@ function askPlayedBefore() {
 // gancho para pruebas automáticas
 // step(n): avanza n pasos de 1/60 s sin depender de la velocidad de dibujo (para pruebas en máquinas lentas)
 if (!window.__POKI_BUILD && !window.__CG_BUILD) window.__aethra = { // ganchos de prueba (no van en el build de Poki)
-  kartThumb: (id, parts, dir = [0.95, 0.35, 0.9]) => new Promise(res => { window.__noPre = true; const im = document.createElement('img'); const go = () => thumbInto(im, 'dbg:' + id + ':' + JSON.stringify(parts) + Math.random(), () => makeKart(id, null, undefined, parts).kart, { dir, zoom: 1.05, w: 400, h: 300 }); loadKartNow(id).then(() => preloadParts(Object.values(PART_IDS.llantas)).then(() => { go(); const t = setInterval(() => { if (im.src) { clearInterval(t); window.__noPre = false; res(im.src); } }, 100); })); }),
+  kartThumb: (id, parts, dir = [0.95, 0.35, 0.9]) => new Promise(res => { window.__noPre = true; const im = document.createElement('img'); const go = () => thumbInto(im, 'dbg:' + id + ':' + JSON.stringify(parts) + Math.random(), () => makeKart(id, window.__thPaint ?? null, undefined, parts).kart, { dir, zoom: 1.05, w: 400, h: 300 }); loadKartNow(id).then(() => preloadParts(Object.values(PART_IDS.llantas)).then(() => { go(); const t = setInterval(() => { if (im.src) { clearInterval(t); window.__noPre = false; res(im.src); } }, 100); })); }),
  settleBets: R => settleBets(R), openVitrina: f => openVitrina(f),
   get worldNet() { return worldNet; },
   music, renderer, auto, navLog, nav, autoTarget: () => autoTarget(), get focus() { return focus; },

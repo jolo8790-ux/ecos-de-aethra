@@ -122,7 +122,7 @@ function measure(kart, key) { const meshes = []; kart.traverse(m => { if (m.isMe
 // las ruedas de fábrica son parte del mismo modelo que el kart: donde va una llanta nueva, el kart deja de dibujarse
 // (se borra justo el volumen de la llanta nueva), así no se asoman por los huecos del rin
 const WCLIP_V = 'uniform mat4 uKM;\nvarying vec3 vKP;\n', WCLIP_F = 'uniform vec4 uRW[4];\nuniform int uRN;\nuniform int uRS;\nuniform vec3 uRC2;\nuniform float uRTi;\nuniform float uRTo;\nuniform sampler2D uRT;\nuniform int uRMode;\nuniform vec3 uRC;\nuniform float uRE;\nuniform vec4 uKW[4];\nuniform int uKN;\nuniform vec3 uKBa[8];\nuniform vec3 uKBb[8];\nuniform int uKBN;\nvarying vec3 vKP;\n';
-export function reclipKart(kart) { if (kart && kart.userData._clipArgs) clipWheels(kart, ...kart.userData._clipArgs); }
+export function reclipKart(kart) { if (kart && kart.userData._retheme) try { kart.userData._retheme(); } catch (e) {} if (kart && kart.userData._clipArgs) clipWheels(kart, ...kart.userData._clipArgs); }
 function clipWheels(kart, W, B = null, R = null) {
   kart.userData._clipArgs = [W, B, R];
   kart.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(kart.matrixWorld).invert();

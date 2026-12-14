@@ -192,12 +192,21 @@ export const STATS = [
 ];
 export const UP_COST = [100, 200, 350, 550, 800];
 export const UP_GEMS = [15, 30]; // niveles 6 (Máster) y 7 (Leyenda): solo con Gemas, por estadística y por kart // por estadística y por kart: 2.000 Ecos para llevar una al máximo
+export const paintVal = P => P ? (P.theme ? 'th:' + P.theme : P.color) : null; // lo que se le pasa al kart: un color o un diseño
 export const PAINTS = [
   { id: 'original', name: 'Original', color: null, cost: 0 },
   { id: 'rojo', name: 'Rojo', color: 0xe8483c, cost: 150 }, { id: 'verde', name: 'Verde', color: 0x4ac85a, cost: 150 },
   { id: 'dorado', name: 'Dorado', color: 0xffc83a, cost: 150 }, { id: 'violeta', name: 'Violeta', color: 0x9a5aff, cost: 150 },
   { id: 'rosa', name: 'Rosa', color: 0xff7ab8, cost: 150 }, { id: 'turquesa', name: 'Turquesa', color: 0x2ad0c0, cost: 150 },
   { id: 'azul', name: 'Azul', color: 0x3a7aff, cost: 150 }, { id: 'blanco', name: 'Blanco', color: 0xf4f2ee, cost: 220 }, { id: 'negro', name: 'Noche', color: 0x2a2a3a, cost: 220 },
+  // temáticas: un diseño sobre la carrocería (se ajusta al largo y alto de cada kart)
+  { id: 'th_llamas', name: 'Llamas', theme: 'llamas', color: 0xff7a1a, sw: 'linear-gradient(100deg,#15151c 38%,#e8301a 48%,#ff9a2a 62%,#ffe35a)', cost: 700 },
+  { id: 'th_carreras', name: 'Franjas de carrera', theme: 'carreras', color: 0x1f4fd0, sw: 'linear-gradient(90deg,#1f4fd0 30%,#fff 30%,#fff 44%,#1f4fd0 44%,#1f4fd0 56%,#fff 56%,#fff 70%,#1f4fd0 70%)', cost: 600 },
+  { id: 'th_ajedrez', name: 'Bandera a cuadros', theme: 'ajedrez', color: 0xf2f2f2, sw: 'repeating-conic-gradient(#111 0 25%,#f2f2f2 0 50%) 0 0/50% 50%', cost: 650 },
+  { id: 'th_camuflaje', name: 'Camuflaje', theme: 'camuflaje', color: 0x5a6a3a, sw: 'radial-gradient(circle at 30% 30%,#36421f 22%,transparent 23%),radial-gradient(circle at 70% 65%,#7a6040 20%,transparent 21%),#5c6b38', cost: 650 },
+  { id: 'th_relampago', name: 'Relámpago', theme: 'relampago', color: 0x1f3f9a, sw: 'linear-gradient(160deg,#14306e 45%,#ffd820 45%,#ffd820 55%,#2a5ad8 55%)', cost: 800 },
+  { id: 'th_retro', name: 'Dos tonos retro', theme: 'retro', color: 0x2ac7b5, sw: 'linear-gradient(180deg,#f7eed2 48%,#fff 48%,#fff 54%,#1ab8a8 54%)', cost: 550 },
+  { id: 'th_nebulosa', name: 'Nebulosa', theme: 'nebulosa', color: 0x3a1a7a, sw: 'radial-gradient(circle at 70% 30%,#fff 2%,transparent 3%),radial-gradient(circle at 30% 70%,#1a8ad8 0,transparent 45%),radial-gradient(circle at 60% 50%,#7a1a9a 0,transparent 60%),#120a30', cost: 0, gems: 30 },
   // exclusivas: solo con Gemas (y sirven para todos tus karts)
   { id: 'cromo', name: 'Cromo', color: 0xcfd8e4, cost: 0, gems: 20 }, { id: 'perla', name: 'Perla', color: 0xfff1e0, cost: 0, gems: 20 }, { id: 'galaxia', name: 'Galaxia', color: 0x4a2aa8, cost: 0, gems: 25 }, { id: 'caramelo', name: 'Caramelo', color: 0xff3a6a, cost: 0, gems: 25 },
   // de eventos
