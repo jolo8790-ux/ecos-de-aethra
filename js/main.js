@@ -124,7 +124,9 @@ const LOW_GPU = (() => {
     return /intel|uhd|hd graphics|iris|mali|adreno|powervr|swiftshader|llvmpipe/i.test(name) || /Android|iPhone|iPad/i.test(navigator.userAgent);
   } catch (e) { return false; }
 })();
-renderer.setPixelRatio(Math.min(devicePixelRatio, LOW_GPU ? 1 : 2));
+const IOS_PORTAL = (!!window.__CG_BUILD || /crazygames/i.test(location.hostname)) && /iPhone|iPad|iPod/.test(navigator.userAgent); // CrazyGames pide resolución 1 en iPhone/iPad
+if (portal.name) document.body.classList.add('inPortal');
+renderer.setPixelRatio(IOS_PORTAL ? 1 : Math.min(devicePixelRatio, LOW_GPU ? 1 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -2400,7 +2402,7 @@ function qualityLevel() { const q = settings.quality || 'auto'; return q === 'au
 function applyQuality() {
   const k = qualityLevel(); if (k === qualityNow) return; qualityNow = k;
   const Q = { ...QUALITY[k] }; if (PHONE && k !== 'alta') Q.grade = false; // en el celular, la corrección de color va por un filtro liviano (una pasada de pantalla completa menos)
-  renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? PHONE_RATIO[k] : Q.ratio)); renderer.setSize(innerWidth, innerHeight); if (window.__fitView) window.__fitView(true);
+  renderer.setPixelRatio(IOS_PORTAL ? 1 : Math.min(devicePixelRatio, PHONE ? PHONE_RATIO[k] : Q.ratio)); renderer.setSize(innerWidth, innerHeight); if (window.__fitView) window.__fitView(true);
   renderer.domElement.style.filter = Q.grade ? '' : 'saturate(1.55) contrast(1.24) brightness(.92)'; // sin la corrección de color, la imagen se ve deslavada: un filtro barato la compensa
   const typ = Q.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
   if (renderer.shadowMap.enabled !== Q.shadows || renderer.shadowMap.type !== typ) {

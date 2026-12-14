@@ -13,9 +13,12 @@ const CG = () => window.CrazyGames && window.CrazyGames.SDK;
 const cgAd = (type, onStart) => new Promise(res => { try { CG().ad.requestAd(type, { adStarted: () => onStart && onStart(), adFinished: () => res(true), adError: () => res(false) }); } catch (e) { res(false); } });
 const API = onCrazy ? {
   src: 'https://sdk.crazygames.com/crazygames-sdk-v3.js',
-  init: async () => { await CG().init(); try { CG().game.loadingStart(); } catch (e) {} try { cgBlock = !!(await CG().ad.hasAdblock()); } catch (e) {} return CG(); },
+  init: async () => { await CG().init(); try { CG().game.loadingStart(); } catch (e) {} try { cgBlock = !!(await CG().ad.hasAdblock()); } catch (e) {}
+    try { const loc = String((CG().user.systemInfo || {}).locale || ''), want = /^es/i.test(loc) ? 'es' : 'en', q = /[?&]lang=/.test(location.search), saved = localStorage.getItem('kd_lang'); // idioma: el que dice CrazyGames (si el jugador no eligió otro)
+      if (loc && !q && !saved && document.documentElement.lang !== want) { localStorage.setItem('kd_lang', want); location.reload(); } } catch (e) {}
+    return CG(); },
   loaded: () => CG().game.loadingStop(), start: () => CG().game.gameplayStart(), stop: () => CG().game.gameplayStop(),
-  brk: onStart => cgAd('midgame', onStart), rew: onStart => cgAd('rewarded', onStart), blocked: () => cgBlock,
+  brk: onStart => cgAd('midgame', onStart), rew: onStart => cgAd('rewarded', onStart).then(ok => ok || !cgBlock), blocked: () => cgBlock, // si CrazyGames no tiene anuncio (o están apagados al principio), el premio se da igual
 } : {
   src: 'https://game-cdn.poki.com/scripts/v2/poki-sdk.js',
   init: () => window.PokiSDK.init().then(() => window.PokiSDK, () => window.PokiSDK),
