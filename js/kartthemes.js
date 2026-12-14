@@ -4,6 +4,7 @@
 // las llamas salen siempre del frente y las franjas recorren el kart entero, sea largo o corto.
 import * as THREE from 'three';
 
+export const THEME_KARTS = new Set(['velero', 'gatuno', 'cohete', 'tuerca', 'oxido', 'menta', 'cristal', 'engranaje', 'abisal', 'solar', 'tiburon', 'dragon', 'dorado', 'cometa', 'navidad']); // karts donde el diseño queda prolijo (carrocería de un color parejo)
 export const THEMES = {
   llamas: { base: 0x15151c },
   carreras: { base: 0x1f4fd0 },

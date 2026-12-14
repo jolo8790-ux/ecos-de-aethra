@@ -13,7 +13,7 @@ import { createCharacter, recolor } from './characters.js';
 import { HEROES, heroById, heroLook, heroUnlocked } from './heroes.js';
 import { prop, hasProp } from './props.js';
 import { addKartParts, reclipKart } from './kartparts.js';
-import { applyTheme, THEMES } from './kartthemes.js';
+import { applyTheme, THEMES, THEME_KARTS } from './kartthemes.js';
 import { fitExhaust, makeFlames, makeGlows, ExhaustFX } from './exhaust.js';
 import { Fireworks } from './fireworks.js';
 import { Cuenta, generalResultado, GEN_PTS } from './cuenta.js';
@@ -472,7 +472,7 @@ export function makeKart(kartId, paint = null, fallback = 0x3aa0ff, parts = null
   return made;
 }
 function makeKart0(kartId, paint, fallback) {
-  let theme = null; if (typeof paint === 'string' && paint.startsWith('th:')) { theme = paint.slice(3); paint = null; fallback = (THEMES[theme] || {}).base ?? fallback; } // pintura temática: el diseño va encima del modelo sin repintar
+  let theme = null; if (typeof paint === 'string' && paint.startsWith('th:')) { theme = THEME_KARTS.has(kartId) ? paint.slice(3) : null; paint = null; if (!theme) return makeKart0(kartId, null, fallback); fallback = (THEMES[theme] || {}).base ?? fallback; } // pintura temática: el diseño va encima del modelo sin repintar
   const K = kartById(kartId), id = hasProp(K.model) ? K.model : hasProp('kart') ? 'kart' : null;
   if (!id) { const k = buildKart(paint ?? fallback); fitExhaust(k, '_formas'); return { kart: k, art: false }; }
   const kart = prop(id, { w: 2.25 }, { rotY: 0 });
