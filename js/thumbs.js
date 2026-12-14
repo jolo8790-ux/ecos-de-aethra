@@ -9,7 +9,7 @@ export const lookSig = (sv, D) => { if (!D || D.look !== 'mine') return ''; cons
 export const normKey = k => String(k).replace(/:(true|false)(?=:|$)/g, '');
 export const preFile = k => (!window.__noPre && PRE[normKey(k)]) ? 'assets/thumbs/' + PRE[normKey(k)] : null;
 export function preInto(img, key) { const f = preFile(key); if (!f) return false; img.src = f; img.classList.add('ok'); img.classList.remove('flat'); return true; }
-const TV = 'tv1', DBN = 'kd_thumbs';
+const TV = 'tv2', DBN = 'kd_thumbs';
 let dbP = null;
 const db = () => dbP || (dbP = new Promise(res => { try { const r = indexedDB.open(DBN, 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } }));
 const idbGet = k => db().then(d => d && new Promise(res => { try { const q = d.transaction('t').objectStore('t').get(TV + k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(null); } }));

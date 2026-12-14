@@ -9,7 +9,7 @@ import { santaHat } from './navidad.js';
 import { raceXP } from './nivel.js';
 import { skyEnv, shineKart, unshine, SkidMarks, TireSmoke, Sparks, makeFlare, isDay, glowTex, speedLines } from './gfx.js';
 import { HD } from './hd.js';
-import { createCharacter, recolor } from './characters.js';
+import { createCharacter, recolor, blinkTick } from './characters.js';
 import { HEROES, heroById, heroLook, heroUnlocked } from './heroes.js';
 import { prop, hasProp } from './props.js';
 import { addKartParts, reclipKart } from './kartparts.js';
@@ -391,7 +391,7 @@ export function seatDriver(parent, lib, look, art = true) {
     const ch = createCharacter(lib, look);
     for (const a of Object.values(ch.actions)) { a.play(); a.timeScale = 0; a.setEffectiveWeight(0); }
     const sit = ch.actions.Sit_Floor_Idle || ch.actions.Idle; sit.setEffectiveWeight(1); sit.time = ch.actions.Sit_Floor_Idle ? 0.35 : 0;
-    ch.mixer.update(0);
+    ch.mixer.update(0); if (ch.bones.head) ch.bones.head.userData.q0 = ch.bones.head.quaternion.clone(); if (ch.bones.chest || ch.bones.spine) { const sp = ch.bones.chest || ch.bones.spine; sp.userData.q0 = sp.quaternion.clone(); }
     ch.root.position.set(0, art ? 0.2 : 0.36, art ? -0.32 : -0.42); ch.root.rotation.y = Math.PI; ch.root.scale.multiplyScalar(0.9); parent.add(ch.root);
     if (look.tuck) { // mascotas cabezonas: las piernas quedan escondidas dentro del kart (si no, los pies asoman por debajo)
       ch.model.traverse(b => { if (b.isBone && /^upperleg/i.test(b.name)) { b.scale.setScalar(0.08); b.userData.tuck = true; } });
@@ -462,6 +462,43 @@ export function rigWheel(ch, parent, oldWheel) {
   };
   W.update(0);
   return W;
+}
+
+// ---------- piloto vivo: parpadea, mira hacia la curva y a los rivales, se inclina, rebota con los golpes del camino ----------
+const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qp = new THREE.Quaternion(), _qr = new THREE.Quaternion(), _ax = new THREE.Vector3();
+// gira un hueso desde su pose base, con ejes del cuerpo del piloto (arriba, al costado, adelante): así sirve aunque cada modelo tenga los huesos orientados distinto
+function turnBone(b, yaw, pitch, roll) {
+  b.parent.getWorldQuaternion(_qp).invert().multiply(_qr); // del espacio del piloto al del padre del hueso
+  _qb.identity();
+  for (const [x, y, z, a] of [[0, 1, 0, yaw], [1, 0, 0, pitch], [0, 0, 1, roll]]) if (a) { _ax.set(x, y, z).applyQuaternion(_qp).normalize(); _qa.setFromAxisAngle(_ax, a); _qb.multiply(_qa); }
+  b.quaternion.copy(_qb).multiply(b.userData.q0);
+}
+export function driverLife(ch, dt, o = {}) {
+  if (!ch) return; const L = ch.life || (ch.life = { gy: 0, gx: 0, gT: 2 + Math.random() * 3, gHold: 0, gyW: 0, gxW: 0, yaw: 0, pit: 0, roll: 0, lean: 0, t: Math.random() * 10 });
+  L.t += dt; const steer = o.steer || 0, sp = clamp(o.speed || 0, 0, 1.3);
+  blinkTick(ch, dt);
+  // miradas: de vez en cuando a un costado; si un rival viene pegado, por encima del hombro
+  L.gT -= dt;
+  if (L.gT <= 0) { if (L.gHold > 0) { L.gyW = 0; L.gxW = 0; L.gHold = 0; L.gT = 2.5 + Math.random() * 4; }
+    else { const back = o.behind ? (o.behind > 0 ? 1 : -1) : 0; L.gyW = back ? back * 1.05 : (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.35); L.gxW = back ? 0.05 : (Math.random() - 0.4) * 0.18; L.gHold = 1; L.gT = back ? 0.7 : 0.6 + Math.random() * 0.8; } }
+  const k = damp(o.calm ? 4 : 7, dt);
+  L.gy += (L.gyW - L.gy) * k; L.gx += (L.gxW - L.gx) * k;
+  const hit = o.spin > 0 ? Math.sin(L.t * 34) * 0.35 * clamp(o.spin, 0, 1) : 0; // le dieron: sacude la cabeza
+  const bob = Math.sin(L.t * (9 + sp * 9)) * 0.025 * sp;
+  const wantYaw = clamp(steer * 0.55 + L.gy * (Math.abs(steer) > 0.6 ? 0.3 : 1) + hit, -1.25, 1.25);
+  L.yaw += (wantYaw - L.yaw) * damp(9, dt); L.pit += (clamp((o.boost ? -0.12 : 0) + L.gx + bob, -0.3, 0.3) - L.pit) * damp(10, dt); L.roll += (steer * 0.16 - L.roll) * damp(8, dt);
+  ch.root.getWorldQuaternion(_qr);
+  const h = ch.bones.head; if (h && h.userData.q0) turnBone(h, L.yaw, L.pit, L.roll);
+  // el cuerpo acompaña: se inclina hacia la curva y hacia atrás con el turbo
+  const ch2 = ch.bones.chest || ch.bones.spine; if (ch2 && ch2.userData.q0) { L.lean += (-steer * 0.14 - L.lean) * damp(7, dt); turnBone(ch2, -steer * 0.12, o.boost ? -0.08 : sp * 0.04, L.lean); }
+}
+// pose fija (para fotos y pruebas): cabeza, cuerpo, volante y párpados
+export function poseDriver(ch, rig, p = {}) {
+  if (!ch) return; ch.root.updateMatrixWorld(true); ch.root.getWorldQuaternion(_qr);
+  if (ch.bones.head && ch.bones.head.userData.q0) turnBone(ch.bones.head, p.yaw || 0, p.pitch || 0, p.roll || 0);
+  const c = ch.bones.chest || ch.bones.spine; if (c && c.userData.q0) turnBone(c, -(p.steer || 0) * 0.12, 0, -(p.steer || 0) * 0.14);
+  if (p.blink != null) blinkTick(ch, 0, p.blink);
+  if (rig) { ch.root.updateMatrixWorld(true); rig.update(p.steer || 0); }
 }
 export const driverLook = (sv, id) => { const D = DRIVERS.find(d => d.id === id) || DRIVERS[0]; return D.look === 'mine' ? heroLook((sv && sv.hero) || 'lia', (sv && sv.custom) || {}) : heroLook(D.look, {}); };
 // kart listo para mostrar: el modelo de Artlist (con la carrocería repintada si paint no es null) o el hecho con formas
@@ -1802,8 +1839,12 @@ export class Race {
       R.yawRate = angD(R.yaw, R.prevYaw ?? R.yaw) / Math.max(dt, 1e-3) / TURN; R.prevYaw = R.yaw;
       if (R.kart.userData.wheel) R.kart.userData.wheel.rotation.z = -(R.steerVis || 0) * 0.8;
       if (R.ch) { // el piloto se inclina en las curvas
-        R.ch.root.rotation.set(0, Math.PI + R.slip * 0.4 + R.spinA, -(R.steerVis || 0) * 0.18);
-        const b = R.ch.bones; if (b.head) b.head.rotation.y = -(R.steerVis || 0) * 0.25;
+        const sv = clamp(R.steerVis || 0, -1, 1);
+        R.ch.root.rotation.set(R.boostT > 0 ? -0.05 : 0, Math.PI + R.slip * 0.4 + R.spinA, -sv * 0.26 - (R.drift ? R.drift * 0.06 : 0));
+        if (R.root.visible && (R.you || Math.hypot(cp.x - R.pos.x, cp.z - R.pos.z) < 60)) {
+          let behind = 0; if (R.you || R.i % 3 === 0) for (const Q of this.racers) { if (Q === R || Q.gone) continue; const dx = Q.pos.x - R.pos.x, dz = Q.pos.z - R.pos.z, fx = Math.sin(R.yaw), fz = Math.cos(R.yaw); const fwd = dx * fx + dz * fz, side = dx * fz - dz * fx; if (fwd < -0.5 && fwd > -7 && Math.abs(side) < 4) { behind = side >= 0 ? 1 : -1; break; /* side > 0: el rival viene por la izquierda */ } }
+          driverLife(R.ch, dt, { steer: sv, speed: R.v / MAXV, boost: R.boostT > 0, spin: R.spin, behind });
+        }
         if (R.wheelRig && R.root.visible && (R.you || Math.hypot(cp.x - R.pos.x, cp.z - R.pos.z) < 70)) { R.ch.root.updateMatrixWorld(true); R.wheelRig.update(clamp(R.steerVis || 0, -1, 1)); }
       }
       R.shadow.position.set(R.pos.x, R.pos.y + 0.05, R.pos.z); R.shadow.rotation.z = -R.yaw; R.shadow.visible = !T.tube;

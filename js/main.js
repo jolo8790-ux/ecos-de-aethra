@@ -20,9 +20,9 @@ import { DESAFIOS, medalFor, BASE_DESAFIOS } from './zones/desafios.js';
 let challenge = null;
 const writeSave = s => challenge ? true : writeSaveRaw(s);
 import { FX } from './fx.js';
-import { loadCharacterLibrary, addHDChars, createCharacter, customLook, CUSTOM, DEFAULT_CUSTOM, auraOf } from './characters.js';
+import { loadCharacterLibrary, addHDChars, createCharacter, blinkTick, customLook, CUSTOM, DEFAULT_CUSTOM, auraOf } from './characters.js';
 import { loadProps } from './props.js';
-import { Race, TRACKS, RACE_LAPS, driverLook, recKey, trackSvg, makeKart, seatDriver } from './race.js';
+import { Race, TRACKS, RACE_LAPS, driverLook, recKey, trackSvg, makeKart, seatDriver, rigWheel, poseDriver } from './race.js';
 import { decalTex } from './derbyfx.js';
 import { dailyOf, infoOf, track as trackDaily, seasonOf, seasonLevel, pendingTiers, SEASON_TIERS, SEASON_STEP } from './desafios.js';
 import { Derby, ARENAS, arenaOn, arenasOn, arenaById, arenaFromCode, publicArena, ROUND_ON, VEHICLES, UPGRADES, DPAINTS, STYLE, styleBy, DMODES, derbyGarage, upOf, loadVehicleModels, loadVehicleModelsDone, vehicleOk, buildVehicle, vehicleShown, TIERS, tierOpen } from './derby.js';
@@ -3755,7 +3755,7 @@ function buildTaller() {
       if ((ok || gemD) && charLib) { const im = document.createElement('img'); im.className = 'drvPic'; im.alt = ''; b.prepend(im); // ficha: el piloto sentado en su kart
         const kid = { gato: 'gatuno', perro: 'cohete', robot: 'tuerca' }[String((Dr.look || '')).split('_')[0]] || 'gatuno', K = kartById(kid);
         const hat = (window.__xmasHats ? 'h' : '') + lookSig(sv, Dr); if (preInto(im, 'drv:' + Dr.id + ':' + hat)) { /* ya dibujada */ } else
-        { const go = () => thumbInto(im, 'drv:' + Dr.id + ':' + hat + ':' + hasProp(K.model), () => { const k = makeKart(kid).kart; seatDriver(k, charLib, driverLook(sv, Dr.id), true); return k; }, { dir: [0.9, 0.55, 1.2], zoom: 1.15 });
+        { const go = () => thumbInto(im, 'drv:' + Dr.id + ':' + hat + ':' + hasProp(K.model), () => { const k = makeKart(kid).kart; rigWheel(seatDriver(k, charLib, driverLook(sv, Dr.id), true), k, k.userData.wheel); return k; }, { dir: [0.9, 0.55, 1.2], zoom: 1.15 });
         if (hasProp(K.model)) go(); else loadPropIds([K.model]).then(go, go); } }
       b.onclick = () => {
         if (gemD) { tallUI.driverView = viewing ? null : Dr.id; audio.play('uiMove'); buildTaller(); return; } // exclusivo: primero se mira al volante
@@ -4014,7 +4014,7 @@ function cardArt(c, img, big) {
   const D = DRIVERS.find(d => d.id === c.ref); if (!charLib) return;
   const kid = D.villain ? ({ vaelor: 'ecos', brumanegra: 'dragon', escarcha: 'espectro', sombra: 'sombra' })[D.id] || 'cohete' : (D.look && D.look.startsWith('gato') ? 'gatuno' : D.look && D.look.startsWith('perro') ? 'cohete' : D.look && D.look.startsWith('robot') ? 'tuerca' : 'velero');
   const kk = hasProp(kartById(kid).model) ? kid : 'velero';
-  thumbInto(img, 'card:' + c.id + ':' + W + lookSig(save, D), () => { const k = makeKart(kk).kart, hx = window.__xmasHats; window.__xmasHats = !!c.xmas; /* la edición de Navidad lleva gorro; las demás, no */ try { seatDriver(k, charLib, driverLook(save, D.id), true); } finally { window.__xmasHats = hx; } return k; }, { dir: [0.45, 0.3, 1.3], focus: [0, 0.26, 0.05], zoom: 1.9, w: W, h: H });
+  thumbInto(img, 'card:' + c.id + ':' + W + lookSig(save, D), () => { const k = makeKart(kk).kart, hx = window.__xmasHats; window.__xmasHats = !!c.xmas; /* la edición de Navidad lleva gorro; las demás, no */ try { rigWheel(seatDriver(k, charLib, driverLook(save, D.id), true), k, k.userData.wheel); } finally { window.__xmasHats = hx; } return k; }, { dir: [0.45, 0.3, 1.3], focus: [0, 0.26, 0.05], zoom: 1.9, w: W, h: H });
 }
 // herramienta de armado (tools/prebake_thumbs.py): dibuja de una vez todas las imágenes fijas para que vengan con el juego
 window.__prebake = async () => {
@@ -4809,7 +4809,15 @@ function askPlayedBefore() {
 // gancho para pruebas automáticas
 // step(n): avanza n pasos de 1/60 s sin depender de la velocidad de dibujo (para pruebas en máquinas lentas)
 if (!window.__POKI_BUILD && !window.__CG_BUILD) window.__aethra = { // ganchos de prueba (no van en el build de Poki)
-  kartThumb: (id, parts, dir = [0.95, 0.35, 0.9], o = {}) => new Promise(res => { window.__noPre = true; const im = document.createElement('img'); const go = () => thumbInto(im, 'dbg:' + id + ':' + JSON.stringify(parts) + Math.random(), () => { const k = makeKart(id, window.__thPaint ?? null, undefined, parts).kart; if (o.drv) try { seatDriver(k, charLib, driverLook(save, o.drv), true); } catch (e) {} return k; }, { dir, zoom: o.zoom || 1.05, w: o.w || 400, h: o.h || 300 }); loadKartNow(id).then(() => preloadParts(Object.values(PART_IDS.llantas)).then(() => { go(); const t = setInterval(() => { if (im.src) { clearInterval(t); window.__noPre = false; res(im.src); } }, 100); })); }),
+  charShot: (lookName, W = 600, H = 600, closed = 0) => { // foto de frente del personaje en su pose de reposo (para ubicar ojos)
+    window.__lidDbg = []; const ch = createCharacter(charLib, lookName); if (closed) blinkTick(ch, 0, closed); const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2)); const dl = new THREE.DirectionalLight(0xffffff, 1.5); dl.position.set(0, 2, 5); sc.add(dl); sc.add(ch.root); ch.root.updateMatrixWorld(true);
+    const hb = new THREE.Box3(); const hp = ch.bones.head.getWorldPosition(new THREE.Vector3()); const bb = new THREE.Box3().setFromObject(ch.root); const top = bb.max.y, y0 = hp.y - 0.05 * (top - bb.min.y);
+    const hh = top - y0, cx = (bb.min.x + bb.max.x) / 2; const cam = new THREE.OrthographicCamera(-hh / 2, hh / 2, top, y0, 0.1, 20); cam.position.set(cx, 0, -5); cam.lookAt(cx, 0, 0); cam.updateProjectionMatrix(); // de frente: el personaje mira a -z (en la foto, la derecha es -x)
+    const R = new THREE.WebGLRenderer({ preserveDrawingBuffer: true, antialias: true }); R.setSize(W, H); R.outputColorSpace = THREE.SRGBColorSpace; R.setClearColor(0x8899bb); R.render(sc, cam);
+    const hw = new THREE.Matrix4().copy(ch.bones.head.matrixWorld); const url = R.domElement.toDataURL('image/png'); R.dispose();
+    return { url, box: [cx - hh / 2, cx + hh / 2, y0, top], head: hp.toArray(), hm: hw.toArray(), id: ch.modelId, lids: window.__lidDbg };
+  },
+  kartThumb: (id, parts, dir = [0.95, 0.35, 0.9], o = {}) => new Promise(res => { window.__noPre = true; const im = document.createElement('img'); const go = () => thumbInto(im, 'dbg:' + id + ':' + JSON.stringify(parts) + Math.random(), () => { const k = makeKart(id, window.__thPaint ?? null, undefined, parts).kart; if (o.drv) try { const ch = seatDriver(k, charLib, driverLook(save, o.drv), true), rg = rigWheel(ch, k, k.userData.wheel); if (o.pose) { k.updateMatrixWorld(true); poseDriver(ch, rg, o.pose); } } catch (e) { console.warn(e); } return k; }, { dir, zoom: o.zoom || 1.05, w: o.w || 400, h: o.h || 300, focus: o.focus }); loadKartNow(id).then(() => preloadParts(Object.values(PART_IDS.llantas)).then(() => { go(); const t = setInterval(() => { if (im.src) { clearInterval(t); window.__noPre = false; res(im.src); } }, 100); })); }),
  settleBets: R => settleBets(R), openVitrina: f => openVitrina(f),
   get worldNet() { return worldNet; },
   music, renderer, auto, navLog, nav, autoTarget: () => autoTarget(), get focus() { return focus; },

@@ -5,7 +5,7 @@ import { AD, adButton, adsToday, canAd } from './rewards.js';
 import { VEHICLES, UPGRADES, derbyGarage, upOf, vehicleOk, vehicleShown, tierOpen, buildVehicle, loadVehicleModelsDone } from './derby.js';
 import * as THREE from 'three';
 import { thumbInto, preInto, lookSig } from './thumbs.js';
-import { makeKart, seatDriver, driverLook } from './race.js';
+import { makeKart, seatDriver, driverLook, rigWheel } from './race.js';
 import { loadPropIds, hasProp } from './props.js';
 import { kartPartThumb } from './kartparts.js';
 import { preloadParts, partReady, PART_IDS, DERBY_PARTS } from './partmodels.js';
@@ -157,7 +157,7 @@ function showPic(img, P) {
   if (P.driver) { if (!P.lib) { img.remove(); return; } // el piloto sentado en su kart (el gato en el Bólido, el perro en el Cohete, el robot en el Todoterreno)
     const kid = { gato: 'gatuno', perro: 'cohete', robot: 'tuerca' }[P.driver.look.split('_')[0]] || 'gatuno', K = KARTS.find(k => k.id === kid);
     const hat = (window.__xmasHats ? 'h' : '') + lookSig(P.sv, P.driver); if (preInto(img, 'drv:' + P.driver.id + ':' + hat)) return;
-    const go = () => thumbInto(img, 'drv:' + P.driver.id + ':' + hat + ':' + hasProp(K.model), () => { const k = makeKart(kid).kart; seatDriver(k, P.lib, driverLook(P.sv, P.driver.id), true); return k; }, { dir: [0.9, 0.55, 1.2], zoom: 1.15 });
+    const go = () => thumbInto(img, 'drv:' + P.driver.id + ':' + hat + ':' + hasProp(K.model), () => { const k = makeKart(kid).kart; rigWheel(seatDriver(k, P.lib, driverLook(P.sv, P.driver.id), true), k, k.userData.wheel); return k; }, { dir: [0.9, 0.55, 1.2], zoom: 1.15 });
     if (hasProp(K.model)) go(); else loadPropIds([K.model]).then(go, go); return; }
   if (P.trail) { thumbInto(img, 'tr:' + P.trail, () => trailModel(P.trail), { dir: [0.3, 0.55, 1], zoom: 1.1 }); return; }
   if (P.ecos) { thumbInto(img, 'ec2:' + P.ecos, () => pileModel('eco', P.ecos * 2 + 1), { dir: [0.6, 0.7, 1], zoom: 1.05 }); return; }

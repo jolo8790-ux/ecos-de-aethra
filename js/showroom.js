@@ -3,7 +3,7 @@
 import { partsVersion } from './partmodels.js';
 import { makeFlames, makeGlows, exhaustOf } from './exhaust.js';
 import * as THREE from 'three';
-import { makeKart, seatDriver, rigWheel } from './race.js';
+import { makeKart, seatDriver, rigWheel, driverLife } from './race.js';
 import { buildVehicle, vehicleById } from './derby.js';
 const DARK = new THREE.MeshStandardMaterial({ color: 0x0c0a18, roughness: 1, metalness: 0, emissive: 0x150a30, emissiveIntensity: 0.6 });
 
@@ -53,7 +53,8 @@ export class Showroom {
       this.key = key;
       if (this.kart) this.holder.remove(this.kart);
       const made = makeKart(kartId, opts.locked ? null : paint, undefined, opts.locked ? null : opts.parts); this.kart = made.kart; this.holder.add(this.kart);
-      if (opts.lib && opts.look) { const ch = seatDriver(this.kart, opts.lib, opts.look, made.art); try { rigWheel(ch, this.kart, this.kart.userData.wheel); } catch (e) {} if (ch && opts.lockedDriver) ch.root.traverse(m => { if (m.isMesh) m.material = DARK; }); }
+      this.ch = null; this.rig = null;
+      if (opts.lib && opts.look) { const ch = seatDriver(this.kart, opts.lib, opts.look, made.art); try { this.rig = rigWheel(ch, this.kart, this.kart.userData.wheel); } catch (e) {} if (!opts.lockedDriver && !opts.locked) this.ch = ch; if (ch && opts.lockedDriver) ch.root.traverse(m => { if (m.isMesh) m.material = DARK; }); }
       if (opts.locked) this.kart.traverse(m => { if (m.isMesh) m.material = DARK; });
       this.flames = makeFlames(this.kart, exhaustOf(this.kart), this.flameMat); this.ex = exhaustOf(this.kart); this.glowMat = makeGlows(this.kart, this.ex, 0xffa040); // el fuego sale de los escapes de este kart
       this.spin = 1; // pequeño giro de presentación
@@ -111,6 +112,9 @@ export class Showroom {
     if (this.key.startsWith('v:')) { this.flameMat.opacity = 0; for (const f of this.upFlames || []) f.scale.set(1, 0.7 + Math.random() * 0.6 + (this.burst > 0 ? 0.8 : 0), 1); }
     for (const m of this.sparks) { const u = m.userData; u.y += u.v * dt * (this.burst > 0 ? 4 : 1); if (u.y > 2.6) u.y = 0; m.position.set(Math.cos(u.a + this.t * 0.4) * u.r, u.y, Math.sin(u.a + this.t * 0.4) * u.r); m.rotation.y += dt * 3; }
     this.beam.material.opacity = 0.07 + (this.burst > 0 ? 0.12 * this.burst : 0);
+    if (this.ch) { // el piloto en el taller: parpadea, mira alrededor y mueve el volante
+      const st = Math.sin(this.t * 0.9) * 0.35 + Math.sin(this.t * 2.3) * 0.12; driverLife(this.ch, dt, { steer: st, speed: 0, calm: true, boost: show });
+      if (this.rig) { this.ch.root.updateMatrixWorld(true); this.rig.update(st); } }
     this.r.render(this.scene, this.cam);
   }
 }

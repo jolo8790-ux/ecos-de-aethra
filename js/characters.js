@@ -200,6 +200,50 @@ function rimLight(sh) {
   { float rimF = 1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0);
     totalEmissiveRadiance += vec3(1.0, 0.93, 0.82) * pow(rimF, 2.6) * 0.55 * diffuseColor.rgb; }`);
 }
+
+// ---------- párpados: los ojos están pintados en la textura, así que el parpadeo es un párpado 3D del color de la piel que baja sobre cada ojo ----------
+// ojos de cada modelo en su pose de reposo (x, y, medio ancho, medio alto), medidos de frente con la escala s
+const EYES = { gato: { s: 0.7, e: [[0.1206, 1.0022, 0.0812, 0.0503], [-0.1206, 1.0022, 0.0812, 0.0503]] }, perro: { s: 0.85, e: [[0.1176, 1.221, 0.0678, 0.0685], [-0.1176, 1.221, 0.0678, 0.0685]] },
+  robot: { s: 0.85, e: [[0.0979, 1.2739, 0.0564, 0.0349], [-0.0979, 1.2739, 0.0564, 0.0349]], screen: 1 }, heroina: { s: 1, e: [[0.1121, 1.5295, 0.0606, 0.0456], [-0.1121, 1.5295, 0.0606, 0.0456]] },
+  kael_hd: { s: 1, e: [[0.0959, 1.5342, 0.0553, 0.0308], [-0.0959, 1.5342, 0.0553, 0.0308]] }, marta_hd: { s: 1, e: [[0.1149, 1.5073, 0.0615, 0.033], [-0.1149, 1.5073, 0.0615, 0.033]] },
+  tomas_hd: { s: 1, e: [[0.1112, 1.4886, 0.0585, 0.0376], [-0.1112, 1.4886, 0.0585, 0.0376]] } };
+const _px = new WeakMap();
+function texColor(map, uv) { // color de la textura en ese punto (la piel justo encima del ojo)
+  try { const img = map && map.image; if (!img || !uv) return null; let d = _px.get(img);
+    if (!d) { const w = Math.min(512, img.width || 512), h = Math.min(512, img.height || 512), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h); d = { w, h, a: x.getImageData(0, 0, w, h).data }; _px.set(img, d); }
+    const u = ((uv.x % 1) + 1) % 1, v = map.flipY === false ? ((uv.y % 1) + 1) % 1 : 1 - (((uv.y % 1) + 1) % 1), i = (Math.min(d.h - 1, Math.floor(v * d.h)) * d.w + Math.min(d.w - 1, Math.floor(u * d.w))) * 4;
+    return new THREE.Color().setRGB(d.a[i] / 255, d.a[i + 1] / 255, d.a[i + 2] / 255, THREE.SRGBColorSpace);
+  } catch (e) { return null; }
+}
+function addLids(root, model, head, E, scale, orig = null) {
+  if (!E || !head) return null;
+  root.updateMatrixWorld(true); const k = scale / E.s, rc = new THREE.Raycaster(), lids = [];
+  const hit = (x, y) => { rc.set(new THREE.Vector3(x, y, -5), new THREE.Vector3(0, 0, 1)); const h = rc.intersectObject(model, true).find(o => o.object.isMesh && o.face); return h || null; };
+  for (const [ex, ey, rx0, ry0] of E.e) {
+    const x = ex * k, y = ey * k, rx = rx0 * k * (E.screen ? 1.3 : 1.15), ry = ry0 * k * (E.screen ? 1.5 : 1.15), h = hit(x, y); if (!h) { continue; }
+    const cOf = o => { if (!o) return null; const om = orig && orig.getObjectByName(o.object.name), mp = (om && om.material && om.material.map) || (o.object.material && o.object.material.map); return texColor(mp, o.uv); }, lum = c => c ? c.r * 0.3 + c.g * 0.59 + c.b * 0.11 : -1;
+    const cands = E.screen ? [cOf(h)] : [cOf(hit(x, y + ry * 1.35)), cOf(hit(x + Math.sign(x) * rx * 1.25, y)), cOf(hit(x, y - ry * 1.7))]; // piel de encima o del costado (la más clara: así no sale del color de la ceja)
+    const best = Math.max(...cands.map(lum)); let col = cands.find(c => c && lum(c) > best * 0.62) || new THREE.Color(0xd9a77a); // la piel de encima, salvo que sea ceja o pelo oscuro
+    if (!E.screen) col.multiplyScalar(0.92); // el párpado: un pelín más oscuro que la piel de encima
+    const n = new THREE.Vector3(0, 0, -1); // de frente (las normales de las mallas con huesos no siempre son fiables)
+    const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.75, metalness: 0, emissive: E.screen ? col : 0x000000, emissiveIntensity: E.screen ? 0.35 : 0 });
+    const lid = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat); // media esfera: la cúpula mira hacia afuera (+y local)
+    lid.rotation.x = Math.PI / 2; lid.scale.set(rx, Math.max(rx, ry) * 0.42, ry); lid.position.y = -ry; // borde de arriba en el origen del grupo
+    const g = new THREE.Group(); g.add(lid); g.position.set(x, y + ry, h.point.z).addScaledVector(n, -0.004);
+    g.lookAt(g.position.clone().sub(n)); g.rotateY(Math.PI); // la cúpula hacia la cara de afuera
+    root.add(g); head.attach(g); g.userData.sy = g.scale.y; g.scale.y = g.userData.sy * 0.001; g.visible = false; lids.push(g);
+  }
+  return lids.length ? lids : null;
+}
+// parpadeo natural: cada 2,5 a 5,5 s, a veces doble
+export function blinkTick(ch, dt, force = null) {
+  const L = ch && ch.lids; if (!L) return; const B = ch.blink || (ch.blink = { t: 0, next: 1 + Math.random() * 3, dbl: false });
+  B.next -= dt; if (B.next <= 0 && B.t <= 0) { B.t = 0.0001; }
+  let c = 0; if (B.t > 0) { B.t += dt; const T = B.t; c = T < 0.06 ? T / 0.06 : T < 0.1 ? 1 : T < 0.18 ? 1 - (T - 0.1) / 0.08 : 0;
+    if (T >= 0.18) { B.t = 0; if (!B.dbl && Math.random() < 0.18) { B.dbl = true; B.next = 0.12; } else { B.dbl = false; B.next = 2.5 + Math.random() * 3; } } }
+  if (force != null) c = force;
+  for (const g of L) { g.visible = c > 0.02; g.scale.y = g.userData.sy * Math.max(0.001, c); }
+}
 let texCache = new WeakMap();
 export function createCharacter(lib, lookName) {
   texCache = new WeakMap(); // texturas teñidas compartidas entre las partes de este personaje
@@ -245,6 +289,7 @@ export function createCharacter(lib, lookName) {
     if (lib.genClips && lib.genClips[modelId]) { hat.position.set(0, 0.46, -0.02); hat.scale.setScalar(1.1); } // cabeza del modelo HD (más chica)
   }
 
+  let lids = null; try { lids = addLids(root, model, bones.head, EYES[modelId], look.scale, lib.models[modelId]); } catch (e) { lids = null; }
   const mixer = new THREE.AnimationMixer(model);
   const actions = {};
   for (const [name, clip] of Object.entries(lib.genClips && lib.genClips[modelId] ? lib.genClips[modelId] : lib.clips)) {
@@ -252,7 +297,7 @@ export function createCharacter(lib, lookName) {
     a.enabled = true; a.setEffectiveWeight(0);
     actions[name] = a;
   }
-  return { root, pivot, model, mixer, actions, bones, scale: look.scale, HIP, hd: !!(lib.genClips && lib.genClips[modelId]) };
+  return { root, pivot, model, mixer, actions, bones, modelId, lids, scale: look.scale, HIP, hd: !!(lib.genClips && lib.genClips[modelId]) };
 }
 
 function captainHat() {
