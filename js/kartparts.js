@@ -296,6 +296,7 @@ function vintageWheel(id, R, W) {
   return g;
 }
 
+const HUB_FIX = { sombra: { cr: 1.16 }, nave: { f: { R: 1.2 }, cr: 1.08 } };
 export const CLASSIC_WHEELS = new Set(['oxido', 'menta']);
 const WHEEL_FIX = { oxido: { keep: 1, r: 1.16, mode: 0, k: 1.05, dx: 0.9, ti: 1.06, to: 1.62 }, menta: { keep: 1, r: 1.24, fz: 0.15, rz: 0.2, mode: 1, k: 0.95, dx: 0.9, dy: 0.13, ti: 1.06, to: 1.6 } };
 export const CLASSIC_RIMS = { cl_cromo: { c: 0xe4e9f0 }, cl_oro: { c: 0xffc232, e: 0.12 }, cl_negro: { c: 0x2a2d34 }, cl_fuego: { c: 0xff4a12, e: 0.35 }, cl_neon: { c: 0xff3ad0, e: 0.45 }, cl_rayos: { c: 0xe8ecf2, st: 2 }, cl_marca: { c: 0xd8dde4, st: 1 | 4 }, cl_pintada: { c: 0xf2ead8, st: 1 | 8, t: 0xd8282a } }; // rines del juego clásico: tiñen el rin de fábrica // r: tamaño; fz: cuánto más adelante van las ruedas delanteras (tapadas por el guardabarros, la medición las ubica atrás)
@@ -321,14 +322,15 @@ export function addKartParts(kart, ids = {}, key = '') {
     for (const [wi, w0] of WL.entries()) {
       if (WF && WF.keep) { if (VSTYLE[L]) { const zf2 = P.wheels && P.wheels[0] ? P.wheels[0].z : 0; const est = (P.wheels4 || []).slice(0, 4).map(q => { const r = q.r * (WF.r || 1); return { sd: q.sd, y: P.y0 + r, z: q.z + (Math.abs(q.z - zf2) < 0.05 ? WF.fz || 0 : WF.rz || 0), R: r, xo: q.x }; }); const hubs = fitHubs(kart, est, kid + ':' + key, false); if (window.__hubDbg) window.__hubDbg.push({ est, hubs });
         for (const hb of hubs) { const R2 = hb.Rt * 1.045, W = Math.min(hb.xo - hb.xi + 0.04, hb.Rt * (WF.wmax || 1.15)), wv = vintageWheel(L, R2, W); wv.position.set(hb.sd * (hb.xo + 0.018 - W / 2), hb.ty, hb.tz); if (hb.sd < 0) wv.rotation.y = Math.PI; g.add(wv); } } break; } // clásicos: rueda 3D a la medida exacta de la de fábrica, envolviéndola // clásicos: la rueda viene fundida con la carrocería; se ve igual, la llanta mejora solo el manejo
-      const hb = HB && HB[wi] && HB[wi].tok ? HB[wi] : null;
+      let hb = HB && HB[wi] && HB[wi].tok ? HB[wi] : null;
+      const HX = HUB_FIX[kid]; if (hb && HX) { const f = wi < 2 ? HX.f : HX.r; if (f && f.R) { const R2 = hb.Rt * f.R; hb = { ...hb, ty: hb.ty + (R2 - hb.Rt), Rt: R2 }; } } /* ajustes a mano de los pocos karts con gomas raras (tacos grandes, alerón bajo) */
       const w = hb ? { ...w0, sd: hb.sd, x: hb.xo, xi: hb.xi, y: hb.ty, z: hb.tz, r: hb.Rt } : !WF ? w0 : { ...w0, r: w0.r * (WF.r || 1), y: P.y0 + w0.r * (WF.r || 1), z: w0.z + (WF.fz && Math.abs(w0.z - zf) < 0.05 ? WF.fz : 0), xi: Math.max(0.05, (w0.xi != null ? w0.xi : w0.x - 0.4) - (WF.in || 0)) }; // in: la rueda de fábrica es más ancha hacia adentro
       const sd = w.sd, m = WF && WF.hub ? null : M(PART_IDS.llantas[L], w.r * 2 * (hb ? 1.08 : 1.16)); // hub: hot rod clásico, conserva sus gomas de banda blanca y solo cambia el rin (sin huecos en la carrocería)
       if (m) { // gruesas, de perfil ancho, y cubriendo toda la rueda de fábrica a lo ancho (desde su cara de adentro hasta un poco por fuera)
         const out = 0.07, inner = w.xi != null ? w.xi - 0.03 : w.x - w.r, span = Math.min(w.r * (hb ? 1.0 : 2.6), Math.max(w.r * 0.95, w.x + out - inner)); // medidas reales: ancho de rueda normal, no un cilindro
         const wide = Math.max(1, Math.min(WF && WF.in ? 1 : 99, span / m.userData.dim.x)); m.scale.x *= wide; m.userData.dim.x *= wide; // estirada de más se ve como dos ruedas pegadas
         const cx = w.x + out - m.userData.dim.x * 0.5; m.position.set(sd * cx, w.y, w.z); if (sd < 0) m.rotation.y = Math.PI; if (!window.__hideNew) g.add(m);
-        clip.push({ xin: sd * Math.min(w.xi != null ? w.xi : 9, cx - m.userData.dim.x * 0.5), y: w.y, z: w.z, r: hb ? w.r * 1.03 : Math.max(w.r * (WF && WF.cr || 1.04), m.userData.dim.y * 0.5)  /* medida exacta: se borra solo la goma de fábrica, no la carrocería de al lado */ }); }
+        clip.push({ xin: sd * Math.min(w.xi != null ? w.xi : 9, cx - m.userData.dim.x * 0.5), y: w.y, z: w.z, r: hb ? w.r * (HX && HX.cr || 1.03) : Math.max(w.r * (WF && WF.cr || 1.04), m.userData.dim.y * 0.5)  /* medida exacta: se borra solo la goma de fábrica, no la carrocería de al lado */ }); }
       else { const h = hubPart(L, w.r); h.position.set(sd * (w.x + 0.01), w.y, w.z); if (sd < 0) h.rotation.y = Math.PI; g.add(h); }
     }
     P._clip = clip.length === 4 ? clip : null;
