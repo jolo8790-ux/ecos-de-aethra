@@ -166,7 +166,15 @@ function brandTex() { // la marca impresa en la goma, dos veces alrededor (la te
 }
 // centro real de cada rueda de fábrica, medido sobre la malla: se ajusta un círculo a la cara de afuera de la goma (solo la mitad de abajo, la de arriba la tapan los guardabarros)
 const _hubCache = new Map();
+function circ(b) { // círculo por mínimos cuadrados (Kasa) sobre pares (y, z)
+  const n = b.length / 2; if (n < 6) return null; let Syy = 0, Szz = 0, Syz = 0, Sy = 0, Sz = 0, Sw = 0, Swy = 0, Swz = 0;
+  for (let i = 0; i < b.length; i += 2) { const y = b[i], z = b[i + 1], w = y * y + z * z; Syy += y * y; Szz += z * z; Syz += y * z; Sy += y; Sz += z; Sw += w; Swy += w * y; Swz += w * z; }
+  const A = [[Syy, Syz, Sy], [Syz, Szz, Sz], [Sy, Sz, n]], B = [-Swy, -Swz, -Sw], det = m => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+  const d = det(A); if (Math.abs(d) < 1e-12) return null; const col = k => A.map((r, i) => r.map((c, j) => j === k ? B[i] : c)), D = det(col(0)) / d, E = det(col(1)) / d, F = det(col(2)) / d, y = -D / 2, z = -E / 2;
+  return { y, z, r: Math.sqrt(Math.max(0, y * y + z * z - F)) };
+}
 function fitHubs(kart, est, ck) {
+  let gk = ''; kart.traverse(m => { if (m.isMesh && m.userData.kartBody && !m.userData.kartPart && m.geometry) gk += m.geometry.uuid.slice(0, 8) + (m.geometry.attributes.position ? m.geometry.attributes.position.count : 0); }); ck += '|' + gk; // la malla real: el kart provisorio (mientras carga) no debe dejar su medida guardada
   if (_hubCache.has(ck)) return _hubCache.get(ck);
   kart.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(kart.matrixWorld).invert(), M4 = new THREE.Matrix4(), v = new THREE.Vector3(), pts = [];
   kart.traverse(m => { if (!m.isMesh || m.userData.kartPart || !m.userData.kartBody || !m.geometry || !m.geometry.attributes.position) return; const a = m.geometry.attributes.position; M4.multiplyMatrices(inv, m.matrixWorld); const st = Math.max(1, Math.floor(a.count / 80000)); for (let i = 0; i < a.count; i += st) { v.fromBufferAttribute(a, i).applyMatrix4(M4); pts.push(v.x, v.y, v.z); } });
@@ -183,9 +191,54 @@ function fitHubs(kart, est, ck) {
     const col = k => A.map((r, i) => r.map((c, j) => j === k ? B[i] : c)), D = det(col(0)) / d, E = det(col(1)) / d, F = det(col(2)) / d;
     const cy = -D / 2, cz = -E / 2, rr = Math.sqrt(Math.max(0, cy * cy + cz * cz - F));
     if (!(rr > R * 0.35 && rr < R * 1.6) || Math.hypot(cy - e.y, cz - e.z) > R * 0.7) return { ...e, xo: mx };
-    return { sd: e.sd, y: cy, z: cz, R: rr, xo: mx, fit: 1 };
+    // la goma entera: círculo ajustado al borde de abajo de la rueda (la silueta), que es la goma de verdad
+    const NB = 48, z0 = cz - R * 1.25, bw = R * 2.5 / NB, low = new Array(NB).fill(9);
+    for (let i = 0; i < sel.length; i += 3) { const k = Math.floor((sel[i + 2] - z0) / bw); if (k >= 0 && k < NB && sel[i + 1] < low[k]) low[k] = sel[i + 1]; }
+    let cp = []; for (let k = 0; k < NB; k++) { const zk = z0 + (k + 0.5) * bw; if (low[k] < cy - rr * 0.05 && Math.abs(zk - cz) < rr * 1.15) cp.push(low[k], zk); }
+    let fc = circ(cp); if (fc) { const keep = []; for (let i = 0; i < cp.length; i += 2) if (Math.abs(Math.hypot(cp[i] - fc.y, cp[i + 1] - fc.z) - fc.r) < fc.r * 0.06) keep.push(cp[i], cp[i + 1]); const f2 = circ(keep); if (f2) fc = f2; } const ok = fc && fc.r > rr * 0.9 && fc.r < R * 1.5 && Math.abs(fc.z - cz) < rr;
+    const ty = ok ? fc.y : cy, tz = ok ? fc.z : cz, Rt = ok ? fc.r : rr * 1.4, xs = []; // ancho: la cara de adentro de la goma (franja de la banda, mitad de abajo)
+    for (let i = 0; i < pts.length; i += 3) { const x = pts[i] * e.sd, y = pts[i + 1], z = pts[i + 2]; if (x <= 0.02 || y > ty) continue; const d = Math.hypot(y - ty, z - tz); if (d > Rt * 0.8 && d < Rt * 1.0) xs.push(x); }
+    xs.sort((a, b) => a - b); const xi = xs.length > 10 ? xs[Math.floor(xs.length * 0.04)] : mx - Rt * 0.8;
+    return { sd: e.sd, y: cy, z: cz, R: rr, xo: mx, fit: 1, ty, tz, Rt, xi, tok: ok ? 1 : 0 };
   });
+  for (const [a, b] of [[0, 1], [2, 3]]) if (out[a] && out[b] && out[a].tok && out[b].tok) { const m = k => (out[a][k] + out[b][k]) / 2, v = { ty: m('ty'), tz: m('tz'), Rt: m('Rt'), xo: m('xo'), xi: m('xi') }; Object.assign(out[a], v); Object.assign(out[b], v); } // simétrico de los dos lados
   _hubCache.set(ck, out); return out;
+}
+
+
+// ruedas clásicas de verdad (3D), hechas a la medida exacta de la goma de fábrica y un poco más grandes, para envolverla entera
+function polarRing(r0, r1, seg = 64) { // anillo plano en el plano yz, mirando a +x, con uv polares (u = vuelta, v = radio): para escribir alrededor de la goma
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= seg; i++) { const a = i / seg * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); pos.push(0, s * r0, c * r0, 0, s * r1, c * r1); uv.push(i / seg, 0, i / seg, 1); if (i < seg) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+const RUB = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.88, metalness: 0 });
+const CHROME = new THREE.MeshStandardMaterial({ color: 0xeef1f5, roughness: 0.22, metalness: 0.7, emissive: 0x2a2c30, emissiveIntensity: 1 }); // algo de brillo propio: sin reflejos del cielo (calidad baja) el cromo no queda negro
+const VSTYLE = { cl_cromo: { rim: 0xdfe3ea, rm: 0.6, rr: 0.25 }, cl_oro: { rim: 0xf2b82a, rm: 0.65, rr: 0.3 }, cl_negro: { rim: 0x22252b, rm: 0.4, rr: 0.5 }, cl_fuego: { rim: 0xff4a12, rm: 0.3, rr: 0.35, e: 0.35 }, cl_neon: { rim: 0xff38cf, rm: 0.2, rr: 0.3, e: 0.6 },
+  cl_rayos: { spokes: 1 }, cl_marca: { rim: 0xd4d8df, rm: 0.6, rr: 0.28, wall: 'brand' }, cl_pintada: { rim: 0xf4ecda, rm: 0.2, rr: 0.4, wall: 0xd42a2c } };
+function vintageWheel(id, R, W) {
+  const st = VSTYLE[id] || VSTYLE.cl_cromo, g = new THREE.Group(), ri = R * 0.6, h = W / 2;
+  // goma: perfil redondeado girado alrededor del eje (x)
+  const P = [[ri, -h], [R * 0.9, -h], [R * 0.97, -h * 0.82], [R, -h * 0.5], [R, h * 0.5], [R * 0.97, h * 0.82], [R * 0.9, h], [ri, h]].map(([r, y]) => new THREE.Vector2(r, y));
+  const tg = new THREE.LatheGeometry(P, 44); tg.rotateZ(-Math.PI / 2); const tire = mesh(tg, st.full ? new THREE.MeshStandardMaterial({ color: st.wall, roughness: 0.75, metalness: 0 }) : RUB); g.add(tire);
+  // banda del costado (de afuera): blanca, de color o negra con la marca
+  if (!st.full) { const wall = st.wall === 'brand' ? null : new THREE.Mesh(polarRing(R * 0.64, R * 0.85), new THREE.MeshStandardMaterial({ color: typeof st.wall === 'number' ? st.wall : 0xf3f1ea, roughness: 0.7, metalness: 0 })); if (wall) { wall.position.x = h + 0.002; g.add(wall); } }
+  if (st.wall === 'brand') { const t = new THREE.Mesh(polarRing(R * 0.66, R * 0.93, 96), new THREE.MeshStandardMaterial({ color: 0xf4f4f0, map: brandTex(), transparent: true, roughness: 0.6, metalness: 0, depthWrite: false })); t.position.x = h + 0.003; g.add(t); }
+  if (st.full) { const w2 = new THREE.Mesh(polarRing(R * 0.6, R * 0.68), RUB); w2.position.x = h + 0.002; g.add(w2); }
+  // aro del rin (hundido) y tapa
+  const back = mesh(new THREE.CylinderGeometry(ri, ri, 0.012, 36), st.spokes ? new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.6, metalness: 0.3 }) : new THREE.MeshStandardMaterial({ color: st.rim, roughness: st.rr, metalness: st.rm, emissive: st.e ? st.rim : 0, emissiveIntensity: st.e || 0 })); back.rotation.z = Math.PI / 2; back.position.x = h - W * 0.16; g.add(back);
+  const lip = mesh(new THREE.TorusGeometry(ri * 0.98, R * 0.035, 8, 40), CHROME); lip.rotation.y = Math.PI / 2; lip.position.x = h - 0.004; g.add(lip);
+  if (st.spokes) { // rayos: dos capas cruzadas, como los de alambre
+    const sg = new THREE.CylinderGeometry(R * 0.011, R * 0.011, ri * 0.86, 5);
+    for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, sp = mesh(sg, CHROME); sp.rotation.x = a + (i % 2 ? 0.16 : -0.16); const m = ri * 0.5; sp.position.set(h - W * 0.16 + 0.012 + (i % 2) * 0.012, Math.cos(a) * m, Math.sin(a) * m); g.add(sp); }
+    const hub = mesh(new THREE.CylinderGeometry(ri * 0.2, ri * 0.24, W * 0.22, 16), CHROME); hub.rotation.z = Math.PI / 2; hub.position.x = h - W * 0.08; g.add(hub);
+    const knock = mesh(new THREE.CylinderGeometry(ri * 0.12, ri * 0.12, 0.03, 6), CHROME); knock.rotation.z = Math.PI / 2; knock.position.x = h + 0.01; g.add(knock);
+  } else {
+    const dish = mesh(new THREE.SphereGeometry(ri * 0.9, 32, 10, 0, Math.PI * 2, 0, 0.55), new THREE.MeshStandardMaterial({ color: st.rim, roughness: st.rr, metalness: st.rm, emissive: st.e ? st.rim : 0, emissiveIntensity: st.e || 0 })); dish.rotation.z = -Math.PI / 2; dish.position.x = h - W * 0.16 - ri * 0.9 * Math.cos(0.55) + 0.005; g.add(dish);
+    const cap = mesh(new THREE.SphereGeometry(ri * 0.36, 24, 10, 0, Math.PI * 2, 0, 1.0), CHROME); cap.rotation.z = -Math.PI / 2; cap.position.x = h - W * 0.16 - ri * 0.36 * Math.cos(1.0) + 0.03; g.add(cap);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, n = mesh(new THREE.CylinderGeometry(R * 0.03, R * 0.03, 0.02, 6), CHROME); n.rotation.z = Math.PI / 2; n.position.set(h - W * 0.04, Math.cos(a) * ri * 0.5, Math.sin(a) * ri * 0.5); g.add(n); }
+  }
+  return g;
 }
 
 export const CLASSIC_WHEELS = new Set(['oxido', 'menta']);
@@ -208,7 +261,8 @@ export function addKartParts(kart, ids = {}, key = '') {
   if (L !== 'std') { const clip = []; // llantas de fábrica: se dejan tal cual; solo al elegir otro juego se cambian por las nuevas
     const kid = String(key).split(':')[0], WF = WHEEL_FIX[kid] || null, zf = P.wheels && P.wheels[0] ? P.wheels[0].z : 0; // hot rods de ruedas enormes con banda blanca: la medición las achica, se corrige
     for (const w0 of P.wheels4 || P.wheels.flatMap(q => [1, -1].map(sd => ({ ...q, y: P.y0 + q.r, sd })))) {
-      if (WF && WF.keep) { const rim = CLASSIC_RIMS[L]; if (rim) { const zf2 = P.wheels && P.wheels[0] ? P.wheels[0].z : 0; const est = (P.wheels4 || []).slice(0, 4).map(q => { const r = q.r * (WF.r || 1); return { sd: q.sd, y: P.y0 + r, z: q.z + (Math.abs(q.z - zf2) < 0.05 ? WF.fz || 0 : WF.rz || 0), R: r, xo: q.x }; }); const hubs = fitHubs(kart, est, kid + ':' + key); if (window.__hubDbg) window.__hubDbg.push({ est, hubs }); P._rim = { mode: WF.mode, color: rim.c, e: rim.e, st: rim.st || 1, tire: rim.t, ti: WF.ti, to: WF.to, w: hubs.map(h => ({ x: h.sd * Math.max(0.05, h.xo - h.R * (WF.dx || 0.5)), y: h.y + h.R * (WF.dy || 0), z: h.z, r: h.R * (WF.k || 0.5) })) }; } break; } // clásicos: la rueda viene fundida con la carrocería; se ve igual, la llanta mejora solo el manejo
+      if (WF && WF.keep) { if (VSTYLE[L]) { const zf2 = P.wheels && P.wheels[0] ? P.wheels[0].z : 0; const est = (P.wheels4 || []).slice(0, 4).map(q => { const r = q.r * (WF.r || 1); return { sd: q.sd, y: P.y0 + r, z: q.z + (Math.abs(q.z - zf2) < 0.05 ? WF.fz || 0 : WF.rz || 0), R: r, xo: q.x }; }); const hubs = fitHubs(kart, est, kid + ':' + key); if (window.__hubDbg) window.__hubDbg.push({ est, hubs });
+        for (const hb of hubs) { const R2 = hb.Rt * 1.045, W = Math.min(hb.xo - hb.xi + 0.04, hb.Rt * (WF.wmax || 1.15)), wv = vintageWheel(L, R2, W); wv.position.set(hb.sd * (hb.xo + 0.018 - W / 2), hb.ty, hb.tz); if (hb.sd < 0) wv.rotation.y = Math.PI; g.add(wv); } } break; } // clásicos: rueda 3D a la medida exacta de la de fábrica, envolviéndola // clásicos: la rueda viene fundida con la carrocería; se ve igual, la llanta mejora solo el manejo
       const w = !WF ? w0 : { ...w0, r: w0.r * (WF.r || 1), y: P.y0 + w0.r * (WF.r || 1), z: w0.z + (WF.fz && Math.abs(w0.z - zf) < 0.05 ? WF.fz : 0), xi: Math.max(0.05, (w0.xi != null ? w0.xi : w0.x - 0.4) - (WF.in || 0)) }; // in: la rueda de fábrica es más ancha hacia adentro
       const sd = w.sd, m = WF && WF.hub ? null : M(PART_IDS.llantas[L], w.r * 2 * 1.16); // hub: hot rod clásico, conserva sus gomas de banda blanca y solo cambia el rin (sin huecos en la carrocería)
       if (m) { // gruesas, de perfil ancho, y cubriendo toda la rueda de fábrica a lo ancho (desde su cara de adentro hasta un poco por fuera)
