@@ -3,7 +3,7 @@ import { AD, adButton, adsToday } from './rewards.js';
 import { FUEL, addFuel, fuelOf, fuelCost, fuelBadge, spendFuel, openFuelPanel, closeFuelPanel } from './gasolina.js';
 import { LANG, setLang, t as tr } from './i18n.js';
 import { portal } from './portal.js';
-import { isBad } from './badwords.js'; // Poki (anuncios y avisos de juego); fuera del portal no hace nada // inglés / español (traduce lo que se ve; ver i18n.js)
+import { isBad, clean as cleanBad } from './badwords.js'; // Poki (anuncios y avisos de juego); fuera del portal no hace nada // inglés / español (traduce lo que se ve; ver i18n.js)
 import { Input } from './input.js';
 import { trophyUrl } from './assetver.js';
 import { RaceBackdrop } from './racebg.js';
@@ -1617,7 +1617,7 @@ refreshTitle();
 
 // --- Nueva partida: nombre → dificultad → personaje ---
 const nueva = { name: '', slot: 0, diff: 'normal' };
-$('bNew').onclick = () => { if (!listSaves().length && !$('bNew').dataset.asked) { askPlayedBefore(); return; } nueva.quick = null; $('namePanel').querySelector('.stepTag').textContent = 'Nueva partida · paso 1 de 3'; audio.unlock(); $('nickInput').value = ''; $('nameMsg').textContent = ''; titlePanel('namePanel'); };
+$('bNew').onclick = () => { if (!portal.name && !listSaves().length && !$('bNew').dataset.asked) { askPlayedBefore(); return; } nueva.quick = null; $('namePanel').querySelector('.stepTag').textContent = 'Nueva partida · paso 1 de 3'; audio.unlock(); $('nickInput').value = ''; $('nameMsg').textContent = ''; titlePanel('namePanel'); };
 $('bNameBack').onclick = () => { nueva.quick = null; titlePanel(null); };
 $('nickInput').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') $('bNameOk').click(); };
 $('bNameOk').onclick = () => {
@@ -2386,13 +2386,15 @@ $('bImport').onclick = () => {
 function applySettings() {
   cam.settings.sens = settings.sens; cam.settings.invert = settings.invert; audio.volume = settings.volume; music.setVolume(settings.music ?? 0.6);
   if (!challenge) applyPartida();
-  $('sSens').value = settings.sens; $('sInv').checked = settings.invert; if ($('sOnline')) $('sOnline').checked = settings.online !== false; if ($('sXmas')) { $('sXmas').checked = settings.xmas !== false; $('sXmas').parentElement.classList.toggle('hidden', !xmasSeason()); } $('sVol').value = settings.volume; $('sMus').value = settings.music ?? 0.6; if ($('sDbg')) $('sDbg').checked = settings.debug;
+  $('sSens').value = settings.sens; $('sInv').checked = settings.invert; if ($('sOnline')) $('sOnline').checked = settings.online !== false; $('sChat').checked = settings.chat !== false; $('sChatRow').classList.toggle('hidden', portal.chatOff()); if ($('sXmas')) { $('sXmas').checked = settings.xmas !== false; $('sXmas').parentElement.classList.toggle('hidden', !xmasSeason()); } $('sVol').value = settings.volume; $('sMus').value = settings.music ?? 0.6; if ($('sDbg')) $('sDbg').checked = settings.debug;
   $('debug').classList.toggle('hidden', !settings.debug);
   $('sQual').value = settings.quality || 'auto'; applyQuality();
 }
 $('sSens').oninput = e => { settings.sens = +e.target.value; writeSettings(settings); applySettings(); };
 $('sInv').onchange = e => { settings.invert = e.target.checked; writeSettings(settings); applySettings(); };
 $('sXmas').onchange = e => { settings.xmas = e.target.checked; writeSettings(settings); initNavidad(settings); const sn = music.song && music.song.name; if (sn === 'title' || sn === 'navidad') music.play('title'); };
+window.__chatOn = () => settings.chat !== false && !portal.chatOff();
+$('sChat').onchange = e => { settings.chat = e.target.checked; writeSettings(settings); if (!settings.chat) { $('chatBtn').classList.add('hidden'); const b = $('chatBox'); if (b) b.classList.remove('open'); } };
 $('sOnline').onchange = e => { settings.online = e.target.checked; writeSettings(settings); if (!settings.online) worldNet.setZone(null); };
 $('sVol').oninput = e => { settings.volume = +e.target.value; writeSettings(settings); applySettings(); };
 // ---------- calidad gráfica ----------
@@ -3940,7 +3942,7 @@ function openVitrina(from = 'raceMenu') {
 function buildVitrina() {
   const sv = save || {}, T = trophiesOf(sv), A = achievements(sv), okN = A.filter(a => a.ok).length;
   $('vitSub').innerHTML = `${T.length} ${T.length === 1 ? 'trofeo' : 'trofeos'} · ${okN} de ${A.length} logros · desafíos ganados: ${(sv.race || {}).betWins || 0}`;
-  const tabs = [['trofeos', '🏆', 'Trofeos'], ['amigos', '👥', 'Amigos'], ['logros', '⭐', 'Logros'], ['desafios', '🎲', 'Desafíos'], ['cuenta', '🔑', 'Cuenta']];
+  const tabs = [['trofeos', '🏆', 'Trofeos'], ['amigos', '👥', 'Amigos'], ['logros', '⭐', 'Logros'], ['desafios', '🎲', 'Desafíos'], ['cuenta', '🔑', 'Cuenta']].filter(t => !(portal.name && t[0] === 'cuenta')); if (portal.name && vitUI.tab === 'cuenta') vitUI.tab = 'trofeos'; /* en los portales no hay cuenta propia ni PIN */
   $('vitTabs').innerHTML = tabs.map(([id, ic, n]) => `<button class="${vitUI.tab === id ? 'sel' : ''}" data-t="${id}"><b>${ic}</b><small>${n}</small></button>`).join('');
   $('vitTabs').querySelectorAll('button').forEach(b => b.onclick = () => { vitUI.tab = b.dataset.t; audio.play('uiMove'); buildVitrina(); });
   const body = $('vitBody'); body.innerHTML = '';
@@ -4237,7 +4239,7 @@ async function openLobby() {
   $('bRaceGo').disabled = false; $('bTitleJoin').disabled = false; say('');
   if (!net) { say('No se pudo abrir la sala. Prueba otra vez.'); return; }
   lobby.kind = net.kind;
-  lobby.net = net; lobby.jt = Date.now(); lobby.log = []; $('lobbyLog').innerHTML = ''; setSala(code); // los amigos ven en qué sala estás
+  lobby.net = net; lobby.jt = Date.now(); lobby.log = []; $('lobbyLog').innerHTML = ''; { const off = !!(window.__chatOn && !window.__chatOn()); const r = $('lobbyInput') && $('lobbyInput').parentElement; if (r) r.style.display = off ? 'none' : ''; } setSala(code); // los amigos ven en qué sala estás
   net.onEvent((from, ev) => { if (ev && ev.t === 'go') lobbyGo(from, ev); else if (ev && ev.t === 'goReq') { if (!race.active && lobbyHostId() === net.me) { const p = net.peers().find(x => x.id === from); lobbyChat('', `${(p && p.pres && p.pres.n) || 'Alguien'} dio la salida`, true); lobbyStart(); } } else if (race.active) race.onNet(from, ev); });
   net.onChat((from, text) => { const p = net.peers().find(x => x.id === from); const nm = (p && p.pres && p.pres.n) || 'Alguien'; if (race.active && race.net) race._chatAdd(nm, '#9fe3ff', text); else lobbyChat(nm, text); });
   showLobby();
@@ -4279,10 +4281,11 @@ function showLobby() {
   lobbyBetOptions(); syncCuenta().then(() => { if (lobby.net) lobbyBetOptions(); }); clearInterval(lobby.timer); lobby.timer = setInterval(lobbyTick, 100); lobbyTick();
 }
 function lobbyChat(name, text, sys = false) {
+  if (!sys && window.__chatOn && !window.__chatOn()) return; if (!sys) { text = cleanBad(text); name = cleanBad(name); } /* chat apagado en Ajustes o por CrazyGames; y sin groserías */
   const el = document.createElement('div'); if (sys) { el.className = 'sys'; el.textContent = text; } else { const b = document.createElement('b'); b.textContent = name + ': '; el.append(b, document.createTextNode(text)); }
   $('lobbyLog').appendChild(el); while ($('lobbyLog').children.length > 40) $('lobbyLog').firstChild.remove(); $('lobbyLog').scrollTop = 1e6;
 }
-function lobbySay(t) { if (!lobby.net) return; const now = performance.now(); if (now - (lobby.chatT || 0) < 900) return; const m = lobby.net.chat(t); if (m) { lobby.chatT = now; lobbyChat(save.name || 'Yo', m); } }
+function lobbySay(t) { if (!lobby.net || (window.__chatOn && !window.__chatOn())) return; t = cleanBad(t); const now = performance.now(); if (now - (lobby.chatT || 0) < 900) return; const m = lobby.net.chat(t); if (m) { lobby.chatT = now; lobbyChat(save.name || 'Yo', m); } }
 $('lobbyInput').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { lobbySay($('lobbyInput').value); $('lobbyInput').value = ''; } };
 $('lobbyInput').onkeyup = e => e.stopPropagation();
 $('bLobbySend').onclick = () => { lobbySay($('lobbyInput').value); $('lobbyInput').value = ''; };
@@ -4484,7 +4487,7 @@ $('titleJoinCode').oninput = e => { const c = cleanCode(e.target.value); if (e.t
   if (q.length >= 3) { $('titleJoinCode').value = q; $('titleJoin').classList.add('invited'); $('titleJoinHint').innerHTML = `🤝 Te invitaron a la sala <b>${q}</b>: toca «Entrar a su sala»`; } }
 // ---------- entrar con nick + PIN (otro dispositivo) ----------
 $('bLoginHelp').onclick = () => { audio.unlock(); try { openReport(); setTimeout(() => { const t = document.querySelector('#rbTxt'); if (t && !t.value) t.value = 'Perdí mi partida. Mi nombre en el juego era: '; }, 50); } catch (e) {} };
-function openLogin() { audio.unlock(); $('loginMsg').textContent = ''; $('loginPin').value = ''; titlePanel('loginPanel'); }
+function openLogin() { if (portal.name) return; audio.unlock(); $('loginMsg').textContent = ''; $('loginPin').value = ''; titlePanel('loginPanel'); }
 $('bLogin').onclick = openLogin;
 $('bLoginBack').onclick = () => titlePanel(null);
 for (const id of ['loginNick', 'loginPin']) { $(id).onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') $('bLoginOk').click(); }; $(id).onkeyup = e => e.stopPropagation(); }
@@ -4657,11 +4660,12 @@ $('sName').onchange = () => { const sv = save || loadSave(), el = $('sName'), ms
   sv.name = nm; save = sv; writeSave(sv); msg.textContent = '✔ Guardado'; audio.play('uiMove'); };
 if (window.__kdNoSave) setTimeout(() => { toast('⚠ Este navegador no deja guardar: tu progreso se perderá al cerrar el juego'); toastT = 6; }, 1500);
 // portal (Poki): pausa publicitaria antes de cada carrera o ronda contra la CPU (en línea no: el semáforo es para todos)
-portal.init({ mute: on => { if (on) { audio.volume = 0; music.setVolume(0); } else applySettings(); } });
+portal.init({ mute: on => { if (on) { audio.volume = 0; music.setVolume(0); } else applySettings(); } }).then(() => { // CrazyGames dice qué equipo es: controles táctiles solo en teléfonos y tabletas
+  const dv = portal.device(); if (!dv) return; input.isTouch = dv !== 'desktop'; document.body.classList.toggle('touch', input.isTouch); }).catch(() => {});
 for (const G of [race, derby]) { const st = G.start.bind(G); G.start = o => { if (!portal.name || (o && (o.online || o.net))) return st(o); portal.breakThen(() => st(o)); }; }
 // Ajustes desde la portada y el menú (sin entrar a una carrera)
 let kdSetFrom = null;
-function kdSettings(from) { kdSetFrom = from; $('sName').value = (save && save.name) || ((loadSave() || {}).name) || ''; $('sNameMsg').textContent = ''; $('bSetLogin').classList.toggle('hidden', !from); $('pauseTitle').textContent = '⚙️ Ajustes'; $(from).classList.add('hidden'); $('pause').classList.remove('hidden'); showPausePanel('settings'); audio.play('open'); }
+function kdSettings(from) { kdSetFrom = from; $('sChat').checked = settings.chat !== false; $('sChatRow').classList.toggle('hidden', portal.chatOff()); $('sName').value = (save && save.name) || ((loadSave() || {}).name) || ''; $('sNameMsg').textContent = ''; $('bSetLogin').classList.toggle('hidden', !from); $('pauseTitle').textContent = '⚙️ Ajustes'; $(from).classList.add('hidden'); $('pause').classList.remove('hidden'); showPausePanel('settings'); audio.play('open'); }
 $('bKdSet').onclick = () => { audio.unlock(); kdSettings('title'); };
 $('bRaceSet').onclick = () => kdSettings('raceMenu');
 // política de privacidad dentro del juego (la misma página que privacy.html, en el idioma elegido)
@@ -4757,7 +4761,7 @@ let prBox = null;
 const prState = () => { try { return JSON.parse(localStorage.getItem('aethra_protect') || '{}'); } catch (e) { return {}; } };
 function maybeProtect(reason, force = false) { /* devuelve true si mostró la tarjeta */
   try {
-    if (!Cuenta.ok || Cuenta.tienePin || !save || (prBox && !prBox.classList.contains('hidden'))) return false;
+    if (portal.name || !Cuenta.ok || Cuenta.tienePin || !save || (prBox && !prBox.classList.contains('hidden'))) return false;
     const st = prState(); if (!force && (protectSec < 150 || (st.later && Date.now() - st.later < 15 * 60000))) return false;
     showProtect(reason); return true;
   } catch (e) { return false; }

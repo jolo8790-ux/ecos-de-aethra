@@ -171,7 +171,7 @@ export class Arena {
     const p1 = C.player, cu = (sv && sv.custom) || {};
     this.fighters = [this._fighter({ id: this.net ? 'me' : 'p1', kind: 'p1', name: (sv && sv.name) || 'Jugador 1', player: p1, color: this.net ? (cu.aura ? hex(auraOf(cu)) : COLORS[Math.floor(Math.random() * COLORS.length)]) : COLORS[0], title: titleOf(cu), hero: (sv && sv.hero) || 'lia' })];
     this._arm(p1, heroById((sv && sv.hero) || 'lia'), loadout(sv)); p1.aura = auraOf(cu);
-    this.chatLog = []; $('chatLog').innerHTML = ''; $('chatBtn').classList.toggle('hidden', !this.net); $('chatBtn').textContent = '💬 Chat (Enter)'; this._chatClose();
+    this.chatLog = []; $('chatLog').innerHTML = ''; $('chatBtn').classList.toggle('hidden', !this.net || !!(window.__chatOn && !window.__chatOn())); $('chatBtn').textContent = '💬 Chat (Enter)'; this._chatClose();
     C.input.arenaKeys = opts.players === 'local';
     C.setSplit(opts.players === 'local'); C.cam.distOverride = 0;
     if (opts.players === 'local' || opts.players === 'cpu') {
@@ -654,6 +654,7 @@ const $ = id => document.getElementById(id);
 // ---------- chat ----------
 Object.assign(Arena.prototype, {
   _chatAdd(name, color, text, sys = false) {
+    if (!sys && window.__chatOn && !window.__chatOn()) return; // chat apagado en Ajustes (o por CrazyGames)
     const box = $('chatLog'), el = document.createElement('div');
     if (sys) { el.className = 'sys'; el.textContent = text; }
     else { const b = document.createElement('b'); b.textContent = name + ':'; b.style.color = color; el.append(b, document.createTextNode(text.replace(BAD, w => '*'.repeat(w.length)))); }
@@ -668,7 +669,7 @@ Object.assign(Arena.prototype, {
     if (m) { this._chatT = now; this._chatAdd(this.fighters[0].name, this.fighters[0].color, m); }
   },
   _chatOpen() {
-    if (!this.net || !this.active) return;
+    if (!this.net || !this.active || (window.__chatOn && !window.__chatOn())) return;
     const box = $('chatBox'); box.classList.add('open'); this.chatOpenNow = true;
     this.ctx.input.keys = {}; const inp = $('chatInput'); inp.value = ''; setTimeout(() => inp.focus(), 10);
     const q = $('chatQuick'); q.innerHTML = ''; for (const t of QUICK) { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { this.sendChat(t); this._chatClose(); }; q.appendChild(b); }

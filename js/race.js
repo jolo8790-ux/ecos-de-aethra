@@ -1238,7 +1238,7 @@ export class Race {
     this._hud(true); this._engine(true); document.body.classList.remove('raceover');
     $('raceEndTitle').textContent = ''; $('raceEndSub').textContent = ''; $('raceEndList').innerHTML = ''; this.shown = false; this._errs = 0;
     document.body.classList.toggle('netrace', !!this.net); this._chatClose();
-    if (this.net) { $('chatLog').innerHTML = ''; $('chatBtn').classList.remove('hidden'); $('chatBtn').textContent = this.ctx.input.isTouch ? '💬' : '💬 Chat (T)'; }
+    if (this.net) { $('chatLog').innerHTML = ''; $('chatBtn').classList.toggle('hidden', !!(window.__chatOn && !window.__chatOn())); $('chatBtn').textContent = this.ctx.input.isTouch ? '💬' : '💬 Chat (T)'; }
     C.music.play(RACE_MUSIC[this.opts.track] || 'carrera_brisa', { fade: 1.2 });
     this.place(); this._sync(0.016);
   }
@@ -1768,6 +1768,7 @@ export class Race {
   }
   // ---------- chat (el mismo cuadro que la Arena y el mundo) ----------
   _chatAdd(name, color, text, sys = false) {
+    if (!sys && window.__chatOn && !window.__chatOn()) return; // chat apagado en Ajustes (o por CrazyGames)
     const box = $('chatLog'); if (!box) return; const el = document.createElement('div');
     if (sys) { el.className = 'sys'; el.textContent = text; } else { const b = document.createElement('b'); b.textContent = name + ':'; b.style.color = color; el.append(b, document.createTextNode(String(text).replace(BADW, w => '*'.repeat(w.length)))); }
     box.appendChild(el); while (box.children.length > 30) box.firstChild.remove(); setTimeout(() => el.classList.add('old'), 9000);
@@ -1777,7 +1778,7 @@ export class Race {
     const m = this.net.chat(String(text).replace(BADW, w => '*'.repeat(w.length))); if (m) { this._chatT = now; this._chatAdd(this.me.name, '#ffd27a', m); }
   }
   _chatOpen() {
-    if (!this.net) return; $('chatBox').classList.add('open'); this.chatOpenNow = true; this.ctx.input.keys = {};
+    if (!this.net || (window.__chatOn && !window.__chatOn())) return; $('chatBox').classList.add('open'); this.chatOpenNow = true; this.ctx.input.keys = {};
     const inp = $('chatInput'); inp.value = ''; setTimeout(() => inp.focus(), 10);
     const q = $('chatQuick'); q.innerHTML = ''; for (const t of ['¡Suerte! 🍀', '¡Allá voy! 🏎', '¡GG!', '¡Revancha!', '😂', '🔥']) { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { this.sendChat(t); this._chatClose(); }; q.appendChild(b); }
   }

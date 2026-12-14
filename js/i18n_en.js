@@ -1817,7 +1817,8 @@ export const EXACT = {
 "En las curvas, mantén Espacio para derrapar y suéltalo: ¡turbo!": "In corners, hold Space to drift and let go: boost!",
 "Agarraste un objeto: toca USAR para lanzarlo": "You got an item: tap USE to throw it",
 "Agarraste un objeto: pulsa E para lanzarlo": "You got an item: press E to throw it",
-"¡Perfecto! Ahora, a ganar la carrera": "Perfect! Now go win the race"
+"¡Perfecto! Ahora, a ganar la carrera": "Perfect! Now go win the race",
+"Chat en carreras con amigos": "Chat in races with friends"
 };
 export const TPL = [
 [

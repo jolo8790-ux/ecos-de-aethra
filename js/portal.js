@@ -28,6 +28,10 @@ const API = onCrazy ? {
 
 export const portal = {
   name: onPoki ? 'poki' : onCrazy ? 'crazygames' : null,
+  // tipo de equipo según CrazyGames ('desktop' | 'tablet' | 'mobile'), para elegir los controles sin adivinar por el toque
+  device() { try { return onCrazy && CG() ? String(((CG().user.systemInfo || {}).device || {}).type || '') : ''; } catch (e) { return ''; } },
+  // el jugador (o CrazyGames) apagó el chat
+  chatOff() { try { return !!(onCrazy && CG() && CG().game.settings && CG().game.settings.disableChat); } catch (e) { return false; } },
   // carga el SDK (no bloquea el juego si falla o si hay bloqueador de anuncios)
   init(hooks) {
     mute = hooks && hooks.mute; // mute(true|false): silencia/recupera el sonido del juego durante el anuncio
