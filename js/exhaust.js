@@ -31,7 +31,7 @@ const SPEC = {
   kart_hr_menta: { fx: 'fuego', p: [[0.3, 0.22, -1.1, 0, 0, -1, 1]] },
   kart_fenix: { fx: 'fuego', p: [[0.38, 0.6, -0.85, 0, 0.1, -1, 0.95]] },
   kart_nave: { fx: 'jet', p: [[0.58, 0.56, -1.05, 0, 0, -1, 0.9]] },
-  kart_tiburon: { fx: 'fuego', p: [[0.35, 0.7, -0.85, 0, 0.35, -1, 0.75]] },
+  kart_tiburon: { fx: 'fuego', p: [[0.35, 0.7, -0.85, 0, 0.35, -1, 0.75]], chrome: [[0.22, 0.9, 0.5, 1.05, -1.1, -0.3]] }, // chrome: zona [x0,x1,y0,y1,z0,z1] de los caños cromados de fábrica
   _formas: { fx: 'fuego', p: [[0.3, 0.42, -1.62, 0, 0, -1, 1]] }, // el kart hecho con formas (sin modelo)
 };
 const V = a => new THREE.Vector3(a[0], a[1], a[2]);
@@ -56,14 +56,16 @@ export function fitExhaust(kart, model) {
     kart.add(g);
   }
   kart.userData.cut = (S.cut || []).flatMap(c => [1, -1].map(sd => new THREE.Box3(new THREE.Vector3(sd > 0 ? c[0] : -c[1], c[2], c[4]), new THREE.Vector3(sd > 0 ? c[1] : -c[0], c[3], c[5]))));
-  kart.userData.exh = { fx: S.fx, mouths, stack: S.stack ? V(S.stack) : null };
+  kart.userData.exh = { fx: S.fx, mouths, stack: S.stack ? V(S.stack) : null, chrome: S.chrome || null };
   return kart.userData.exh;
 }
 // con un turbo del taller puesto, el fuego sale de sus toberas
 export function turboExhaust(kart, turbo, T) {
+  if (kart && kart.userData.exh0 && (!T || T === 'std')) { kart.userData.exh = kart.userData.exh0; return; } // de vuelta al de fábrica: el fuego sale otra vez por sus escapes
   if (!kart || !turbo || !T || T === 'std') return;
-  const z = turbo.z - 0.33, ex = kart.userData.exh || { fx: 'fuego', mouths: [] };
-  kart.userData.exh = { ...ex, fx: T === 'doble' ? 'fuego' : 'jet', mouths: [-0.3, 0.3].map(x => ({ p: new THREE.Vector3(x, turbo.y, z), d: new THREE.Vector3(0, 0, -1), s: 0.9 })) };
+  if (!kart.userData.exh0) kart.userData.exh0 = kart.userData.exh;
+  const z = turbo.z - 0.33, ex = kart.userData.exh0 || kart.userData.exh || { fx: 'fuego', mouths: [] };
+  kart.userData.exh = { ...ex, fx: T === 'doble' ? 'fuego' : 'jet', mouths: [-(turbo.x || 0.3), turbo.x || 0.3].map(x => ({ p: new THREE.Vector3(x, turbo.y, z), d: new THREE.Vector3(0, 0, -1), s: 0.9 })) };
 }
 export const exhaustOf = kart => (kart && kart.userData.exh) || fitExhaust(new THREE.Group(), '_formas');
 
