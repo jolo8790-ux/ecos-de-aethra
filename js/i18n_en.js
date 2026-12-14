@@ -1810,7 +1810,14 @@ export const EXACT = {
 "todavía no es tuyo: toca una pieza para ver cómo le queda. Para comprarla, primero consigue el kart.": "isn't yours yet: tap a part to see how it looks. To buy it, get the kart first.",
 "todavía no es tuyo: toca una pintura para ver cómo le queda. Para comprarla, primero consigue el kart.": "isn't yours yet: tap a paint to see how it looks. To buy it, get the kart first.",
 "Conseguir el kart": "Get the kart",
-"ficha": "token"
+"ficha": "token",
+"Mueve la palanca para girar: el kart acelera solo": "Move the stick to steer: the kart speeds up on its own",
+"Gira con A/D o las flechas · W o ↑ para acelerar": "Steer with A/D or the arrows · W or ↑ to speed up",
+"En las curvas, mantén DERRAPE y suéltalo: ¡sale un turbo!": "In corners, hold DRIFT and let go: you get a boost!",
+"En las curvas, mantén Espacio para derrapar y suéltalo: ¡turbo!": "In corners, hold Space to drift and let go: boost!",
+"Agarraste un objeto: toca USAR para lanzarlo": "You got an item: tap USE to throw it",
+"Agarraste un objeto: pulsa E para lanzarlo": "You got an item: press E to throw it",
+"¡Perfecto! Ahora, a ganar la carrera": "Perfect! Now go win the race"
 };
 export const TPL = [
 [

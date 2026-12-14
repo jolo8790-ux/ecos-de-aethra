@@ -13,7 +13,7 @@ export const KARTS = [
   { id: 'tuerca', name: 'Todoterreno Tuerca', model: 'kart_robot', img: 'assets/karts/robot.jpg', cost: 0, hue: [[38, 62]],
     desc: 'El todoterreno amarillo de Tuerca: arranca al instante y gira cerrado, aunque su punta es baja.', stats: { vel: -2, acc: 2, giro: 1, turbo: -1 } },
   // hot rods especiales: motor a la vista y escapes de verdad
-  { id: 'oxido', name: 'Rata Oxidada', model: 'kart_hr_oxido', img: 'assets/karts/oxido.jpg', cost: 1500, hue: [[55, 110]],
+  { id: 'oxido', name: 'Rata Oxidada', model: 'kart_hr_oxido', img: 'assets/karts/oxido.jpg', cost: 1500, thHue: [[18, 110]], thLow: 1, hue: [[55, 110]],
     desc: 'Un hot rod viejo y oxidado con escapes laterales. Duro, arranca fuerte y nunca se rinde.', stats: { vel: 1, acc: 2, giro: 0, turbo: 1 } },
   { id: 'llamarada', name: 'Llamarada', model: 'kart_hr_llamas', img: 'assets/karts/llamarada.jpg', cost: 2000, hue: [[15, 48]],
     desc: 'Negro con llamas y seis escapes que escupen fuego. El más rápido en recta de todos.', stats: { vel: 3, acc: 1, giro: -2, turbo: 1 } },
@@ -38,10 +38,10 @@ export const KARTS = [
     desc: 'Pez de las profundidades con farolito propio. Gira como nadie y acelera ligero.', stats: { vel: 0, acc: 2, giro: 3, turbo: 1 } },
   { id: 'reloj', name: 'Cuerda de Relojería', model: 'kart_reloj', img: 'assets/karts/reloj.jpg', cost: 3000, gems: 120, hue: [[22, 48]],
     desc: 'Latón, engranajes y una llave gigante: cada derrape le da cuerda a su turbo.', stats: { vel: 1, acc: 1, giro: 1, turbo: 3 } },
-  { id: 'solar', name: 'Carroza Solar', model: 'kart_solar', img: 'assets/karts/solar.jpg', cost: 3600, gems: 150, hue: [[18, 50]],
+  { id: 'solar', name: 'Carroza Solar', model: 'kart_solar', img: 'assets/karts/solar.jpg', cost: 3600, gems: 150, thLow: 1, hue: [[18, 50]],
     desc: 'Oro pulido y aletas de sol: el más completo de los karts que se compran.', stats: { vel: 2, acc: 2, giro: 1, turbo: 2 } },
   // legendarios exclusivos de Gemas
-  { id: 'fenix', name: 'Fénix de Fuego', model: 'kart_fenix', img: 'assets/karts/fenix.jpg', cost: 0, gems: 160, hue: [[0, 30]],
+  { id: 'fenix', name: 'Fénix de Fuego', model: 'kart_fenix', img: 'assets/karts/fenix.jpg', cost: 0, gems: 160, thHue: [[0, 42]], thLow: 1, hue: [[0, 30]],
     desc: 'Exclusivo: un ave de fuego con alas y plumas de llamas. El turbo sale de sus dos toberas ardientes.', stats: { vel: 3, acc: 1, giro: 2, turbo: 3 } },
   { id: 'nave', name: 'Nave Estelar', model: 'kart_nave', img: 'assets/karts/nave.jpg', cost: 0, gems: 140, hue: [[195, 240]],
     desc: 'Exclusivo: un kart espacial con propulsores de verdad. Turbo de cohete y luces que brillan.', stats: { vel: 3, acc: 2, giro: 1, turbo: 3 } },

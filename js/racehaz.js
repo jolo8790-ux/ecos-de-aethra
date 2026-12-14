@@ -225,11 +225,19 @@ export function buildHazards(race, level = 0.92) {
   race.hz = hz;
 }
 
+function chainSound(O, t, T, race) {
+  const dir = Math.cos(O.sp * t + O.ph) > 0 ? 1 : -1; if (O._dir === undefined) { O._dir = dir; return; } if (dir === O._dir) return; O._dir = dir;
+  const R = race.me, c = T.c[O.i], d = Math.hypot(R.pos.x - c.x, R.pos.z - c.z); if (d > 45 || R.done) return;
+  const A = race.ctx.audio, k = Math.max(0, 1 - d / 45) ** 1.5, r = T.r[O.i], pan = Math.max(-0.8, Math.min(0.8, ((c.x - R.pos.x) * r.x + (c.z - R.pos.z) * r.z) / 12));
+  try { A.n('white', 0.5, { vol: 0.05 * k, f: 420, to: 260, type: 'bandpass', q: 9, att: 0.06, pan }); // crujido de la viga
+    for (let i = 0; i < 4; i++) A.bell(1900 + Math.random() * 900, { dur: 0.12, vol: 0.018 * k, ratio: 2.7, index: 1.4, delay: 0.05 + i * (0.05 + Math.random() * 0.04), pan }); } catch (e) {} // eslabones
+}
 export function tickHazards(race, dt) {
   const hz = race.hz; if (!hz || !hz.length) return;
   const T = race.track, t = race.clock + race.t;
   for (const O of hz) {
     KIND[O.k].tick(O, t, T);
+    if (O.model === 'ancla' && race.me && race.ctx && race.ctx.audio) chainSound(O, t, T, race); // la cadena cruje y suena al llegar a cada punta del vaivén
     const c = T.c[O.i], r = T.r[O.i], tt = T.t[O.i];
     for (const R of race.racers) {
       if (R.remote || R.onSky || R.done) continue;

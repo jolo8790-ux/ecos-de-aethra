@@ -482,7 +482,7 @@ function makeKart0(kartId, paint, fallback) {
     m.material = m.material.clone(); m.material.roughness = 0.55; m.material.metalness = 0.15;
     if (m.material.map && paint != null) m.material.map = kartTex(m.material.map, paint, hsl, id === K.model ? K.hue : KARTS[0].hue);
   });
-  if (theme) try { applyTheme(kart, theme, id === K.model ? K.hue : KARTS[0].hue); } catch (e) { console.warn('tema', e); }
+  if (theme) try { applyTheme(kart, theme, id === K.model ? (K.thHue || K.hue) : KARTS[0].hue, { low: id === K.model && K.thLow }); } catch (e) { console.warn('tema', e); }
   kart.userData.wheels = [];
   fitExhaust(kart, id); // de dónde sale el fuego del turbo (y los tubos del hot rod)
   return { kart, art: true };
@@ -1296,10 +1296,23 @@ export class Race {
     safe('decorado', () => { const T = this.track, tt = this.clock + this.t; if (T.spinners) for (const g of T.spinners) g.rotation[g.userData.axis || 'z'] += dt * g.userData.sp; if (T.bobs) for (const b of T.bobs) b.m.position.y = b.y0 + Math.sin(tt * b.sp + b.y0) * b.a; });
     safe('cámara', () => this._camera(dt));
     safe('pantalla', () => this._hudTick(dt));
+    safe('tuto', () => this._tutTick(dt));
     safe('motor', () => this._engineTick(dt));
     if (this.shown && this.net && (this._listT = (this._listT || 0) - dt) <= 0) { this._listT = 0.5; this._endList(); $('raceEndTitle').textContent = `${this.me.place}.º lugar`; } // en línea: la tabla se completa a medida que llegan
   }
 
+  // primera carrera: tres pasos guiados, cada uno con su botón brillando (girar, derrapar, usar objeto)
+  _tutTick(dt) {
+    const T = this._tut; if (!T || this.phase !== 'race') return;
+    const R = this.me, I = this.ctx.input, touch = I.isTouch && !I.usingGamepad, tip = $('raceTip'); T.t += dt;
+    const glow = id => { for (const e of document.querySelectorAll('.tutGlow')) if (e.id !== id) e.classList.remove('tutGlow'); const el = id && $(id); if (el && touch) el.classList.add('tutGlow'); };
+    const say = (txt, id) => { if (T.msg !== txt) { T.msg = txt; tip.textContent = i18t(txt); tip.classList.remove('hidden', 'fade'); } glow(id); };
+    const next = () => { T.s++; T.t = 0; T.a = 0; };
+    if (T.s === 0) { say(touch ? 'Mueve la palanca para girar: el kart acelera solo' : 'Gira con A/D o las flechas · W o ↑ para acelerar', 'joy'); if (Math.abs(I.move.x) > 0.4) T.a += dt; if (T.a > 0.7 || T.t > 10) next(); }
+    else if (T.s === 1) { say(touch ? 'En las curvas, mantén DERRAPE y suéltalo: ¡sale un turbo!' : 'En las curvas, mantén Espacio para derrapar y suéltalo: ¡turbo!', 'rtDrift'); if (R.drift) T.a = 1; if ((T.a && R.boostT > 0.4) || T.t > 20) next(); }
+    else if (T.s === 2) { if (R.item) { T.had = 1; say(touch ? 'Agarraste un objeto: toca USAR para lanzarlo' : 'Agarraste un objeto: pulsa E para lanzarlo', 'rtUse'); } else { tip.classList.add('fade'); glow(null); } if ((T.had && !R.item) || (T.had ? T.t > 14 : T.t > 30)) next(); }
+    else if (T.s === 3) { say('¡Perfecto! Ahora, a ganar la carrera', null); if (T.t > 2.5) { tip.classList.add('fade'); this._tut = null; } }
+  }
   _myControls() {
     const I = this.ctx.input, k = I.keys, touch = I.isTouch && !I.usingGamepad;
     const steer = -clamp(I.move.x, -1, 1); // el giro positivo del kart va hacia la izquierda de la cámara
@@ -1842,7 +1855,7 @@ export class Race {
   }
   _camera(dt) {
     const C = this.ctx, cam = C.camera, R = this.me;
-    const back = this.lookBack ? -1 : 1, dist = 7.2 + clamp(R.v / MAXV, 0, 1.25) * 0.9, h = 3.3; // con el turbo no se aleja tanto: el kart se sigue viendo grande (las líneas de velocidad ya dan la sensación)
+    const back = this.lookBack ? -1 : 1, dist = 6.9 + clamp(R.v / MAXV, 0, 1.25) * 0.35, h = 3.2; // con el turbo no se aleja tanto: el kart se sigue viendo grande (las líneas de velocidad ya dan la sensación)
     const yaw = R.yaw - R.slip * 0.5;
     const want = new THREE.Vector3(R.pos.x - Math.sin(yaw) * dist * back, R.pos.y + h, R.pos.z - Math.cos(yaw) * dist * back);
     const look = new THREE.Vector3(R.pos.x + Math.sin(yaw) * 4 * back, R.pos.y + 1.1, R.pos.z + Math.cos(yaw) * 4 * back);
@@ -1872,10 +1885,11 @@ export class Race {
       if (this.shown) { const w = innerWidth, h = innerHeight; cam.setViewOffset(w, h, -w * 0.24, 0, w, h); this._offset = true; } // el kart a la derecha, los resultados a la izquierda
     } else {
       if (!this.camPos) this.camPos = want.clone();
-      this.camPos.lerp(want, damp(this.lookBack ? 30 : 7 + clamp(R.v, 0, 45) * 0.22, dt)); // a más velocidad la cámara sigue más de cerca: con el turbo el kart no se pierde a lo lejos
+      const ck = this.lookBack ? 30 : 7 + clamp(R.v, 0, 45) * 0.22, lead = this.lookBack ? 0 : clamp(R.v, 0, 60) / ck * 0.9; // la cámara se adelanta lo que se atrasaría al seguir: a toda velocidad el kart no se achica
+      this.camPos.lerp(want.clone().add(new THREE.Vector3(Math.sin(yaw) * lead, 0, Math.cos(yaw) * lead)), damp(ck, dt)); // a más velocidad la cámara sigue más de cerca: con el turbo el kart no se pierde a lo lejos
       this._camSet(this.camPos, look, R);
     }
-    const fov = 64 + clamp(R.v / MAXV, 0, 1.3) * 8 + (R.boostT > 0 ? 4 : 0);
+    const fov = 64 + clamp(R.v / MAXV, 0, 1.3) * 5 + (R.boostT > 0 ? 3 : 0);
     cam.fov += (fov - cam.fov) * damp(4, dt); cam.updateProjectionMatrix();
     if (this.flare && R.you) this.flare.position.copy(cam.position).addScaledVector(HD.sunDir, 450);
     if (R.you) speedLines(R.done || this._twoYou ? 0 : R.boostT > 0 ? 0.6 : clamp((R.v / MAXV - 1.02) * 2.5, 0, 0.3)); // líneas de velocidad con el turbo
@@ -1886,7 +1900,7 @@ export class Race {
   _hud(on) {
     document.body.classList.toggle('racing', on); document.body.classList.remove('starting');
     $('raceHud').classList.toggle('hidden', !on);
-    { const T = $('raceTip'); T.textContent = ''; T.classList.add('hidden'); } // la ayuda de controles solo la muestra la primera carrera (más abajo)
+    { const T = $('raceTip'); T.textContent = ''; T.classList.add('hidden'); for (const e of document.querySelectorAll('.tutGlow')) e.classList.remove('tutGlow'); } // la ayuda de controles solo la muestra la primera carrera (más abajo)
     $('raceEnd').classList.add('hidden'); $('racePause').classList.add('hidden'); $('raceGeneral').classList.add('hidden');
     if (on && !this._wired) {
       this._wired = true;
@@ -1903,7 +1917,7 @@ export class Race {
     }
     this.tDrift = this.tBrake = false; if (this.ctx.input.resetTouch) this.ctx.input.resetTouch(); this._wrongOn = false; this._wrongSince = 0; { const w = $('raceWrong'); if (w) w.classList.remove('on'); }
     const tip = this.ctx.input.isTouch ? 'Acelera solo · palanca: girar · DERRAPE en curvas · toca el objeto para usarlo (con FRENO, hacia atrás)' : 'W/↑ acelerar · S/↓ frenar · A/D girar · Espacio: derrape · E/J: usar objeto (con S, hacia atrás) · C: mirar atrás';
-    { const T = $('raceTip'), show = !!(on && this.opts && this.opts.tuto); T.textContent = show ? tip : ''; T.classList.toggle('hidden', !show); T.classList.remove('fade'); } this._itemKey = null;
+    { const T = $('raceTip'); T.textContent = ''; T.classList.add('hidden'); T.classList.remove('fade'); this._tut = on && this.opts && this.opts.tuto ? { s: 0, t: 0, a: 0 } : null; for (const e of document.querySelectorAll('.tutGlow')) e.classList.remove('tutGlow'); } this._itemKey = null; void tip; // primera carrera: ayuda por pasos (_tutTick)
   }
   // golpe contra la baranda: un choque corto de carrocería (grabado), más fuerte cuanto más rápido
   // sonido de una acción física de un corredor: fuerte si eres tú; los rivales cercanos se oyen más bajo y desde su lado
@@ -2003,7 +2017,7 @@ export class Race {
     let upd = true; if (bk !== this._bShown) { if (bk !== this._bPend) { this._bPend = bk; this._bPendT = nowB; } if (this._bShown && nowB - this._bPendT < 0.45 && !this.order.some(o => o.done && !o._bDone)) upd = false; }
     if (upd) { this._bShown = bk; for (const o of this.order) if (o.done) o._bDone = true; }
     if (upd) setH($('raceBoard'), this.order.slice(0, 8).map(o => `<div class="${o.you ? 'me' : ''}"><b>${o.place}</b> <i style="background:#${o.color.toString(16).padStart(6, '0')}"></i>${o.name.replace(/[<>&]/g, '').slice(0, 12)}</div>`).join(''));
-    if (this.phase === 'race' && this.clock > 7) $('raceTip').classList.add('fade');
+    if (this.phase === 'race' && this.clock > 7 && !this._tut) $('raceTip').classList.add('fade');
     const el = $('raceItem'), id = R.roll > 0 ? Object.keys(ITEMS)[Math.floor(this.clock * 14) % Object.keys(ITEMS).length] : R.item;
     const txt = id ? ITEMS[id].icon : '', key = (R.roll > 0 ? 'r' : '') + txt + (R.uses || 0);
     if (key !== this._itemKey) { this._itemKey = key; el.innerHTML = id ? `<span>${R.item === 'nitro3' && R.roll <= 0 ? '🔥'.repeat(R.uses) : txt}</span><small>${R.roll > 0 ? '…' : ITEMS[id].name}</small>` : '<span class="q">?</span>'; el.classList.toggle('full', !!id && R.roll <= 0); }
