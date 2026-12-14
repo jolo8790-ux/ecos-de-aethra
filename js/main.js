@@ -2307,7 +2307,7 @@ const FS = (() => {
   const host = location.hostname, real = /github\.io$|workers\.dev$|^localhost$|^127\./.test(host) && !(window.claude && window.claude.use);
   const standalone = navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
   if (real && 'serviceWorker' in navigator) setTimeout(() => navigator.serviceWorker.register('sw.js').catch(e => console.warn('app', e)), 3000); // después de la carga inicial
-  const B = $('bInstall'), H = $('installHelp'); if (!B || standalone) return;
+  const B = $('bInstall'), H = $('installHelp'); if (!B || standalone || portal.name) return; /* en los portales no se ofrece instalar ni se nombra otra dirección */
   const ua = navigator.userAgent, ios = /iP(hone|od|ad)/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1);
   const show = () => { B.classList.remove('hidden'); };
   let prompt = null;
