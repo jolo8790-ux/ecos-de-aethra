@@ -47,7 +47,7 @@ function build() {
 
 const CSS = `
 #xmas{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
-#xmas .xGar{position:absolute;left:-20px;top:calc(env(safe-area-inset-top,0px) - 6px);overflow:visible}
+#xmas .xGar{position:absolute;left:-20px;top:calc(env(safe-area-inset-top,0px) - 20px);overflow:visible}
 #xmas .xb{animation:xTw 2s ease-in-out infinite}
 #xmas .xb .xg{filter:url(#xBlur);opacity:.55}
 @keyframes xTw{0%,100%{opacity:1}45%{opacity:1}55%{opacity:.28}70%{opacity:.28}}

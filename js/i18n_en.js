@@ -1809,7 +1809,8 @@ export const EXACT = {
 "Ver cómo conseguirlo": "See how to get it",
 "todavía no es tuyo: toca una pieza para ver cómo le queda. Para comprarla, primero consigue el kart.": "isn't yours yet: tap a part to see how it looks. To buy it, get the kart first.",
 "todavía no es tuyo: toca una pintura para ver cómo le queda. Para comprarla, primero consigue el kart.": "isn't yours yet: tap a paint to see how it looks. To buy it, get the kart first.",
-"Conseguir el kart": "Get the kart"
+"Conseguir el kart": "Get the kart",
+"ficha": "token"
 };
 export const TPL = [
 [

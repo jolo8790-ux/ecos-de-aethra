@@ -10,8 +10,21 @@ const hash = str => { let h = 2166136261; for (const ch of str) h = Math.imul(h 
 
 // ---------- modelos ----------
 export const MODEL = {
-  barril() { const g = new THREE.Group(), b = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 1.7, 14), M(0x8a5a2a, { roughness: 0.8 })); b.rotation.x = Math.PI / 2; g.add(b);
-    for (const z of [-0.55, 0.55]) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.87, 0.07, 6, 18), M(0x3a3a40, { metalness: 0.6 })); h.position.z = z; g.add(h); } return [g, 0.9]; },
+  barril() { // barril de madera de verdad: panzón al medio, duelas, aros de hierro y tapas
+    const g = new THREE.Group(), cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c = cv.getContext('2d');
+    for (let k = 0; k < 16; k++) { const h = 24 + (k * 37) % 10, l = 30 + (k * 53) % 9; c.fillStyle = `hsl(${h},48%,${l}%)`; c.fillRect(k * 16, 0, 16, 64); c.fillStyle = 'rgba(30,15,5,.65)'; c.fillRect(k * 16, 0, 1.5, 64);
+      c.strokeStyle = 'rgba(60,30,10,.25)'; for (let q = 0; q < 3; q++) { c.beginPath(); c.moveTo(k * 16 + 4 + q * 4, 0); c.lineTo(k * 16 + 3 + q * 4 + Math.sin(k + q) * 2, 64); c.stroke(); } }
+    const wood = new THREE.CanvasTexture(cv); wood.colorSpace = THREE.SRGBColorSpace; wood.wrapS = THREE.RepeatWrapping;
+    const R = y => 0.7 + 0.17 * (1 - (y / 0.85) ** 2), prof = []; for (let k = 0; k <= 12; k++) { const y = -0.85 + k / 12 * 1.7; prof.push(new THREE.Vector2(R(y), y)); }
+    const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 32), new THREE.MeshStandardMaterial({ map: wood, roughness: 0.85 })); g.add(body);
+    const iron = M(0x2e2f34, { metalness: 0.7, roughness: 0.45 });
+    for (const y of [-0.72, -0.45, 0.45, 0.72]) { const h = new THREE.Mesh(new THREE.TorusGeometry(R(y) + 0.012, 0.035, 6, 32), iron); h.rotation.x = Math.PI / 2; h.position.y = y; g.add(h); }
+    const lc = document.createElement('canvas'); lc.width = lc.height = 128; const x = lc.getContext('2d'); x.fillStyle = '#6a4220'; x.fillRect(0, 0, 128, 128); x.strokeStyle = 'rgba(30,15,5,.7)'; x.lineWidth = 2; for (let k = 1; k < 6; k++) { x.beginPath(); x.moveTo(k * 21, 0); x.lineTo(k * 21, 128); x.stroke(); }
+    const lt = new THREE.CanvasTexture(lc); lt.colorSpace = THREE.SRGBColorSpace;
+    for (const s of [-1, 1]) { const lid = new THREE.Mesh(new THREE.CircleGeometry(R(0.85) - 0.03, 24), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.9 })); lid.rotation.x = s * -Math.PI / 2; lid.position.y = s * 0.8; g.add(lid);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(R(0.85) - 0.01, 0.05, 6, 28), M(0x5a3818, { roughness: 0.9 })); rim.rotation.x = Math.PI / 2; rim.position.y = s * 0.84; g.add(rim); }
+    g.traverse(m => { if (m.isMesh) m.castShadow = true; });
+    const w = new THREE.Group(); g.rotation.x = Math.PI / 2; w.add(g); return [w, 0.9]; },
   bola() { return [new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 2), M(0xf4faff, { flatShading: true })), 1.15]; },
   roca() { return [new THREE.Mesh(new THREE.DodecahedronGeometry(1.15, 0), M(0xa0583a, { roughness: 1, flatShading: true })), 1.15]; },
   rodador() { const g = new THREE.Group(); for (let k = 0; k < 3; k++) { const t = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.08, 4, 14), M(0xb08a4a, { roughness: 1 })); t.rotation.set(k, k * 1.3, k * 0.7); g.add(t); } return [g, 0.95]; },
@@ -65,7 +78,7 @@ export const MODEL = {
 
 // ---------- tipos de movimiento ----------
 // cada tipo prepara el objeto (make) y lo mueve (tick) dejando en O.hit = {lat, along, y, r} la zona que golpea
-const KIND = {
+export const KIND = {
   // rueda de lado a lado
   rueda: { make(O, T) { const [m, r] = MODEL[O.model](); O.m = m; O.r = r; }, tick(O, t, T) { O.lat = O.amp * Math.sin(O.sp * t + O.ph); const yaw = Math.atan2(T.t[O.i].x, T.t[O.i].z);
     O.m.position.copy(O.base(O.lat, O.r * 0.9)); O.m.rotation.set(0, yaw, 0); O.m.rotateZ(-O.lat / O.r); O.hit = { lat: O.lat, y: O.r, r: O.r }; } },
@@ -89,11 +102,20 @@ const KIND = {
       const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, L, 5), M(0x3a2a1a)); rope.position.y = -L / 2; arm.add(rope);
       let obj;
       if (O.model === 'tronco') { obj = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 3.2, 10), M(0x7a4a22, { roughness: 0.95 })); obj.rotation.x = Math.PI / 2; O.r = 1.0; }
-      else if (O.model === 'ancla') { obj = new THREE.Group(); const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.8, 8), M(0x3a3a44, { metalness: 0.7 })); obj.add(sh);
-        const arc = new THREE.Mesh(new THREE.TorusGeometry(0.8, 0.13, 6, 16, Math.PI), M(0x3a3a44, { metalness: 0.7 })); arc.rotation.z = Math.PI; arc.position.y = -0.6; obj.add(arc); O.r = 1.0; }
+      else if (O.model === 'ancla') { // ancla de barco: argolla, cepo, caña, brazos curvos con uñas; cuelga de una cadena
+        obj = new THREE.Group(); const fe = M(0x3a3e46, { metalness: 0.65, roughness: 0.42 }), add = (geo, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, fe); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; obj.add(m); return m; };
+        add(new THREE.TorusGeometry(0.2, 0.06, 8, 20), 0, 1.02, 0); // argolla
+        add(new THREE.CylinderGeometry(0.1, 0.12, 1.9, 10), 0, -0.05, 0); // caña
+        add(new THREE.CylinderGeometry(0.07, 0.07, 1.4, 8), 0, 0.68, 0, Math.PI / 2); for (const z of [-0.72, 0.72]) add(new THREE.SphereGeometry(0.1, 10, 8), 0, 0.68, z); // cepo (cruzado)
+        add(new THREE.TorusGeometry(0.72, 0.1, 8, 28, Math.PI), 0, -0.28, 0, 0, 0, Math.PI); // brazos curvos
+        add(new THREE.SphereGeometry(0.17, 12, 10), 0, -1.0, 0); // cruz
+        for (const sx of [-1, 1]) { const u = add(new THREE.ConeGeometry(0.24, 0.55, 3), sx * 0.74, -0.1, 0, 0, 0, sx * -0.35); u.scale.set(1, 1, 0.45); } // uñas
+        const ch = M(0x4a4d55, { metalness: 0.7, roughness: 0.35 }), Lc = L - 0.75, n = Math.max(5, Math.round(Lc / 0.26)); rope.visible = false; // cadena en vez de soga
+        for (let k = 0; k < n; k++) { const lk = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.03, 6, 12), ch); lk.scale.y = 1.45; lk.position.y = -(k + 0.5) * (Lc / n); lk.rotation.y = k % 2 ? Math.PI / 2 : 0; arm.add(lk); }
+        obj.position.y = -L - 0.33; O.r = 1.0; } // queda a la misma altura que el ancla de antes (no toca el piso)
       else { obj = new THREE.Group(); const body = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.5, 1.2, 10), B(0xff7a3a)); obj.add(body);
         obj.add(new THREE.Mesh(new THREE.SphereGeometry(1.3, 10, 8), B(0xffa04a, { transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending }))); O.r = 0.9; }
-      obj.position.y = -L; arm.add(obj); O.arm = arm; O.m = g; },
+      if (O.model !== 'ancla') obj.position.y = -L; arm.add(obj); O.arm = arm; O.m = g; },
     tick(O, t, T) { const a = O.amp * Math.sin(O.sp * t + O.ph); O.arm.rotation.z = a; const c = T.c[O.i];
       O.m.position.set(c.x, c.y, c.z); O.m.rotation.set(0, Math.atan2(T.t[O.i].x, T.t[O.i].z), 0);
       const lat = -Math.sin(a) * O.len, y = O.len + 1.3 - Math.cos(a) * O.len; O.lat = lat; O.hit = y < 1.8 ? { lat, y, r: O.r } : null; } },

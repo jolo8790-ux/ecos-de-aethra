@@ -332,3 +332,4 @@ todavía no es tuyo: toca una pieza para ver cómo le queda. Para comprarla, pri
 todavía no es tuyo: toca una pintura para ver cómo le queda. Para comprarla, primero consigue el kart.	isn't yours yet: tap a paint to see how it looks. To buy it, get the kart first.
 Conseguir el kart	Get the kart
 {x} todavía no es tuyo	{x} isn't yours yet
+ficha	token
