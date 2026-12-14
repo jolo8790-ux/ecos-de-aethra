@@ -1802,7 +1802,11 @@ export const EXACT = {
 "Franjas de carrera": "Racing stripes",
 "Camuflaje": "Camo",
 "Dos tonos retro": "Retro two-tone",
-"Nebulosa": "Nebula"
+"Nebulosa": "Nebula",
+"todavía no es tuyo. Cuando lo consigas vas a poder ponerle piezas: cada kart tiene las suyas.": "isn't yours yet. Once you get it you can fit it with parts: each kart has its own.",
+"todavía no es tuyo. Cuando lo consigas vas a poder mejorarlo: cada kart tiene sus mejoras.": "isn't yours yet. Once you get it you can upgrade it: each kart has its own upgrades.",
+"todavía no es tuyo. Cuando lo consigas vas a poder pintarlo: cada kart tiene su pintura.": "isn't yours yet. Once you get it you can paint it: each kart has its own paint.",
+"Ver cómo conseguirlo": "See how to get it"
 };
 export const TPL = [
 [

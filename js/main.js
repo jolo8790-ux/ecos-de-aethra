@@ -3647,13 +3647,13 @@ function buyBar(body, label, cost, have, onBuy, onCancel, verb = 'Comprar', gem 
 function buildTaller() {
   if (tallUI.derby) { buildTallerDerby(); return; }
   const sv = save, G = garageOf(sv), ecos = sv.ecos || 0;
-  if (tallUI.tab !== 'karts') tallUI.view = G.kart;
+  if (tallUI.tab !== 'karts' && (!tallUI.view || G.owned.includes(tallUI.view))) tallUI.view = G.kart; // uno que no es tuyo se sigue mostrando (con aviso), no se salta a otro
   const V = kartById(tallUI.view || G.kart), own = G.owned.includes(V.id), mine = V.id === G.kart;
   const secretLocked = V.secret && !retoOk(sv, V.secret);
   $('tallSub').innerHTML = `Tienes <b class="ecoTag">✧ ${ecos} Monedas</b><span class="long">. Ganas Monedas subiendo al podio en las Carreras (el doble a 5 vueltas) y en todo el juego.</span>`;
   const idx = KARTS.indexOf(V);
   $('tallName').innerHTML = secretLocked ? `??? <small>${idx + 1} de ${KARTS.length} · 🔒 Kart secreto</small>` : `${V.secret ? '★ ' : ''}${V.name}<small>${idx + 1} de ${KARTS.length} · ${mine ? '✔ En uso' : own ? 'Tuyo' : V.gems ? `💎 ${V.gems} Gemas` : `✧ ${V.cost} Monedas`}</small>`;
-  $('tallPrev').style.visibility = $('tallNext').style.visibility = ['karts', 'mejoras', 'piezas', 'pintura'].includes(tallUI.tab) && (tallUI.tab === 'karts' || G.owned.length > 1) ? 'visible' : 'hidden'; // en mejoras, piezas y pintura: se pasa entre tus karts
+  $('tallPrev').style.visibility = $('tallNext').style.visibility = ['karts', 'mejoras', 'piezas', 'pintura'].includes(tallUI.tab) ? 'visible' : 'hidden'; // en mejoras, piezas y pintura: se pasa entre tus karts
   // piloto en la vitrina: el elegido (o el que se está mirando en la pestaña Pilotos)
   const dId = tallUI.tab === 'pilotos' && tallUI.driverView ? tallUI.driverView : (G.driver || 'gato');
   const D = DRIVERS.find(d => d.id === dId) || DRIVERS[0];
@@ -3674,6 +3674,10 @@ function buildTaller() {
   const barKey = '<div class="barKey"><span><i class="base"></i>Kart</span><span><i class="up"></i>Mejoras</span><span><i class="pz"></i>Piezas</span></div>';
   const save2 = (fx, msg) => { writeSave(save); buildTaller(); refreshRaceMenu(); if (fx && showroom) showroom.celebrate(); if (msg) toast('✔ ' + msg); };
   const buy = (cost, then) => { if (ecos < cost) { audio.play('powerFail'); toast(`Te faltan ${cost - ecos} Monedas`); return false; } sv.ecos = ecos - cost; audio.play('unlock'); then(); return true; };
+  if (['mejoras', 'piezas', 'pintura'].includes(tallUI.tab) && !own) { // kart que todavía no tienes: se ve, pero sus piezas, mejoras y pintura se le ponen cuando es tuyo
+    const d = document.createElement('div'); d.className = 'kartInfo'; d.innerHTML = `<p>🔒 <b>${secretLocked ? '???' : V.name}</b> <span>${{ piezas: 'todavía no es tuyo. Cuando lo consigas vas a poder ponerle piezas: cada kart tiene las suyas.', mejoras: 'todavía no es tuyo. Cuando lo consigas vas a poder mejorarlo: cada kart tiene sus mejoras.', pintura: 'todavía no es tuyo. Cuando lo consigas vas a poder pintarlo: cada kart tiene su pintura.' }[tallUI.tab]}</span></p>`;
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Ver cómo conseguirlo'; b.onclick = () => { audio.play('uiMove'); tallUI.tab = 'karts'; buildTaller(); }; d.appendChild(b); body.appendChild(d); return;
+  }
   if (tallUI.tab === 'karts') {
     const u = G.up[V.id], box = document.createElement('div'); box.className = 'kartInfo';
     if (secretLocked) {
@@ -3845,11 +3849,11 @@ function buildTallerDerby() {
   }
 }
 // al pasar de Karts a otra pestaña mirando un kart que no es tuyo: se avisa cuál se muestra (antes cambiaba sin decir nada)
-function tallNotice(t) { if (tallUI.tab !== 'karts' || t === 'karts' || !save) return; const G = garageOf(save), v = tallUI.view; if (v && v !== G.kart && !G.owned.includes(v)) toast(`${kartById(v).name} todavía no es tuyo: estás viendo tu kart, ${kartById(G.kart).name}`); }
+function tallNotice(t) { return; if (tallUI.tab !== 'karts' || t === 'karts' || !save) return; const G = garageOf(save), v = tallUI.view; if (v && v !== G.kart && !G.owned.includes(v)) toast(`${kartById(v).name} todavía no es tuyo: estás viendo tu kart, ${kartById(G.kart).name}`); }
 const tallStep = d => {
-  if (tallUI.tab !== 'karts') { // en mejoras, piezas y pintura: solo tus karts (es a cuál le cambias cosas)
-    const G = garageOf(save), own = KARTS.filter(k => G.owned.includes(k.id)), i = own.findIndex(k => k.id === G.kart);
-    G.kart = own[(i + d + own.length) % own.length].id; tallUI.view = G.kart; tallUI.tryPart = tallUI.tryUp = tallUI.trySty = tallUI.tryLook = tallUI.tryUpK = null; writeSave(save); refreshRaceMenu();
+  if (tallUI.tab !== 'karts') { // en mejoras, piezas y pintura: se pasa por todos; los tuyos quedan elegidos, los demás solo se miran
+    const G = garageOf(save), i = KARTS.findIndex(k => k.id === (tallUI.view || G.kart)), nx = KARTS[(i + d + KARTS.length) % KARTS.length].id;
+    tallUI.view = nx; if (G.owned.includes(nx)) G.kart = nx; tallUI.tryPart = tallUI.tryUp = tallUI.trySty = tallUI.tryLook = tallUI.tryUpK = null; writeSave(save); refreshRaceMenu();
     audio.play('uiMove'); $('tallBody').scrollTop = 0; buildTaller(); return;
   }
   const i = KARTS.findIndex(k => k.id === tallUI.view); tallUI.view = KARTS[(i + d + KARTS.length) % KARTS.length].id; audio.play('uiMove'); tallUI.confirmKart = null;
