@@ -174,12 +174,12 @@ export const TRACKS = {
     w: 13,
     p: [[0, 0, 0], [55, 0, 2.8], [101, -9, 5.7], [115, -41, 8.3], [110, -92, 12.2], [103, -138, 15.8], [74, -161, 17.8], [18, -164, 19.1], [-37, -164, 15.1], [-87, -155, 11.7], [-109, -129, 9.5], [-87, -109, 7.7], [-28, -109, 4.9], [14, -99, 3.2], [20, -75, 3.8], [-18, -57, 5.6], [-87, -55, 9.1], [-110, -35, 6.6], [-94, -4, 4.2], [-46, 5, 1.5]],
     boosts: [0.07, 0.225, 0.59, 0.91], items: [0.15, 0.43, 0.7],
-    sky: { top: 0x3a8aff, bottom: 0xe8f4ff, fog: 0xf0f6ff, fogNear: 100, fogFar: 340 },
-    light: { hemiSky: 0xffffff, hemiGround: 0xa0b8d8, sun: 0xfff4e0 },
-    water: { y: -30, color: 0xf8fbff },
+    sky: { top: 0x3a7ee8, bottom: 0xc8dbf2, fog: 0xc8d8ee, fogNear: 100, fogFar: 340 }, noFlare: true, bloomT: 0.97,
+    light: { hemiSky: 0xd6dfee, hemiGround: 0x8496b4, sun: 0xe2d7c2 },
+    water: { y: -30, color: 0xc4d4ea },
     reward: [190, 114, 76, 48],
     feat: { ramps: [0.22, 0.6], tunnels: [[0.4, 0.47]], bridges: [[0.7, 0.8]] },
-    theme: { tunnel: 0xf0f4ff, tunnelGlass: true, cable: 0xc8a050, road: 'marble', curb: ['#ffffff', '#ffc83a'], side: 0xe8eef8, rail: 0xffffff, post: 0xd8e0f0, pile: 0xe8eef8, banner: '◆  CUMBRE DE LAS NUBES  ◆', decor: 'nubes', palette: { top: 0xffffff, side: 0xd8e0f0 } },
+    theme: { tunnel: 0xc8d2e4, tunnelGlass: true, cable: 0xc8a050, road: 'marble', curb: ['#ffffff', '#ffc83a'], side: 0xbcc6d6, rail: 0xd4dae6, post: 0xb4bed0, pile: 0xbcc6d6, banner: '◆  CUMBRE DE LAS NUBES  ◆', decor: 'nubes', palette: { top: 0xd6dde8, side: 0xb8c2d4 } },
   },
   circo: {
     atajo: 'doble',
@@ -340,8 +340,8 @@ const metalRoad = () => tex(256, 256, (c, w, h) => {
   c.strokeStyle = 'rgba(200,160,80,.5)'; c.lineWidth = 3; c.beginPath(); c.moveTo(w / 2, 0); c.lineTo(w / 2, h); c.stroke();
 });
 const marbleRoad = () => tex(256, 256, (c, w, h) => {
-  c.fillStyle = '#f4f6fa'; c.fillRect(0, 0, w, h);
-  for (let i = 0; i < 12; i++) { c.strokeStyle = `rgba(150,160,190,${0.2 + Math.random() * 0.3})`; c.lineWidth = 1 + Math.random() * 2; c.beginPath(); let x = Math.random() * w, y = 0; c.moveTo(x, y); while (y < h) { x += (Math.random() - 0.5) * 30; y += 20; c.lineTo(x, y); } c.stroke(); }
+  c.fillStyle = '#dce1ea'; c.fillRect(0, 0, w, h); // mármol gris perla: blanco puro encandilaba bajo el sol
+  for (let i = 0; i < 12; i++) { c.strokeStyle = `rgba(120,132,168,${0.2 + Math.random() * 0.3})`; c.lineWidth = 1 + Math.random() * 2; c.beginPath(); let x = Math.random() * w, y = 0; c.moveTo(x, y); while (y < h) { x += (Math.random() - 0.5) * 30; y += 20; c.lineTo(x, y); } c.stroke(); }
   c.strokeStyle = 'rgba(200,170,90,.5)'; c.lineWidth = 2; for (let y = 0; y < h; y += 128) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
 });
 const circoRoad = () => tex(256, 256, (c, w, h) => {
@@ -994,7 +994,7 @@ class Track {
       return EMPTY;
     }
     if (theme === 'nubes') { // nubes enormes, templos flotantes y un arcoíris
-      const cm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, emissive: 0xdde8ff, emissiveIntensity: 0.25 });
+      const cm = new THREE.MeshStandardMaterial({ color: 0xf2f5fa, roughness: 1, emissive: 0xc4d0e4, emissiveIntensity: 0.3 });
       for (const { x, z } of spots(22, 8)) { const g = new THREE.Group(); for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(4 + rnd() * 5, 12, 8), cm); b.position.set((rnd() - 0.5) * 14, (rnd() - 0.3) * 4, (rnd() - 0.5) * 8); b.scale.y = 0.6; g.add(b); }
         g.position.set(x, -8 + rnd() * 30, z); add(g); this.bobs.push({ m: g, y0: g.position.y, a: 1.5, sp: 0.15 + rnd() * 0.2 }); }
       for (const { x, z } of spots(4, 10)) { const g = new THREE.Group(), base = new THREE.Mesh(new THREE.CylinderGeometry(8, 3, 6, 10), M(0xe8eef8)); g.add(base);
@@ -1208,9 +1208,9 @@ export class Race {
       // caminos pulidos (hielo, vidrio, mármol, metal, neón): reflejan el cielo
       const RM = this.track.roadMat, rk = def.theme.road; if (RM && ['ice', 'glass', 'marble', 'metal', 'neon'].includes(rk)) { RM.envMap = env; RM.envMapIntensity = { ice: 0.22, glass: 0.32, marble: 0.3, metal: 0.5, neon: 0.5 }[rk]; RM.needsUpdate = true; } /* los claros reflejan poco: si no, encandilan */ } catch (e) { console.warn('reflejos', e); } }
     this.sparks = this.gq !== 'baja' ? new Sparks(C.scene, this.gq === 'alta' ? 120 : 60) : null;
-    if (this.gq === 'alta' && isDay(def.sky)) makeFlare().then(f => { if (!this.active || this.flare) return; this.flare = f; C.scene.add(f); }).catch(() => {}); // destello del sol
+    if (this.gq === 'alta' && isDay(def.sky) && !def.sky.noFlare) makeFlare().then(f => { if (!this.active || this.flare) return; this.flare = f; C.scene.add(f); }).catch(() => {}); // destello del sol
     this.skid = this.gq !== 'baja' ? new SkidMarks(C.scene) : null; this.smoke = this.gq !== 'baja' ? new TireSmoke(C.scene, this.gq === 'alta' ? 90 : 45) : null; this._twoYou = grid.filter(q => q.you).length > 1; // pantalla dividida: sin líneas
-    const T = this.track;
+    const T = this.track; window.__trackBloomT = def.sky.bloomT || null; // pistas muy claras: el resplandor solo en lo que de verdad brilla
     grid.forEach((R, k) => {
       const row = Math.floor(k / 2), col = k % 2 ? 1 : -1;
       const i = (T.N - 6 - row * 13) % T.N, c = T.c[i], r = T.r[i], t = T.t[i];
@@ -2098,6 +2098,7 @@ export class Race {
   again() { const o = this.opts; this.exit(true); this.start(o); }
   next(track) { const o = { ...this.opts, track }; this.exit(true); this.start(o); }
   exit(keep) {
+    window.__trackBloomT = null;
     const C = this.ctx;
     this.active = false; this._engine(false); if (this.fw) { try { this.fw.dispose(); } catch (e) {} this.fw = null; } if (this.items && this.items._starLoop) { this.items._starLoop.stop(); this.items._starLoop = null; }
     for (const R of this.racers) { try { unshine(R.body); } catch (e) {} R.remove(); }

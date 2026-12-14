@@ -2453,6 +2453,7 @@ function renderScene() {
     renderer.setScissorTest(false); renderer.setViewport(0, 0, w, h);
     return;
   }
+  if (bloomPass) { const bt = window.__trackBloomT || (HD.on ? 0.9 : 0.84); if (bloomPass.threshold !== bt) bloomPass.threshold = bt; }
   if (composer && QUALITY[qualityNow] && (QUALITY[qualityNow].bloom || (QUALITY[qualityNow].grade && !(PHONE && qualityNow !== 'alta')))) composer.render(); else renderer.render(scene, camera);
 }
 // En «Automática», si el juego va lento un buen rato, baja un nivel (y lo recuerda para la próxima vez).
