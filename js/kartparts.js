@@ -174,7 +174,41 @@ function circ(b) { // círculo por mínimos cuadrados (Kasa) sobre pares (y, z)
   const d = det(A); if (Math.abs(d) < 1e-12) return null; const col = k => A.map((r, i) => r.map((c, j) => j === k ? B[i] : c)), D = det(col(0)) / d, E = det(col(1)) / d, F = det(col(2)) / d, y = -D / 2, z = -E / 2;
   return { y, z, r: Math.sqrt(Math.max(0, y * y + z * z - F)) };
 }
-function fitHubs(kart, est, ck) {
+// silueta real de cada goma vista de costado: se rellenan los triángulos de la franja de afuera de la rueda y, fila por fila
+// desde el piso, el ancho del tramo que contiene el centro da el radio exacto (un círculo que toca el piso: R = (w² + h²) / 2h)
+function tireSilhouette(kart, est) {
+  kart.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(kart.matrixWorld).invert(), M4 = new THREE.Matrix4(), v = new THREE.Vector3(), meshes = [];
+  kart.traverse(m => { if (!m.isMesh || m.userData.kartPart || !m.userData.kartBody || !m.geometry || !m.geometry.attributes.position) return; M4.multiplyMatrices(inv, m.matrixWorld); const a = m.geometry.attributes.position, P = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(M4); P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z; } meshes.push({ P, I: m.geometry.index ? m.geometry.index.array : null, n: a.count }); });
+  return est.map(e => {
+    const R0 = e.R, sd = e.sd, z0 = e.z - R0 * 2, cs = Math.max(0.004, R0 / 60), NZ = Math.ceil(R0 * 4 / cs);
+    let g = 9, xo = 0; // piso y cara de afuera bajo esta rueda
+    for (const { P, n } of meshes) for (let i = 0; i < n; i++) { const x = P[i * 3] * sd, y = P[i * 3 + 1], z = P[i * 3 + 2]; if (x < 0.05 || Math.abs(z - e.z) > R0 * 0.9) continue; if (y < g) g = y; if (y < g + R0 * 1.2 && x > xo) xo = x; }
+    if (g > 8) return null;
+    const NY = Math.ceil(R0 * 2.6 / cs), mask = new Uint8Array(NZ * NY), xa = xo - Math.max(0.1, R0 * 0.55);
+    const tri = (P, a, b, c) => {
+      const ax = P[a * 3] * sd, bx = P[b * 3] * sd, cx = P[c * 3] * sd; if ((ax + bx + cx) / 3 < xa) return;
+      const ay = (P[a * 3 + 1] - g) / cs, az = (P[a * 3 + 2] - z0) / cs, by = (P[b * 3 + 1] - g) / cs, bz = (P[b * 3 + 2] - z0) / cs, cy = (P[c * 3 + 1] - g) / cs, cz = (P[c * 3 + 2] - z0) / cs;
+      const y0 = Math.max(0, Math.floor(Math.min(ay, by, cy))), y1 = Math.min(NY - 1, Math.ceil(Math.max(ay, by, cy))), q0 = Math.max(0, Math.floor(Math.min(az, bz, cz))), q1 = Math.min(NZ - 1, Math.ceil(Math.max(az, bz, cz)));
+      if (y0 > y1 || q0 > q1) return; const d = (by - cy) * (az - cz) + (cz - bz) * (ay - cy); if (Math.abs(d) < 1e-9) { for (const [yy, zz] of [[ay, az], [by, bz], [cy, cz]]) { const r = Math.round(yy), q = Math.round(zz); if (r >= 0 && r < NY && q >= 0 && q < NZ) mask[r * NZ + q] = 1; } return; }
+      for (let r = y0; r <= y1; r++) for (let q = q0; q <= q1; q++) { const py = r + 0.5, pz = q + 0.5, l1 = ((by - cy) * (pz - cz) + (cz - bz) * (py - cy)) / d, l2 = ((cy - ay) * (pz - cz) + (az - cz) * (py - cy)) / d; if (l1 >= -0.05 && l2 >= -0.05 && 1 - l1 - l2 >= -0.05) mask[r * NZ + q] = 1; }
+    };
+    for (const { P, I, n } of meshes) { const T = I ? I.length : n; for (let t = 0; t + 2 < T; t += 3) { const a = I ? I[t] : t, b = I ? I[t + 1] : t + 1, c = I ? I[t + 2] : t + 2; const za = P[a * 3 + 2]; if (Math.abs(za - e.z) > R0 * 2 || P[a * 3 + 1] - g > R0 * 2.6) continue; tri(P, a, b, c); } }
+    // filas desde el piso: el tramo continuo que contiene el centro
+    const run = (r, q) => { if (r < 0 || r >= NY) return null; q = Math.round(q); if (!mask[r * NZ + q]) { let f = -1; for (let k = 1; k < R0 * 0.25 / cs; k++) { if (mask[r * NZ + q + k]) { f = q + k; break; } if (mask[r * NZ + q - k]) { f = q - k; break; } } if (f < 0) return null; q = f; } let a = q, b = q; while (a > 0 && mask[r * NZ + a - 1]) a--; while (b < NZ - 1 && mask[r * NZ + b + 1]) b++; return [a, b]; };
+    const med = A => A.slice().sort((p, q) => p - q)[Math.floor(A.length / 2)];
+    const qc = Math.round((e.z - z0) / cs), Rs = [], Zs = []; let lastMid = qc;
+    for (let r = 1; r < Math.round(R0 * 0.85 / cs); r++) { const ab = run(r, lastMid); if (!ab) continue; const [a, b] = ab, h = (r + 0.5) * cs, w = (b - a + 1) * cs / 2; if (h < R0 * 0.06) continue; Rs.push((w * w + h * h) / (2 * h)); Zs.push(z0 + (a + b + 1) / 2 * cs); if (Rs.length < 6) lastMid = (a + b) / 2; }
+    if (Rs.length < 6) return null;
+    const R1 = med(Rs.slice(0, Math.max(6, Math.round(Rs.length * 0.6)))), Z1 = med(Zs.slice(0, Math.max(6, Math.round(Rs.length * 0.6))));
+    // la goma entera cabe en un círculo del ancho que tiene a media altura (las gomas con tacos o algo achatadas también quedan tapadas)
+    const W = []; for (let r = Math.round(R1 * 0.55 / cs); r <= Math.round(R1 * 1.45 / cs); r++) { const ab = run(r, (Z1 - z0) / cs); if (ab && Math.abs((ab[0] + ab[1] + 1) / 2 * cs + z0 - Z1) < R1 * 0.08) W.push({ r, w: (ab[1] - ab[0] + 1) * cs / 2, m: z0 + (ab[0] + ab[1] + 1) / 2 * cs }); }
+    let R = R1, Y = g + R1, Z = Z1;
+    if (W.length > 5) { const ws = W.map(o => o.w).sort((p, q) => p - q), w85 = ws[Math.min(ws.length - 1, Math.floor(ws.length * 0.85))];
+      if (w85 > R1 * 0.85 && w85 < R1 * 1.3) { const eq = W.filter(o => o.w >= w85 * 0.97 && o.w <= w85 * 1.03); R = Math.max(R1, w85); Z = med(eq.map(o => o.m)); Y = Math.max(g + R * 0.9, Math.min(g + R * 1.05, g + med(eq.map(o => (o.r + 0.5) * cs)))); } }
+    return { g, R, y: Y, z: Z, xo };
+  });
+}
+function fitHubs(kart, est, ck, useSil = true) {
   let gk = ''; kart.traverse(m => { if (m.isMesh && m.userData.kartBody && !m.userData.kartPart && m.geometry) gk += m.geometry.uuid.slice(0, 8) + (m.geometry.attributes.position ? m.geometry.attributes.position.count : 0); }); ck += '|' + gk; // la malla real: el kart provisorio (mientras carga) no debe dejar su medida guardada
   if (_hubCache.has(ck)) return _hubCache.get(ck);
   kart.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(kart.matrixWorld).invert(), M4 = new THREE.Matrix4(), v = new THREE.Vector3(), pts = [];
@@ -187,7 +221,8 @@ function fitHubs(kart, est, ck) {
       const z0 = est[0] ? est[0].z : 0, z2 = est[2] ? est[2].z : -1, firstFront = Math.abs(z0 - z2) < 0.2 ? true : z0 > z2;
       est = est.map((e, i) => { const zc = (i < 2) === firstFront ? zfr : zr; if (Math.abs(zc - e.z) < 0.08) return e; const R = Math.max(e.R, 0.22); return { ...e, z: zc, y: minY + R, R }; }); }
   }
-  const out = est.map(e => {
+  let sil = null; try { sil = useSil ? tireSilhouette(kart, est) : null; } catch (er) { sil = null; }
+  const out0 = est.map(e => {
     const R = e.R, sel = []; let mx = 0;
     for (let i = 0; i < pts.length; i += 3) { const x = pts[i] * e.sd, y = pts[i + 1], z = pts[i + 2]; if (x <= 0.02 || Math.abs(z - e.z) > R * 1.3 || y > e.y + R * 0.1 || y < e.y - R * 1.4) continue; sel.push(x, y, z); if (x > mx) mx = x; }
     const b = []; for (let i = 0; i < sel.length; i += 3) if (sel[i] > mx - R * 0.2) b.push(sel[i + 1], sel[i + 2]);
@@ -209,6 +244,17 @@ function fitHubs(kart, est, ck) {
     for (let i = 0; i < pts.length; i += 3) { const x = pts[i] * e.sd, y = pts[i + 1], z = pts[i + 2]; if (x <= 0.02 || y > ty) continue; const d = Math.hypot(y - ty, z - tz); if (d > Rt * 0.8 && d < Rt * 1.0) xs.push(x); }
     xs.sort((a, b) => a - b); const xi = xs.length > 10 ? xs[Math.floor(xs.length * 0.04)] : mx - Rt * 0.8;
     return { sd: e.sd, y: cy, z: cz, R: rr, xo: mx, fit: 1, ty, tz, Rt, xi, tok: ok ? 1 : 0 };
+  });
+  const out = out0.map((o, i) => { // la silueta de costado manda: es la goma real, entera
+    const S = sil && sil[i], e = est[i]; if (!S || !(S.R > e.R * 0.6 && S.R < e.R * 1.6)) return o;
+    const ty = S.y, tz = S.z, Rt = S.R, xs = []; for (let k = 0; k < pts.length; k += 3) { const x = pts[k] * e.sd, y = pts[k + 1], z = pts[k + 2]; if (x <= 0.02 || y > ty) continue; const d = Math.hypot(y - ty, z - tz); if (d > Rt * 0.8 && d < Rt * 1.0) xs.push(x); }
+    xs.sort((a, b) => a - b); const xo = Math.max(o.xo || 0, S.xo); let xi = xs.length > 10 ? xs[Math.floor(xs.length * 0.04)] : xo - Rt * 0.8;
+    { // hasta dónde llega la rueda de fábrica hacia adentro (rin y costado de adentro incluidos): rodajas desde la cara de afuera mientras sigan siendo un disco grande
+      const sl = 0.012, N = Math.ceil(Rt * 1.3 / sl), md = new Float32Array(N), cn = new Uint16Array(N);
+      for (let k = 0; k < pts.length; k += 3) { const x = pts[k] * e.sd, y = pts[k + 1], z = pts[k + 2]; if (y > ty + Rt * 0.1) continue; const j = Math.floor((xo - x) / sl); if (j < 0 || j >= N) continue; const d = Math.hypot(y - ty, z - tz); if (d > Rt * 1.05) continue; cn[j]++; if (d > md[j]) md[j] = d; }
+      let last = 0, miss = 0; for (let j = 0; j < N; j++) { if (cn[j] >= 3 && md[j] > Rt * 0.55) { last = j; miss = 0; } else if (++miss >= 3) break; }
+      xi = Math.max(0.05, Math.min(xi, xo - (last + 1) * sl)); }
+    return { ...o, sd: e.sd, xo, ty, tz, Rt, xi, tok: 1 };
   });
   for (const [a, b] of [[0, 1], [2, 3]]) if (out[a] && out[b] && out[a].tok && out[b].tok) { const m = k => (out[a][k] + out[b][k]) / 2, v = { ty: m('ty'), tz: m('tz'), Rt: m('Rt'), xo: m('xo'), xi: m('xi') }; Object.assign(out[a], v); Object.assign(out[b], v); } // simétrico de los dos lados
   _hubCache.set(ck, out); return out;
@@ -273,7 +319,7 @@ export function addKartParts(kart, ids = {}, key = '') {
     const HB = !WF && WL.length === 4 ? fitHubs(kart, WL.map(q => ({ sd: q.sd, y: q.y != null ? q.y : P.y0 + q.r, z: q.z, R: q.r, xo: q.x })), kid + ':g:' + key) : null; // medida real de cada rueda (centro, radio y ancho)
     if (window.__hubDbg && HB) window.__hubDbg.push({ est: WL.map(q => ({ sd: q.sd, z: q.z, R: q.r, x: q.x, xi: q.xi })), hubs: HB });
     for (const [wi, w0] of WL.entries()) {
-      if (WF && WF.keep) { if (VSTYLE[L]) { const zf2 = P.wheels && P.wheels[0] ? P.wheels[0].z : 0; const est = (P.wheels4 || []).slice(0, 4).map(q => { const r = q.r * (WF.r || 1); return { sd: q.sd, y: P.y0 + r, z: q.z + (Math.abs(q.z - zf2) < 0.05 ? WF.fz || 0 : WF.rz || 0), R: r, xo: q.x }; }); const hubs = fitHubs(kart, est, kid + ':' + key); if (window.__hubDbg) window.__hubDbg.push({ est, hubs });
+      if (WF && WF.keep) { if (VSTYLE[L]) { const zf2 = P.wheels && P.wheels[0] ? P.wheels[0].z : 0; const est = (P.wheels4 || []).slice(0, 4).map(q => { const r = q.r * (WF.r || 1); return { sd: q.sd, y: P.y0 + r, z: q.z + (Math.abs(q.z - zf2) < 0.05 ? WF.fz || 0 : WF.rz || 0), R: r, xo: q.x }; }); const hubs = fitHubs(kart, est, kid + ':' + key, false); if (window.__hubDbg) window.__hubDbg.push({ est, hubs });
         for (const hb of hubs) { const R2 = hb.Rt * 1.045, W = Math.min(hb.xo - hb.xi + 0.04, hb.Rt * (WF.wmax || 1.15)), wv = vintageWheel(L, R2, W); wv.position.set(hb.sd * (hb.xo + 0.018 - W / 2), hb.ty, hb.tz); if (hb.sd < 0) wv.rotation.y = Math.PI; g.add(wv); } } break; } // clásicos: rueda 3D a la medida exacta de la de fábrica, envolviéndola // clásicos: la rueda viene fundida con la carrocería; se ve igual, la llanta mejora solo el manejo
       const hb = HB && HB[wi] && HB[wi].tok ? HB[wi] : null;
       const w = hb ? { ...w0, sd: hb.sd, x: hb.xo, xi: hb.xi, y: hb.ty, z: hb.tz, r: hb.Rt } : !WF ? w0 : { ...w0, r: w0.r * (WF.r || 1), y: P.y0 + w0.r * (WF.r || 1), z: w0.z + (WF.fz && Math.abs(w0.z - zf) < 0.05 ? WF.fz : 0), xi: Math.max(0.05, (w0.xi != null ? w0.xi : w0.x - 0.4) - (WF.in || 0)) }; // in: la rueda de fábrica es más ancha hacia adentro
@@ -282,12 +328,12 @@ export function addKartParts(kart, ids = {}, key = '') {
         const out = 0.07, inner = w.xi != null ? w.xi - 0.03 : w.x - w.r, span = Math.min(w.r * (hb ? 1.0 : 2.6), Math.max(w.r * 0.95, w.x + out - inner)); // medidas reales: ancho de rueda normal, no un cilindro
         const wide = Math.max(1, Math.min(WF && WF.in ? 1 : 99, span / m.userData.dim.x)); m.scale.x *= wide; m.userData.dim.x *= wide; // estirada de más se ve como dos ruedas pegadas
         const cx = w.x + out - m.userData.dim.x * 0.5; m.position.set(sd * cx, w.y, w.z); if (sd < 0) m.rotation.y = Math.PI; if (!window.__hideNew) g.add(m);
-        clip.push({ xin: sd * Math.min(w.xi != null ? w.xi : 9, cx - m.userData.dim.x * 0.5), y: w.y, z: w.z, r: Math.max(w.r * (WF && WF.cr || 1.04), m.userData.dim.y * 0.5) }); }
+        clip.push({ xin: sd * Math.min(w.xi != null ? w.xi : 9, cx - m.userData.dim.x * 0.5), y: w.y, z: w.z, r: hb ? w.r * 1.03 : Math.max(w.r * (WF && WF.cr || 1.04), m.userData.dim.y * 0.5)  /* medida exacta: se borra solo la goma de fábrica, no la carrocería de al lado */ }); }
       else { const h = hubPart(L, w.r); h.position.set(sd * (w.x + 0.01), w.y, w.z); if (sd < 0) h.rotation.y = Math.PI; g.add(h); }
     }
     P._clip = clip.length === 4 ? clip : null;
     // ejes: una barra de metal que une cada par de llantas, y un soporte corto hasta la carrocería
-    const W4 = P.wheels4; if (W4 && W4.length === 4 && !CLASSIC_WHEELS.has(String(key).split(':')[0])) for (const [a, b] of [[W4[0], W4[1]], [W4[2], W4[3]]]) {
+    const W4 = P.wheels4 && P.wheels4.map((q, i) => HB && HB[i] && HB[i].tok ? { ...q, y: HB[i].ty, z: HB[i].tz, r: HB[i].Rt, xi: HB[i].xi } : q); if (W4 && W4.length === 4 && !CLASSIC_WHEELS.has(String(key).split(':')[0])) for (const [a, b] of [[W4[0], W4[1]], [W4[2], W4[3]]]) {
       const rr = Math.max(0.035, Math.min(0.07, (a.r + b.r) * 0.09)), y = (a.y + b.y) / 2, z = (a.z + b.z) / 2, len = a.x + b.x - 0.04;
       const ax = new THREE.Mesh(new THREE.CylinderGeometry(rr, rr, len, 14), AXLE_MAT); ax.rotation.z = Math.PI / 2; ax.position.set((a.x - b.x) / 2, y, z); ax.castShadow = true; g.add(ax);
       for (const w of [a, b]) {
