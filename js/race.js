@@ -1894,6 +1894,12 @@ export class Race {
     cam.fov += (fov - cam.fov) * damp(4, dt); cam.updateProjectionMatrix();
     if (this.flare && R.you) this.flare.position.copy(cam.position).addScaledVector(HD.sunDir, 450);
     if (R.you) speedLines(R.done || this._twoYou ? 0 : R.boostT > 0 ? 0.6 : clamp((R.v / MAXV - 1.02) * 2.5, 0, 0.3)); // líneas de velocidad con el turbo
+    if (window.__cineCam && this.phase === 'race') { // cámara de cine para grabar los videos del juego (no se usa al jugar)
+      const o = window.__cineCam, yaw = R.yaw - R.slip * 0.3, fx = Math.sin(yaw), fz = Math.cos(yaw), rx = fz, rz = -fx;
+      const p = new THREE.Vector3(R.pos.x + fx * o.f + rx * o.s, R.pos.y + o.h, R.pos.z + fz * o.f + rz * o.s), l = new THREE.Vector3(R.pos.x + fx * (o.lf || 0), R.pos.y + (o.lh || 0.8), R.pos.z + fz * (o.lf || 0));
+      if (!this._cine || o.cut) { this._cine = { p: p.clone(), l: l.clone() }; o.cut = 0; } else { const k = damp(o.k || 6, dt); this._cine.p.lerp(p, k); this._cine.l.lerp(l, k); }
+      cam.position.copy(this._cine.p); cam.lookAt(this._cine.l); if (o.fov) { cam.fov = o.fov; cam.updateProjectionMatrix(); }
+    }
     this.fov = cam.fov;
   }
 
