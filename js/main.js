@@ -3662,7 +3662,7 @@ function buildTaller() {
   const VC = own ? kartCfg(sv, V.id) : null; // cada kart se ve con SUS piezas y SU pintura
   const TL = tallUI.tryLook; if (showroom) showroom.alwaysFlame = tallUI.tab === 'estela';
   if (showroom) showroom.show(V.id, (TL && TL.k === 'paint' ? colorOf(PAINTS)(TL.id) : VC ? colorOf(PAINTS)(VC.paint) : null) ?? V.tint ?? null, TL && TL.k === 'trail' ? colorOf(TRAILS)(TL.id) : mine ? colorOf(TRAILS)(G.trail) : 0xffa040,
-    { loading: !ready, locked: secretLocked, lib: charLib, look: driverLook(sv, D.id), lookKey: D.id, lockedDriver: !driverOk(sv, D) && !D.gems, parts: tallUI.tryPart ? { ...G.parts, [tallUI.tryPart.cat]: tallUI.tryPart.id } : (VC ? VC.parts : null) });
+    { loading: !ready, locked: secretLocked, lib: charLib, look: driverLook(sv, D.id), lookKey: D.id, lockedDriver: !driverOk(sv, D) && !D.gems, parts: tallUI.tryPart ? { ...(VC ? VC.parts : {}), [tallUI.tryPart.cat]: tallUI.tryPart.id } : (VC ? VC.parts : null) });
   const tabs = [['karts', '🏎', 'Karts'], ['mejoras', '⚙', 'Mejoras'], ['piezas', '🛞', 'Piezas'], ['pintura', '🎨', 'Pintura'], ['estela', '🔥', 'Estela'], ['pilotos', '🧑‍✈️', 'Pilotos']];
   $('tallTabs').innerHTML = tabs.map(([id, ic, n]) => `<button class="${tallUI.tab === id ? 'sel' : ''}" data-t="${id}"><b>${ic}</b><small>${n}</small></button>`).join('');
   $('tallTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tallNotice(b.dataset.t); tallUI.tab = b.dataset.t; tallUI.driverView = null; tallUI.tryPart = tallUI.tryUp = tallUI.trySty = tallUI.tryLook = tallUI.tryUpK = tallUI.confirmKart = null; audio.play('uiMove'); buildTaller(); });
@@ -3675,9 +3675,11 @@ function buildTaller() {
   const save2 = (fx, msg) => { writeSave(save); buildTaller(); refreshRaceMenu(); if (fx && showroom) showroom.celebrate(); if (msg) toast('✔ ' + msg); };
   const buy = (cost, then) => { if (ecos < cost) { audio.play('powerFail'); toast(`Te faltan ${cost - ecos} Monedas`); return false; } sv.ecos = ecos - cost; audio.play('unlock'); then(); return true; };
   if (['mejoras', 'piezas', 'pintura'].includes(tallUI.tab) && !own) { // kart que todavía no tienes: se ve, pero sus piezas, mejoras y pintura se le ponen cuando es tuyo
-    const d = document.createElement('div'); d.className = 'kartInfo'; d.innerHTML = `<p>🔒 <b>${secretLocked ? '???' : V.name}</b> <span>${{ piezas: 'todavía no es tuyo. Cuando lo consigas vas a poder ponerle piezas: cada kart tiene las suyas.', mejoras: 'todavía no es tuyo. Cuando lo consigas vas a poder mejorarlo: cada kart tiene sus mejoras.', pintura: 'todavía no es tuyo. Cuando lo consigas vas a poder pintarlo: cada kart tiene su pintura.' }[tallUI.tab]}</span></p>`;
-    const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Ver cómo conseguirlo'; b.onclick = () => { audio.play('uiMove'); tallUI.tab = 'karts'; buildTaller(); }; d.appendChild(b); body.appendChild(d); return;
+    const d = document.createElement('div'); d.className = 'kartInfo'; d.innerHTML = `<p>🔒 <b>${secretLocked ? '???' : V.name}</b> <span>${{ piezas: 'todavía no es tuyo: toca una pieza para ver cómo le queda. Para comprarla, primero consigue el kart.', mejoras: 'todavía no es tuyo. Cuando lo consigas vas a poder mejorarlo: cada kart tiene sus mejoras.', pintura: 'todavía no es tuyo: toca una pintura para ver cómo le queda. Para comprarla, primero consigue el kart.' }[tallUI.tab]}</span></p>`;
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Ver cómo conseguirlo'; b.onclick = () => { audio.play('uiMove'); tallUI.tab = 'karts'; buildTaller(); }; d.appendChild(b); body.appendChild(d); if (tallUI.tab === 'mejoras' || secretLocked) return;
   }
+  const kOwn = own, GK = own ? G : { kart: V.id, parts: { llantas: 'std', motor: 'std', turbo: 'std' }, ownParts: ['llantas:std', 'motor:std', 'turbo:std'], paint: 'original', paints: ['original'] }; // kart ajeno: se prueba sobre una ficha vacía (nada se guarda)
+  const lockBar = label => { const d = document.createElement('div'); d.className = 'tryBar buyBar'; d.innerHTML = `<span>👁 ${label}</span><span class="bbBtns"></span>`; const b = document.createElement('button'); b.className = 'btn small'; b.textContent = 'Conseguir el kart'; b.onclick = () => { audio.play('uiMove'); tallUI.tab = 'karts'; tallUI.tryPart = tallUI.tryLook = null; buildTaller(); }; d.querySelector('.bbBtns').append(b); body.prepend(d); };
   if (tallUI.tab === 'karts') {
     const u = G.up[V.id], box = document.createElement('div'); box.className = 'kartInfo';
     if (secretLocked) {
@@ -3713,25 +3715,26 @@ function buildTaller() {
     }
   } else if (tallUI.tab === 'piezas') {
     preloadParts(Object.values(PART_IDS).flatMap(o => Object.values(o)));
-    body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:0 0 4px">Cada kart tiene sus propias piezas: lo que compres e instales es solo para <b>${kartById(G.kart).name}</b>. Las de 🔒 se ganan con retos de carrera.</div>`);
-    if (CLASSIC_WHEELS.has(G.kart)) body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:0 0 4px;color:#ffd25a">${kartById(G.kart).name} es un clásico: sus gomas de banda blanca no se cambian, pero tiene su propio juego de rines. Cada uno mejora el manejo como las demás llantas.</div>`);
+    body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:0 0 4px">Cada kart tiene sus propias piezas: lo que compres e instales es solo para <b>${kartById(GK.kart).name}</b>. Las de 🔒 se ganan con retos de carrera.</div>`);
+    if (CLASSIC_WHEELS.has(GK.kart)) body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:0 0 4px;color:#ffd25a">${kartById(GK.kart).name} es un clásico: sus gomas de banda blanca no se cambian, pero tiene su propio juego de rines. Cada uno mejora el manejo como las demás llantas.</div>`);
     for (const [cat, C] of Object.entries(PARTS)) {
       body.insertAdjacentHTML('beforeend', `<div class="partHead">${C.icon} ${C.name}</div>`);
       const box = document.createElement('div'); box.className = 'partGrid'; body.appendChild(box);
       for (const P of C.list) {
-        if (!partFits(cat, P, G.kart)) continue; // los clásicos solo ven su juego de rines, y los demás no lo ven
-        const key = cat + ':' + P.id, own = G.ownParts.includes(key), on = G.parts[cat] === P.id, locked = P.lock && !retoOk(sv, P.lock), b = document.createElement('button');
+        if (!partFits(cat, P, GK.kart)) continue; // los clásicos solo ven su juego de rines, y los demás no lo ven
+        const key = cat + ':' + P.id, own = GK.ownParts.includes(key), on = GK.parts[cat] === P.id, locked = P.lock && !retoOk(sv, P.lock), b = document.createElement('button');
         const trying = tallUI.tryPart && tallUI.tryPart.cat === cat && tallUI.tryPart.id === P.id;
         b.className = 'partCard' + (on ? ' on' : '') + (locked ? ' locked' : '') + (trying ? ' try' : '');
         b.innerHTML = `<img class="pThumb" alt="">` + (locked ? `<b><span>🔒</span> <span>${P.name}</span></b><small>${RETOS[P.lock].text}</small><em>${trying ? '👁 En el kart' : '👁 Toca para verla'}</em>` : `<b>${P.name}</b><small>${P.desc}</small><em>${on ? '✔ Puesta' : own ? 'Tuya · ponérsela' : trying ? '👁 En tu kart' : P.gems ? `💎 ${P.gems} · solo con Gemas` : `✧ ${P.cost} · toca para verla`}</em>`);
-        thumbInto(b.querySelector('img'), 'kp:' + (P.classic ? G.kart + ':3d:' : '') + key + ':' + partReady((PART_IDS[cat] || {})[P.id]), P.classic ? () => { const k = makeKart(G.kart, null, undefined, { llantas: P.id }).kart; k.rotation.y = 0; return k; } : () => kartPartThumb(cat, P.id), P.classic ? { dir: [1, 0.12, 0.05], zoom: 1.15 } : cat === 'llantas' ? { dir: [1, 0.35, 0.5] } : cat === 'motor' ? { dir: [0.9, 0.7, 1.1] } : { dir: [0.7, 0.45, -1.3] });
+        thumbInto(b.querySelector('img'), 'kp:' + (P.classic ? GK.kart + ':3d:' : '') + key + ':' + partReady((PART_IDS[cat] || {})[P.id]), P.classic ? () => { const k = makeKart(GK.kart, null, undefined, { llantas: P.id }).kart; k.rotation.y = 0; return k; } : () => kartPartThumb(cat, P.id), P.classic ? { dir: [1, 0.12, 0.05], zoom: 1.15 } : cat === 'llantas' ? { dir: [1, 0.35, 0.5] } : cat === 'motor' ? { dir: [0.9, 0.7, 1.1] } : { dir: [0.7, 0.45, -1.3] });
         b.onclick = () => {
           if (cat === 'motor') { audio.unlock(); try { race._pvKart = V.id; race.previewEngine(P.id, P.sound || 1); } catch (e) {} }
           if (locked || !own) { tallUI.tryPart = trying ? null : { cat, id: P.id }; audio.play('uiMove'); if (locked && !trying) toast(`🔒 ${RETOS[P.lock].text}`); buildTaller(); return; } // sin comprar: solo se mira
-          audio.play('open'); tallUI.tryPart = null; G.parts[cat] = P.id; save2(true, `${tr(C.name)}: ${tr(P.name)}`);
+          audio.play('open'); tallUI.tryPart = null; GK.parts[cat] = P.id; save2(true, `${tr(C.name)}: ${tr(P.name)}`);
         };
         box.appendChild(b);
-        if (trying && !own && !locked) buyBar(body, `<span>${C.name}</span>: <b>${P.name}</b>`, P.gems || P.cost, P.gems ? gemsOf(sv) : ecos, () => { tallUI.tryPart = null; if (P.gems) { sv.gemas = gemsOf(sv) - P.gems; G.ownParts.push(key); audio.play('unlock'); } else if (!buy(P.cost, () => G.ownParts.push(key))) return; G.parts[cat] = P.id; save2(true, `${tr(C.name)}: ${tr(P.name)}`); }, () => { tallUI.tryPart = null; buildTaller(); }, 'Comprar', !!P.gems);
+        if (trying && !own && !locked && !kOwn) lockBar(`<span>${C.name}</span>: <b>${P.name}</b> · <small>${kartById(GK.kart).name} todavía no es tuyo</small>`);
+        else if (trying && !own && !locked) buyBar(body, `<span>${C.name}</span>: <b>${P.name}</b>`, P.gems || P.cost, P.gems ? gemsOf(sv) : ecos, () => { tallUI.tryPart = null; if (P.gems) { sv.gemas = gemsOf(sv) - P.gems; GK.ownParts.push(key); audio.play('unlock'); } else if (!buy(P.cost, () => GK.ownParts.push(key))) return; GK.parts[cat] = P.id; save2(true, `${tr(C.name)}: ${tr(P.name)}`); }, () => { tallUI.tryPart = null; buildTaller(); }, 'Comprar', !!P.gems);
       }
     }
   } else if (tallUI.tab === 'pilotos') {
@@ -3759,21 +3762,22 @@ function buildTaller() {
       if (gemD && viewing) buyBar(body, `<span>Piloto</span>: <b>${Dr.name}</b>`, Dr.gems, gemsOf(sv), () => { sv.gemas = gemsOf(sv) - Dr.gems; gemOwn(sv).push('d:' + Dr.id); G.driver = Dr.id; audio.play('unlock'); save2(true, `Al volante: ${Dr.name}`); }, () => { tallUI.driverView = null; buildTaller(); }, 'Comprar', true);
     }
   } else {
-    const list = tallUI.tab === 'pintura' ? PAINTS : TRAILS, ownKey = tallUI.tab === 'pintura' ? 'paints' : 'trails', curKey = tallUI.tab === 'pintura' ? 'paint' : 'trail';
+    const GP = tallUI.tab === 'pintura' ? GK : G, list = tallUI.tab === 'pintura' ? PAINTS : TRAILS, ownKey = tallUI.tab === 'pintura' ? 'paints' : 'trails', curKey = tallUI.tab === 'pintura' ? 'paint' : 'trail';
     body.insertAdjacentHTML('beforeend', `<div class="sub" style="font-size:13px;margin:0 0 6px">${tallUI.tab === 'estela' ? 'El color del fuego que sale del escape con el turbo.' : 'Se pinta la carrocería; lo demás conserva su material.'}</div>`);
     const box = document.createElement('div'); box.className = 'swatches'; body.appendChild(box);
     for (const it of list) {
-      const gk = (tallUI.tab === 'pintura' ? 'p:' : 't:') + it.id, own = G[ownKey].includes(it.id) || (it.gems && gemOwn(sv).includes(gk)), on = G[curKey] === it.id, b = document.createElement('button'), lk = it.lock && !retoOk(sv, it.lock);
+      const gk = (tallUI.tab === 'pintura' ? 'p:' : 't:') + it.id, own = (tallUI.tab === 'pintura' && !kOwn) ? false : (GP[ownKey].includes(it.id) || (it.gems && gemOwn(sv).includes(gk))), on = GP[curKey] === it.id, b = document.createElement('button'), lk = it.lock && !retoOk(sv, it.lock);
       const col = it.sw ? it.sw : it.color === 'rainbow' ? 'conic-gradient(#f44,#fc4,#4f6,#4cf,#a6f,#f44)' : it.color == null ? 'linear-gradient(135deg,#2a4fa8 50%,#c8862a 50%)' : '#' + it.color.toString(16).padStart(6, '0');
       const lkK = tallUI.tab === 'pintura' ? 'paint' : 'trail', trying = TL && TL.k === lkK && TL.id === it.id, nm = `${tr(tallUI.tab === 'pintura' ? 'Pintura' : 'Estela')}: ${tr(it.name)}`;
       b.className = 'swatch' + (on ? ' on' : '') + (lk ? ' locked' : '') + (trying ? ' try' : '');
       b.innerHTML = `<i style="background:${lk ? '#555' : col}"></i><b>${lk ? '🔒 ' : it.lock ? '🎟 ' : ''}${it.name}</b><small>${lk ? 'Evento' : on ? '✔ Puesta' : own ? 'Tuya' : trying ? '👁 En tu kart' : it.gems ? `💎 ${it.gems}` : it.cost ? `✧ ${it.cost}` : 'Gratis'}</small>`;
       b.onclick = () => {
         if (lk || !own) { tallUI.tryLook = trying ? null : { k: lkK, id: it.id }; audio.play('uiMove'); if (lk && !trying) toast('🔒 ' + RETOS[it.lock].text); buildTaller(); return; } // sin comprar: solo se mira
-        audio.play('open'); tallUI.tryLook = null; G[curKey] = it.id; save2(tallUI.tab === 'estela', nm);
+        audio.play('open'); tallUI.tryLook = null; GP[curKey] = it.id; save2(tallUI.tab === 'estela', nm);
       };
       box.appendChild(b);
-      if (trying && !own && !lk) buyBar(body, `<span>${tallUI.tab === 'pintura' ? 'Pintura' : 'Estela'}</span>: <b>${it.name}</b>` + (it.gems ? ' · <small>exclusiva de Gemas, para todos tus karts</small>' : ''), it.gems || it.cost, it.gems ? gemsOf(sv) : ecos, () => { tallUI.tryLook = null; if (it.gems) { sv.gemas = gemsOf(sv) - it.gems; gemOwn(sv).push(gk); audio.play('unlock'); } else if (!buy(it.cost, () => G[ownKey].push(it.id))) return; G[curKey] = it.id; save2(true, nm); }, () => { tallUI.tryLook = null; buildTaller(); }, 'Comprar', !!it.gems);
+      if (trying && !own && !lk && !kOwn && tallUI.tab === 'pintura') lockBar(`<span>Pintura</span>: <b>${it.name}</b> · <small>${V.name} todavía no es tuyo</small>`);
+      else if (trying && !own && !lk) buyBar(body, `<span>${tallUI.tab === 'pintura' ? 'Pintura' : 'Estela'}</span>: <b>${it.name}</b>` + (it.gems ? ' · <small>exclusiva de Gemas, para todos tus karts</small>' : ''), it.gems || it.cost, it.gems ? gemsOf(sv) : ecos, () => { tallUI.tryLook = null; if (it.gems) { sv.gemas = gemsOf(sv) - it.gems; gemOwn(sv).push(gk); audio.play('unlock'); } else if (!buy(it.cost, () => GP[ownKey].push(it.id))) return; GP[curKey] = it.id; save2(true, nm); }, () => { tallUI.tryLook = null; buildTaller(); }, 'Comprar', !!it.gems);
     }
   }
 }

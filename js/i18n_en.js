@@ -1806,7 +1806,10 @@ export const EXACT = {
 "todavía no es tuyo. Cuando lo consigas vas a poder ponerle piezas: cada kart tiene las suyas.": "isn't yours yet. Once you get it you can fit it with parts: each kart has its own.",
 "todavía no es tuyo. Cuando lo consigas vas a poder mejorarlo: cada kart tiene sus mejoras.": "isn't yours yet. Once you get it you can upgrade it: each kart has its own upgrades.",
 "todavía no es tuyo. Cuando lo consigas vas a poder pintarlo: cada kart tiene su pintura.": "isn't yours yet. Once you get it you can paint it: each kart has its own paint.",
-"Ver cómo conseguirlo": "See how to get it"
+"Ver cómo conseguirlo": "See how to get it",
+"todavía no es tuyo: toca una pieza para ver cómo le queda. Para comprarla, primero consigue el kart.": "isn't yours yet: tap a part to see how it looks. To buy it, get the kart first.",
+"todavía no es tuyo: toca una pintura para ver cómo le queda. Para comprarla, primero consigue el kart.": "isn't yours yet: tap a paint to see how it looks. To buy it, get the kart first.",
+"Conseguir el kart": "Get the kart"
 };
 export const TPL = [
 [
@@ -2484,6 +2487,10 @@ export const TPL = [
 [
 "💎 {x} · solo con Gemas",
 "💎 {x} · Gems only"
+],
+[
+"{x} todavía no es tuyo",
+"{x} isn't yours yet"
 ],
 [
 "Reliquia ({x}/{x}) · +{x} ✧",
