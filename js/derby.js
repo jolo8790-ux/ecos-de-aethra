@@ -8,7 +8,7 @@ import { HD } from './hd.js';
 import { raceXP } from './nivel.js';
 import * as THREE from 'three';
 import { offerDouble, offerChest } from './rewards.js';
-import { t as i18t } from './i18n.js';
+import { t as i18t, LANG } from './i18n.js';
 import { seatDriver, driverLook } from './race.js';
 import { garageOf, DRIVERS, retoOk, currentEvent } from './garage.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -2097,7 +2097,7 @@ export class Derby {
     const sorted = this._rank(), place = sorted.indexOf(this.me) + 1;
     const rew = [180, 120, 80][place - 1] || 40 + this.me.kills * 10;
     $('raceEndTitle').innerHTML = place === 1 ? '🏆 ¡Rey de la Chatarrería!' : `${place}.º lugar`;
-    const k = this.me.kills, dd = this.me.deaths; $('raceEndSub').textContent = `${k} ${k === 1 ? 'destrozado' : 'destrozados'} · ${dd === 0 ? 'nunca te hicieron chatarra' : dd === 1 ? 'te hicieron chatarra 1 vez' : `te hicieron chatarra ${dd} veces`} · +${rew} Monedas`;
+    const k = this.me.kills, dd = this.me.deaths; $('raceEndSub').textContent = LANG === 'es' ? `${k} ${k === 1 ? 'destrozado' : 'destrozados'} · ${dd === 0 ? 'nunca te hicieron chatarra' : dd === 1 ? 'te hicieron chatarra 1 vez' : `te hicieron chatarra ${dd} veces`} · +${rew} Monedas` : `${k} wrecked · ${dd === 0 ? 'you never got scrapped' : dd === 1 ? 'you got scrapped 1 time' : `you got scrapped ${dd} times`} · +${rew} Coins`;
     $('raceEndList').innerHTML = sorted.map((c, k) => `<li class="${c.you ? 'me' : ''}"><b>${k < 3 ? ['🥇', '🥈', '🥉'][k] : (k + 1) + '.º'}</b> <span>${esc(c.name)}</span> <em>${this.mode === 'clasico' ? `💥 ${c.kills} · ✖ ${c.deaths}` : `${this._score(c)} · 💥 ${c.kills}`}</em></li>`).join('');
     $('bRaceAgain').innerHTML = this.net ? '↻ Otra ronda' : '↻ Otra ronda';
     $('raceEnd').classList.remove('hidden'); document.body.classList.add('raceover'); C.audio.play(place <= 3 ? 'unlock' : 'checkpoint'); if (place === 1) setTimeout(() => this._say('campeon', null, null, 5), 600); if (C.track) { C.track('dgame'); if (place === 1) C.track('dwin'); }
@@ -2129,7 +2129,7 @@ export class Derby {
     const sorted = [...this.cars].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths), place = sorted.indexOf(me) + 1;
     const rew = me.kills > 0 ? ([150, 100, 70][place - 1] || 30) + me.kills * 8 : 10;
     $('raceEndTitle').innerHTML = place === 1 && me.kills > 0 ? '🏆 ¡Ganaste la ronda!' : `${place}.º en la ronda`;
-    $('raceEndSub').innerHTML = `${me.kills} ${me.kills === 1 ? 'destrozado' : 'destrozados'} · +${rew} Monedas<br><span id="derbyRank">${this.played > 45 ? 'Sumando al ranking semanal…' : 'Juega una ronda más larga para sumar al ranking'}</span><br>Ronda nueva en unos segundos`;
+    $('raceEndSub').innerHTML = (LANG === 'es' ? `${me.kills} ${me.kills === 1 ? 'destrozado' : 'destrozados'} · +${rew} Monedas` : `${me.kills} wrecked · +${rew} Coins`) + `<br><span id="derbyRank">${this.played > 45 ? 'Sumando al ranking semanal…' : 'Juega una ronda más larga para sumar al ranking'}</span><br>Ronda nueva en unos segundos`;
     $('raceEndList').innerHTML = sorted.slice(0, 10).map((c, k) => `<li class="${c.you ? 'me' : ''}"><b>${k < 3 ? ['🥇', '🥈', '🥉'][k] : (k + 1) + '.º'}</b> <span>${esc(c.name)}</span> <em>💥 ${c.kills} · ✖ ${c.deaths}</em></li>`).join('');
     $('bRaceAgain').classList.add('hidden'); offerDouble(0); offerChest(0);
     $('raceEnd').classList.remove('hidden'); document.body.classList.add('raceover'); C.audio.play(place <= 3 ? 'unlock' : 'checkpoint'); if (place === 1) setTimeout(() => this._say('campeon', null, null, 5), 600);

@@ -342,3 +342,7 @@ Agarraste un objeto: pulsa E para lanzarlo	You got an item: press E to throw it
 ¡Perfecto! Ahora, a ganar la carrera	Perfect! Now go win the race
 Chat en carreras con amigos	Chat in races with friends
 Cargando pilotos…	Loading drivers…
+{x} destrozados	{x} wrecked
+{x} destrozado	{x} wrecked
+nunca te hicieron chatarra	you never got scrapped
++{x} Monedas	+{x} Coins

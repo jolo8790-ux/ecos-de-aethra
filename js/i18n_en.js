@@ -1819,7 +1819,8 @@ export const EXACT = {
 "Agarraste un objeto: pulsa E para lanzarlo": "You got an item: press E to throw it",
 "¡Perfecto! Ahora, a ganar la carrera": "Perfect! Now go win the race",
 "Chat en carreras con amigos": "Chat in races with friends",
-"Cargando pilotos…": "Loading drivers…"
+"Cargando pilotos…": "Loading drivers…",
+"nunca te hicieron chatarra": "you never got scrapped"
 };
 export const TPL = [
 [
@@ -2855,6 +2856,10 @@ export const TPL = [
 "Buy · 💎 {x}"
 ],
 [
+"{x} destrozados",
+"{x} wrecked"
+],
+[
 "Obtuviste: {x}",
 "You got: {x}"
 ],
@@ -2893,6 +2898,10 @@ export const TPL = [
 [
 "la pintura {x}",
 "the {x} paint"
+],
+[
+"{x} destrozado",
+"{x} wrecked"
 ],
 [
 "Seguir en {x}",
