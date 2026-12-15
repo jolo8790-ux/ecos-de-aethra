@@ -3664,6 +3664,9 @@ function buildTaller() {
   const D = DRIVERS.find(d => d.id === dId) || DRIVERS[0];
   const ready = hasProp(V.model);
   if (!ready) loadKartNow(V.id).then(() => { if (!$('taller').classList.contains('hidden') && showroom) { showroom.key = ''; buildTaller(); } });
+  else { clearTimeout(tallUI.preT); tallUI.preT = setTimeout(() => { // mientras miras este kart, se preparan los de al lado: la flecha los muestra al instante
+    if ($('taller').classList.contains('hidden')) return; const n = KARTS.length, ix = KARTS.indexOf(V);
+    (async () => { for (const d of [1, -1, 2]) { const K = KARTS[(ix + d + n) % n]; if (!hasProp(K.model)) { await loadKartNow(K.id).catch(() => {}); if ($('taller').classList.contains('hidden') || (tallUI.view || G.kart) !== V.id) return; } } })(); }, 400); }
   const VC = own ? kartCfg(sv, V.id) : null; // cada kart se ve con SUS piezas y SU pintura
   const TL = tallUI.tryLook; if (showroom) showroom.alwaysFlame = tallUI.tab === 'estela';
   if (showroom) showroom.show(V.id, (TL && TL.k === 'paint' ? colorOf(PAINTS)(TL.id) : VC ? colorOf(PAINTS)(VC.paint) : null) ?? V.tint ?? null, TL && TL.k === 'trail' ? colorOf(TRAILS)(TL.id) : mine ? colorOf(TRAILS)(G.trail) : 0xffa040,
@@ -4652,7 +4655,7 @@ function kdFirstRun() {
 }
 // Kart Destruction: START abre el menú de carreras/destrucción; al terminar una carrera se vuelve a ese menú
 function kdMenu() { titlePanel(null); quickMode(raceUI.mode === 'derby' ? 'derby' : 'race'); }
-$('bKdStart').onclick = () => { audio.unlock(); music.init(); music.play('title'); kdMenu(); if (charLib) { (charLib.onHD = charLib.onHD || []).push(() => { if (!$('taller').classList.contains('hidden') && showroom) { showroom.key = ''; buildTaller(); } }); addHDChars(charLib).catch(() => {}); } /* pilotos HD: se bajan ya con el menú abierto */ };
+$('bKdStart').onclick = () => { audio.unlock(); music.init(); music.play('title'); kdMenu(); if (charLib) { (charLib.onHD = charLib.onHD || []).push(() => { if (!$('taller').classList.contains('hidden') && showroom && /:esperando/.test(showroom.key || '')) { const D = DRIVERS.find(d => showroom.key.includes(':' + d.id + ':esperando')); if (!D || lookReady(charLib, driverLook(save, D.id))) { showroom.key = ''; buildTaller(); } } }); /* solo si el taller estaba esperando a ese piloto */ addHDChars(charLib).catch(() => {}); } /* pilotos HD: se bajan ya con el menú abierto */ };
 $('bSetLogin').onclick = () => { const f = kdSetFrom; $('bSettingsBack').click(); if (f === 'raceMenu') $('bRaceBack').click(); openLogin(); };
 $('sName').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); }; $('sName').onkeyup = e => e.stopPropagation();
 $('sName').onchange = () => { const sv = save || loadSave(), el = $('sName'), msg = $('sNameMsg'), nm = el.value.trim().replace(/\s+/g, ' ').slice(0, 16);

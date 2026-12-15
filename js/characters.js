@@ -228,27 +228,56 @@ function texColor(map, uv) { // color de la textura en ese punto (la piel justo 
     return new THREE.Color().setRGB(d.a[i] / 255, d.a[i + 1] / 255, d.a[i + 2] / 255, THREE.SRGBColorSpace);
   } catch (e) { return null; }
 }
-function addLids(root, model, head, E, scale, orig = null) {
+const _lidCache = new Map();
+// la cara en pose de reposo, solo los triángulos alrededor de los ojos (sin huesos): medir ahí es cientos de veces más rápido que sobre el personaje entero
+function faceRegion(root, model, E, k) {
+  const xs = E.e.map(e => Math.abs(e[0]) + e[2] * 1.6), X = Math.max(...xs) * k, ys = E.e.map(e => e[1]), ry = Math.max(...E.e.map(e => e[3])) * k;
+  const y0 = Math.min(...ys) * k - ry * 3.4, y1 = Math.max(...ys) * k + ry * 3.4, out = [], v = new THREE.Vector3();
+  model.traverse(o => {
+    if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; const G = o.geometry, A = G.attributes.position, UV = G.attributes.uv, I = G.index, n = I ? I.count : A.count;
+    const P = new Float32Array(A.count * 3); for (let q = 0; q < A.count; q++) { if (o.isSkinnedMesh && o.getVertexPosition) o.getVertexPosition(q, v); else v.fromBufferAttribute(A, q); v.applyMatrix4(o.matrixWorld); P[q * 3] = v.x; P[q * 3 + 1] = v.y; P[q * 3 + 2] = v.z; }
+    const pos = [], uv = [];
+    for (let t = 0; t < n; t += 3) { const a = I ? I.getX(t) : t, b = I ? I.getX(t + 1) : t + 1, c = I ? I.getX(t + 2) : t + 2;
+      const cx = (P[a * 3] + P[b * 3] + P[c * 3]) / 3, cy = (P[a * 3 + 1] + P[b * 3 + 1] + P[c * 3 + 1]) / 3; if (Math.abs(cx) > X || cy < y0 || cy > y1) continue;
+      for (const q of [a, b, c]) { pos.push(P[q * 3], P[q * 3 + 1], P[q * 3 + 2]); uv.push(UV ? UV.getX(q) : 0, UV ? UV.getY(q) : 0); } }
+    if (!pos.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.name = o.name; m.userData.src = o; out.push(m);
+  });
+  return out;
+}
+function addLids(root, model, head, E, scale, orig = null, modelId = '') {
   if (!E || !head) return null;
-  root.updateMatrixWorld(true); const k = scale / E.s, rc = new THREE.Raycaster(), lids = [];
-  const hit = (x, y) => { rc.set(new THREE.Vector3(x, y, -5), new THREE.Vector3(0, 0, 1)); const h = rc.intersectObject(model, true).find(o => o.object.isMesh && o.face); return h || null; };
-  const U = { uC: { value: 0 } }; let mat = null;
+  root.updateMatrixWorld(true); const k = scale / E.s, ck = modelId + ':' + scale;
+  let D = _lidCache.get(ck);
+  if (!D) D = _lidCache.set(ck, measureLids(root, model, E, k)).get(ck); // una sola vez por modelo: después, cada piloto copia lo medido
+  if (!D || !D.eyes.length) return null;
+  const face = model.getObjectByName(D.mesh) || null; if (!face || !face.material) return null;
+  const fm = face.material, U = { uC: { value: 0 } }, lids = [];
+  const mat = fm.clone(); mat.side = THREE.FrontSide; const prevC = fm.onBeforeCompile;
+  if (E.flat) { const c = D.flatUV && texColor(fm.map, D.flatUV); mat.map = null; mat.color = (c || new THREE.Color(0xc98a45)).multiplyScalar(0.94); } // pelaje con manchas: un solo tono, el de al lado del ojo
+  mat.onBeforeCompile = (sh, r) => { if (prevC) prevC(sh, r); Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'attribute vec3 aLid;\nvarying vec3 vLid;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLid = aLid;');
+    sh.fragmentShader = 'uniform float uC;\nvarying vec3 vLid;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      { float nx = vLid.x, e = vLid.z; if (e > 1.0) discard;
+        float edge = uC * (1.0 + 0.22 * (1.0 - nx * nx)); // el borde del párpado baja curvo (más abajo en el centro)
+        if (vLid.y > edge) discard;
+        float lash = smoothstep(edge - 0.16, edge - 0.02, vLid.y) * smoothstep(0.05, 0.3, uC); // pestañas: una línea oscura en el borde
+        float sh = smoothstep(0.55, 1.0, e) * 0.25; // un poco de sombra hacia los costados, como un párpado redondo
+        diffuseColor.rgb *= (1.0 - 0.78 * lash) * (1.0 - sh) * 0.96; }`); };
+  mat.customProgramCacheKey = () => 'lid1';
+  for (const A of D.eyes) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(A.P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(A.UV, 2)); g.setAttribute('aLid', new THREE.BufferAttribute(A.L, 3)); g.setAttribute('normal', new THREE.BufferAttribute(A.N, 3));
+    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.visible = false; root.add(m); head.attach(m); lids.push(m);
+  }
+  if (lids.length) lids.U = U;
+  return lids.length ? lids : null;
+}
+function measureLids(root, model, E, k) {
+  const reg = faceRegion(root, model, E, k), rc = new THREE.Raycaster(), D = { mesh: null, flatUV: null, eyes: [] };
+  const hit = (x, y) => { rc.set(new THREE.Vector3(x, y, -5), new THREE.Vector3(0, 0, 1)); const h = rc.intersectObjects(reg, false)[0]; return h || null; };
   for (const [ex, ey, rx0, ry0] of E.e) {
     const cx = ex * k, cy = ey * k, rx = rx0 * k * (E.screen ? 1.25 : 1.12), ry = ry0 * k * (E.screen ? 1.45 : 1.15), h0 = hit(cx, cy); if (!h0) continue;
-    if (!mat) { // el mismo material de la cara (misma textura, misma luz), con un corte que baja como un párpado
-      const fm = h0.object.material; mat = fm.clone(); mat.side = THREE.FrontSide; const prevC = fm.onBeforeCompile;
-      if (E.flat) { const p = hit(cx + Math.sign(cx) * rx * E.flat[0], cy + ry * E.flat[1]), c = p && texColor(fm.map, p.uv); mat.map = null; mat.color = (c || new THREE.Color(0xc98a45)).multiplyScalar(0.94); } // pelaje con manchas: un solo tono, el de al lado del ojo
-      mat.onBeforeCompile = (sh, r) => { if (prevC) prevC(sh, r); Object.assign(sh.uniforms, U);
-        sh.vertexShader = 'attribute vec3 aLid;\nvarying vec3 vLid;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLid = aLid;');
-        sh.fragmentShader = 'uniform float uC;\nvarying vec3 vLid;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-          { float nx = vLid.x, e = vLid.z; if (e > 1.0) discard;
-            float edge = uC * (1.0 + 0.22 * (1.0 - nx * nx)); // el borde del párpado baja curvo (más abajo en el centro)
-            if (vLid.y > edge) discard;
-            float lash = smoothstep(edge - 0.16, edge - 0.02, vLid.y) * smoothstep(0.05, 0.3, uC); // pestañas: una línea oscura en el borde
-            float sh = smoothstep(0.55, 1.0, e) * 0.25; // un poco de sombra hacia los costados, como un párpado redondo
-            diffuseColor.rgb *= (1.0 - 0.78 * lash) * (1.0 - sh) * 0.96; }`); };
-      mat.customProgramCacheKey = () => 'lid1';
-    }
+    if (!D.mesh) { D.mesh = h0.object.name; if (E.flat) { const p = hit(cx + Math.sign(cx) * rx * E.flat[0], cy + ry * E.flat[1]); D.flatUV = p && p.uv ? p.uv.clone() : null; } }
     // malla pegada a la cara: cada punto toma la profundidad de la cara y la textura de la piel justo encima del ojo
     const NX = 26, NY = 18, pos = [], uv = [], lid = [], idx = [], src = (x, y) => hit(x, y);
     const up = window.__lidUp != null ? window.__lidUp : ry * (E.src ?? 2.05); // de dónde se copia la piel: arriba del ojo (o la mejilla, si arriba hay cejas, pelo o casco)
@@ -263,12 +292,10 @@ function addLids(root, model, head, E, scale, orig = null) {
     for (let t = 0; t < idx.length; t += 3) { const v = [idx[t], idx[t + 1], idx[t + 2]]; let far = false;
       for (let a = 0; a < 3 && !far; a++) for (let b = a + 1; b < 3; b++) if (Math.hypot(uv[v[a] * 2] - uv[v[b] * 2], uv[v[a] * 2 + 1] - uv[v[b] * 2 + 1]) > 0.03) { far = true; break; }
       for (const q of v) { P2.push(pos[q * 3], pos[q * 3 + 1], pos[q * 3 + 2]); const u = far ? v[0] : q; UV2.push(uv[u * 2], uv[u * 2 + 1]); L2.push(lid[q * 3], lid[q * 3 + 1], lid[q * 3 + 2]); N2.push(NN[q * 3], NN[q * 3 + 1], NN[q * 3 + 2]); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV2, 2)); g.setAttribute('aLid', new THREE.Float32BufferAttribute(L2, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N2, 3));
-    { const n = g.attributes.normal; for (let q = 0; q < n.count; q++) if (n.getZ(q) > 0) n.setXYZ(q, -n.getX(q), -n.getY(q), -n.getZ(q)); } // las normales hacia afuera de la cara (-z)
-    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.visible = false; root.add(m); head.attach(m); lids.push(m);
+    D.eyes.push({ P: new Float32Array(P2), UV: new Float32Array(UV2), L: new Float32Array(L2), N: (() => { const n = new Float32Array(N2); for (let q = 0; q < n.length; q += 3) if (n[q + 2] > 0) { n[q] = -n[q]; n[q + 1] = -n[q + 1]; n[q + 2] = -n[q + 2]; } return n; })() }); // normales hacia afuera de la cara (-z)
   }
-  if (lids.length) lids.U = U;
-  return lids.length ? lids : null;
+  for (const m of reg) m.geometry.dispose();
+  return D;
 }
 // parpadeo natural: cada 2,5 a 5,5 s, a veces doble
 export function blinkTick(ch, dt, force = null) {
@@ -324,7 +351,7 @@ export function createCharacter(lib, lookName) {
     if (lib.genClips && lib.genClips[modelId]) { hat.position.set(0, 0.46, -0.02); hat.scale.setScalar(1.1); } // cabeza del modelo HD (más chica)
   }
 
-  let lids = null; try { lids = addLids(root, model, bones.head, EYES[modelId], look.scale, lib.models[modelId]); } catch (e) { lids = null; window.__lidErr = String(e && e.stack || e).slice(0, 300); }
+  let lids = null; try { lids = addLids(root, model, bones.head, EYES[modelId], look.scale, lib.models[modelId], modelId); } catch (e) { lids = null; window.__lidErr = String(e && e.stack || e).slice(0, 300); }
   const mixer = new THREE.AnimationMixer(model);
   const actions = {};
   for (const [name, clip] of Object.entries(lib.genClips && lib.genClips[modelId] ? lib.genClips[modelId] : lib.clips)) {
