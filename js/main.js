@@ -20,7 +20,7 @@ import { DESAFIOS, medalFor, BASE_DESAFIOS } from './zones/desafios.js';
 let challenge = null;
 const writeSave = s => challenge ? true : writeSaveRaw(s);
 import { FX } from './fx.js';
-import { loadCharacterLibrary, addHDChars, lookReady, waitLooks, createCharacter, blinkTick, customLook, CUSTOM, DEFAULT_CUSTOM, auraOf } from './characters.js';
+import { loadCharacterLibrary, addHDChars, lookReady, waitLooks, setHDBusy, createCharacter, blinkTick, customLook, CUSTOM, DEFAULT_CUSTOM, auraOf } from './characters.js';
 import { loadProps } from './props.js';
 import { Race, TRACKS, RACE_LAPS, driverLook, recKey, trackSvg, makeKart, seatDriver, rigWheel, poseDriver } from './race.js';
 import { decalTex } from './derbyfx.js';
@@ -4709,7 +4709,7 @@ function fitView(force) {
   const cs = renderer.domElement.style; cs.width = '100vw'; cs.height = '100dvh';
 }
 window.__fitView = fitView;
-setLoadBusy(() => (state === 'race' && race.active && race.phase !== 'end') || (state === 'derby' && derby.active && !derby.over) || state === 'arena');
+{ const busyNow = () => (state === 'race' && race.active && race.phase !== 'end') || (state === 'derby' && derby.active && !derby.over) || state === 'arena'; setLoadBusy(busyNow); setHDBusy(busyNow); }
 // cuadros muy lentos: se anota qué se estaba cargando, para encontrar la causa en los avisos
 let slowN = 0;
 addEventListener('resize', () => fitView(true));

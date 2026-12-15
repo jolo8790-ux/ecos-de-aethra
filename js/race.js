@@ -399,7 +399,7 @@ export function seatDriver(parent, lib, look, art = true) {
     if (window.__xmasHats && ch.bones && ch.bones.head && !look.hat) try { /* Navidad: gorrito sobre la cabeza del piloto (sigue a la cabeza) */
       const hat = santaHat(THREE), T = window.__hatT || (ch.hd ? [0.46, 1.9, -0.12] : [0.76, 3.0, -0.12]); /* [alto, escala, inclinación] en el espacio del hueso de la cabeza */
       ch.bones.head.add(hat); hat.position.set(0, T[0], -0.02); hat.rotation.set(T[2], 0, 0); hat.scale.setScalar(T[1]); } catch (e) {}
-    ch.root.traverse(m => { if (m.isMesh) m.castShadow = true; });
+    ch.root.traverse(m => { if (m.isMesh && !m.userData.lid) m.castShadow = true; });
     return ch;
   } catch (e) { console.warn('piloto', e); return null; }
 }
@@ -1844,7 +1844,7 @@ export class Race {
         R.ch.root.rotation.set(R.boostT > 0 ? -0.05 : 0, Math.PI + R.slip * 0.4 + R.spinA, -sv * 0.26 - (R.drift ? R.drift * 0.06 : 0));
         if (R.root.visible && (R.you || Math.hypot(cp.x - R.pos.x, cp.z - R.pos.z) < 60)) {
           let behind = 0; if (R.you || R.i % 3 === 0) for (const Q of this.racers) { if (Q === R || Q.gone) continue; const dx = Q.pos.x - R.pos.x, dz = Q.pos.z - R.pos.z, fx = Math.sin(R.yaw), fz = Math.cos(R.yaw); const fwd = dx * fx + dz * fz, side = dx * fz - dz * fx; if (fwd < -0.5 && fwd > -7 && Math.abs(side) < 4) { behind = side >= 0 ? 1 : -1; break; /* side > 0: el rival viene por la izquierda */ } }
-          driverLife(R.ch, dt, { steer: sv, speed: R.v / MAXV, boost: R.boostT > 0, spin: R.spin, behind });
+          if (!window.__noLife) driverLife(R.ch, dt, { steer: sv, speed: R.v / MAXV, boost: R.boostT > 0, spin: R.spin, behind });
         }
         if (R.wheelRig && R.root.visible && (R.you || Math.hypot(cp.x - R.pos.x, cp.z - R.pos.z) < 70)) { R.ch.root.updateMatrixWorld(true); R.wheelRig.update(clamp(R.steerVis || 0, -1, 1)); }
       }

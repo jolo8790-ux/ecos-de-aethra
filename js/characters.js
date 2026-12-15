@@ -40,13 +40,16 @@ export function lookReady(lib, look) { const L = typeof look === 'object' ? look
 // espera a que bajen estos pilotos (o se rinde a los ms indicados)
 export function waitLooks(lib, looks, ms = 15000) {
   if (!lib || !HD.on) return Promise.resolve(); const ok = () => looks.every(l => lookReady(lib, l)); if (ok()) return Promise.resolve();
+  lib.need = lib.need || new Set(); for (const l of looks) { const L = typeof l === 'object' ? l : LOOKS[l]; if (L) lib.need.add(L.model); }
   return new Promise(res => { const t = setTimeout(res, ms); (lib.onModel = lib.onModel || []).push(() => { if (ok()) { clearTimeout(t); res(); } }); if (lib.hdP) lib.hdP.then(() => { clearTimeout(t); res(); }); });
 }
+let _hdBusy = null; export const setHDBusy = f => { _hdBusy = f; }; // mientras se corre, los pilotos que no hacen falta esperan (prepararlos traba la imagen)
 async function _addHD(lib) {
   lib.hdDone = true;
   const loader = new GLTFLoader();
   setSkeletonClone(SkeletonUtils.clone);
   for (const C of [...HD_CHARS].sort((a, b) => !!b.F - !!a.F)) { // primero los pilotos de Kart Destruction
+    while (_hdBusy && _hdBusy() && !(lib.need && lib.need.has(C.replaces))) await new Promise(r => setTimeout(r, 1000));
     try {
       const g = await loader.parseAsync(await glbBuffer(new URL(`../assets/props/${C.id}.glb.js`, import.meta.url)), '');
       if (LOW_MEM) shrinkTextures(g.scene, 1024);
@@ -267,7 +270,7 @@ function addLids(root, model, head, E, scale, orig = null, modelId = '') {
   mat.customProgramCacheKey = () => 'lid1';
   for (const A of D.eyes) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(A.P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(A.UV, 2)); g.setAttribute('aLid', new THREE.BufferAttribute(A.L, 3)); g.setAttribute('normal', new THREE.BufferAttribute(A.N, 3));
-    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.visible = false; root.add(m); head.attach(m); lids.push(m);
+    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.castShadow = false; m.userData.lid = true; root.add(m); head.attach(m); lids.push(m);
   }
   if (lids.length) lids.U = U;
   return lids.length ? lids : null;
@@ -304,7 +307,7 @@ export function blinkTick(ch, dt, force = null) {
   let c = 0; if (B.t > 0) { B.t += dt; const T = B.t; c = T < 0.06 ? T / 0.06 : T < 0.1 ? 1 : T < 0.18 ? 1 - (T - 0.1) / 0.08 : 0;
     if (T >= 0.18) { B.t = 0; if (!B.dbl && Math.random() < 0.18) { B.dbl = true; B.next = 0.12; } else { B.dbl = false; B.next = 2.5 + Math.random() * 3; } } }
   if (force != null) c = force;
-  for (const g of L) g.visible = c > 0.02; if (L.U) L.U.uC.value = c;
+  if (L.U) L.U.uC.value = c; // el párpado siempre está «puesto» (con el corte en 0 no se ve nada): así el teléfono lo prepara al empezar y no se traba en el primer parpadeo
 }
 let texCache = new WeakMap();
 export function createCharacter(lib, lookName) {
