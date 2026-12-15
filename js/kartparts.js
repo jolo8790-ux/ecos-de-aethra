@@ -345,13 +345,8 @@ function splitFactory(kart, hubs, key, spin) {
     m.userData.geo0 = m.geometry; m.geometry = S.body;
     S.wheels.forEach((wg, i) => { if (!wg) return; const me = new THREE.Mesh(wg, m.material); me.castShadow = m.castShadow; me.receiveShadow = m.receiveShadow; me.userData.kartBody = true; me.userData.kartPart = true; me.userData.fab = true; pivs[i].children[0].add(me); });
   }
-  // núcleo oscuro fijo dentro de cada rueda: tapa las rendijas que se abren al girar (las ruedas de los modelos no son círculos perfectos)
-  if (!_coreMat) _coreMat = new THREE.MeshStandardMaterial({ color: 0x1a1816, roughness: 1, metalness: 0 });
-  hubs.forEach(H => { const W = H.xo - H.xi, a0 = H.xi + W * 0.08, a1 = H.xi + W * 0.55, c = new THREE.Mesh(new THREE.CylinderGeometry(H.Rt * 0.9, H.Rt * 0.9, Math.max(0.01, a1 - a0), 20, 1, false), _coreMat); /* solo en la mitad de adentro, alrededor de la unión: la cara de la llanta queda a la vista */
-    c.rotation.z = Math.PI / 2; c.position.set(H.sd * (a0 + a1) / 2, H.ty, H.tz); c.userData.kartPart = true; c.userData.noShine = true; fab.add(c); });
   kart.add(fab);
 }
-let _coreMat = null;
 export function addKartParts(kart, ids = {}, key = '') {
   if (!kart) return null; const old = kart.getObjectByName('piezas'); if (old) kart.remove(old);
   unsplitFactory(kart); const spin = []; kart.userData.spin = spin; /* se mide siempre con la carrocería entera */
