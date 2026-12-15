@@ -316,7 +316,8 @@ function splitGeo(G0, M4, hubs) {
   for (let t = 0; t < nt; t++) {
     for (let k = 0; k < 3; k++) P[k].fromBufferAttribute(pos, vi(t, k)).applyMatrix4(M4);
     const cx = (P[0].x + P[1].x + P[2].x) / 3, cy = (P[0].y + P[1].y + P[2].y) / 3, cz = (P[0].z + P[1].z + P[2].z) / 3;
-    for (let h = 0; h < hubs.length; h++) { const H = hubs[h], x = cx * H.sd; if (x < H.xi - 0.03 || x > H.xo + 0.06) continue;
+    for (let h = 0; h < hubs.length; h++) { const H = hubs[h], x0 = H.xi + (H.xo - H.xi) * 0.42; /* solo la mitad de afuera (cara de la llanta y goma exterior): adentro están pegados la suspensión y los guardabarros */
+      if (Math.min(P[0].x * H.sd, P[1].x * H.sd, P[2].x * H.sd) < x0 || cx * H.sd > H.xo + 0.06) continue;
       const rc = H.Rt * H.cr; if (Math.hypot(cy - H.ty, cz - H.tz) >= rc) continue;
       let far = false; for (let k = 0; k < 3; k++) if (Math.hypot(P[k].y - H.ty, P[k].z - H.tz) > rc * 1.1) far = true; if (far) continue; // triángulo grande de la carrocería que solo roza la rueda
       own[t] = h; any = true; break; }
@@ -344,8 +345,13 @@ function splitFactory(kart, hubs, key, spin) {
     m.userData.geo0 = m.geometry; m.geometry = S.body;
     S.wheels.forEach((wg, i) => { if (!wg) return; const me = new THREE.Mesh(wg, m.material); me.castShadow = m.castShadow; me.receiveShadow = m.receiveShadow; me.userData.kartBody = true; me.userData.kartPart = true; me.userData.fab = true; pivs[i].children[0].add(me); });
   }
+  // núcleo oscuro fijo dentro de cada rueda: tapa las rendijas que se abren al girar (las ruedas de los modelos no son círculos perfectos)
+  if (!_coreMat) _coreMat = new THREE.MeshStandardMaterial({ color: 0x1a1816, roughness: 1, metalness: 0 });
+  hubs.forEach(H => { const W = H.xo - H.xi, a0 = H.xi + W * 0.08, a1 = H.xi + W * 0.55, c = new THREE.Mesh(new THREE.CylinderGeometry(H.Rt * 0.9, H.Rt * 0.9, Math.max(0.01, a1 - a0), 20, 1, false), _coreMat); /* solo en la mitad de adentro, alrededor de la unión: la cara de la llanta queda a la vista */
+    c.rotation.z = Math.PI / 2; c.position.set(H.sd * (a0 + a1) / 2, H.ty, H.tz); c.userData.kartPart = true; c.userData.noShine = true; fab.add(c); });
   kart.add(fab);
 }
+let _coreMat = null;
 export function addKartParts(kart, ids = {}, key = '') {
   if (!kart) return null; const old = kart.getObjectByName('piezas'); if (old) kart.remove(old);
   unsplitFactory(kart); const spin = []; kart.userData.spin = spin; /* se mide siempre con la carrocería entera */
