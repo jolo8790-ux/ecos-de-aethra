@@ -16,6 +16,7 @@ T=$(mktemp -d); (cd "$T" && npm pack three@0.160.0 >/dev/null 2>&1 && tar xzf th
 mkdir -p "$OUT/vendor/three/build" "$OUT/vendor/three/examples/jsm"
 cp "$T/package/build/three.module.js" "$OUT/vendor/three/build/"
 mkdir -p "$OUT/vendor/three/examples/jsm/loaders"; cp "$T/package/examples/jsm/loaders/GLTFLoader.js" "$OUT/vendor/three/examples/jsm/loaders/"
+mkdir -p "$OUT/vendor/three/examples/jsm/objects"; cp "$T/package/examples/jsm/objects/Lensflare.js" "$OUT/vendor/three/examples/jsm/objects/" # destello del sol (gfx.js)
 for d in postprocessing shaders geometries utils; do cp -r "$T/package/examples/jsm/$d" "$OUT/vendor/three/examples/jsm/"; done
 rm -rf "$T"
 FLAG=$FLAG python3 - "$OUT/index.html" <<'P'
