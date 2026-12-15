@@ -3418,7 +3418,7 @@ const FEATS = [
   { lv: 3, ids: ['m:mision', 'm:evento', 'bRaceDes', 'bRaceAlbum'], names: ['Misiones', 'Evento', 'Desafíos', 'Álbum'] },
   { lv: 4, ids: ['m:torneo', 'online', 'bRaceVit', 'bRaceGen', 'bRaceAmigos', 'bRaceCom'], names: ['Torneo', 'En línea', 'Vitrina', 'Clasificación', 'Amigos', 'Comunidad'] },
 ];
-const featLv = id => (FEATS.find(F => F.ids.includes(id)) || { lv: 1 }).lv;
+const featLv = id => (portal.name && id === 'online') ? 1 : (FEATS.find(F => F.ids.includes(id)) || { lv: 1 }).lv; /* en un portal el multijugador está desde el principio (el portal lo anuncia) */
 const featOpen = (sv, id) => !sv || !sv.menuProg || lvOf(sv).lv >= featLv(id);
 const featNew = (sv, id) => !!(sv && sv.menuProg && featLv(id) > 1 && featOpen(sv, id) && !(sv.featSeen || []).includes(id));
 const featSeen = id => { if (save && featNew(save, id)) { (save.featSeen = save.featSeen || []).push(id); writeSave(save); } };
