@@ -24,7 +24,7 @@ export function skyEnv(renderer, top, bottom, ground) {
 export function shineKart(root, env, alta) {
   const done = new Map();
   root.traverse(o => {
-    if (!o.isMesh || o.isSkinnedMesh || !o.material || o.userData.noShine) return; // los personajes no: la piel con barniz se ve de plástico
+    if (!o.isMesh || o.isSkinnedMesh || !o.material || o.userData.noShine || o.userData.lid) return; // los personajes (y sus párpados) no: la piel con barniz se ve de plástico
     const one = m => {
       if (!m || !m.isMeshStandardMaterial || m.transparent) return m;
       if (done.has(m)) return done.get(m);

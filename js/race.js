@@ -1123,7 +1123,7 @@ class Racer {
     const lib = C.charLib();
     if (lib) this.ch = seatDriver(this.body, lib, this.look, this.artKart);
     try { this.wheelRig = this.ch ? rigWheel(this.ch, this.body, this.kart.userData.wheel) : null; } catch (e) { this.wheelRig = null; }
-    this.mats = []; this.body.traverse(m => { if (!m.isMesh || !m.material || m.material.transparent || !m.material.color) return; const mt = m.material = m.material.clone(); this.mats.push({ mt, c: mt.color.clone() }); });
+    this.mats = []; this.body.traverse(m => { if (!m.isMesh || !m.material || m.material.transparent || !m.material.color) return; const m0 = m.material, mt = m.material = m0.clone(); if (m0.onBeforeCompile) { mt.onBeforeCompile = m0.onBeforeCompile; mt.customProgramCacheKey = m0.customProgramCacheKey; } /* la copia no se lleva el shader propio (párpados, recortes): se le pasa */ this.mats.push({ mt, c: mt.color.clone() }); });
     reclipKart(this.kart); // los materiales recién copiados vuelven a recortar lo de fábrica (llantas, motor, escapes)
     // sombra redonda bajo el kart
     this.shadow = new THREE.Mesh(new THREE.CircleGeometry(1.5, 20), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.28, depthWrite: false }));

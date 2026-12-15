@@ -842,7 +842,7 @@ class Car {
     if (D.env) try { shineKart(this.root, D.env, D.gq === 'alta'); } catch (e) {}
     this.parts = []; B.body.traverse(m => { if (m.isMesh && m.userData.part) this.parts.push(m); });
     this.parts.sort(() => Math.random() - 0.5);
-    this.mats = []; this.root.traverse(m => { if (m.isMesh && m.material && (!m.material.transparent || m.userData.decal)) { m.material = m.material.clone(); this.mats.push({ mt: m.material, c: m.material.color.clone() }); } });
+    this.mats = []; this.root.traverse(m => { if (m.isMesh && m.material && (!m.material.transparent || m.userData.decal)) { const m0 = m.material; m.material = m0.clone(); if (m0.onBeforeCompile) { m.material.onBeforeCompile = m0.onBeforeCompile; m.material.customProgramCacheKey = m0.customProgramCacheKey; } this.mats.push({ mt: m.material, c: m.material.color.clone() }); } });
     const lib = D.ctx.charLib();
     if (lib && !B.noDriver) { this.ch = seatDriver(B.body, lib, this.look, true); if (this.ch) { this.ch.root.position.set(0, B.seat[0], B.seat[1]); this.ch.root.scale.setScalar(this.ch.root.scale.x * 1.05); } }
     this.shadow = new THREE.Mesh(new THREE.CircleGeometry(2.2, 20), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.3, depthWrite: false })); this.shadow.rotation.x = -Math.PI / 2; this.shadow.scale.set(0.8, 1.2, 1); D.root.add(this.shadow);
