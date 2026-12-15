@@ -86,7 +86,7 @@ export class Music {
     const dec = ab => new Promise((res, rej) => { // a 32 kHz: menos de la mitad de memoria y suena igual de fondo
       let oc = null; try { const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; oc = OAC ? new OAC(2, 1, 32000) : null; } catch (e) { oc = null; }
       const d = oc || c, p = d.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); });
-    return this.bufs[name] = fetch(F.url).then(r => r.arrayBuffer()).then(dec).catch(e => { delete this.bufs[name]; throw e; });
+    return this.bufs[name] = (this.gate || Promise.resolve()).then(() => fetch(F.url)).then(r => r.arrayBuffer()) /* gate: en un portal la música se baja recién al empezar la primera partida */.then(dec).catch(e => { delete this.bufs[name]; throw e; });
   }
   _dropBufs() { // solo se guardan en memoria la canción que suena y la que se está apagando
     const keep = new Set([this.song && this.song.name, ...(this._fading || []).map(x => x.name)]);

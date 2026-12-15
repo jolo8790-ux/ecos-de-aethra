@@ -8,6 +8,7 @@ const onPoki = !!window.__POKI_BUILD || /(^|\.)poki(-gdn)?\.(com|io|net)$/i.test
 const onCrazy = !onPoki && (!!window.__CG_BUILD || /(^|\.)crazygames\./i.test(location.hostname) || /[?&]crazy=1\b/.test(location.search) ||
   (() => { try { return /crazygames/i.test(document.referrer); } catch (e) { return false; } })());
 let sdk = null, ready = null, playing = false, inAd = false, mute = null, cgBlock = false;
+let firstPlayRes = null; const firstPlay = new Promise(r => { firstPlayRes = r; }); // la primera vez que se juega: lo que no hace falta para empezar se baja después (el portal mide la carga hasta ese momento)
 // lo mismo con cada SDK: empezar/parar de jugar, terminó la carga, pausa publicitaria y anuncio con premio
 const CG = () => window.CrazyGames && window.CrazyGames.SDK;
 const cgAd = (type, onStart) => new Promise(res => { try { CG().ad.requestAd(type, { adStarted: () => onStart && onStart(), adFinished: () => res(true), adError: () => res(false) }); } catch (e) { res(false); } });
@@ -57,10 +58,14 @@ export const portal = {
     return ready;
   },
   loaded() { if (ready) ready.then(() => { try { sdk && API.loaded(); } catch (e) {} }); },
+  // dentro de un portal: lo que no hace falta para la primera partida espera a que empiece (fuera de un portal, enseguida)
+  get played() { return !(onPoki || onCrazy) || !firstPlayRes; },
+  afterFirstPlay() { return onPoki || onCrazy ? firstPlay : Promise.resolve(); },
   // se llama en cada fotograma con «¿se está jugando ahora?»
   tick(isPlaying) {
     if (!sdk || inAd || isPlaying === playing) return;
     playing = isPlaying;
+    if (playing && firstPlayRes) { const r = firstPlayRes; firstPlayRes = null; setTimeout(r, 1500); }
     try { if (playing) API.start(); else API.stop(); } catch (e) {}
   },
   // pausa publicitaria y después sigue (fn) — en carreras en línea no se usa: el semáforo es para todos a la vez

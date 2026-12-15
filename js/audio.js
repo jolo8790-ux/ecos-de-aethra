@@ -46,7 +46,7 @@ export class Audio {
   }
   _fetch(url, key) {
     if (this.smp[key] !== undefined) return; this.smp[key] = null;
-    fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => this.ctx.decodeAudioData(b)).then(buf => { this.smp[key] = buf; }).catch(() => {});
+    (this.gate && !/^(ui|race|kart)\//.test(key) ? this.gate : Promise.resolve()).then(() => fetch(url)).then(r => r.ok ? r.arrayBuffer() : Promise.reject()) /* gate: en un portal, los sonidos que no son de la carrera esperan a la primera partida */.then(b => this.ctx.decodeAudioData(b)).then(buf => { this.smp[key] = buf; }).catch(() => {});
   }
   // voz del personaje con el que juegas ('' = la exploradora); rate < 1 la hace más grave
   setVoice(set = '', rate = 1) {

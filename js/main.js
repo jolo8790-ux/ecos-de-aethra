@@ -3368,7 +3368,7 @@ function openRace(from) {
   if (endless.active && from === 'pause') stopEndless();
   const sv = from === 'title' ? loadSave() : save; if (!sv) { toast('Crea o carga una partida para correr'); return; }
   if (from === 'title') { save = sv; storeOf(save); applyPartida(); applyHero(); }
-  raceUI.from = from; audio.play('open'); loadKarts();
+  raceUI.from = from; audio.play('open'); portal.afterFirstPlay().then(loadKarts); /* el resto de los karts se baja en segundo plano (en un portal, recién después de la primera carrera) */
   if (KD && sv.kdTuto === 1 && !raceUI.tuto) { sv.kdTuto = 2; writeSave(sv); setTimeout(() => { toast(`👤 ${sv.name} · Puedes cambiar tu nombre en ⚙️ Ajustes`); toastT = 5; }, 600); }
   $(from).classList.add('hidden'); $('raceMenu').classList.remove('hidden'); refreshRaceMenu();
 }
@@ -3670,7 +3670,7 @@ function buildTaller() {
   const VC = own ? kartCfg(sv, V.id) : null; // cada kart se ve con SUS piezas y SU pintura
   const TL = tallUI.tryLook; if (showroom) showroom.alwaysFlame = tallUI.tab === 'estela';
   if (showroom) showroom.show(V.id, (TL && TL.k === 'paint' ? colorOf(PAINTS)(TL.id) : VC ? colorOf(PAINTS)(VC.paint) : null) ?? V.tint ?? null, TL && TL.k === 'trail' ? colorOf(TRAILS)(TL.id) : mine ? colorOf(TRAILS)(G.trail) : 0xffa040,
-    { loading: !ready, locked: secretLocked, lib: lookReady(charLib, driverLook(sv, D.id)) ? charLib : null, look: driverLook(sv, D.id), lookKey: D.id + (lookReady(charLib, driverLook(sv, D.id)) ? '' : ':esperando'), /* el piloto aparece cuando baja su modelo (nunca el de reemplazo) */ lockedDriver: !driverOk(sv, D) && !D.gems, parts: tallUI.tryPart ? { ...(VC ? VC.parts : {}), [tallUI.tryPart.cat]: tallUI.tryPart.id } : (VC ? VC.parts : null) });
+    { loading: !ready, locked: secretLocked, lib: lookReady(charLib, driverLook(sv, D.id)) ? charLib : null, look: driverLook(sv, D.id), lookKey: D.id + (lookReady(charLib, driverLook(sv, D.id)) ? '' : (waitLooks(charLib, [driverLook(sv, D.id)], 60000), ':esperando')), /* waitLooks: este piloto pasa adelante en la fila de descargas */ /* el piloto aparece cuando baja su modelo (nunca el de reemplazo) */ lockedDriver: !driverOk(sv, D) && !D.gems, parts: tallUI.tryPart ? { ...(VC ? VC.parts : {}), [tallUI.tryPart.cat]: tallUI.tryPart.id } : (VC ? VC.parts : null) });
   const tabs = [['karts', '🏎', 'Karts'], ['mejoras', '⚙', 'Mejoras'], ['piezas', '🛞', 'Piezas'], ['pintura', '🎨', 'Pintura'], ['estela', '🔥', 'Estela'], ['pilotos', '🧑‍✈️', 'Pilotos']];
   $('tallTabs').innerHTML = tabs.map(([id, ic, n]) => `<button class="${tallUI.tab === id ? 'sel' : ''}" data-t="${id}"><b>${ic}</b><small>${n}</small></button>`).join('');
   $('tallTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tallNotice(b.dataset.t); tallUI.tab = b.dataset.t; tallUI.driverView = null; tallUI.tryPart = tallUI.tryUp = tallUI.trySty = tallUI.tryLook = tallUI.tryUpK = tallUI.confirmKart = null; audio.play('uiMove'); buildTaller(); });
@@ -4214,7 +4214,7 @@ $('bRaceGo').onclick = async () => {
   if (raceUI.mode === 'derby') { $('bRaceGo').textContent = 'Preparando piezas…'; await withTimeout(preloadParts(DERBY_PARTS), 6000); }
   else { const G = garageOf(save), pp = G.parts || {}; $('bRaceGo').textContent = 'Cargando piezas…'; await withTimeout(preloadParts([PART_IDS.llantas[pp.llantas], PART_IDS.motor[pp.motor], PART_IDS.turbo[pp.turbo]]), 6000); }
   if (charLib && charLib.hdP) { const need = [driverLook(save, garageOf(save).driver || 'gato'), 'gato', 'perro', 'robot']; if (!need.every(l => lookReady(charLib, l))) { $('bRaceGo').textContent = 'Cargando pilotos…'; await waitLooks(charLib, need, 15000); } } // solo los pilotos de esta carrera (los demás siguen bajando de fondo)
-  $('bRaceGo').textContent = 'Cargando karts…'; await Promise.all([loadKartNow(raceUI.trial || garageOf(save).kart), loadPropIds([...new Set(['gatuno', 'cohete', 'tuerca', 'raiz', ...HOTROD_IDS])].map(k => kartById(k).model)).catch(() => {})]); loadKarts(); $('bRaceGo').textContent = '¡A correr!';
+  $('bRaceGo').textContent = 'Cargando karts…'; await Promise.all([loadKartNow(raceUI.trial || garageOf(save).kart), loadPropIds([...new Set(['gatuno', 'cohete', 'tuerca', 'raiz', ...(portal.played ? HOTROD_IDS : [])])].map(k => kartById(k).model)) /* en un portal, la primera carrera solo con los karts de los rivales que corren */.catch(() => {})]); loadKarts(); $('bRaceGo').textContent = '¡A correr!';
   if (state === 'pause') writeSave(save);
   document.body.classList.add('racing', 'starting'); $('raceMenu').classList.add('hidden'); showOverlay(null); // mientras carga la partida no asoman los botones de la aventura
   if (dialog) closeDialog(false);
@@ -4669,6 +4669,7 @@ $('sName').onchange = () => { const sv = save || loadSave(), el = $('sName'), ms
   sv.name = nm; save = sv; writeSave(sv); msg.textContent = '✔ Guardado'; audio.play('uiMove'); };
 if (window.__kdNoSave) setTimeout(() => { toast('⚠ Este navegador no deja guardar: tu progreso se perderá al cerrar el juego'); toastT = 6; }, 1500);
 // portal (Poki): pausa publicitaria antes de cada carrera o ronda contra la CPU (en línea no: el semáforo es para todos)
+music.gate = audio.gate = portal.afterFirstPlay();
 portal.init({ mute: on => { if (on) { audio.volume = 0; music.setVolume(0); } else applySettings(); } }).then(() => { // CrazyGames dice qué equipo es: controles táctiles solo en teléfonos y tabletas
   const dv = portal.device(); if (!dv) return; input.isTouch = dv !== 'desktop'; document.body.classList.toggle('touch', input.isTouch); }).catch(() => {});
 // CrazyGames: si entraste con un enlace de invitación vas directo a esa sala; si llegaste desde su página de multijugador («al instante»), se abre una sala privada nueva
@@ -4727,7 +4728,7 @@ function fitView(force) {
   const cs = renderer.domElement.style; cs.width = '100vw'; cs.height = '100dvh';
 }
 window.__fitView = fitView;
-{ const busyNow = () => (state === 'race' && race.active && race.phase !== 'end') || (state === 'derby' && derby.active && !derby.over) || state === 'arena'; setLoadBusy(busyNow); setHDBusy(busyNow); }
+{ const busyNow = () => (state === 'race' && race.active && race.phase !== 'end') || (state === 'derby' && derby.active && !derby.over) || state === 'arena'; let fp = !portal.name; portal.afterFirstPlay().then(() => { fp = true; }); setLoadBusy(busyNow); setHDBusy(() => busyNow() || !fp); } /* pilotos HD que no corren: en un portal esperan a la primera carrera */
 // cuadros muy lentos: se anota qué se estaba cargando, para encontrar la causa en los avisos
 let slowN = 0;
 addEventListener('resize', () => fitView(true));
