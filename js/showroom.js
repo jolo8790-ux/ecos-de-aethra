@@ -94,7 +94,7 @@ export class Showroom {
   }
   _loop(now) {
     if (!this.on) return; requestAnimationFrame(this._loop);
-    const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; this.t += dt;
+    const dt = Math.max(0, Math.min(0.05, (now - this.last) / 1000)); this.last = Math.max(this.last, now); /* el reloj del cuadro a veces llega atrasado: nunca un paso negativo */ this.t += dt;
     this._resize();
     this.idleT = Math.max(0, (this.idleT || 0) - dt);
     if (!this.drag && this.idleT <= 0) this.yaw += dt * 0.55;
