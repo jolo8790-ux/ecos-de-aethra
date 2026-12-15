@@ -8,7 +8,7 @@ const onPoki = !!window.__POKI_BUILD || /(^|\.)poki(-gdn)?\.(com|io|net)$/i.test
 const onCrazy = !onPoki && (!!window.__CG_BUILD || /(^|\.)crazygames\./i.test(location.hostname) || /[?&]crazy=1\b/.test(location.search) ||
   (() => { try { return /crazygames/i.test(document.referrer); } catch (e) { return false; } })());
 let sdk = null, ready = null, playing = false, inAd = false, mute = null, cgBlock = false;
-let firstPlayRes = null; const firstPlay = new Promise(r => { firstPlayRes = r; }); // la primera vez que se juega: lo que no hace falta para empezar se baja después (el portal mide la carga hasta ese momento)
+let inviteCode = null, firstPlayRes = null; const firstPlay = new Promise(r => { firstPlayRes = r; }); // la primera vez que se juega: lo que no hace falta para empezar se baja después (el portal mide la carga hasta ese momento)
 // lo mismo con cada SDK: empezar/parar de jugar, terminó la carga, pausa publicitaria y anuncio con premio
 const CG = () => window.CrazyGames && window.CrazyGames.SDK;
 const cgAd = (type, onStart) => new Promise(res => { try { CG().ad.requestAd(type, { adStarted: () => onStart && onStart(), adFinished: () => res(true), adError: () => res(false) }); } catch (e) { res(false); } });
@@ -36,9 +36,10 @@ export const portal = {
   // multijugador de CrazyGames: enlace y botón de invitar a la sala, entrar por invitación y «multijugador al instante»
   inviteLink(code) { try { return onCrazy && sdk ? CG().game.inviteLink({ roomId: code }) : null; } catch (e) { return null; } },
   // estado de la sala para CrazyGames (reemplaza al viejo botón de invitar): en qué sala está, si se puede unir gente y con qué datos se invita
-  showInvite(code) { try { if (onCrazy && sdk) { const G = CG().game; G.updateRoom({ roomId: code, isJoinable: true, inviteParams: { roomId: code } }); G.inviteLink({ roomId: code }); } } catch (e) {} },
-  roomJoinable(on) { try { if (onCrazy && sdk) CG().game.updateRoom({ isJoinable: !!on }); } catch (e) {} },
-  hideInvite() { try { if (onCrazy && sdk) CG().game.leftRoom(); } catch (e) {} },
+  // (y el botón «Invitar» clásico de CrazyGames mientras la sala recibe gente; se esconde al empezar la carrera o al salir)
+  showInvite(code) { try { if (onCrazy && sdk) { const G = CG().game; inviteCode = code; G.updateRoom({ roomId: code, isJoinable: true, inviteParams: { roomId: code } }); G.inviteLink({ roomId: code }); if (G.showInviteButton) G.showInviteButton({ roomId: code }); } } catch (e) {} },
+  roomJoinable(on) { try { if (onCrazy && sdk) { const G = CG().game; G.updateRoom({ isJoinable: !!on }); if (on && inviteCode && G.showInviteButton) G.showInviteButton({ roomId: inviteCode }); else if (!on && G.hideInviteButton) G.hideInviteButton(); } } catch (e) {} },
+  hideInvite() { try { if (onCrazy && sdk) { const G = CG().game; inviteCode = null; if (G.hideInviteButton) G.hideInviteButton(); G.leftRoom(); } } catch (e) {} },
   // invitación aceptada con el juego ya abierto
   onJoinRoom(fn) { try { if (onCrazy && sdk) CG().game.addJoinRoomListener(p => { try { fn(p && (p.roomId || p.roomName) || ''); } catch (e) {} }); } catch (e) {} },
   inviteRoom() { try { return onCrazy && sdk ? CG().game.getInviteParam('roomId') || CG().game.getInviteParam('roomName') || '' : ''; } catch (e) { return ''; } },
