@@ -54,7 +54,7 @@ export const TRACKS = {
     water: { y: -6, color: 0xf6eaff },
     reward: [100, 60, 40, 25],
     feat: { ramps: [0.24], tunnels: [[0.08, 0.17]], bridges: [[0.4, 0.5]] },
-    theme: { tunnel: 0x6a5a4a, cable: 0x3a2a1a, road: 'planks', curb: ['#f4f2ee', '#e8483c'], side: 0x6e4428, rail: 0x8c5a32, post: 0x5a3820, pile: 0x5e3c24, banner: '◆  GRAN PREMIO DE MUELLE NUBLADO  ◆', decor: 'puerto', palette: { top: 0x7ac85a, side: 0x8a6a54 } },
+    theme: { tunnel: 0x6a5a4a, cable: 0x3a2a1a, road: 'planks', curb: ['#f4f2ee', '#e8483c'], side: 0x6e4428, rail: 0x8c5a32, post: 0x5a3820, pile: 0x5e3c24, banner: '◆  GRAN PREMIO ALEX & GIULI  ◆', decor: 'puerto', palette: { top: 0x7ac85a, side: 0x8a6a54 } },
   },
   bosque: {
     atajo: 'llave',
@@ -1835,7 +1835,9 @@ export class Race {
       R.root.visible = true; R.body.visible = !near && !(R.inv > 0 && R.spin <= 0 && Math.sin(this.clock * 30) > 0.3); /* el nombre no parpadea con el kart */
       R.wob += dt * (8 + R.v * 0.6);
       R.kart.rotation.set(Math.sin(R.wob) * 0.008 * clamp(R.v / 10, 0, 1), R.slip * 0.9 + R.spinA, -R.slip * 0.25 - (R.drift ? R.drift * 0.08 : 0));
-      if (R.kart.userData.wheels) for (const w of R.kart.userData.wheels) { w.children[0].rotation.x += R.v * dt / 0.34; if (w.userData.front) w.rotation.y = (R.steerVis || 0) * 0.4; }
+      { const WS = R.kart.userData.spin && R.kart.userData.spin.length ? R.kart.userData.spin : R.kart.userData.wheels; /* ruedas que ruedan: al ritmo real según su radio, con tope para que a toda velocidad no parezcan girar al revés */
+        if (WS) for (const w of WS) { if (!w.parent) continue; let rw = w.userData.rw; if (!rw) { const v = w.parent.getWorldScale(new THREE.Vector3()); rw = w.userData.rw = Math.max(0.05, (w.userData.r || 0.34) * v.x); }
+          const sd = dt > 0 ? dt : 0, lim = 16 * sd, rx = w.children[0].rotation.x + Math.max(-lim, Math.min(lim, (R.v || 0) * sd / rw)); w.children[0].rotation.x = Number.isFinite(rx) ? rx % (Math.PI * 2) : 0; if (w.userData.front) w.rotation.y = (R.steerVis || 0) * 0.4; } }
       R.steerVis = (R.steerVis || 0) + ((R.drift ? R.drift : clamp(R.yawRate || 0, -1, 1)) - (R.steerVis || 0)) * damp(10, dt);
       R.yawRate = angD(R.yaw, R.prevYaw ?? R.yaw) / Math.max(dt, 1e-3) / TURN; R.prevYaw = R.yaw;
       if (R.kart.userData.wheel) R.kart.userData.wheel.rotation.z = -(R.steerVis || 0) * 0.8;

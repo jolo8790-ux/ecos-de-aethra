@@ -300,8 +300,55 @@ const HUB_FIX = { sombra: { cr: 1.16 }, nave: { f: { R: 1.2 }, cr: 1.08 } };
 export const CLASSIC_WHEELS = new Set(['oxido', 'menta']);
 const WHEEL_FIX = { oxido: { keep: 1, r: 1.16, mode: 0, k: 1.05, dx: 0.9, ti: 1.06, to: 1.62 }, menta: { keep: 1, r: 1.24, fz: 0.15, rz: 0.2, mode: 1, k: 0.95, dx: 0.9, dy: 0.13, ti: 1.06, to: 1.6 } };
 export const CLASSIC_RIMS = { cl_cromo: { c: 0xe4e9f0 }, cl_oro: { c: 0xffc232, e: 0.12 }, cl_negro: { c: 0x2a2d34 }, cl_fuego: { c: 0xff4a12, e: 0.35 }, cl_neon: { c: 0xff3ad0, e: 0.45 }, cl_rayos: { c: 0xe8ecf2, st: 2 }, cl_marca: { c: 0xd8dde4, st: 1 | 4 }, cl_pintada: { c: 0xf2ead8, st: 1 | 8, t: 0xd8282a } }; // rines del juego clásico: tiñen el rin de fábrica // r: tamaño; fz: cuánto más adelante van las ruedas delanteras (tapadas por el guardabarros, la medición las ubica atrás)
+// ---------- ruedas que giran ----------
+// cada rueda va en un pivote en su centro: el pivote dobla (ruedas de adelante) y lo de adentro gira (race.js)
+function wheelPivot(g, spin, x, y, z, obj, front, r) { const piv = new THREE.Group(); piv.position.set(x, y, z); obj.position.set(0, 0, 0); piv.add(obj); piv.userData.front = front; piv.userData.r = r; g.add(piv); spin.push(piv); return piv; }
+// llantas de fábrica: vienen fundidas con la carrocería, así que se separa la goma (la misma medida que usan las llantas del taller para taparla)
+const _fabCache = new Map();
+function unsplitFactory(kart) {
+  const fab = kart.getObjectByName('llantasFab'); if (fab) kart.remove(fab);
+  kart.traverse(m => { if (m.isMesh && m.userData.geo0) { m.geometry = m.userData.geo0; delete m.userData.geo0; } });
+}
+function splitGeo(G0, M4, hubs) {
+  const pos = G0.attributes.position; if (!pos) return null;
+  const idx = G0.index ? G0.index.array : null, nt = (idx ? idx.length : pos.count) / 3, vi = (t, k) => idx ? idx[t * 3 + k] : t * 3 + k;
+  const v = new THREE.Vector3(), own = new Int8Array(nt).fill(-1), P = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]; let any = false;
+  for (let t = 0; t < nt; t++) {
+    for (let k = 0; k < 3; k++) P[k].fromBufferAttribute(pos, vi(t, k)).applyMatrix4(M4);
+    const cx = (P[0].x + P[1].x + P[2].x) / 3, cy = (P[0].y + P[1].y + P[2].y) / 3, cz = (P[0].z + P[1].z + P[2].z) / 3;
+    for (let h = 0; h < hubs.length; h++) { const H = hubs[h], x = cx * H.sd; if (x < H.xi - 0.03 || x > H.xo + 0.06) continue;
+      const rc = H.Rt * H.cr; if (Math.hypot(cy - H.ty, cz - H.tz) >= rc) continue;
+      let far = false; for (let k = 0; k < 3; k++) if (Math.hypot(P[k].y - H.ty, P[k].z - H.tz) > rc * 1.1) far = true; if (far) continue; // triángulo grande de la carrocería que solo roza la rueda
+      own[t] = h; any = true; break; }
+  }
+  if (!any) return null;
+  const bodyIdx = []; for (let t = 0; t < nt; t++) if (own[t] < 0) bodyIdx.push(vi(t, 0), vi(t, 1), vi(t, 2));
+  const body = new THREE.BufferGeometry(); for (const [k, A] of Object.entries(G0.attributes)) body.setAttribute(k, A);
+  body.setIndex(bodyIdx); body.boundingBox = null; body.boundingSphere = null;
+  const wheels = hubs.map((H, h) => { const tri = []; for (let t = 0; t < nt; t++) if (own[t] === h) tri.push(t); if (!tri.length) return null;
+    const g = new THREE.BufferGeometry();
+    for (const [k, A] of Object.entries(G0.attributes)) { const S = Math.min(4, A.itemSize), get = ['getX', 'getY', 'getZ', 'getW'], out = new Float32Array(tri.length * 3 * S); tri.forEach((t, i) => { for (let c = 0; c < 3; c++) { const j = vi(t, c); for (let e = 0; e < S; e++) out[(i * 3 + c) * S + e] = A[get[e]](j); } }); g.setAttribute(k, new THREE.BufferAttribute(out, S, false)); } /* getX…: también desarma medidas comprimidas (enteros normalizados) e intercaladas */
+    g.applyMatrix4(M4); g.translate(-H.sd * (H.xi + H.xo) / 2, -H.ty, -H.tz); return g; });
+  return { body, wheels };
+}
+function splitFactory(kart, hubs, key, spin) {
+  kart.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(kart.matrixWorld).invert(), zmid = hubs.reduce((a, h) => a + h.tz, 0) / hubs.length;
+  const fab = new THREE.Group(); fab.name = 'llantasFab';
+  const pivs = hubs.map(H => { const wh = new THREE.Group(); return wheelPivot(fab, spin, H.sd * (H.xi + H.xo) / 2, H.ty, H.tz, wh, H.tz > zmid, H.Rt); });
+  const hk = hubs.map(H => [H.sd, H.ty, H.tz, H.Rt, H.xi, H.xo, H.cr].map(n => (+n).toFixed(3)).join(',')).join(';'), meshes = [];
+  kart.traverse(m => { if (m.isMesh && m.userData.kartBody && !m.userData.kartPart && !Array.isArray(m.material) && m.geometry && m.geometry.attributes.position && !m.geometry.morphAttributes.position) meshes.push(m); });
+  for (const m of meshes) {
+    const M4 = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld), ck = key + '|' + m.geometry.uuid + '|' + hk;
+    let S = _fabCache.get(ck); if (S === undefined) { try { S = splitGeo(m.geometry, M4, hubs); } catch (e) { S = null; } _fabCache.set(ck, S); }
+    if (!S) continue;
+    m.userData.geo0 = m.geometry; m.geometry = S.body;
+    S.wheels.forEach((wg, i) => { if (!wg) return; const me = new THREE.Mesh(wg, m.material); me.castShadow = m.castShadow; me.receiveShadow = m.receiveShadow; me.userData.kartBody = true; me.userData.kartPart = true; me.userData.fab = true; pivs[i].children[0].add(me); });
+  }
+  kart.add(fab);
+}
 export function addKartParts(kart, ids = {}, key = '') {
   if (!kart) return null; const old = kart.getObjectByName('piezas'); if (old) kart.remove(old);
+  unsplitFactory(kart); const spin = []; kart.userData.spin = spin; /* se mide siempre con la carrocería entera */
   const L = ids.llantas || 'std', Mo = ids.motor || 'std', T = ids.turbo || 'std';
 
   const need = [PART_IDS.llantas[L], PART_IDS.motor[Mo], PART_IDS.turbo[T]].filter(Boolean), missing = need.filter(id => !partClone(id));
@@ -319,9 +366,10 @@ export function addKartParts(kart, ids = {}, key = '') {
     const WL = P.wheels4 || P.wheels.flatMap(q => [1, -1].map(sd => ({ ...q, y: P.y0 + q.r, sd })));
     const HB = !WF && WL.length === 4 ? fitHubs(kart, WL.map(q => ({ sd: q.sd, y: q.y != null ? q.y : P.y0 + q.r, z: q.z, R: q.r, xo: q.x })), kid + ':g:' + key) : null; // medida real de cada rueda (centro, radio y ancho)
     if (window.__hubDbg && HB) window.__hubDbg.push({ est: WL.map(q => ({ sd: q.sd, z: q.z, R: q.r, x: q.x, xi: q.xi })), hubs: HB });
+    const zmidW = WL.reduce((q, w) => q + w.z, 0) / Math.max(1, WL.length);
     for (const [wi, w0] of WL.entries()) {
       if (WF && WF.keep) { if (VSTYLE[L]) { const zf2 = P.wheels && P.wheels[0] ? P.wheels[0].z : 0; const est = (P.wheels4 || []).slice(0, 4).map(q => { const r = q.r * (WF.r || 1); return { sd: q.sd, y: P.y0 + r, z: q.z + (Math.abs(q.z - zf2) < 0.05 ? WF.fz || 0 : WF.rz || 0), R: r, xo: q.x }; }); const hubs = fitHubs(kart, est, kid + ':' + key, false); if (window.__hubDbg) window.__hubDbg.push({ est, hubs });
-        for (const hb of hubs) { const R2 = hb.Rt * 1.045, W = Math.min(hb.xo - hb.xi + 0.04, hb.Rt * (WF.wmax || 1.15)), wv = vintageWheel(L, R2, W); wv.position.set(hb.sd * (hb.xo + 0.018 - W / 2), hb.ty, hb.tz); if (hb.sd < 0) wv.rotation.y = Math.PI; g.add(wv); } } break; } // clásicos: rueda 3D a la medida exacta de la de fábrica, envolviéndola // clásicos: la rueda viene fundida con la carrocería; se ve igual, la llanta mejora solo el manejo
+        for (const hb of hubs) { const R2 = hb.Rt * 1.045, W = Math.min(hb.xo - hb.xi + 0.04, hb.Rt * (WF.wmax || 1.15)), wv = vintageWheel(L, R2, W); if (hb.sd < 0) wv.rotation.y = Math.PI; wheelPivot(g, spin, hb.sd * (hb.xo + 0.018 - W / 2), hb.ty, hb.tz, wv, hb.tz > hubs.reduce((q, h) => q + h.tz, 0) / hubs.length, R2); } } break; } // clásicos: rueda 3D a la medida exacta de la de fábrica, envolviéndola // clásicos: la rueda viene fundida con la carrocería; se ve igual, la llanta mejora solo el manejo
       let hb = HB && HB[wi] && HB[wi].tok ? HB[wi] : null;
       const HX = HUB_FIX[kid]; if (hb && HX) { const f = wi < 2 ? HX.f : HX.r; if (f && f.R) { const R2 = hb.Rt * f.R; hb = { ...hb, ty: hb.ty + (R2 - hb.Rt), Rt: R2 }; } } /* ajustes a mano de los pocos karts con gomas raras (tacos grandes, alerón bajo) */
       const w = hb ? { ...w0, sd: hb.sd, x: hb.xo, xi: hb.xi, y: hb.ty, z: hb.tz, r: hb.Rt } : !WF ? w0 : { ...w0, r: w0.r * (WF.r || 1), y: P.y0 + w0.r * (WF.r || 1), z: w0.z + (WF.fz && Math.abs(w0.z - zf) < 0.05 ? WF.fz : 0), xi: Math.max(0.05, (w0.xi != null ? w0.xi : w0.x - 0.4) - (WF.in || 0)) }; // in: la rueda de fábrica es más ancha hacia adentro
@@ -329,9 +377,9 @@ export function addKartParts(kart, ids = {}, key = '') {
       if (m) { // gruesas, de perfil ancho, y cubriendo toda la rueda de fábrica a lo ancho (desde su cara de adentro hasta un poco por fuera)
         const out = 0.07, inner = w.xi != null ? w.xi - 0.03 : w.x - w.r, span = Math.min(w.r * (hb ? 1.0 : 2.6), Math.max(w.r * 0.95, w.x + out - inner)); // medidas reales: ancho de rueda normal, no un cilindro
         const wide = Math.max(1, Math.min(WF && WF.in ? 1 : 99, span / m.userData.dim.x)); m.scale.x *= wide; m.userData.dim.x *= wide; // estirada de más se ve como dos ruedas pegadas
-        const cx = w.x + out - m.userData.dim.x * 0.5; m.position.set(sd * cx, w.y, w.z); if (sd < 0) m.rotation.y = Math.PI; if (!window.__hideNew) g.add(m);
+        const cx = w.x + out - m.userData.dim.x * 0.5; if (sd < 0) m.rotation.y = Math.PI; if (!window.__hideNew) wheelPivot(g, spin, sd * cx, w.y, w.z, m, w.z > zmidW, m.userData.dim.y * 0.5);
         clip.push({ xin: sd * Math.min(w.xi != null ? w.xi : 9, cx - m.userData.dim.x * 0.5), y: w.y, z: w.z, r: hb ? w.r * (HX && HX.cr || 1.03) : Math.max(w.r * (WF && WF.cr || 1.04), m.userData.dim.y * 0.5)  /* medida exacta: se borra solo la goma de fábrica, no la carrocería de al lado */ }); }
-      else { const h = hubPart(L, w.r); h.position.set(sd * (w.x + 0.01), w.y, w.z); if (sd < 0) h.rotation.y = Math.PI; g.add(h); }
+      else { const h = hubPart(L, w.r); if (sd < 0) h.rotation.y = Math.PI; wheelPivot(g, spin, sd * (w.x + 0.01), w.y, w.z, h, w.z > zmidW, w.r); }
     }
     P._clip = clip.length === 4 ? clip : null;
     // ejes: una barra de metal que une cada par de llantas, y un soporte corto hasta la carrocería
@@ -344,6 +392,14 @@ export function addKartParts(kart, ids = {}, key = '') {
       }
     }
   }
+  if (L === 'std' && !window.__noFabSpin) try { // llantas de fábrica: se separan de la carrocería para que giren
+    const kid = String(key).split(':')[0], WF = WHEEL_FIX[kid] || null, HX = HUB_FIX[kid];
+    const WL = P.wheels4 || (P.wheels || []).flatMap(q => [1, -1].map(sd => ({ ...q, y: P.y0 + q.r, sd })));
+    let hubs = null;
+    if (WF && WF.keep) { const zf2 = P.wheels && P.wheels[0] ? P.wheels[0].z : 0; const est = (P.wheels4 || []).slice(0, 4).map(q => { const r = q.r * (WF.r || 1); return { sd: q.sd, y: P.y0 + r, z: q.z + (Math.abs(q.z - zf2) < 0.05 ? WF.fz || 0 : WF.rz || 0), R: r, xo: q.x }; }); if (est.length === 4) hubs = fitHubs(kart, est, kid + ':' + key, false).map(h => ({ ...h, cr: 1.045 })); }
+    else if (!WF && WL.length === 4) { const HB = fitHubs(kart, WL.map(q => ({ sd: q.sd, y: q.y != null ? q.y : P.y0 + q.r, z: q.z, R: q.r, xo: q.x })), kid + ':g:' + key); hubs = HB.map((h, i) => { if (!h.tok) return null; const f = HX && (i < 2 ? HX.f : HX.r); const Rt = f && f.R ? h.Rt * f.R : h.Rt; return { ...h, ty: h.ty + (Rt - h.Rt), Rt, cr: (HX && HX.cr) || 1.03 }; }); }
+    if (hubs) { hubs = hubs.filter(h => h && h.Rt > 0 && h.xo > h.xi); if (hubs.length >= 2) splitFactory(kart, hubs, kid + ':' + key, spin); }
+  } catch (e) { console.warn('ruedas de fábrica', e); unsplitFactory(kart); spin.length = 0; }
   const tag = (n0, slot) => { for (let i = n0; i < g.children.length; i++) g.children[i].userData.slot = g.children[i].userData.slot || slot; };
   let n0 = g.children.length;
   if (Mo !== 'std') { const m = M(PART_IDS.motor[Mo], 0.85);

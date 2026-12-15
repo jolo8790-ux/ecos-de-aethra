@@ -346,3 +346,5 @@ Cargando pilotos…	Loading drivers…
 {x} destrozado	{x} wrecked
 nunca te hicieron chatarra	you never got scrapped
 +{x} Monedas	+{x} Coins
+◆  GRAN PREMIO ALEX & GIULI  ◆	◆  ALEX & GIULI GRAND PRIX  ◆
+GRAN PREMIO ALEX & GIULI	ALEX & GIULI GRAND PRIX

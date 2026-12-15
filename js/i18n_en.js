@@ -814,8 +814,6 @@ export const EXACT = {
 "Gran Premio de Muelle Nublado": "Cloud Docks Grand Prix",
 "Muelle Nublado": "Cloud Docks",
 "Muelles de tablones sobre el mar de nubes, con el faro y una subida al muelle alto.": "Plank docks over the sea of clouds, with the lighthouse and a climb to the high pier.",
-"◆ GRAN PREMIO DE MUELLE NUBLADO ◆": "◆ CLOUD DOCKS GRAND PRIX ◆",
-"GRAN PREMIO DE MUELLE NUBLADO ◆": "CLOUD DOCKS GRAND PRIX ◆",
 "Circuito de los Árboles Gigantes": "Giant Trees Circuit",
 "Árboles Gigantes": "Giant Trees",
 "Ramas gigantes entre árboles colosales, subidas, bajadas y curvas cerradas entre hongos.": "Giant branches between colossal trees, climbs, drops and tight turns among mushrooms.",
@@ -1820,7 +1818,9 @@ export const EXACT = {
 "¡Perfecto! Ahora, a ganar la carrera": "Perfect! Now go win the race",
 "Chat en carreras con amigos": "Chat in races with friends",
 "Cargando pilotos…": "Loading drivers…",
-"nunca te hicieron chatarra": "you never got scrapped"
+"nunca te hicieron chatarra": "you never got scrapped",
+"◆  GRAN PREMIO ALEX & GIULI  ◆": "◆  ALEX & GIULI GRAND PRIX  ◆",
+"GRAN PREMIO ALEX & GIULI": "ALEX & GIULI GRAND PRIX"
 };
 export const TPL = [
 [
