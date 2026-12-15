@@ -35,9 +35,13 @@ export const portal = {
   chatOff() { try { return !!(onCrazy && CG() && CG().game.settings && CG().game.settings.disableChat); } catch (e) { return false; } },
   // multijugador de CrazyGames: enlace y botón de invitar a la sala, entrar por invitación y «multijugador al instante»
   inviteLink(code) { try { return onCrazy && sdk ? CG().game.inviteLink({ roomId: code }) : null; } catch (e) { return null; } },
-  showInvite(code) { try { if (onCrazy && sdk) CG().game.showInviteButton({ roomId: code }); } catch (e) {} },
-  hideInvite() { try { if (onCrazy && sdk) CG().game.hideInviteButton(); } catch (e) {} },
-  inviteRoom() { try { return onCrazy && sdk ? CG().game.getInviteParam('roomId') || '' : ''; } catch (e) { return ''; } },
+  // estado de la sala para CrazyGames (reemplaza al viejo botón de invitar): en qué sala está, si se puede unir gente y con qué datos se invita
+  showInvite(code) { try { if (onCrazy && sdk) { const G = CG().game; G.updateRoom({ roomId: code, isJoinable: true, inviteParams: { roomId: code } }); G.inviteLink({ roomId: code }); } } catch (e) {} },
+  roomJoinable(on) { try { if (onCrazy && sdk) CG().game.updateRoom({ isJoinable: !!on }); } catch (e) {} },
+  hideInvite() { try { if (onCrazy && sdk) CG().game.leftRoom(); } catch (e) {} },
+  // invitación aceptada con el juego ya abierto
+  onJoinRoom(fn) { try { if (onCrazy && sdk) CG().game.addJoinRoomListener(p => { try { fn(p && (p.roomId || p.roomName) || ''); } catch (e) {} }); } catch (e) {} },
+  inviteRoom() { try { return onCrazy && sdk ? CG().game.getInviteParam('roomId') || CG().game.getInviteParam('roomName') || '' : ''; } catch (e) { return ''; } },
   instantMP() { try { return !!(onCrazy && sdk && CG().game.isInstantMultiplayer); } catch (e) { return false; } },
   ready() { return ready || Promise.resolve(); },
   // carga el SDK (no bloquea el juego si falla o si hay bloqueador de anuncios)

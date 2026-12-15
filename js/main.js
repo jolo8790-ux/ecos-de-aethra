@@ -4392,7 +4392,7 @@ function lobbyStart() {
   lobbyGo(N.me, ev);
 }
 async function lobbyGo(from, ev) {
-  const N = lobby.net; if (!N || lobby.goEp === ev.ep) return;
+  const N = lobby.net; if (!N || lobby.goEp === ev.ep) return; portal.roomJoinable(false); /* empezó la carrera: la sala ya no recibe gente */
   if (race.active) { if (!(race.me && race.me.done) && race.phase !== 'end' && race.phase !== 'podium') return; leaveRace(true); } /* seguía viendo el final de la carrera anterior: se sale y entra a la nueva */
   lobby.goEp = ev.ep;
   // la salida la da el anfitrión; se acepta de cualquiera de la sala (si dos teléfonos no coinciden en quién es el anfitrión, nadie se queda afuera)
@@ -4555,7 +4555,7 @@ function closeLobby() { portal.hideInvite(); setSala(null); clearInterval(lobby.
 $('bLobbyLeave').onclick = () => { closeLobby(); $('raceMenu').classList.remove('hidden'); refreshRaceMenu(); };
 function backToLobby() { // después de una carrera en línea
   const keep = lobby.net; leaveRace(true);
-  if (!keep) return;
+  if (!keep) return; portal.roomJoinable(true);
   if (raceUI.from === 'pause') { pause(); }
   showLobby();
 }
@@ -4684,6 +4684,9 @@ if (portal.name) { const charsP = new Promise(res => { const t = setInterval(() 
   Promise.all([portal.ready(), charsP]).then(() => { try {
     const r = cleanCode(portal.inviteRoom());
     if (r.length >= 3) portalJoin(r); else if (portal.instantMP()) portalJoin(randomCode());
+    portal.onJoinRoom(code => { const c = cleanCode(code); if (c.length < 3 || (lobby.net && raceUI.code === c)) return; /* invitación aceptada con el juego abierto: se deja lo que estaba y se entra a esa sala */
+      if (state === 'derby' || state === 'arena') { toast(LANG === 'es' ? `Te invitaron a la sala ${c}: termina la ronda y vuelve a abrir la invitación` : `You were invited to room ${c}: finish the round and open the invite again`); return; }
+      if (lobby.net) closeLobby(); if (race.active) leaveRace(true); portalJoin(c); });
   } catch (e) { console.warn('invitación', e); } }); }
 for (const G of [race, derby]) { const st = G.start.bind(G); G.start = o => { if (!portal.name || (o && (o.online || o.net))) return st(o); portal.breakThen(() => st(o)); }; }
 // Ajustes desde la portada y el menú (sin entrar a una carrera)
