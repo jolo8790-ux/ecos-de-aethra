@@ -4243,6 +4243,7 @@ async function openLobby() {
   $('bRaceGo').disabled = false; $('bTitleJoin').disabled = false; say('');
   if (!net) { say('No se pudo abrir la sala. Prueba otra vez.'); return; }
   lobby.kind = net.kind;
+  portal.showInvite(code); /* botón «Invitar» de CrazyGames mientras estás en la sala */
   lobby.net = net; lobby.jt = Date.now(); lobby.log = []; $('lobbyLog').innerHTML = ''; { const off = !!(window.__chatOn && !window.__chatOn()); const r = $('lobbyInput') && $('lobbyInput').parentElement; if (r) r.style.display = off ? 'none' : ''; } setSala(code); // los amigos ven en qué sala estás
   net.onEvent((from, ev) => { if (ev && ev.t === 'go') lobbyGo(from, ev); else if (ev && ev.t === 'goReq') { if (!race.active && lobbyHostId() === net.me) { const p = net.peers().find(x => x.id === from); lobbyChat('', `${(p && p.pres && p.pres.n) || 'Alguien'} dio la salida`, true); lobbyStart(); } } else if (race.active) race.onNet(from, ev); });
   net.onChat((from, text) => { const p = net.peers().find(x => x.id === from); const nm = (p && p.pres && p.pres.n) || 'Alguien'; if (race.active && race.net) race._chatAdd(nm, '#9fe3ff', text); else lobbyChat(nm, text); });
@@ -4325,7 +4326,7 @@ function lobbyTick() {
     : lobby.kind === 'room' ? '⚠ Estás conectado por la sala interna de Claude: solo te verán quienes también abran el juego desde Claude. Para jugar seguro, abran los dos el enlace de «Invitar».' : '';
   W.classList.remove('hidden'); W.classList.toggle('warn', !!netWarn);
   const cpuFill = Math.max(0, total - humans), cnt = leftS != null ? `<b class="lobCount">${leftS}</b>` : '';
-  setH(W, (netWarn ? netWarn + '<br>' : '') + `⏳ <b>Esperando a los demás…</b> ${cnt ? `El semáforo arranca solo en ${cnt} s.` : ''} <b>${humans}/${total}</b> ${humans === 1 ? 'jugador' : 'jugadores'}${cpuFill ? ` · la CPU completa ${cpuFill === 1 ? 'el lugar que falte' : `los ${cpuFill} lugares que falten`}` : ' · ¡sala llena!'}.<br><small>Invita con «👥 Invitar amigos» o pásales el código <b>${raceUI.code}</b>.</small>`);
+  setH(W, (netWarn ? netWarn + '<br>' : '') + `⏳ <b>Esperando a los demás…</b> ${cnt ? (LANG === 'es' ? `El semáforo arranca solo en ${cnt} s.` : `The lights start on their own in ${cnt} s.`) : ''} <b>${humans}/${total}</b> ${humans === 1 ? 'jugador' : 'jugadores'}${cpuFill ? ` · la CPU completa ${cpuFill === 1 ? 'el lugar que falte' : `los ${cpuFill} lugares que falten`}` : ' · ¡sala llena!'}.<br><small>${portal.name ? (LANG === 'es' ? `Invita con «📨 Invitar» o pásales el código <b>${raceUI.code}</b>.` : `Invite with «📨 Invite» or give them the code <b>${raceUI.code}</b>.`) : `Invita con «👥 Invitar amigos» o pásales el código <b>${raceUI.code}</b>.`}</small>`);
   { const t = '🏁 ¡Empezar ya!'; if ($('bLobbyGo')._t !== t) { $('bLobbyGo')._t = t; $('bLobbyGo').textContent = t; } }
   $('bLobbyGo').classList.toggle('alt', alone);
   const bettors = ps.filter(p => { const b = p.me ? myBet : p.pres && p.pres.bet; return b && TROPHIES.some(t => t.id === b.k); });
@@ -4415,7 +4416,11 @@ async function lobbyGo(from, ev) {
 const PUBLIC_URL = 'https://kart-destruction.rocketrip-jolo8790.workers.dev/';
 const inviteLink = code => PUBLIC_URL + '?sala=' + encodeURIComponent(code);
 $('bLobbyInvite').onclick = async () => {
-  if (portal.name) { // dentro de un portal no se comparten enlaces hacia afuera: solo el código de la sala
+  if (portal.name) { // dentro de un portal no se comparten enlaces hacia afuera: el enlace de invitación del propio portal (CrazyGames) o solo el código
+    const pl = portal.inviteLink(raceUI.code);
+    if (pl) { const t2 = `¡Corre conmigo en Kart Destruction! Sala ${raceUI.code}`;
+      try { if (navigator.share) { await navigator.share({ title: 'Kart Destruction', text: t2, url: pl }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+      try { await navigator.clipboard.writeText(pl); toast('Enlace copiado: pásaselo a tus amigos'); } catch (e) { toast(pl); } return; }
     const text = `¡Corre conmigo en Kart Destruction! Busca el juego y entra a la sala ${raceUI.code}`;
     try { if (navigator.share) { await navigator.share({ title: 'Kart Destruction', text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(text); toast('Código copiado: pásaselo a tus amigos'); } catch (e) { toast(text); } return;
@@ -4546,7 +4551,7 @@ async function openGeneral() {
 $('bGenClose').onclick = () => { audio.play('uiBack'); $('genPanel').classList.add('hidden'); };
 for (const b of document.querySelectorAll('#genTabs .tab')) b.onclick = () => { genTab = b.dataset.g; for (const x of document.querySelectorAll('#genTabs .tab')) x.classList.toggle('sel', x === b); genRender(); };
 $('bRaceGen').onclick = () => { if (save) syncCuenta().finally(openGeneral); else openGeneral(); };
-function closeLobby() { setSala(null); clearInterval(lobby.timer); if (lobby.net) { try { lobby.net.close(); } catch (e) {} } lobby.net = null; lobby.known = null; $('raceLobby').classList.add('hidden'); }
+function closeLobby() { portal.hideInvite(); setSala(null); clearInterval(lobby.timer); if (lobby.net) { try { lobby.net.close(); } catch (e) {} } lobby.net = null; lobby.known = null; $('raceLobby').classList.add('hidden'); }
 $('bLobbyLeave').onclick = () => { closeLobby(); $('raceMenu').classList.remove('hidden'); refreshRaceMenu(); };
 function backToLobby() { // después de una carrera en línea
   const keep = lobby.net; leaveRace(true);
@@ -4666,6 +4671,19 @@ if (window.__kdNoSave) setTimeout(() => { toast('⚠ Este navegador no deja guar
 // portal (Poki): pausa publicitaria antes de cada carrera o ronda contra la CPU (en línea no: el semáforo es para todos)
 portal.init({ mute: on => { if (on) { audio.volume = 0; music.setVolume(0); } else applySettings(); } }).then(() => { // CrazyGames dice qué equipo es: controles táctiles solo en teléfonos y tabletas
   const dv = portal.device(); if (!dv) return; input.isTouch = dv !== 'desktop'; document.body.classList.toggle('touch', input.isTouch); }).catch(() => {});
+// CrazyGames: si entraste con un enlace de invitación vas directo a esa sala; si llegaste desde su página de multijugador («al instante»), se abre una sala privada nueva
+function portalJoin(code) {
+  audio.unlock(); music.init(); pendingJoin = code;
+  if (!loadSave()) { const first = listSaves()[0]; if (first) { setSlot(first.n); applySlotLook && applySlotLook(); } }
+  if (!loadSave()) { const slot = freeSlot() || 1, nm = (LANG === 'es' ? 'Piloto ' : 'Driver ') + (1000 + Math.floor(Math.random() * 9000));
+    const sv = newSave({ name: nm, difficulty: 'normal', custom: settings.custom || null }); storeOf(sv); sv.logros = { got: {}, n: {} }; sv.menuProg = 1; setSlot(slot); writeSlot(slot, sv); refreshTitle(); }
+  titlePanel(null); joinRoom();
+}
+if (portal.name) { const charsP = new Promise(res => { const t = setInterval(() => { if (charsReady) { clearInterval(t); res(); } }, 200); });
+  Promise.all([portal.ready(), charsP]).then(() => { try {
+    const r = cleanCode(portal.inviteRoom());
+    if (r.length >= 3) portalJoin(r); else if (portal.instantMP()) portalJoin(randomCode());
+  } catch (e) { console.warn('invitación', e); } }); }
 for (const G of [race, derby]) { const st = G.start.bind(G); G.start = o => { if (!portal.name || (o && (o.online || o.net))) return st(o); portal.breakThen(() => st(o)); }; }
 // Ajustes desde la portada y el menú (sin entrar a una carrera)
 let kdSetFrom = null;

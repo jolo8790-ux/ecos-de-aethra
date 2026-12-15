@@ -32,6 +32,13 @@ export const portal = {
   device() { try { return onCrazy && CG() ? String(((CG().user.systemInfo || {}).device || {}).type || '') : ''; } catch (e) { return ''; } },
   // el jugador (o CrazyGames) apagó el chat
   chatOff() { try { return !!(onCrazy && CG() && CG().game.settings && CG().game.settings.disableChat); } catch (e) { return false; } },
+  // multijugador de CrazyGames: enlace y botón de invitar a la sala, entrar por invitación y «multijugador al instante»
+  inviteLink(code) { try { return onCrazy && sdk ? CG().game.inviteLink({ roomId: code }) : null; } catch (e) { return null; } },
+  showInvite(code) { try { if (onCrazy && sdk) CG().game.showInviteButton({ roomId: code }); } catch (e) {} },
+  hideInvite() { try { if (onCrazy && sdk) CG().game.hideInviteButton(); } catch (e) {} },
+  inviteRoom() { try { return onCrazy && sdk ? CG().game.getInviteParam('roomId') || '' : ''; } catch (e) { return ''; } },
+  instantMP() { try { return !!(onCrazy && sdk && CG().game.isInstantMultiplayer); } catch (e) { return false; } },
+  ready() { return ready || Promise.resolve(); },
   // carga el SDK (no bloquea el juego si falla o si hay bloqueador de anuncios)
   init(hooks) {
     mute = hooks && hooks.mute; // mute(true|false): silencia/recupera el sonido del juego durante el anuncio

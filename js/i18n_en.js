@@ -1820,7 +1820,8 @@ export const EXACT = {
 "Cargando pilotos…": "Loading drivers…",
 "nunca te hicieron chatarra": "you never got scrapped",
 "◆  GRAN PREMIO ALEX & GIULI  ◆": "◆  ALEX & GIULI GRAND PRIX  ◆",
-"GRAN PREMIO ALEX & GIULI": "ALEX & GIULI GRAND PRIX"
+"GRAN PREMIO ALEX & GIULI": "ALEX & GIULI GRAND PRIX",
+"Enlace copiado: pásaselo a tus amigos": "Link copied: send it to your friends"
 };
 export const TPL = [
 [
