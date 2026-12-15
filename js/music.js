@@ -63,27 +63,34 @@ export class Music {
     if (this.wantedAmb) { const w = this.wantedAmb; this.wantedAmb = null; this.ambient(w); }
     return true;
   }
-  // fuera de la vista: se pausan todas las canciones grabadas y se suspende el audio (también los efectos)
+  // fuera de la vista: se suspende el audio del juego (música y efectos) y se cortan las canciones que se estaban apagando
   sleep() {
     this.asleep = true;
-    for (const f of Object.values(this.files || {})) { clearTimeout(f.pauseT); try { f.el.pause(); } catch (e) {} }
-    for (const s of this._fading || []) try { s.out.disconnect(); } catch (e) {} this._fading = [];
+    for (const x of this._fading || []) this._kill(x); this._fading = [];
     try { for (const v of document.querySelectorAll('video')) v.pause(); } catch (e) {}
     try { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend(); } catch (e) {}
     try { if (navigator.mediaSession) navigator.mediaSession.playbackState = 'none'; } catch (e) {}
   }
   wake() { if (document.hidden) return; this.asleep = false; this.resume(); }
-  // solo puede sonar la canción actual: cualquier otra grabada que haya quedado sonando se calla
-  _onlyCurrent() {
-    const cur = this.song && !this.song.stopping && this.song.file;
-    for (const f of Object.values(this.files || {})) if (f !== cur && !f.el.paused && !f.fading) { clearTimeout(f.pauseT); try { f.el.pause(); } catch (e) {} }
-  }
-  // al volver de segundo plano el iPhone deja el audio «interrumpido» y pausa la canción grabada: se reanuda
+  _kill(x) { try { if (x.src) { x.src.stop(); x.src.disconnect(); } } catch (e) {} try { x.out.disconnect(); } catch (e) {} x.src = null; }
+  // al volver de segundo plano el iPhone deja el audio «interrumpido»: se reanuda (las canciones siguen donde estaban)
   resume() {
-    if (document.hidden || this.asleep && document.visibilityState !== 'visible') return;
-    this._onlyCurrent();
+    if (document.hidden) return;
     try { const c = this.ctx; if (c && c.state !== 'running') c.resume().catch(() => {}); } catch (e) {}
-    try { const s = this.song; if (s && s.file && !s.stopping && s.file.el.paused) { const p = s.file.el.play(); if (p && p.catch) p.catch(() => {}); } } catch (e) {}
+  }
+  // canción grabada: se baja una vez y se decodifica a una calidad liviana; suena con el mismo motor que los efectos
+  // (nada de reproductor del navegador: así el iPhone y Android no la toman como «música en reproducción» y se calla al salir)
+  _buf(name) {
+    this.bufs = this.bufs || {}; if (this.bufs[name]) return this.bufs[name];
+    const F = FILE_SONGS[name], c = this.ctx;
+    const dec = ab => new Promise((res, rej) => { // a 32 kHz: menos de la mitad de memoria y suena igual de fondo
+      let oc = null; try { const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; oc = OAC ? new OAC(2, 1, 32000) : null; } catch (e) { oc = null; }
+      const d = oc || c, p = d.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); });
+    return this.bufs[name] = fetch(F.url).then(r => r.arrayBuffer()).then(dec).catch(e => { delete this.bufs[name]; throw e; });
+  }
+  _dropBufs() { // solo se guardan en memoria la canción que suena y la que se está apagando
+    const keep = new Set([this.song && this.song.name, ...(this._fading || []).map(x => x.name)]);
+    for (const n of Object.keys(this.bufs || {})) if (!keep.has(n)) delete this.bufs[n];
   }
   setVolume(v) { this.musicVol = v; this._applyVol(); }
   duck(k) { this.duckK = k; this._applyVol(); }
@@ -101,15 +108,15 @@ export class Music {
     if (this.song && this.song.name === name && !this.song.stopping) return;
     const old = this.song;
     if (old) this._stopSong(old, fade);
-    if (FILE_SONGS[name]) { // canción grabada (tema principal hecho con Artlist), pasa por el mismo bus de música
+    if (FILE_SONGS[name]) { // canción grabada (tema hecho con Artlist), pasa por el mismo bus de música
       const c = this.ctx, F = FILE_SONGS[name];
-      this.files = this.files || {};
-      let f = this.files[name];
-      if (!f) { const el = new Audio(F.url); el.loop = true; el.preload = 'auto'; const src = c.createMediaElementSource(el); f = this.files[name] = { el, src }; }
-      const out = c.createGain(); out.gain.value = 0.0001; f.src.disconnect(); f.src.connect(out); out.connect(this.musicBus);
-      out.gain.setTargetAtTime(F.vol, c.currentTime + (old ? fade * 0.4 : 0), fade / 3);
-      clearTimeout(f.pauseT); f.fading = false; this.song = { name, S: { vol: F.vol }, out, file: f, stopping: false }; this._onlyCurrent();
-      if (!document.hidden) { const p = f.el.play(); if (p && p.catch) p.catch(() => {}); }
+      const out = c.createGain(); out.gain.value = 0.0001; out.connect(this.musicBus);
+      const song = this.song = { name, S: { vol: F.vol }, out, file: true, src: null, stopping: false };
+      this._buf(name).then(buf => {
+        if (this.song !== song || song.stopping) return;
+        const src = c.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(out); src.start(); song.src = src;
+        out.gain.setTargetAtTime(F.vol, c.currentTime + (old ? fade * 0.4 : 0), fade / 3); this._dropBufs();
+      }).catch(() => {});
       return;
     }
     if (!name || !SONGS[name]) { this.song = null; return; }
@@ -122,9 +129,9 @@ export class Music {
   _stopSong(s, fade) {
     s.stopping = true; const t = this.ctx.currentTime;
     s.out.gain.cancelScheduledValues(t); s.out.gain.setTargetAtTime(0.0001, t, fade / 4);
-    if (s.file) { const f = s.file, done = () => { f.fading = false; if (!(this.song && this.song.file === f && !this.song.stopping)) f.el.pause(); try { s.out.disconnect(); } catch (e) {} };
-      if (document.hidden) { done(); return; } f.fading = true; (this._fading = this._fading || []).push(s);
-      f.pauseT = setTimeout(done, fade * 1000 + 600); f.fadeEnd = performance.now() + fade * 1000 + 900; return; }
+    if (s.file) { if (document.hidden || !s.src) { this._kill(s); return; }
+      (this._fading = this._fading || []).push(s); try { s.src.stop(t + fade * 1.2 + 0.3); } catch (e) {} // se corta sola en el reloj del audio (sin temporizadores)
+      setTimeout(() => { this._kill(s); this._fading = (this._fading || []).filter(x => x !== s); this._dropBufs(); }, fade * 1000 + 900); return; }
     setTimeout(() => s.out.disconnect(), fade * 1000 + 600);
   }
   // fanfarria corta; la canción de fondo baja mientras suena
@@ -147,7 +154,6 @@ export class Music {
   // 0 = calma, 1 = combate: añade tambores grandes, platillos y metales graves a cualquier canción
   setIntensity(v) { this.intensityTarget = Math.max(0, Math.min(1, v)); }
   _tick() {
-    if (this.files && performance.now() - (this._tk || 0) > 300) { this._tk = performance.now(); const now = performance.now(), cur = this.song && !this.song.stopping && this.song.file; for (const f of Object.values(this.files)) if (f.fading && now > (f.fadeEnd || 0)) { f.fading = false; if (f !== cur) try { f.el.pause(); } catch (e) {} } this._onlyCurrent(); } // red de seguridad: nunca dos canciones grabadas a la vez
     const c = this.ctx; if (!c) return;
     const it = this.intensityTarget; this.intensity += (it - this.intensity) * (it > this.intensity ? 0.08 : 0.012);
     const s = this.song;
