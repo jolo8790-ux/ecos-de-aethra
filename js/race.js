@@ -9,7 +9,7 @@ import { santaHat } from './navidad.js';
 import { raceXP } from './nivel.js';
 import { skyEnv, shineKart, unshine, SkidMarks, TireSmoke, Sparks, makeFlare, isDay, glowTex, speedLines } from './gfx.js';
 import { HD } from './hd.js';
-import { createCharacter, recolor, blinkTick } from './characters.js';
+import { createCharacter, recolor, blinkTick, lookReady } from './characters.js';
 import { HEROES, heroById, heroLook, heroUnlocked } from './heroes.js';
 import { prop, hasProp } from './props.js';
 import { addKartParts, reclipKart } from './kartparts.js';
@@ -1204,6 +1204,7 @@ export class Race {
     const G0 = garageOf(sv), myDriver = G0.driver || 'hero';
     const pool = DRIVERS.filter(d => d.id !== 'hero' && !String(d.lock || '').startsWith('ev_') && d.id !== myDriver && !(myDriver === 'hero' && d.look === mine)).map(d => d.id).sort(() => Math.random() - 0.5);
     for (const id of ['robot', 'perro', 'gato']) { const i = pool.indexOf(id); if (i > 0) { pool.splice(i, 1); pool.unshift(id); } } // Kart Destruction: el gato, el perro y el robot siempre corren
+    { const lib = this.ctx.charLib && this.ctx.charLib(); if (lib) { const R = new Map(pool.map(id => [id, lookReady(lib, driverLook(sv, id)) ? 1 : 0])); pool.sort((a, b) => R.get(b) - R.get(a)); } } // rivales con su modelo ya bajado (nunca el muñeco viejo de reemplazo)
     const level = LEVEL[sv.difficulty || 'normal'] || LEVEL.normal;
     const duel = opts.duel || null, n = duel ? 1 : clamp(opts.rivals ?? 5, 1, 7);
     this.racers = [];

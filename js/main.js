@@ -20,7 +20,7 @@ import { DESAFIOS, medalFor, BASE_DESAFIOS } from './zones/desafios.js';
 let challenge = null;
 const writeSave = s => challenge ? true : writeSaveRaw(s);
 import { FX } from './fx.js';
-import { loadCharacterLibrary, addHDChars, createCharacter, blinkTick, customLook, CUSTOM, DEFAULT_CUSTOM, auraOf } from './characters.js';
+import { loadCharacterLibrary, addHDChars, lookReady, waitLooks, createCharacter, blinkTick, customLook, CUSTOM, DEFAULT_CUSTOM, auraOf } from './characters.js';
 import { loadProps } from './props.js';
 import { Race, TRACKS, RACE_LAPS, driverLook, recKey, trackSvg, makeKart, seatDriver, rigWheel, poseDriver } from './race.js';
 import { decalTex } from './derbyfx.js';
@@ -3667,7 +3667,7 @@ function buildTaller() {
   const VC = own ? kartCfg(sv, V.id) : null; // cada kart se ve con SUS piezas y SU pintura
   const TL = tallUI.tryLook; if (showroom) showroom.alwaysFlame = tallUI.tab === 'estela';
   if (showroom) showroom.show(V.id, (TL && TL.k === 'paint' ? colorOf(PAINTS)(TL.id) : VC ? colorOf(PAINTS)(VC.paint) : null) ?? V.tint ?? null, TL && TL.k === 'trail' ? colorOf(TRAILS)(TL.id) : mine ? colorOf(TRAILS)(G.trail) : 0xffa040,
-    { loading: !ready, locked: secretLocked, lib: charLib, look: driverLook(sv, D.id), lookKey: D.id, lockedDriver: !driverOk(sv, D) && !D.gems, parts: tallUI.tryPart ? { ...(VC ? VC.parts : {}), [tallUI.tryPart.cat]: tallUI.tryPart.id } : (VC ? VC.parts : null) });
+    { loading: !ready, locked: secretLocked, lib: lookReady(charLib, driverLook(sv, D.id)) ? charLib : null, look: driverLook(sv, D.id), lookKey: D.id + (lookReady(charLib, driverLook(sv, D.id)) ? '' : ':esperando'), /* el piloto aparece cuando baja su modelo (nunca el de reemplazo) */ lockedDriver: !driverOk(sv, D) && !D.gems, parts: tallUI.tryPart ? { ...(VC ? VC.parts : {}), [tallUI.tryPart.cat]: tallUI.tryPart.id } : (VC ? VC.parts : null) });
   const tabs = [['karts', '🏎', 'Karts'], ['mejoras', '⚙', 'Mejoras'], ['piezas', '🛞', 'Piezas'], ['pintura', '🎨', 'Pintura'], ['estela', '🔥', 'Estela'], ['pilotos', '🧑‍✈️', 'Pilotos']];
   $('tallTabs').innerHTML = tabs.map(([id, ic, n]) => `<button class="${tallUI.tab === id ? 'sel' : ''}" data-t="${id}"><b>${ic}</b><small>${n}</small></button>`).join('');
   $('tallTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tallNotice(b.dataset.t); tallUI.tab = b.dataset.t; tallUI.driverView = null; tallUI.tryPart = tallUI.tryUp = tallUI.trySty = tallUI.tryLook = tallUI.tryUpK = tallUI.confirmKart = null; audio.play('uiMove'); buildTaller(); });
@@ -4210,6 +4210,7 @@ $('bRaceGo').onclick = async () => {
   const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
   if (raceUI.mode === 'derby') { $('bRaceGo').textContent = 'Preparando piezas…'; await withTimeout(preloadParts(DERBY_PARTS), 6000); }
   else { const G = garageOf(save), pp = G.parts || {}; $('bRaceGo').textContent = 'Cargando piezas…'; await withTimeout(preloadParts([PART_IDS.llantas[pp.llantas], PART_IDS.motor[pp.motor], PART_IDS.turbo[pp.turbo]]), 6000); }
+  if (charLib && charLib.hdP) { const need = [driverLook(save, garageOf(save).driver || 'gato'), 'gato', 'perro', 'robot']; if (!need.every(l => lookReady(charLib, l))) { $('bRaceGo').textContent = 'Cargando pilotos…'; await waitLooks(charLib, need, 15000); } } // solo los pilotos de esta carrera (los demás siguen bajando de fondo)
   $('bRaceGo').textContent = 'Cargando karts…'; await Promise.all([loadKartNow(raceUI.trial || garageOf(save).kart), loadPropIds([...new Set(['gatuno', 'cohete', 'tuerca', 'raiz', ...HOTROD_IDS])].map(k => kartById(k).model)).catch(() => {})]); loadKarts(); $('bRaceGo').textContent = '¡A correr!';
   if (state === 'pause') writeSave(save);
   document.body.classList.add('racing', 'starting'); $('raceMenu').classList.add('hidden'); showOverlay(null); // mientras carga la partida no asoman los botones de la aventura
@@ -4651,7 +4652,7 @@ function kdFirstRun() {
 }
 // Kart Destruction: START abre el menú de carreras/destrucción; al terminar una carrera se vuelve a ese menú
 function kdMenu() { titlePanel(null); quickMode(raceUI.mode === 'derby' ? 'derby' : 'race'); }
-$('bKdStart').onclick = () => { audio.unlock(); music.init(); music.play('title'); kdMenu(); if (charLib) addHDChars(charLib).catch(() => {}); /* pilotos HD: se bajan ya con el menú abierto */ };
+$('bKdStart').onclick = () => { audio.unlock(); music.init(); music.play('title'); kdMenu(); if (charLib) { (charLib.onHD = charLib.onHD || []).push(() => { if (!$('taller').classList.contains('hidden') && showroom) { showroom.key = ''; buildTaller(); } }); addHDChars(charLib).catch(() => {}); } /* pilotos HD: se bajan ya con el menú abierto */ };
 $('bSetLogin').onclick = () => { const f = kdSetFrom; $('bSettingsBack').click(); if (f === 'raceMenu') $('bRaceBack').click(); openLogin(); };
 $('sName').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); }; $('sName').onkeyup = e => e.stopPropagation();
 $('sName').onchange = () => { const sv = save || loadSave(), el = $('sName'), msg = $('sNameMsg'), nm = el.value.trim().replace(/\s+/g, ' ').slice(0, 16);

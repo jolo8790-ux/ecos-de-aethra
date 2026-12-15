@@ -30,8 +30,20 @@ export async function loadCharacterLibrary(onProgress, opts) {
 }
 
 // personajes HD (más pesados): se pueden bajar después, con el juego ya andando (Kart Destruction)
-export async function addHDChars(lib) {
-  if (!HD.on || lib.hdDone) return; lib.hdDone = true;
+export function addHDChars(lib) { // la misma promesa para todos: el taller y la carrera esperan a que lleguen los pilotos
+  if (!HD.on) return Promise.resolve(); if (lib.hdP) return lib.hdP;
+  return lib.hdP = _addHD(lib);
+}
+// ¿el piloto todavía no bajó? (los modelos del juego viejo no deben verse en su lugar)
+const HD_REPL = new Set(HD_CHARS.map(c => c.replaces));
+export function lookReady(lib, look) { const L = typeof look === 'object' ? look : LOOKS[look]; if (!L || !HD.on || !lib) return true; const m = L.model; if (HD_REPL.has(m)) return !!(lib.swap && lib.swap[m] && lib.models[lib.swap[m]]); return !L.fallback || !!lib.models[m]; }
+// espera a que bajen estos pilotos (o se rinde a los ms indicados)
+export function waitLooks(lib, looks, ms = 15000) {
+  if (!lib || !HD.on) return Promise.resolve(); const ok = () => looks.every(l => lookReady(lib, l)); if (ok()) return Promise.resolve();
+  return new Promise(res => { const t = setTimeout(res, ms); (lib.onModel = lib.onModel || []).push(() => { if (ok()) { clearTimeout(t); res(); } }); if (lib.hdP) lib.hdP.then(() => { clearTimeout(t); res(); }); });
+}
+async function _addHD(lib) {
+  lib.hdDone = true;
   const loader = new GLTFLoader();
   setSkeletonClone(SkeletonUtils.clone);
   for (const C of [...HD_CHARS].sort((a, b) => !!b.F - !!a.F)) { // primero los pilotos de Kart Destruction
@@ -40,6 +52,7 @@ export async function addHDChars(lib) {
       if (LOW_MEM) shrinkTextures(g.scene, 1024);
       const m = rigGenerated(g.scene, lib.models[C.rig || C.replaces] || lib.models.lia, C.id === 'heroina' ? 'Heroina' : C.id, C.F);
       lib.models[C.id] = m; lib.genClips[C.id] = genClips(lib.clips, m.userData.hipsY); lib.swap[C.replaces] = C.id;
+      for (const f of lib.onModel || []) try { f(C.id); } catch (e) {} for (const f of lib.onHD || []) try { f(C.id); } catch (e) {} // el taller y la carrera se enteran de cada piloto que llega
     } catch (e) { console.warn('personaje HD', C.id, e); }
   }
 }
