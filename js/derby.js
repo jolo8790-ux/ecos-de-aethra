@@ -26,6 +26,24 @@ const httpURL = p => SERVER.replace(/^wss:/, 'https:').replace(/^ws:/, 'http:') 
 const GLB = {}; let glbLoading = null;
 let glbDone = false;
 export const loadVehicleModelsDone = () => glbDone;
+// para pruebas: foto de costado de un vehículo (sin el juego encima)
+if (!window.__POKI_BUILD && !window.__CG_BUILD) window.__vehShot = (id, W = 900, H = 500, side = 1) => {
+  const o = GLB[id]; if (!o) return null; const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x555555, 2.2)); const c = o.clone(true); sc.add(c); c.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(c), sz = bb.getSize(new THREE.Vector3()), ctr = bb.getCenter(new THREE.Vector3()), hw = Math.max(sz.z / 2, sz.y / 2 * W / H) * 1.05;
+  const cam = new THREE.OrthographicCamera(-hw, hw, hw * H / W, -hw * H / W, 0.01, 100); cam.position.set(ctr.x + side * 20, ctr.y, ctr.z); cam.lookAt(ctr); cam.updateProjectionMatrix();
+  const R = new THREE.WebGLRenderer({ preserveDrawingBuffer: true, antialias: true }); R.setSize(W, H); R.outputColorSpace = THREE.SRGBColorSpace; R.setClearColor(0x8899bb); R.render(sc, cam);
+  let tris = 0, meshes = 0; c.traverse(m => { if (m.isMesh) { meshes++; tris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; } });
+  const url = R.domElement.toDataURL('image/jpeg', 0.85); R.dispose(); return { url, bb: [bb.min.toArray(), bb.max.toArray()], hw, meshes, tris };
+};
+if (!window.__POKI_BUILD && !window.__CG_BUILD) window.__vehLoad = () => loadVehicleModels();
+if (!window.__POKI_BUILD && !window.__CG_BUILD) window.__vehBuilt = (id, rot = 0, hide = false, W = 900, H = 500) => { // el vehículo armado como en la partida, con las ruedas giradas o escondidas
+  const V = VEHICLES.find(v => v.id === id); const B = buildVehicle(V, null); for (const w of B.wheels) { w.wh.rotation.x = rot; w.wh.visible = !hide; }
+  const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x555555, 2.2)); sc.add(B.root); B.root.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(B.root), sz = bb.getSize(new THREE.Vector3()), ctr = bb.getCenter(new THREE.Vector3()), hw = Math.max(sz.z / 2, sz.y / 2 * W / H) * 1.05;
+  const cam = new THREE.OrthographicCamera(-hw, hw, hw * H / W, -hw * H / W, 0.01, 100); cam.position.set(ctr.x + 20, ctr.y + 6, ctr.z + 8); cam.lookAt(ctr); cam.updateProjectionMatrix();
+  const R = new THREE.WebGLRenderer({ preserveDrawingBuffer: true, antialias: true }); R.setSize(W, H); R.outputColorSpace = THREE.SRGBColorSpace; R.setClearColor(0x8899bb); R.render(sc, cam);
+  const url = R.domElement.toDataURL('image/jpeg', 0.85); R.dispose(); return { url, n: B.wheels.length, r: B.wheels.map(w => +(w.r || 0).toFixed(2)) };
+};
 export function loadVehicleModels() {
   return glbLoading || (glbLoading = Promise.all([...VEHICLES.map(v => v.id), 'reno'].map(async id => {
     try { const g = await new GLTFLoader().parseAsync(await glbBuffer(new URL(`../assets/vehicles/${id}.glb.js`, import.meta.url)), '');
@@ -384,14 +402,82 @@ function fullPaint(mat, hex) {
     'diffuseColor.rgb = mix( sdc.rgb, painted, smoothstep( 0.035, 0.12, lum ) );', 'diffuseColor.a *= sdc.a;', '#endif'].join('\n')); };
   mat.customProgramCacheKey = () => 'fullPaint'; mat.needsUpdate = true;
 }
+// ruedas que vienen modeladas dentro de la carrocería: se separan una vez por modelo para que giren de verdad
+// (se buscan donde el vehículo toca el piso, se mide cada goma por su silueta de costado y sus triángulos pasan a una pieza que gira sobre su eje)
+const _split = {};
+function splitWheels(id) {
+  if (_split[id] !== undefined) return _split[id];
+  const src = GLB[id]; if (!src) return (_split[id] = null);
+  src.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(src.matrixWorld).invert(), parts = [];
+  src.traverse(m => { if (!m.isMesh || !m.geometry || !m.geometry.attributes.position) return; const M4 = new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld), NM = new THREE.Matrix3().getNormalMatrix(M4), G = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); G.applyMatrix4(M4); parts.push({ m, G }); });
+  if (!parts.length) return (_split[id] = null);
+  // todos los triángulos juntos (en el espacio del modelo)
+  let minY = 1e9, maxY = -1e9, minZ = 1e9, maxZ = -1e9, maxX = 0;
+  for (const { G } of parts) { const P = G.attributes.position.array; for (let i = 0; i < P.length; i += 3) { minY = Math.min(minY, P[i + 1]); maxY = Math.max(maxY, P[i + 1]); minZ = Math.min(minZ, P[i + 2]); maxZ = Math.max(maxZ, P[i + 2]); maxX = Math.max(maxX, Math.abs(P[i])); } }
+  const H = maxY - minY, Lz = maxZ - minZ, wheels = [];
+  for (const sd of [1, -1]) {
+    // apoyos en el piso de este lado: grupos de puntos bajos separados en z
+    let mY = 1e9; for (const { G } of parts) { const P = G.attributes.position.array; for (let i = 0; i < P.length; i += 3) if (P[i] * sd > maxX * 0.25 && P[i + 1] < mY) mY = P[i + 1]; } // el piso de este lado (algunos modelos vienen apenas inclinados)
+    const pz = []; for (const { G } of parts) { const P = G.attributes.position.array; for (let i = 0; i < P.length; i += 3) if (P[i] * sd > maxX * 0.25 && P[i + 1] < mY + H * 0.08) pz.push([P[i + 2], P[i + 1]]); }
+    pz.sort((a, b) => a[0] - b[0]); const groups = []; let g0 = null;
+    for (const q of pz) { if (!g0 || q[0] - g0[g0.length - 1][0] > Lz * 0.03) groups.push(g0 = [q]); else g0.push(q); }
+    const gY = new Map(); for (const gr of groups) { const m = Math.min(...gr.map(q => q[1])); gY.set(gr, m); gr.splice(0, gr.length, ...gr.filter(q => q[1] < m + H * 0.025).map(q => q[0])); } // cada apoyo con su propio piso (ruedas de distinto tamaño o modelo apenas inclinado)
+    for (const gr of groups) {
+      if (gr.length < 6) continue; const zc0 = (gr[0] + gr[gr.length - 1]) / 2, mYs = mY; mY = gY.get(gr); // se mide desde el piso de esta rueda
+      // silueta de costado de este lado, alrededor del apoyo
+      const cs = H / 220, R0 = H * 0.5, z0 = zc0 - R0 * 1.6, NZ = Math.ceil(R0 * 3.2 / cs), NY = Math.ceil(H * 0.8 / cs), mask = new Uint8Array(NZ * NY);
+      for (const { G } of parts) { const P = G.attributes.position.array;
+        for (let t = 0; t < P.length; t += 9) { const cx = (P[t] + P[t + 3] + P[t + 6]) / 3; if (cx * sd < maxX * 0.25) continue;
+          const ys = [P[t + 1], P[t + 4], P[t + 7]].map(y => (y - mY) / cs), zz = [P[t + 2], P[t + 5], P[t + 8]].map(z => (z - z0) / cs);
+          const ya = Math.max(0, Math.floor(Math.min(...ys))), yb = Math.min(NY - 1, Math.ceil(Math.max(...ys))), za = Math.max(0, Math.floor(Math.min(...zz))), zb = Math.min(NZ - 1, Math.ceil(Math.max(...zz))); if (ya > yb || za > zb) continue;
+          const d = (ys[1] - ys[2]) * (zz[0] - zz[2]) + (zz[2] - zz[1]) * (ys[0] - ys[2]); if (Math.abs(d) < 1e-9) continue;
+          for (let r = ya; r <= yb; r++) for (let q = za; q <= zb; q++) { const py = r + 0.5, pz = q + 0.5, l1 = ((ys[1] - ys[2]) * (pz - zz[2]) + (zz[2] - zz[1]) * (py - ys[2])) / d, l2 = ((ys[2] - ys[0]) * (pz - zz[2]) + (zz[0] - zz[2]) * (py - ys[2])) / d; if (l1 >= -0.05 && l2 >= -0.05 && 1 - l1 - l2 >= -0.05) mask[r * NZ + q] = 1; } } }
+      const run = (r, qc) => { if (r < 0 || r >= NY) return null; let q = Math.round(qc); if (!mask[r * NZ + q]) { let f = -1; for (let k = 1; k < NZ * 0.1; k++) { if (mask[r * NZ + q + k]) { f = q + k; break; } if (mask[r * NZ + q - k]) { f = q - k; break; } } if (f < 0) return null; q = f; } let a = q, b = q; while (a > 0 && mask[r * NZ + a - 1]) a--; while (b < NZ - 1 && mask[r * NZ + b + 1]) b++; return [a, b]; };
+      const med = A => A.slice().sort((p, q) => p - q)[Math.floor(A.length / 2)];
+      const Rs = [], Zs = []; let mid = (zc0 - z0) / cs;
+      for (let r = 2; r < NY * 0.5; r++) { const ab = run(r, mid); if (!ab) continue; const h = (r + 0.5) * cs, w = (ab[1] - ab[0] + 1) * cs / 2; Rs.push((w * w + h * h) / (2 * h)); Zs.push(z0 + (ab[0] + ab[1] + 1) / 2 * cs); if (Rs.length < 6) mid = (ab[0] + ab[1]) / 2; }
+      if (Rs.length < 8) continue; const n6 = Math.max(6, Math.round(Rs.length * 0.35)), R1 = med(Rs.slice(0, n6)), Z1 = med(Zs.slice(0, n6));
+      if (!(R1 > H * 0.08 && R1 < H * 0.6)) continue;
+      const W = []; for (let r = Math.round(R1 * 0.55 / cs); r <= Math.round(R1 * 1.45 / cs); r++) { const ab = run(r, (Z1 - z0) / cs); if (ab && Math.abs((ab[0] + ab[1] + 1) / 2 * cs + z0 - Z1) < R1 * 0.08) W.push((ab[1] - ab[0] + 1) * cs / 2); }
+      let R = R1; if (W.length > 5) { W.sort((p, q) => p - q); const w85 = W[Math.floor(W.length * 0.85)]; if (w85 > R1 * 0.85 && w85 < R1 * 1.25) R = Math.max(R1, w85); }
+      const yc = mY + R, zc = Z1;
+      // hasta dónde llega la rueda hacia adentro: rodajas desde afuera mientras sigan siendo un disco grande
+      let xo = 0; for (const { G } of parts) { const P = G.attributes.position.array; for (let i = 0; i < P.length; i += 3) if (Math.hypot(P[i + 1] - yc, P[i + 2] - zc) < R && P[i] * sd > xo) xo = P[i] * sd; }
+      const sl = R * 0.06, N = Math.ceil(R * 1.6 / sl), md = new Float32Array(N), cn = new Uint32Array(N);
+      for (const { G } of parts) { const P = G.attributes.position.array; for (let i = 0; i < P.length; i += 3) { const j = Math.floor((xo - P[i] * sd) / sl); if (j < 0 || j >= N) continue; const dd = Math.hypot(P[i + 1] - yc, P[i + 2] - zc); if (dd > R * 1.04) continue; cn[j]++; if (dd > md[j]) md[j] = dd; } }
+      let last = 0, miss = 0; for (let j = 0; j < N; j++) { if (cn[j] >= 3 && md[j] > R * 0.6) { last = j; miss = 0; } else if (++miss >= 2) break; }
+      const xi = xo - (last + 1) * sl; wheels.push({ sd, yc, zc, R, xi, xo, xc: sd * (xi + xo) / 2 }); mY = mYs;
+    }
+  }
+  if (wheels.length < 2) return (_split[id] = null);
+  const fz = Math.max(...wheels.map(w => w.zc));
+  // reparto de triángulos: los que caen dentro del cilindro de una rueda pasan a esa rueda
+  const out = { body: [], wheels: wheels.map(w => ({ ...w, front: w.zc > fz - Lz * 0.05, geos: [] })) };
+  for (const { m, G } of parts) {
+    const P = G.attributes.position.array, cnt = P.length / 9, own = new Int16Array(cnt).fill(-1);
+    for (let t = 0; t < cnt; t++) { const b = t * 9, cx = (P[b] + P[b + 3] + P[b + 6]) / 3, cy = (P[b + 1] + P[b + 4] + P[b + 7]) / 3, cz = (P[b + 2] + P[b + 5] + P[b + 8]) / 3;
+      for (let w = 0; w < wheels.length; w++) { const W = wheels[w]; if (cx * W.sd < W.xi - W.R * 0.06 || cx * W.sd > W.xo + W.R * 0.1) continue; if (Math.hypot(cy - W.yc, cz - W.zc) < W.R * 1.05) { own[t] = w; break; } } }
+    const pick = (w) => { const idx = []; for (let t = 0; t < cnt; t++) if (own[t] === w) idx.push(t); if (!idx.length) return null;
+      const g = new THREE.BufferGeometry(); for (const [k, A] of Object.entries(G.attributes)) { const S = A.itemSize, src2 = A.array, dst = new src2.constructor(idx.length * 3 * S); idx.forEach((t, i) => { for (let v = 0; v < 3 * S; v++) dst[i * 3 * S + v] = src2[t * 3 * S + v]; }); g.setAttribute(k, new THREE.BufferAttribute(dst, S, A.normalized)); } return g; };
+    const bg = pick(-1); if (bg) out.body.push({ g: bg, mat: m.material });
+    out.wheels.forEach((W, w) => { const g = pick(w); if (g) { g.translate(-W.xc, -W.yc, -W.zc); W.geos.push({ g, mat: m.material }); } });
+  }
+  out.wheels = out.wheels.filter(W => W.geos.length);
+  return (_split[id] = out.wheels.length >= 2 ? out : null);
+}
 function buildVehicle3D(V, paint) {
   const F = FIT[V.id], root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const shell = GLB[V.id].clone(true); shell.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); if (paint != null && !F.noPaint) fullPaint(m.material, paint); } });
+  const SP = F.noWheels && !F.deer ? splitWheels(V.id) : null; // ruedas modeladas: se separan para que giren
+  let shell, spW = null;
+  if (SP) { shell = new THREE.Group(); const mats = new Map(), matOf = m0 => { if (!mats.has(m0)) { const mm = m0.clone(); if (paint != null && !F.noPaint) fullPaint(mm, paint); mats.set(m0, mm); } return mats.get(m0); };
+    for (const { g, mat } of SP.body) { const me = new THREE.Mesh(g, matOf(mat)); me.castShadow = true; shell.add(me); }
+    spW = SP.wheels.map(W => { const piv = new THREE.Group(), wh = new THREE.Group(); piv.position.set(W.xc, W.yc, W.zc); piv.add(wh); for (const { g, mat } of W.geos) { const me = new THREE.Mesh(g, matOf(mat)); me.castShadow = true; wh.add(me); } shell.add(piv); return { piv, wh, front: W.front, R: W.R }; }); }
+  else { shell = GLB[V.id].clone(true); shell.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); if (paint != null && !F.noPaint) fullPaint(m.material, paint); } }); }
   const bb = new THREE.Box3().setFromObject(shell), size = bb.getSize(new THREE.Vector3()), sc = F.L / size.z;
   shell.scale.setScalar(sc); const bottom = F.tracks || F.noWheels ? 0 : F.wr - F.wy;
   shell.position.set(-(bb.min.x + bb.max.x) / 2 * sc, bottom - bb.min.y * sc, -(bb.min.z + bb.max.z) / 2 * sc); body.add(shell);
   const W = size.x * sc, H = size.y * sc, top = bottom + H;
-  const wheels = [], wx = W / 2 - 0.12 + F.out;
+  const wheels = spW ? spW.map(w => ({ piv: w.piv, wh: w.wh, front: w.front, r: w.R * sc })) : [], wx = W / 2 - 0.12 + F.out;
   if (!F.tracks && !F.noWheels) for (const [x, z] of [[-wx, F.zf], [wx, F.zf], [-wx, F.zr], [wx, F.zr]]) {
     const piv = new THREE.Group(); piv.position.set(x, F.wr, z); root.add(piv);
     const wh = wheel({ ...V, wr: F.wr }, V.id === 'pincho'); piv.add(wh); wheels.push({ piv, wh, front: z > 0 });
@@ -1267,7 +1353,9 @@ export class Derby {
     const R = this.replay, B = R.B, slow = R.t > B.kt - 0.9 && R.t < B.kt + 1.1; R.t += dt * (slow ? 0.3 : 1);
     const F = B.frames; let i = F.findIndex(f => f[0] > R.t); if (i < 0) { this._replayStop(); return; } const f1 = F[i], f0 = F[Math.max(0, i - 1)], k = f1[0] > f0[0] ? clamp((R.t - f0[0]) / (f1[0] - f0[0]), 0, 1) : 1;
     const m0 = new Map(f0[1].map(e => [e[0], e])); for (const e1 of f1[1]) { const c = this.cars.find(o => o.id === e1[0]) || (this._bossRef && this._bossRef.id === e1[0] ? null : null); if (!c) continue; const e0 = m0.get(e1[0]) || e1;
-      c.x = e0[1] + (e1[1] - e0[1]) * k; c.y = e0[2] + (e1[2] - e0[2]) * k; c.z = e0[3] + (e1[3] - e0[3]) * k; c.yaw = e0[4] + angD(e1[4], e0[4]) * k; c.root.visible = !!e1[5]; c.shadow.visible = !!e1[5]; c.vx = c.vz = 0; }
+      const px = c.x, pz = c.z, pyaw = c.yaw;
+      c.x = e0[1] + (e1[1] - e0[1]) * k; c.y = e0[2] + (e1[2] - e0[2]) * k; c.z = e0[3] + (e1[3] - e0[3]) * k; c.yaw = e0[4] + angD(e1[4], e0[4]) * k; c.root.visible = !!e1[5]; c.shadow.visible = !!e1[5]; c.vx = c.vz = 0;
+      if (dt > 0) { const f = ((c.x - px) * Math.sin(c.yaw) + (c.z - pz) * Math.cos(c.yaw)) / dt; c._rfwd = Math.abs(f) < 80 ? f : 0; const st = clamp(angD(c.yaw, pyaw) / dt / 2.2, -1, 1); c._rst = (c._rst || 0) + (st - (c._rst || 0)) * Math.min(1, dt * 8); } } // en la repetición las ruedas giran según cómo se mueve cada uno
     while (R.ev < B.evs.length && B.evs[R.ev][0] <= R.t) { const e = B.evs[R.ev++]; if (e[1] === 'ko') { const c = this.cars.find(o => o.id === e[2]); if (c) this._koFx(c); }
       else if (e[1] === 'toys') this._toys(e[2], e[3], e[4], e[5] || 1);
       else if (e[1] === 'bolt') { const a = this.cars.find(o => o.id === e[2]), b = this.cars.find(o => o.id === e[3]); if (a && b) this._bolt(a, b, e[4], e[5]); } else this._explode(e[1], e[2], e[3], e[4], e[5] || 1); }
@@ -1717,12 +1805,12 @@ export class Derby {
     }
     const R = c.root; R.visible = !(c.inv > 0 && Math.floor(this.clock * 12) % 2 === 0);
     R.position.set(c.x, c.y, c.z); R.rotation.y = c.yaw;
-    const fwd = c.fwdV ?? c.fwd, lat = c.vx * Math.cos(c.yaw) - c.vz * Math.sin(c.yaw);
+    const fwd = this.replay ? (c._rfwd || 0) : (c.fwdV ?? c.fwd), lat = c.vx * Math.cos(c.yaw) - c.vz * Math.sin(c.yaw);
     c.roll += (clamp(-lat * 0.025 - c.steerA * fwd * 0.004, -0.25, 0.25) - c.roll) * damp(6, dt);
     let pitch = c.air ? clamp(-c.vy * 0.03, -0.4, 0.4) : 0; for (const Rm of this.F.ramps) if (rampH(Rm, c.x, c.z) >= 0) pitch = -Math.atan2(Rm.H, Rm.L) * Math.cos(angD(c.yaw, Rm.yaw));
     c.pitch += (pitch - c.pitch) * damp(8, dt); R.rotation.x = c.pitch; R.rotation.z = c.roll;
     c.bump = Math.max(0, c.bump - dt * 3); c.B.body.position.y = -c.bump * 0.35 + Math.sin(this.clock * 30) * 0.015 * clamp(c.speed / 20, 0, 1);
-    for (const w of c.B.wheels) { w.wh.rotation.x += fwd * dt / (c.B.wr || c.V.wr); if (w.front) w.piv.rotation.y = c.steerA * 0.45; }
+    for (const w of c.B.wheels) { w.wh.rotation.x += fwd * dt / (w.r || c.B.wr || c.V.wr); if (w.front) w.piv.rotation.y = (this.replay ? (c._rst || 0) : c.steerA) * 0.45; }
     if (c.B.deer) { gallop(c.B, this.clock, Math.abs(fwd), c.air); if (c.V.id === 'trineo' && Math.abs(fwd) > 6 && (c.jT = (c.jT || 0) - dt) <= 0) { c.jT = 0.06; const a = c.yaw + rnd(-0.4, 0.4); this._p(null, Math.random() < 0.5 ? 0xffffff : 0xfff0a0, { k: 'spark', x: c.x - Math.sin(c.yaw) * 2.4 + Math.cos(a) * rnd(-1, 1), y: c.y + rnd(0.2, 0.8), z: c.z - Math.cos(c.yaw) * 2.4, vx: rnd(-1, 1), vy: rnd(0.5, 2), vz: rnd(-1, 1), life: rnd(0.4, 0.8), s0: 0.6, s1: 0.1, a: 1 }); } } // estela de nieve brillante
     c.shadow.position.set(c.x, 0.04 + (c.y > 0.1 ? c.y * 0 : 0), c.z); c.shadow.rotation.z = -c.yaw; c.shadow.material.opacity = 0.3 * clamp(1 - c.y / 8, 0.2, 1);
     { let gh = 0; for (const Rm of this.F.ramps) { const h = rampH(Rm, c.x, c.z); if (h > gh) gh = h; } c.shadow.position.y = gh + 0.04; }
