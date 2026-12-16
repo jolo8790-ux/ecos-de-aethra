@@ -1270,7 +1270,7 @@ export class Race {
     try { if (this.ctx.renderer) this.ctx.renderer.compile(this.ctx.scene, this.ctx.camera); } catch (e) {}
     for (const S of warmShots) { this.items.root.remove(S.g); const i = this.items.shots.indexOf(S); if (i >= 0) this.items.shots.splice(i, 1); }
     // salida: presentación de la parrilla, semáforo de cinco luces y ¡fuera! (en línea, la misma espera para todos)
-    this.phase = 'count'; this.st = 0; this.t = 1; this.track.setLights(0); this._bShown = this._bPend = null; this._lightsGo = false; this._lightsAt = 0; this._waitT = 0; this._waitMsg = 0; this._okF = 0; this._smooth = false;
+    this.phase = 'count'; this.st = 0; this.t = 1; this.track.setLights(0); this._bShown = this._bPend = null; this._lightsGo = false; this._lightsAt = 0; this._syncStart = false; this._la = 0; this._waitT = 0; this._waitMsg = 0; this._okF = 0; this._smooth = false;
     this.hold = 0.5 + ((opts.ep || Math.floor(Math.random() * 1e6)) % 700) / 1000; this._pairT = {}; this.clock = 0; this.results = []; this._lastCount = null; this._altSeen = false; this._skySeen = false; this._skyHint = false;
     this.camPos = null; this.lookBack = false;
     this._hud(true); this._engine(true); document.body.classList.remove('raceover');
@@ -1289,7 +1289,7 @@ export class Race {
     if (this.phase === 'podium') { try { this._podiumTick(dt); } catch (e) { this._err('podio', e); } return; }
     if (this.phase === 'count') {
       // en línea, desde la señal las luces siguen el reloj real (no los cuadros dibujados): un teléfono más lento no sale tarde
-      if (this.net && this._lightsAt) this.st = Math.max(this.st + dt * 0.25, INTRO + (performance.now() - this._lightsAt) / 1000); else this.st += dt;
+      if (this.net && this._lightsAt) { const ls = (performance.now() - this._lightsAt) / 1000; this.st = ls < 0 ? Math.min(this.st + dt, INTRO - 0.05) : Math.max(this.st + dt * 0.25, INTRO + ls); } else this.st += dt;
       // en línea: las luces arrancan a la vez para todos (el anfitrión da la señal cuando todos cargaron); hasta entonces se espera
       if (this.net) { this._okF = dt < 0.1 ? (this._okF || 0) + 1 : 0; if (this._okF > 24) this._smooth = true; } /* el teléfono ya dibuja fluido: no se larga mientras alguno sigue trabado preparando la pista */
       if (this.net && !this._lightsGo) { this._waitT = (this._waitT || 0) + dt;
@@ -1300,7 +1300,7 @@ export class Race {
       const L = this.st < INTRO ? 0 : Math.min(5, Math.floor((this.st - INTRO) / LIGHT_STEP) + 1);
       if (L !== this._lastCount) { this._lastCount = L; this.track.setLights(L); this._hudLights(L); if (L > 0 && !(C.audio.playBuf && C.audio.playBuf('kart/luz_' + L, 1))) C.audio.play('beep'); }
       if (this.st >= INTRO + 4 * LIGHT_STEP + LIGHTS_OUT) { // ¡se apagan las luces! (al ritmo de la grabación de largada)
-        this.phase = 'race'; this._wall0 = performance.now(); this.track.setLights(0); this._hudLights(-1); this._flash('¡FUERA!', '#7affa0'); if (!(C.audio.playBuf && C.audio.playBuf('kart/apagon', 1))) C.audio.play('go'); C.input.rumble(220, 0.8);
+        this.phase = 'race'; this._wall0 = this.net && this._lightsAt ? this._lightsAt + (4 * LIGHT_STEP + LIGHTS_OUT) * 1000 : performance.now(); /* en línea: el mismo instante de salida para todos */ this.track.setLights(0); this._hudLights(-1); this._flash('¡FUERA!', '#7affa0'); if (!(C.audio.playBuf && C.audio.playBuf('kart/apagon', 1))) C.audio.play('go'); C.input.rumble(220, 0.8);
       }
     } else this.clock += dt; if (this.smoke) this.smoke.update(dt); if (this.sparks) this.sparks.update(dt);
     const go = this.phase === 'race' || this.phase === 'end';
@@ -1752,13 +1752,15 @@ export class Race {
   _netTick(dt) {
     const N = this.net, sv = this.ctx.getSave() || {};
     const pres = { n: (sv.name || 'Jugador').slice(0, 16), s: 'race', ep: this.ep, r: this._pack(this.me), rd: this._smooth ? this.ep : 0 }; // rd: ya carga fluido (terminó de preparar todo)
-    if (this.isHost) pres.c = this.racers.filter(R => R.cpu).map(R => [R.id, ...this._pack(R)]);
+    if (this.isHost) { pres.c = this.racers.filter(R => R.cpu).map(R => [R.id, ...this._pack(R)]); if (this._la) pres.la = this._la; } /* la: la señal de luces también queda en la presencia, por si alguien todavía cargaba cuando se mandó */
     N.set(pres); N.tick(dt);
     const peers = N.others(), byId = new Map(peers.map(p => [p.id, p.pres || {}]));
+    if (!this.isHost && !this._lightsGo && this.phase === 'count') { const L = peers.find(p => p.pres && p.pres.ep === this.ep && p.pres.la); if (L) { this._lightsGo = true; this._setLights(+L.pres.la); } }
     // el anfitrión da la señal de las luces cuando todos los humanos ya están en la carrera (o tras 8 s de espera)
     if (this.isHost && !this._lightsGo && this.phase === 'count' && this.st >= INTRO - 0.35) {
       const humans = this.racers.filter(R => R.human && R.remote && !R.gone), ready = this._smooth && humans.every(R => { const P = byId.get(R.id); return P && P.s === 'race' && P.ep === this.ep && P.rd === this.ep; });
-      if (ready || (this._waitT || 0) > 10) { this._lightsGo = true; this.st = INTRO; this._lightsAt = performance.now(); N.event({ t: 'lights', ep: this.ep }); N.tick(1); } }
+      if (ready || (this._waitT || 0) > 10) { const sn = N.now && N.now(), at = sn != null ? Math.round(sn + 700) : 0; /* con reloj común: todos apagan las luces en el mismo instante */
+        this._lightsGo = true; this._la = at; this._setLights(at); N.event({ t: 'lights', ep: this.ep, at }); N.tick(1); } }
     for (const R of this.racers) {
       if (!R.remote) continue;
       if (R.human) { const P = byId.get(R.id); if (P && P.s === 'race' && P.ep === this.ep) this._unpack(R, P.r); else if (!P && !R.gone && this.clock - (R.seenT || 0) > 4) this._gone(R); }
@@ -1766,6 +1768,12 @@ export class Race {
     // la CPU la mueve el anfitrión
     const host = peers.find(p => p.pres && p.pres.ep === this.ep && Array.isArray(p.pres.c));
     if (host) for (const c of host.pres.c) { const R = this.racers.find(x => x.id === c[0] && x.cpu && x.remote); if (R) this._unpack(R, c.slice(1)); }
+  }
+  // la señal de las luces: con reloj común (at, en ms del servidor) cada teléfono la ubica en su propio reloj; sin él, «ahora»
+  _setLights(at) {
+    const sn = at && this.net && this.net.now && this.net.now();
+    if (sn != null && sn !== 0 && at) { this._lightsAt = performance.now() + (at - sn); this._syncStart = true; }
+    else { this._lightsAt = performance.now(); this.st = Math.max(this.st, INTRO); this._syncStart = false; }
   }
   _gone(R) { R.gone = true; R.root.visible = false; R.shadow.visible = false; this._chatAdd('', '', `${R.name} se fue de la carrera`, true); }
   _remoteTick(R, dt) {
@@ -1788,7 +1796,7 @@ export class Race {
   onNet(from, ev) {
     if (!this.active || !ev || ev.ep !== this.ep) return;
     const owner = id => this.racers.find(R => R.id === id);
-    if (ev.t === 'lights') { if (!this._lightsGo) { this._lightsGo = true; if (this.phase === 'count') { this.st = Math.max(this.st, INTRO); this._lightsAt = performance.now(); } } return; }
+    if (ev.t === 'lights') { if (!this._lightsGo) { this._lightsGo = true; if (this.phase === 'count') this._setLights(+ev.at || 0); } return; }
     if (ev.t === 'shot') this.items.remoteShot(ev, owner(ev.o));
     else if (ev.t === 'boom') this.items.remoteBoom(ev);
     else if (ev.t === 'slow') { const O = owner(ev.o); if (O) this.items.slowAll(O); }

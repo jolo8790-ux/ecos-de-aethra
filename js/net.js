@@ -9,7 +9,10 @@ const tidy = p => { if (p && typeof p.n === 'string') p.n = clean(p.n); if (p &&
 
 // servidor propio (Cloudflare): se usa cuando el juego se abre fuera de claude.ai
 export const SERVER = (typeof window !== 'undefined' && window.AETHRA_SERVER) || 'wss://aethra-salas.rocketrip-jolo8790.workers.dev';
-const EV_KEEP = 14; // sucesos recientes que viajan en la presencia (se repiten hasta que caducan: nada se pierde)
+const EV_KEEP = 14;
+const TAB = 't' + Math.random().toString(36).slice(2, 10); // esta pestaña: si quedó una conexión vieja suya en la sala (fantasma), no se muestra dos veces
+const STALE = 12000; // ms sin noticias de alguien: ya no está (todos mandan algo al menos cada 2 s)
+const LIVE = new Set(); // conexiones abiertas en esta pestaña // sucesos recientes que viajan en la presencia (se repiten hasta que caducan: nada se pierde)
 
 export class Net {
   constructor() {
@@ -18,7 +21,8 @@ export class Net {
     this.chats = []; this.cseq = 0; this.lastChat = {}; this.chatHandlers = [];
   }
   static async open(code, prefix = 'arena-') {
-    const n = new Net(); const name = prefix + String(code).toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24);
+    for (const o of [...LIVE]) if (o.prefix === prefix) o.close(); // una sola sala de cada tipo a la vez: la anterior se cierra
+    const n = new Net(); n.prefix = prefix; LIVE.add(n); n.myPres.sid = TAB; const name = prefix + String(code).toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24);
     // 1) el servidor de salas de Ecos de Aethra (WebSocket): el mismo para todos, abran el juego donde lo abran
     //    (página pública, app de Claude, teléfono o computadora), así que el mismo código siempre junta a los mismos.
     if (SERVER && typeof WebSocket !== 'undefined') { try { if (await n._ws(name)) return n; } catch (e) { console.warn('Servidor de salas no disponible', e); } }
@@ -55,7 +59,8 @@ export class Net {
       const t = setTimeout(() => { try { ws.close(); } catch (e) {} fin(false); }, 9000); // generoso: al cargar una isla el teléfono puede estar ocupado unos segundos
       ws.onmessage = e => {
         let d; try { d = JSON.parse(e.data); } catch (er) { return; }
-        if (d.t === 'hi') { this._open = true; this.me = d.id; for (const p of d.peers || []) { others.set(p.id, tidy(p.p || {})); this.seenAt[p.id] = performance.now(); } clearTimeout(t); fin(true); }
+        if (d.t === 'pong') { const rtt = performance.now() - (+d.c || 0); if (d.s && rtt >= 0 && rtt < 3000 && (!this._rtt || rtt < this._rtt)) { this._rtt = rtt; this._off = d.s - (+d.c + rtt / 2); } return; } // la muestra más rápida es la más exacta
+        if (d.t === 'hi') { this._open = true; this._syncClock(ws); this.me = d.id; for (const p of d.peers || []) { others.set(p.id, tidy(p.p || {})); this.seenAt[p.id] = performance.now(); } clearTimeout(t); fin(true); }
         else if (d.t === 'p') { others.set(d.id, tidy(d.p || {})); this.seenAt[d.id] = performance.now(); } // cuándo llegó su último dato (para saber si sigue activo)
         else if (d.t === 'bye') others.delete(d.id);
         this.peersList = [{ id: this.me, me: true, pres: this.myPres }, ...[...others].map(([id, pres]) => ({ id, me: false, pres }))];
@@ -64,9 +69,24 @@ export class Net {
       ws.onerror = () => { if (!done) { clearTimeout(t); fin(false); } };
     });
   }
+  // reloj común del servidor (ms): la largada y los tiempos de llegada son iguales en todos los teléfonos
+  _syncClock(ws) { let k = 0; const ping = () => { if (this.closed || ws.readyState !== 1 || this.ws !== ws) return; try { ws.send('{"t":"ping","c":' + performance.now() + '}'); } catch (e) {} k++; setTimeout(ping, k < 6 ? 250 : 8000); }; ping(); }
+  now() { return this._off != null ? performance.now() + this._off : null; }
   get connected() { return this.kind === 'local' ? true : this.kind === 'ws' ? !!(this.ws && this.ws.readyState === 1) : !!(this.room && this.room.connected()); }
   // todos los jugadores de la sala (yo incluido)
-  peers() { if (this._local) this._local(); return this.peersList.filter(p => p.me || (p.pres && p.pres.n)); }
+  peers() {
+    if (this._local) this._local();
+    const now = performance.now(), best = new Map(), out = [];
+    for (const p of this.peersList) {
+      if (p.me) { out.push(p); continue; }
+      if (!(p.pres && p.pres.n)) continue;
+      if (this.kind === 'ws' && now - (this.seenAt[p.id] || 0) > STALE) continue; // conexión muerta que el servidor aún no cerró
+      const sid = p.pres.sid; if (sid === TAB) continue; // un fantasma mío
+      if (!sid) { out.push(p); continue; }
+      const o = best.get(sid); if (!o || (this.seenAt[p.id] || 0) > (this.seenAt[o.id] || 0)) best.set(sid, p); // la misma pestaña dos veces: vale la más reciente
+    }
+    return out.concat([...best.values()]);
+  }
   others() { return this.peers().filter(p => !p.me); }
   // estado propio (se envía unas 15 veces por segundo)
   set(patch) { Object.assign(this.myPres, patch); }
@@ -112,7 +132,7 @@ export class Net {
   }
   onEvent(fn) { this.handlers.push(fn); }
   close() {
-    this.closed = true;
+    this.closed = true; LIVE.delete(this);
     try { if (this.room) this.room.leave(); } catch (e) {}
     try { if (this.ws) this.ws.close(); } catch (e) {}
     try { if (this.bc) { this.bc.postMessage({ peer: this.me, bye: true }); this.bc.close(); } } catch (e) {}

@@ -3520,7 +3520,7 @@ function refreshRaceMenu0() { try { desDot(); } catch (e) {} $('raceDModeLbl').c
   { const on = featOpen(save, 'online'); if (!on) raceUI.who = 'cpu';
     opts($('raceWho'), on ? ['cpu', 'online'] : ['cpu'], 'who', v => v === 'cpu' ? '🤖 Contra la CPU' : '🌐 En línea'); }
   $('raceOnline').classList.toggle('hidden', raceUI.who !== 'online');
-  if (!raceUI.code) raceUI.code = randomCode(); if (document.activeElement !== $('raceCode')) $('raceCode').value = raceUI.code;
+  if (!raceUI.code) raceUI.code = raceUI.genCode = randomCode(); if (document.activeElement !== $('raceCode')) $('raceCode').value = raceUI.code;
   $('raceRivLbl').textContent = raceUI.who === 'online' ? 'Lugares libres para la CPU (si eres el anfitrión)' : 'Rivales de la CPU';
   opts($('raceRivals'), raceUI.who === 'online' ? [0, 3, 5, 7] : [3, 5, 7], 'rivals', v => v === 0 ? 'Sin CPU' : `${v} rivales`);
   $('bRaceGo').textContent = raceUI.who === 'online' ? '🌐 Entrar a la sala' : '¡A correr!';
@@ -3593,7 +3593,7 @@ function derbyMenu(sv) {
   if (!featOpen(save, 'online')) raceUI.dWho = 'cpu';
   opts($('raceWho'), featOpen(save, 'online') ? ['cpu', 'publica', 'codigo'] : ['cpu'], 'dWho', v => v === 'cpu' ? '🤖 Contra la CPU' : v === 'publica' ? '🌐 Arena pública' : '🔒 Con código');
   $('raceOnline').classList.toggle('hidden', raceUI.dWho !== 'codigo');
-  if (!raceUI.code) raceUI.code = randomCode(); if (document.activeElement !== $('raceCode')) $('raceCode').value = raceUI.code;
+  if (!raceUI.code) raceUI.code = raceUI.genCode = randomCode(); if (document.activeElement !== $('raceCode')) $('raceCode').value = raceUI.code;
   $('raceRivLbl').textContent = raceUI.dWho === 'cpu' ? 'Rivales de la CPU' : '';
   if (raceUI.dWho === 'cpu') opts($('raceRivals'), [3, 5, 7], 'dBots', v => `${v} rivales`); else $('raceRivals').innerHTML = '';
   { const cpu = raceUI.dWho === 'cpu', M = DMODES.find(m => m.id === raceUI.dMode) || DMODES[0]; $('raceDModeLbl').classList.toggle('hidden', !cpu);
@@ -4175,7 +4175,7 @@ async function amigosTab(body) {
   body.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = '¿Seguro?'; return; } await amigosQuitar(b.dataset.del); toast(`${b.dataset.n} ya no está en tu lista`); amigosTab(body); });
   body.querySelectorAll('[data-vit]').forEach(b => b.onclick = () => { vitUI.friend = { codigo: b.dataset.vit, nick: b.dataset.n }; audio.play('uiMove'); amigosTab(body); });
   body.querySelectorAll('[data-join]').forEach(b => b.onclick = () => { // entra a la sala de carreras de tu amigo
-    raceUI.mode = 'suelta'; raceUI.who = 'online'; raceUI.code = b.dataset.join; $('vitrina').classList.add('hidden'); if (vitUI.viewer) vitUI.viewer.pause(); openLobby(); });
+    raceUI.mode = 'suelta'; raceUI.who = 'online'; raceUI.code = b.dataset.join; raceUI.mustExist = true; $('vitrina').classList.add('hidden'); if (vitUI.viewer) vitUI.viewer.pause(); openLobby(); });
   updAmigosBadge(L.recibidas.length);
 }
 async function amigoVitrina(body, F) {
@@ -4195,10 +4195,10 @@ $('bVitBack').onclick = () => { vitUI.friend = null; audio.play('uiMove'); $('vi
 $('bRaceBack').onclick = () => { $('raceMenu').classList.add('hidden'); endRacePreview(); $(raceUI.from).classList.remove('hidden'); };
 $('raceCode').onkeydown = e => e.stopPropagation();
 $('raceCode').oninput = e => { raceUI.code = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); if (raceUI.mode === 'derby' && raceUI.code) { raceUI.dArena = raceUI._dA = arenaFromCode(raceUI.code).id; refreshRaceMenu(); } };
-$('bRaceNewCode').onclick = () => { raceUI.code = raceUI.mode === 'derby' ? arenaById(raceUI.dArena).tag + randomCode().slice(1) : randomCode(); $('raceCode').value = raceUI.code; };
+$('bRaceNewCode').onclick = () => { raceUI.code = raceUI.mode === 'derby' ? arenaById(raceUI.dArena).tag + randomCode().slice(1) : (raceUI.genCode = randomCode()); $('raceCode').value = raceUI.code; };
 $('bRaceGo').onclick = async () => {
   audio.unlock(); music.init(); goFull();
-  if (raceUI.mode === 'suelta' && raceUI.who === 'online') { openLobby(); return; }
+  if (raceUI.mode === 'suelta' && raceUI.who === 'online') { raceUI.mustExist = cleanCode(raceUI.code) !== cleanCode(raceUI.genCode); openLobby(); return; } /* tu código: creas la sala; uno que escribiste: la sala tiene que existir */
   { const cost = save && !isAutoMode() ? fuelCostNow() : 0;
     if (cost && !(raceUI.mode === 'torneo' && !TOR.ev)) {
       if (fuelOf(save).n < cost) { audio.play('powerFail'); openFuelPanel(save, cost, { onReady: () => refreshRaceMenu(), save: () => writeSave(save), audio, toast,
@@ -4239,7 +4239,12 @@ async function openLobby() {
   const say = t => { $('raceNetMsg').textContent = t; $('titleJoinHint').textContent = t || '🤝 ¿Un amigo te pasó un código de sala?'; };
   if (code.length < 3) { say('Escribe un código de al menos 3 letras o números.'); return; }
   raceUI.code = code; say('Conectando con la sala ' + code + '…'); $('bRaceGo').disabled = true; $('bTitleJoin').disabled = true;
+  const must = raceUI.mustExist; raceUI.mustExist = false; /* «Entrar a su sala»: la sala tiene que existir (si no, cualquier código abría una sala nueva y vacía) */
+  if (lobby.net) closeLobby(); /* nunca dos conexiones a la vez: la vieja quedaba como un jugador fantasma */
   let net = null; try { net = await Net.open(code, 'carrera-'); } catch (e) { net = null; }
+  if (net && must && net.kind === 'ws') { const t0 = performance.now(); while (performance.now() - t0 < 3500 && !net.others().some(p => p.pres && (p.pres.s === 'lobby' || p.pres.s === 'race'))) { net.tick(0.1); await new Promise(r => setTimeout(r, 150)); }
+    if (!net.others().some(p => p.pres && (p.pres.s === 'lobby' || p.pres.s === 'race'))) { try { net.close(); } catch (e) {} $('bRaceGo').disabled = false; $('bTitleJoin').disabled = false;
+      audio.play('powerFail'); say(LANG === 'es' ? `✖ No existe la sala ${code}: revisa el código, o toca «Código nuevo» para crear tu propia sala.` : `✖ Room ${code} doesn't exist: check the code, or tap «New code» to create your own room.`); toast(LANG === 'es' ? `Sala ${code} no encontrada` : `Room ${code} not found`); return; } }
   $('bRaceGo').disabled = false; $('bTitleJoin').disabled = false; say('');
   if (!net) { say('No se pudo abrir la sala. Prueba otra vez.'); return; }
   lobby.kind = net.kind;
@@ -4472,7 +4477,7 @@ setInterval(async () => {
   $('invJoin').onclick = () => { clearTimeout(t); c.remove(); audio.unlock();
     if (race.active || derby.active) { toast('Termina tu partida y entra con el código ' + I.sala); return; }
     if (state === 'play') { pause(); raceUI.from = 'pause'; } else if (state === 'title') raceUI.from = 'title';
-    raceUI.code = I.sala; openLobby(); };
+    raceUI.code = I.sala; raceUI.mustExist = true; openLobby(); };
 }, 15000);
 $('bLobbyCopyCode').onclick = async () => { try { await navigator.clipboard.writeText(raceUI.code); toast('Código ' + raceUI.code + ' copiado'); } catch (e) { toast(raceUI.code); } };
 // entrar a la sala de un amigo directo desde la pantalla de inicio (o con el enlace ?sala=CÓDIGO)
@@ -4483,9 +4488,10 @@ function joinFromTitle() {
   if (code.length < 3) { $('titleJoinHint').textContent = 'Escribe el código que te pasó tu amigo (letras y números).'; return; }
   pendingJoin = code; quickMode('join');
 }
+let pendingMust = true; // entrar con un código: la sala debe existir (la sala instantánea de CrazyGames sí se crea)
 function joinRoom() {
   const sv = loadSave(); if (!sv) return; save = sv; storeOf(save); applyPartida(); applyHero();
-  raceUI.mode = 'suelta'; raceUI.who = 'online'; raceUI.code = pendingJoin; raceUI.from = 'title'; pendingJoin = '';
+  raceUI.mode = 'suelta'; raceUI.who = 'online'; raceUI.code = pendingJoin; raceUI.from = 'title'; raceUI.mustExist = pendingMust; pendingJoin = ''; pendingMust = true;
   if ($('raceCode')) $('raceCode').value = raceUI.code; openLobby();
 }
 $('bTitleJoin').onclick = () => { audio.unlock(); joinFromTitle(); };
@@ -4673,8 +4679,8 @@ music.gate = audio.gate = portal.afterFirstPlay();
 portal.init({ mute: on => { if (on) { audio.volume = 0; music.setVolume(0); } else applySettings(); } }).then(() => { // CrazyGames dice qué equipo es: controles táctiles solo en teléfonos y tabletas
   const dv = portal.device(); if (!dv) return; input.isTouch = dv !== 'desktop'; document.body.classList.toggle('touch', input.isTouch); }).catch(() => {});
 // CrazyGames: si entraste con un enlace de invitación vas directo a esa sala; si llegaste desde su página de multijugador («al instante»), se abre una sala privada nueva
-function portalJoin(code) {
-  audio.unlock(); music.init(); pendingJoin = code;
+function portalJoin(code, create = false) {
+  audio.unlock(); music.init(); pendingJoin = code; pendingMust = !create;
   if (!loadSave()) { const first = listSaves()[0]; if (first) { setSlot(first.n); applySlotLook && applySlotLook(); } }
   if (!loadSave()) { const slot = freeSlot() || 1, nm = (LANG === 'es' ? 'Piloto ' : 'Driver ') + (1000 + Math.floor(Math.random() * 9000));
     const sv = newSave({ name: nm, difficulty: 'normal', custom: settings.custom || null }); storeOf(sv); sv.logros = { got: {}, n: {} }; sv.menuProg = 1; setSlot(slot); writeSlot(slot, sv); refreshTitle(); }
@@ -4683,7 +4689,7 @@ function portalJoin(code) {
 if (portal.name) { const charsP = new Promise(res => { const t = setInterval(() => { if (charsReady) { clearInterval(t); res(); } }, 200); });
   Promise.all([portal.ready(), charsP]).then(() => { try {
     const r = cleanCode(portal.inviteRoom());
-    if (r.length >= 3) portalJoin(r); else if (portal.instantMP()) portalJoin(randomCode());
+    if (r.length >= 3) portalJoin(r); else if (portal.instantMP()) portalJoin(randomCode(), true);
     portal.onJoinRoom(code => { const c = cleanCode(code); if (c.length < 3 || (lobby.net && raceUI.code === c)) return; /* invitación aceptada con el juego abierto: se deja lo que estaba y se entra a esa sala */
       if (state === 'derby' || state === 'arena') { toast(LANG === 'es' ? `Te invitaron a la sala ${c}: termina la ronda y vuelve a abrir la invitación` : `You were invited to room ${c}: finish the round and open the invite again`); return; }
       if (lobby.net) closeLobby(); if (race.active) leaveRace(true); portalJoin(c); });
