@@ -4196,7 +4196,9 @@ $('bRaceBack').onclick = () => { $('raceMenu').classList.add('hidden'); endRaceP
 $('raceCode').onkeydown = e => e.stopPropagation();
 $('raceCode').oninput = e => { raceUI.code = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); if (raceUI.mode === 'derby' && raceUI.code) { raceUI.dArena = raceUI._dA = arenaFromCode(raceUI.code).id; refreshRaceMenu(); } };
 $('bRaceNewCode').onclick = () => { raceUI.code = raceUI.mode === 'derby' ? arenaById(raceUI.dArena).tag + randomCode().slice(1) : (raceUI.genCode = randomCode()); $('raceCode').value = raceUI.code; };
-$('bRaceGo').onclick = async () => {
+let raceGoBusy = false; // mientras se cargan los karts el botón no vale dos veces (la carrera se armaba dos veces y una quedaba fantasma)
+$('bRaceGo').onclick = async () => { if (raceGoBusy) return; raceGoBusy = true; try { return await raceGo(); } finally { raceGoBusy = false; } };
+async function raceGo() {
   audio.unlock(); music.init(); goFull();
   if (raceUI.mode === 'suelta' && raceUI.who === 'online') { raceUI.mustExist = cleanCode(raceUI.code) !== cleanCode(raceUI.genCode); openLobby(); return; } /* tu código: creas la sala; uno que escribiste: la sala tiene que existir */
   { const cost = save && !isAutoMode() ? fuelCostNow() : 0;
@@ -4225,7 +4227,7 @@ $('bRaceGo').onclick = async () => {
   if (raceUI.mode === 'mision') startDuel(DUELS.find(d => d.id === raceUI.duelId) || DUELS[0]);
   else if (cup) (derby.endPreview(), race).start({ track: cup.tracks[0], laps: raceUI.laps, rivals: 7, from: raceUI.from, cup });
   else { const tuto = raceUI.tuto, trial = raceUI.trial; raceUI.tuto = false; raceUI.trial = null; (derby.endPreview(), race).start({ track: raceUI.track, laps: raceUI.laps, rivals: raceUI.rivals, from: raceUI.from, ...(tuto ? { tuto: true, cpuSkill: 0.88 } : {}), ...(trial ? { trial } : {}) }); }
-};
+}
 // ---------- Carreras en línea: sala de espera ----------
 // El anfitrión (el primero de la sala por orden de llegada) elige pista, vueltas y CPU, y da la salida.
 const lobby = { net: null, timer: null, log: [] };

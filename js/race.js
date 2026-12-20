@@ -1181,6 +1181,7 @@ export class Race {
   }
 
   start(opts) {
+    if (this.root) try { this.exit(true); } catch (e) {} // si quedaba una carrera armada (doble toque en «¡A correr!»), se desarma antes: si no, su pista queda fantasma en la largada
     this.endPreview(true);
     try { this.ctx.audio.loadArena && this.ctx.audio.loadArena(); this.ctx.audio.loadRace && this.ctx.audio.loadRace(); } catch (e) {} // explosiones, cohetes y los sonidos de cada acción
     const C = this.ctx, def = TRACKS[opts.track] || TRACKS.puerto;

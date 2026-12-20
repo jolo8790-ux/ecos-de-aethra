@@ -3,6 +3,7 @@
 // así ruedas, piloto, motor y cromados quedan como están. El diseño se mide con la caja del kart:
 // las llamas salen siempre del frente y las franjas recorren el kart entero, sea largo o corto.
 import * as THREE from 'three';
+import { wrapShader } from './shaderwrap.js';
 
 export const THEME_KARTS = new Set(['velero', 'gatuno', 'cohete', 'tuerca', 'oxido', 'menta', 'cristal', 'engranaje', 'abisal', 'solar', 'tiburon', 'dragon', 'dorado', 'cometa', 'navidad']); // karts donde el diseño queda prolijo (carrocería de un color parejo)
 export const THEMES = {
@@ -63,17 +64,13 @@ export function applyTheme(kart, theme, ranges, opt = {}) {
     if (!m.isMesh || !m.material || !m.material.map) return;
     const mat = m.material; if (mat.userData.thFor === mat.uuid) return; mat.userData.thFor = mat.uuid;
     const U = { uTM: { value: new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld) }, uTT: { value: tt }, uTmin: { value: box.min.clone() }, uTsz: { value: size }, uTH: { value: H }, uTHN: { value: Math.min(4, (ranges || []).length) }, uTLow: { value: opt.low ? 1 : 0 } };
-    const prev = mat.onBeforeCompile;
-    mat.onBeforeCompile = (sh, r) => {
-      if (prev) prev(sh, r);
+    wrapShader(mat, 'th', tt, (sh, r) => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = V + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTP = (uTM * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = F + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
 { vec3 hv = th_hsv(pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.0 / 2.2))); /* el tono se mide como en la textura (sRGB), igual que la pintura de un color */ bool body = false; for (int i = 0; i < 4; i++) { if (i >= uTHN) break; vec2 r = uTH[i]; if (hv.y > 0.2 && hv.z > 0.24 && hv.x >= r.x && hv.x <= r.y) body = true; }
   { vec3 pp = (vTP - uTmin) / uTsz; if (uTLow == 1 && pp.y < 0.42 && abs(pp.x - 0.5) > 0.27) body = false; } /* ruedas de ese kart: del mismo tono que la carrocería */
   if (body) { float l = clamp(hv.z * 1.25, 0.35, 1.15); vec3 p = (vTP - uTmin) / uTsz; diffuseColor.rgb = th_col(p, vTP) * l; } }`);
-    };
-    const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
-    mat.customProgramCacheKey = () => pk() + '|th' + tt; mat.needsUpdate = true;
+    });
   });
 }

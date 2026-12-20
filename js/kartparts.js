@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { PART_IDS, PART_TINT, partClone, loadPart, onPartLoaded } from './partmodels.js';
 import { turboExhaust } from './exhaust.js';
+import { wrapShader } from './shaderwrap.js';
 
 const rc = new THREE.Raycaster(), o = new THREE.Vector3(), d = new THREE.Vector3(), probes = {};
 const S = (c, x = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: x.r ?? 0.35, metalness: x.m ?? 0.8, emissive: x.e || 0, emissiveIntensity: x.ei ?? 1, transparent: !!x.t, opacity: x.t || 1 });
@@ -130,20 +131,16 @@ function clipWheels(kart, W, B = null, R = null, CK = null) {
     if (!m.isMesh || m.userData.kartPart || !m.userData.kartBody) return; // solo la carrocería (nunca el piloto)
     for (const mat of Array.isArray(m.material) ? m.material : [m.material]) {
       if (!mat || !mat.isMeshStandardMaterial) continue;
-      let U = mat.userData.wclip; if (U && !(U.uKM && U.uKM.value && U.uKM.value.isMatrix4)) U = null; // material copiado: hay que volver a armarlo
+      let U = mat.userData.wclip; if (U && !(U.uKM && U.uKM.value && U.uKM.value.isMatrix4 && U.uKBa && U.uKBa.value && U.uKBa.value[0] && U.uKBa.value[0].isVector3)) U = null; // material copiado: hay que volver a armarlo
       if (U && mat.userData.wclipFor !== mat.uuid) U = null;
       if (!U) {
         if (!W && !B && !R && !CK) continue;
         U = mat.userData.wclip = { uKW: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uKN: { value: 0 }, uKBa: { value: [0, 1, 2, 3, 4, 5, 6, 7].map(() => new THREE.Vector3()) }, uKBb: { value: [0, 1, 2, 3, 4, 5, 6, 7].map(() => new THREE.Vector3()) }, uKBN: { value: 0 }, uKM: { value: new THREE.Matrix4() }, uRW: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uRN: { value: 0 }, uRMode: { value: 0 }, uRC: { value: new THREE.Color() }, uRE: { value: 0 }, uRS: { value: 1 }, uRC2: { value: new THREE.Color() }, uRTi: { value: 1.05 }, uRTo: { value: 1.6 }, uRT: { value: brandTex() }, uKCa: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uKCb: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uKCN: { value: 0 } };
-        const prev = mat.onBeforeCompile;
-        mat.onBeforeCompile = (sh, r) => {
-          if (prev) prev(sh, r);
+        wrapShader(mat, 'wclip', '', (sh, r) => {
           Object.assign(sh.uniforms, U);
           sh.vertexShader = WCLIP_V + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvKP = (uKM * vec4(transformed, 1.0)).xyz;');
           sh.fragmentShader = WCLIP_F + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nfor (int i = 0; i < 4; i++) { if (i >= uKN) break; vec4 w = uKW[i]; if ((w.x > 0.0 ? vKP.x > w.x : vKP.x < w.x) && length(vKP.yz - w.yz) < w.w) discard; }\nfor (int i = 0; i < 8; i++) { if (i >= uKBN) break; if (all(greaterThan(vKP, uKBa[i])) && all(lessThan(vKP, uKBb[i]))) discard; }').replace('#include <map_fragment>', '#include <map_fragment>\nfor (int i = 0; i < 4; i++) { if (i >= uKCN) break; if (all(greaterThan(vKP, uKCa[i])) && all(lessThan(vKP, uKCb[i]))) { if (!gl_FrontFacing) discard; vec3 cc = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.0 / 2.2)); float cmx = max(cc.r, max(cc.g, cc.b)), cmn = min(cc.r, min(cc.g, cc.b)); if ((cmx - cmn) / (cmx + 0.001) < 0.32 || cmx < 0.2) discard; } }\nfloat rimM = 0.0; for (int i = 0; i < 4; i++) { if (i >= uRN) break; vec4 w = uRW[i]; vec2 q = vKP.yz - w.yz; float d = length(q); if (!((w.x > 0.0 ? vKP.x > w.x : vKP.x < w.x) && d < w.w * uRTo)) continue; vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), sat = (mx - mn) / (mx + 0.001), l = dot(c, vec3(0.3, 0.59, 0.11)); float an = atan(q.x, q.y * sign(w.x)); bool white = mx > 0.42 && sat < 0.22; bool hit = d < w.w && (uRMode == 0 ? (c.r > c.g * 1.15 && c.r > c.b * 1.2 && sat > 0.15 && mx > 0.1) : white); if (hit) { rimM = 1.0; if ((uRS & 2) != 0) { float rr = d / w.w, sp = abs(fract(an * 24.0 / 6.2832) - 0.5) * 2.0, wd = clamp(0.012 * 24.0 / (6.2832 * max(d, 0.001)), 0.0, 0.5), cr = 0.55 + 0.7 * l; vec3 chrome = uRC * cr; diffuseColor.rgb = (rr < 0.2 || rr > 0.86 || (rr > 0.78 && rr < 0.82) || sp > 1.0 - wd) ? chrome : vec3(0.035, 0.035, 0.04); if (rr < 0.12) diffuseColor.rgb = chrome * 1.1; } else diffuseColor.rgb = uRC * (0.12 + 1.5 * l); } else if (d >= w.w || uRMode == 0) { bool black = mx < 0.3; white = white || (mx > 0.3 && sat < 0.2); if ((uRS & 4) != 0 && (white || black)) { vec3 col = vec3(0.045, 0.045, 0.05) * (0.7 + 0.8 * l); float v = (d / w.w - uRTi) / (uRTo * 0.94 - uRTi); if (v > 0.0 && v < 1.0) { float a = texture2D(uRT, vec2(fract(an / 6.2832 * 2.0), v)).a; col = mix(col, vec3(0.93, 0.93, 0.9), a); } diffuseColor.rgb = col; } else if ((uRS & 8) != 0 && white) diffuseColor.rgb = uRC2 * (0.2 + 1.05 * l); } }').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uRC * uRE * rimM;').replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif (!gl_FrontFacing && (uKN > 0 || uKBN > 0)) gl_FragColor = vec4(0.02, 0.022, 0.03, 1.0);'); // por dentro del hueco: oscuro, como el pasarrueda de un auto de verdad
-        };
-        const pk = mat.customProgramCacheKey ? mat.customProgramCacheKey.bind(mat) : () => '';
-        mat.customProgramCacheKey = () => pk() + '|wclip'; mat.needsUpdate = true; mat.userData.wclipFor = mat.uuid;
+        }); mat.userData.wclipFor = mat.uuid;
       }
       if (!mat.transparent) { const sd = (W || B) && !R ? THREE.DoubleSide : (mat.userData.wSide0 ?? mat.side); if (mat.userData.wSide0 == null) mat.userData.wSide0 = mat.side; if (mat.side !== sd) { mat.side = sd; mat.needsUpdate = true; } } // así no queda la carrocería "abierta" donde estaba la rueda de fábrica
       U.uKM.value.multiplyMatrices(inv, m.matrixWorld);
