@@ -12,6 +12,7 @@ let inviteCode = null, firstPlayRes = null; const firstPlay = new Promise(r => {
 // lo mismo con cada SDK: empezar/parar de jugar, terminó la carga, pausa publicitaria y anuncio con premio
 const CG = () => window.CrazyGames && window.CrazyGames.SDK;
 const cgAd = (type, onStart) => new Promise(res => { try { CG().ad.requestAd(type, { adStarted: () => onStart && onStart(), adFinished: () => res(true), adError: () => res(false) }); } catch (e) { res(false); } });
+const cgBlockCheck = () => Promise.resolve(CG().ad.hasAdblock()).then(v => { cgBlock = !!v; }, () => {});
 const API = onCrazy ? {
   src: 'https://sdk.crazygames.com/crazygames-sdk-v3.js',
   init: async () => { await CG().init(); try { CG().game.loadingStart(); } catch (e) {} try { cgBlock = !!(await CG().ad.hasAdblock()); } catch (e) {}
@@ -50,6 +51,7 @@ export const portal = {
     mute = hooks && hooks.mute; // mute(true|false): silencia/recupera el sonido del juego durante el anuncio
     if (!onPoki && !onCrazy) return Promise.resolve();
     ready = new Promise(res => {
+      if (onCrazy && window.__cgInit) { window.__cgInit.then(S => { if (S) { sdk = S; try { cgBlockCheck(); } catch (e) {} } res(); }, () => res()); setTimeout(res, 6000); return; } // ya lo arrancó la página (index.html)
       const s = document.createElement('script'); s.src = API.src;
       s.onload = () => { try { Promise.resolve(API.init()).then(x => { sdk = x; res(); }, () => res()); } catch (e) { res(); } };
       s.onerror = () => res();

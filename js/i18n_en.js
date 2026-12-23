@@ -1823,7 +1823,11 @@ export const EXACT = {
 "GRAN PREMIO ALEX & GIULI": "ALEX & GIULI GRAND PRIX",
 "Enlace copiado: pásaselo a tus amigos": "Link copied: send it to your friends",
 "◆ GRAN PREMIO ALEX & GIULI ◆": "◆ ALEX & GIULI GRAND PRIX ◆",
-"GRAN PREMIO ALEX & GIULI ◆": "ALEX & GIULI GRAND PRIX ◆"
+"GRAN PREMIO ALEX & GIULI ◆": "ALEX & GIULI GRAND PRIX ◆",
+"▶ Siguiente carrera": "▶ Next race",
+"Siguiente carrera": "Next race",
+"Siguiente:": "Next:",
+"Otra carrera": "One more race"
 };
 export const TPL = [
 [

@@ -1604,6 +1604,18 @@ export class Race {
     $('raceEndSub').innerHTML = `<span>${this.def.name}</span> · <span>${this.laps} vueltas</span> · <span class="rewN">+${rew}</span> <span>Monedas</span>`; // en partes: cada una se traduce sola y el número se puede cambiar
     try { this._endList(); } catch (e) { console.warn('tabla final', e); }
     $('bRaceAgain').innerHTML = this.net ? ICO.globe + ' Volver a la sala' : ICO.rep + ' Repetir carrera';
+    { // carrera suelta: «Siguiente carrera» es lo principal (pista nueva) y arranca sola en unos segundos si nadie toca nada
+      const plain = !this.net && !this.opts.cup && !this.opts.duel && !this.opts.bets && !this.opts.event && !this.opts.trial, nx = plain && this.ctx.nextTrack ? this.ctx.nextTrack(this.opts.track) : null, B = $('bRaceNext');
+      clearInterval(this._nextT); this._nextT = null;
+      if (B) { B.classList.toggle('hidden', !nx); $('bRaceAgain').classList.toggle('alt', !!nx); }
+      if (nx && B) {
+        const T = TRACKS[nx], lbl = () => ICO.play + ' ' + (nx === this.opts.track ? '<span>Otra carrera</span>' : `<span>Siguiente:</span> <span>${T.short || T.name}</span>`); /* en partes: cada una se traduce sola */
+        let n = 15; B.innerHTML = lbl() + `<span class="cd">(${n})</span>`; B.dataset.track = nx;
+        const stop = () => { clearInterval(this._nextT); this._nextT = null; B.innerHTML = lbl(); ['pointerdown', 'keydown', 'wheel'].forEach(ev => $('raceEnd').removeEventListener(ev, stop, true)); };
+        ['pointerdown', 'keydown', 'wheel'].forEach(ev => $('raceEnd').addEventListener(ev, stop, true)); // cualquier toque en la pantalla final: ya no arranca solo
+        this._nextT = setInterval(() => { if (!this.active || this.phase !== 'end' || $('raceEnd').classList.contains('hidden')) { stop(); return; } if (document.hidden) return; n--; if (n <= 0) { stop(); B.click(); } else B.innerHTML = lbl() + `<span class="cd">(${n})</span>`; }, 1000);
+      }
+    }
     if (this.opts.cup) try { this._cupEnd(); } catch (e) { console.warn('copa', e); }
     if (this.opts.duel) try { this._duelEnd(); } catch (e) { console.warn('misión', e); }
     if (this.opts.bets && this.ctx.onBets) try { const m = this.ctx.onBets(this); if (m) $('raceEndSub').innerHTML += `<div class="raceUnl">${m}</div>`; } catch (e) { console.warn('desafío', e); }
@@ -2158,6 +2170,7 @@ export class Race {
   again() { const o = this.opts; this.exit(true); this.start(o); }
   next(track) { const o = { ...this.opts, track }; this.exit(true); this.start(o); }
   exit(keep) {
+    clearInterval(this._nextT); this._nextT = null;
     window.__trackBloomT = null;
     const C = this.ctx;
     this.active = false; this._engine(false); if (this.fw) { try { this.fw.dispose(); } catch (e) {} this.fw = null; } if (this.items && this.items._starLoop) { this.items._starLoop.stop(); this.items._starLoop = null; }

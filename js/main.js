@@ -3218,6 +3218,7 @@ $('bHubArena').onclick = () => { audio.unlock(); openArena('title'); };
 const race = new Race({
   scene, camera, world, audio, music, input, player, toast, renderer, gfx: () => qualityLevel(),
   charLib: () => charLib, getSave: () => save, save: () => { if (save) writeSave(save); }, unlocksAfter: () => save ? newUnlocks(save) : [], fuelRoll: R => fuelRollFor(R), fuelPick: () => { if (!save) return 0; addFuel(save, 1); adsToday(save, 'bidonPista').n++; writeSave(save); return fuelOf(save).n; },
+  nextTrack: cur => nextOpenTrack(cur),
   onFinish: () => { if (!maybeProtect('carrera')) maybeAskOpinion('carrera'); }, onBets: R => settleBets(R), openGeneral: () => openGeneral(),
   onError: (where, e) => { reportError('carrera:' + where, e); const el = $('raceErr'); if (!el) return; $('raceErrMsg').textContent = 'Algo falló en la carrera. Ya nos llegó el aviso.'; el.classList.remove('hidden'); },
   addEcos: n => { addEcos(n); if (save) writeSave(save); }, addGems: (n, why) => addGems(n, why), addXP: n => gainXP(n), addPacks: n => addPacks(n),
@@ -4621,6 +4622,18 @@ function fuelAgain() {
     spendGems: n => { if (gemsOf(save) < n) return false; save.gemas = gemsOf(save) - n; return true; } });
   return false;
 }
+// la pista que sigue (entre las que ya tiene abiertas), para encadenar carreras sin pasar por el menú
+function trackOpenFor(sv, TT) { return !(TT.lvl && (!sv || lvOf(sv).lv < TT.lvl)) && !(TT.lock && !retoOk(sv, TT.lock)); }
+function nextOpenTrack(cur) {
+  const ids = Object.keys(TRACKS).filter(id => !TRACKS[id].hidden && trackOpenFor(save, TRACKS[id])); if (!ids.length) return cur;
+  const i = ids.indexOf(cur); return ids[(i + 1) % ids.length];
+}
+$('bRaceNext').onclick = () => {
+  const id = $('bRaceNext').dataset.track; if (!id || race.net || !race.active) return;
+  audio.play('uiMove'); raceUI.track = id; if (raceUI.laps < 3 || (race.opts && race.opts.tuto)) raceUI.laps = 3;
+  const o = { track: id, laps: raceUI.laps, rivals: raceUI.rivals, from: raceUI.from };
+  race.exit(true); race.start(o);
+};
 $('bRaceRestart').onclick = () => { if (derby.active) { derby.again(); return; } race.paused = false; race.again(); };
 // cambiar de pista: vuelve al menú de Carreras (en línea, a la sala: allí el anfitrión elige)
 function raceChangeTrack() {

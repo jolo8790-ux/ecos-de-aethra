@@ -3,6 +3,7 @@
 // Idioma: el elegido en Ajustes / portada; si no, el del navegador (español → español, cualquier otro → inglés).
 import { EXACT, TPL } from './i18n_en.js';
 
+if (window.__cgBoot) await window.__cgBoot; // CrazyGames: esperar a saber el idioma del jugador (como mucho 3 s)
 const KEY = 'kd_lang';
 const q = /[?&]lang=(en|es)\b/.exec(location.search);
 let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) {}
