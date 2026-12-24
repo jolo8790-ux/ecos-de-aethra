@@ -1613,7 +1613,7 @@ export class Race {
         let n = 15; B.innerHTML = lbl() + `<span class="cd">(${n})</span>`; B.dataset.track = nx;
         const stop = () => { clearInterval(this._nextT); this._nextT = null; B.innerHTML = lbl(); ['pointerdown', 'keydown', 'wheel'].forEach(ev => $('raceEnd').removeEventListener(ev, stop, true)); };
         ['pointerdown', 'keydown', 'wheel'].forEach(ev => $('raceEnd').addEventListener(ev, stop, true)); // cualquier toque en la pantalla final: ya no arranca solo
-        this._nextT = setInterval(() => { if (!this.active || this.phase !== 'end' || $('raceEnd').classList.contains('hidden')) { stop(); return; } if (document.hidden) return; n--; if (n <= 0) { stop(); B.click(); } else B.innerHTML = lbl() + `<span class="cd">(${n})</span>`; }, 1000);
+        this._nextT = setInterval(() => { if (!this.active || this.phase !== 'end' || $('raceEnd').classList.contains('hidden')) { stop(); return; } if (document.hidden) return; n--; if (n <= 0) { stop(); B.dataset.auto = '1'; B.click(); } else B.innerHTML = lbl() + `<span class="cd">(${n})</span>`; }, 1000);
       }
     }
     if (this.opts.cup) try { this._cupEnd(); } catch (e) { console.warn('copa', e); }

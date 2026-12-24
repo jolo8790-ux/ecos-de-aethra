@@ -20,6 +20,15 @@ function send(body) {
   } catch (e) { return Promise.resolve(false); }
 }
 
+// estadística anónima de juego (ver stats.js); al cerrar la página va por sendBeacon, que sobrevive al cierre
+export function sendStat(cat, datos, unloading) {
+  try {
+    const data = JSON.stringify({ disp, ver, tipo: 'stat', cat, msg: '', datos });
+    if (unloading && navigator.sendBeacon && navigator.sendBeacon(URL_R, new Blob([data], { type: 'text/plain' }))) return;
+    fetch(URL_R, { method: 'POST', headers: { 'content-type': 'application/json' }, body: data, keepalive: true }).catch(() => {});
+  } catch (e) {}
+}
+
 // error automático (como mucho 8 por partida, sin repetir el mismo)
 export function reportError(where, err) {
   try {

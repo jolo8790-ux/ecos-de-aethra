@@ -59,6 +59,7 @@ import { runCredits } from './credits.js';
 import { applySenderos, SENDEROS } from './zones/senderos.js';
 import { installIcons, icon } from './icons.js';
 import { installReporting, openReport, crumb, reportError, maybeAskOpinion } from './report.js';
+import { stats } from './stats.js';
 installIcons();
 import { HEROES, heroById, heroLook, heroUnlocked } from './heroes.js';
 import { ZONE_PIECES, MISIONES, PIECE_TOTAL, piecesOf, pieceCount, pieceHearts, pieceBreakable, newlyDone, givePiece, bumpMax as bumpMaxL } from './piezas.js';
@@ -4630,6 +4631,7 @@ function nextOpenTrack(cur) {
 }
 $('bRaceNext').onclick = () => {
   const id = $('bRaceNext').dataset.track; if (!id || race.net || !race.active) return;
+  stats.next($('bRaceNext').dataset.auto === '1'); delete $('bRaceNext').dataset.auto;
   audio.play('uiMove'); raceUI.track = id; if (raceUI.laps < 3 || (race.opts && race.opts.tuto)) raceUI.laps = 3;
   const o = { track: id, laps: raceUI.laps, rivals: raceUI.rivals, from: raceUI.from };
   race.exit(true); race.start(o);
@@ -4681,7 +4683,7 @@ function kdFirstRun() {
 }
 // Kart Destruction: START abre el menú de carreras/destrucción; al terminar una carrera se vuelve a ese menú
 function kdMenu() { titlePanel(null); quickMode(raceUI.mode === 'derby' ? 'derby' : 'race'); }
-$('bKdStart').onclick = () => { audio.unlock(); music.init(); music.play('title'); kdMenu(); if (charLib) { (charLib.onHD = charLib.onHD || []).push(() => { if (!$('taller').classList.contains('hidden') && showroom && /:esperando/.test(showroom.key || '')) { const D = DRIVERS.find(d => showroom.key.includes(':' + d.id + ':esperando')); if (!D || lookReady(charLib, driverLook(save, D.id))) { showroom.key = ''; buildTaller(); } } }); /* solo si el taller estaba esperando a ese piloto */ addHDChars(charLib).catch(() => {}); } /* pilotos HD: se bajan ya con el menú abierto */ };
+$('bKdStart').onclick = () => { stats.startTap(); audio.unlock(); music.init(); music.play('title'); kdMenu(); if (charLib) { (charLib.onHD = charLib.onHD || []).push(() => { if (!$('taller').classList.contains('hidden') && showroom && /:esperando/.test(showroom.key || '')) { const D = DRIVERS.find(d => showroom.key.includes(':' + d.id + ':esperando')); if (!D || lookReady(charLib, driverLook(save, D.id))) { showroom.key = ''; buildTaller(); } } }); /* solo si el taller estaba esperando a ese piloto */ addHDChars(charLib).catch(() => {}); } /* pilotos HD: se bajan ya con el menú abierto */ };
 $('bSetLogin').onclick = () => { const f = kdSetFrom; $('bSettingsBack').click(); if (f === 'raceMenu') $('bRaceBack').click(); openLogin(); };
 $('sName').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); }; $('sName').onkeyup = e => e.stopPropagation();
 $('sName').onchange = () => { const sv = save || loadSave(), el = $('sName'), msg = $('sNameMsg'), nm = el.value.trim().replace(/\s+/g, ' ').slice(0, 16);
@@ -4709,7 +4711,9 @@ if (portal.name) { const charsP = new Promise(res => { const t = setInterval(() 
       if (state === 'derby' || state === 'arena') { toast(LANG === 'es' ? `Te invitaron a la sala ${c}: termina la ronda y vuelve a abrir la invitación` : `You were invited to room ${c}: finish the round and open the invite again`); return; }
       if (lobby.net) closeLobby(); if (race.active) leaveRace(true); portalJoin(c); });
   } catch (e) { console.warn('invitación', e); } }); }
-for (const G of [race, derby]) { const st = G.start.bind(G); G.start = o => { if (!portal.name || (o && (o.online || o.net))) return st(o); portal.breakThen(() => st(o)); }; }
+stats.init(race); // estadísticas anónimas de la primera carrera y de la sesión (stats.js)
+let lastBreak = 0, racesStarted = 0; // pausa publicitaria: nunca antes de la primera carrera, y como mucho una cada 3 minutos
+for (const G of [race, derby]) { const st = G.start.bind(G); G.start = o => { racesStarted++; if (!portal.name || (o && (o.online || o.net)) || racesStarted <= 1 || performance.now() - lastBreak < 180000) return st(o); lastBreak = performance.now(); portal.breakThen(() => st(o)); }; }
 // Ajustes desde la portada y el menú (sin entrar a una carrera)
 let kdSetFrom = null;
 function kdSettings(from) { kdSetFrom = from; $('sChat').checked = settings.chat !== false; $('sChatRow').classList.toggle('hidden', portal.chatOff()); $('sName').value = (save && save.name) || ((loadSave() || {}).name) || ''; $('sNameMsg').textContent = ''; $('bSetLogin').classList.toggle('hidden', !from); $('pauseTitle').textContent = '⚙️ Ajustes'; $(from).classList.add('hidden'); $('pause').classList.remove('hidden'); showPausePanel('settings'); audio.play('open'); }
