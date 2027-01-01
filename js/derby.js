@@ -893,9 +893,10 @@ export class Derby {
     for (const id of ['metralla', 'cohete', 'misil', 'minas', 'bomba', 'fuego', 'reparar', 'escudo', 'nitro', 'sierra', 'iman', 'rayos', 'pulso']) { const m = makeMount(id, 3); if (m) { noRim(m); warm.add(m); } }
     for (const k of ['smoke', 'fire', 'spark', 'flash']) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fxTex()[k], transparent: true, depthWrite: false })); warm.add(sp); }
     for (const k of ['bala', 'cohete', 'misil', 'bomba', 'mina', 'regalo']) try { const m = this._shotModel(k); if (m) warm.add(m); } catch (e) {} /* proyectiles: que el primero que dispare el otro no tranque el juego (y se vea) */
-    this.root.add(warm); setTimeout(() => { if (this.root) this.root.remove(warm); }, 1500);
+    this.root.add(warm); this._warmG = warm;
     noRim(this.root);
-    try { if (C.renderer) C.renderer.compile(C.scene, C.camera); } catch (e) {}
+    this._warm = null; const dropW = () => { const g = this._warmG; this._warmG = null; if (g && g.parent) setTimeout(() => { if (g.parent) g.parent.remove(g); }, 300); };
+    try { if (C.warm) { const w = this._warm = C.warm(); const fin = () => { if (this._warm === w) this._warm = null; dropW(); }; w.then(fin, fin); } else { if (C.renderer) C.renderer.compile(C.scene, C.camera); setTimeout(dropW, 1500); } } catch (e) { this._warm = null; dropW(); }
   }
   _zone() {
     const A = this.A; this.ctx.loadRaceZone({ id: 'derby', arena: true, race: true, title: A.name, subtitle: A.sub, seed: 9, sky: A.sky, light: A.light,
@@ -1104,6 +1105,7 @@ export class Derby {
     if (this.replay) { try { this._replayTick(dt); } catch (e) { console.warn('repetición', e); this._replayStop(); } return; }
     if (this.slowT > 0) { this.slowT -= dt; if (this.killCam) this.killCam.t += dt; if (this.slowT <= 0) this.killCam = null; if (!this.net) dt *= this.slowT > 0.25 ? 0.3 : 0.65; } // cámara lenta (en línea el tiempo sigue normal)
     const C = this.ctx, safe = (n, f) => { try { f(); } catch (e) { console.warn('derby:' + n, e); if (C.onError) C.onError('derby:' + n, e); } };
+    if (this.phase === 'count' && this._warm) return; // preparando gráficos: la cuenta regresiva espera
     this.clock += dt;
     if (this.phase === 'count') { this.st += dt; const n = 3 - Math.floor(this.st); if (n !== this._cnt) { this._cnt = n; if (n > 0) { this._flash(String(n), '#ffd27a'); C.audio.play('beep'); } } if (this.st >= 3) { this.phase = 'fight'; this._flash('¡A DESTROZAR!', '#ff8a4a'); C.audio.play('go'); this._say({ rey: 'rey', ultimo: 'ultimo' }[this.mode] || 'pelea', null, null, 1); if (this.mode === 'jefe') setTimeout(() => this.active && !this.over && this._bossSpawn(), 4000); } }
     else if (this.opts.endless) this._roundTick(dt);

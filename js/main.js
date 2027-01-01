@@ -2445,8 +2445,27 @@ async function ensureBloom() {
   } catch (e) { console.warn('Sin resplandor', e); }
   bloomLoading = false;
 }
+// Preparar (compilar) los gráficos de una pista o arena ANTES de largar, en tandas chicas y —donde el navegador lo
+// permite— en otro hilo. Compilarlos todos de golpe congelaba el juego de 5 a 20 s en celulares y PCs modestas
+// (era la causa principal de abandonos en la primera carrera). Mientras tanto no se dibuja la escena.
+let warmHold = false;
+async function warmUp() {
+  if (!renderer.compileAsync) { try { renderer.compile(scene, camera); } catch (e) {} return; }
+  warmHold = true; const msg = $('warmMsg'); const t0 = performance.now(), sleep = ms => new Promise(r => setTimeout(r, ms)), frame = () => new Promise(r => requestAnimationFrame(() => r()));
+  const showT = setTimeout(() => msg && msg.classList.remove('hidden'), 250); // si es rapidísimo, ni se ve
+  try {
+    const parts = []; const walk = (o, d) => { if (d < 3 && o.children.length > 12) o.children.forEach(c => walk(c, d + 1)); else parts.push(o); }; scene.children.forEach(c => walk(c, 0));
+    let budget = performance.now();
+    for (const o of parts) {
+      try { await Promise.race([renderer.compileAsync(o, camera, scene), sleep(5000)]); } catch (e) {}
+      if (performance.now() - budget > 30) { await frame(); budget = performance.now(); } // cada ~30 ms de trabajo, un respiro: la animación del aviso sigue y nada se «cuelga»
+      if (performance.now() - t0 > 25000) break;
+    }
+    try { await Promise.race([renderer.compileAsync(scene, camera), sleep(6000)]); } catch (e) {} // lo que haya quedado (luces, cielo, sombras)
+  } finally { clearTimeout(showT); warmHold = false; if (msg) msg.classList.add('hidden'); crumb('gráficos listos en ' + Math.round(performance.now() - t0) + 'ms'); }
+}
 function renderScene() {
-  if (window.__noRender) return; // pruebas automáticas con muchos jugadores simulados: sin dibujar
+  if (window.__noRender || warmHold) return; // pruebas automáticas con muchos jugadores simulados: sin dibujar
   if (splitView) { // cada jugador ve su mitad: lado a lado en horizontal, arriba y abajo en vertical
     const w = innerWidth, h = innerHeight, tall = h > w;
     const views = tall ? [[0, h / 2, w, h / 2, camera], [0, 0, w, h / 2, camera2]] : [[0, 0, w / 2, h, camera], [w / 2, 0, w / 2, h, camera2]];
@@ -3220,6 +3239,7 @@ const race = new Race({
   scene, camera, world, audio, music, input, player, toast, renderer, gfx: () => qualityLevel(),
   charLib: () => charLib, getSave: () => save, save: () => { if (save) writeSave(save); }, unlocksAfter: () => save ? newUnlocks(save) : [], fuelRoll: R => fuelRollFor(R), fuelPick: () => { if (!save) return 0; addFuel(save, 1); adsToday(save, 'bidonPista').n++; writeSave(save); return fuelOf(save).n; },
   nextTrack: cur => nextOpenTrack(cur),
+  warm: () => warmUp(),
   onFinish: () => { if (!maybeProtect('carrera')) maybeAskOpinion('carrera'); }, onBets: R => settleBets(R), openGeneral: () => openGeneral(),
   onError: (where, e) => { reportError('carrera:' + where, e); const el = $('raceErr'); if (!el) return; $('raceErrMsg').textContent = 'Algo falló en la carrera. Ya nos llegó el aviso.'; el.classList.remove('hidden'); },
   addEcos: n => { addEcos(n); if (save) writeSave(save); }, addGems: (n, why) => addGems(n, why), addXP: n => gainXP(n), addPacks: n => addPacks(n),
@@ -3241,6 +3261,7 @@ const race = new Race({
 const _lv = new THREE.Vector3();
 // arena de destrucción: usa el mismo escenario y pantalla que las carreras
 const derby = new Derby({
+  warm: () => warmUp(),
   scene, camera, world, audio, music, input, player, toast, renderer, gfx: () => qualityLevel(),
   charLib: () => charLib, getSave: () => save, save: () => { if (save) writeSave(save); },
   onFinish: () => { if (!maybeProtect('arena')) maybeAskOpinion('arena'); }, onError: (where, e) => reportError(where, e),

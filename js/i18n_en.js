@@ -1827,7 +1827,8 @@ export const EXACT = {
 "▶ Siguiente carrera": "▶ Next race",
 "Siguiente carrera": "Next race",
 "Siguiente:": "Next:",
-"Otra carrera": "One more race"
+"Otra carrera": "One more race",
+"¡Preparando la largada!": "Getting ready to race!"
 };
 export const TPL = [
 [

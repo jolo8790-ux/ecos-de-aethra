@@ -1268,8 +1268,8 @@ export class Race {
     const warmShots = []; try { const R0 = this.racers.find(R => !R.you) || this.racers[0];
       for (const [k, fx] of [['bomba', null], ['bomba', 'congela'], ['bomba', 'oscura'], ['cohete', null], ['guiado', null]]) { const n0 = this.items.shots.length; this.items._fire(R0, k, false, { id: 'warm' + k + fx, x: R0.pos.x, z: R0.pos.z, yw: 0, fx }); const S = this.items.shots[n0]; if (S) { S.g.position.y = -40; warmShots.push(S); } }
       this.items._pop(new THREE.Vector3(0, -40, 0), 0xffa040, 3); } catch (e) { console.warn('precarga de disparos', e); }
-    try { if (this.ctx.renderer) this.ctx.renderer.compile(this.ctx.scene, this.ctx.camera); } catch (e) {}
-    for (const S of warmShots) { this.items.root.remove(S.g); const i = this.items.shots.indexOf(S); if (i >= 0) this.items.shots.splice(i, 1); }
+    this._warm = null; try { if (this.ctx.warm) { const w = this._warm = this.ctx.warm(); w.then(() => { if (this._warm === w) this._warm = null; }, () => { if (this._warm === w) this._warm = null; }); } else if (this.ctx.renderer) this.ctx.renderer.compile(this.ctx.scene, this.ctx.camera); } catch (e) { this._warm = null; } /* gráficos preparados en tandas, sin congelar (ver warmUp en main.js) */
+    { const drop = () => { for (const S of warmShots) { try { this.items.root.remove(S.g); } catch (e) {} const i = this.items.shots.indexOf(S); if (i >= 0) this.items.shots.splice(i, 1); } }; if (this._warm) this._warm.then(drop, drop); else drop(); } /* los disparos de muestra se quitan cuando ya quedaron preparados */
     // salida: presentación de la parrilla, semáforo de cinco luces y ¡fuera! (en línea, la misma espera para todos)
     this.phase = 'count'; this.st = 0; this.t = 1; this.track.setLights(0); this._bShown = this._bPend = null; this._lightsGo = false; this._lightsAt = 0; this._syncStart = false; this._la = 0; this._waitT = 0; this._waitMsg = 0; this._okF = 0; this._smooth = false;
     this.hold = 0.5 + ((opts.ep || Math.floor(Math.random() * 1e6)) % 700) / 1000; this._pairT = {}; this.clock = 0; this.results = []; this._lastCount = null; this._altSeen = false; this._skySeen = false; this._skyHint = false;
@@ -1288,6 +1288,7 @@ export class Race {
     if (this.fw) try { this.fw.tick(dt); } catch (e) { console.warn('fuegos', e); this.fw = null; }
     const C = this.ctx;
     if (this.phase === 'podium') { try { this._podiumTick(dt); } catch (e) { this._err('podio', e); } return; }
+    if (this.phase === 'count' && this._warm) return; // preparando gráficos (pocos segundos): la presentación espera quieta, sin trabarse
     if (this.phase === 'count') {
       // en línea, desde la señal las luces siguen el reloj real (no los cuadros dibujados): un teléfono más lento no sale tarde
       if (this.net && this._lightsAt) { const ls = (performance.now() - this._lightsAt) / 1000; this.st = ls < 0 ? Math.min(this.st + dt, INTRO - 0.05) : Math.max(this.st + dt * 0.25, INTRO + ls); } else this.st += dt;
