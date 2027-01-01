@@ -8,7 +8,7 @@ set -e
 # PORTAL=crazygames bash tools/build_poki.sh  →  /tmp/kart_destruction_crazygames.zip (mismo juego con el SDK de CrazyGames)
 PORTAL=${PORTAL:-poki}
 if [ "$PORTAL" = crazygames ]; then FLAG=__CG_BUILD; else FLAG=__POKI_BUILD; fi
-ROOT=$(pwd); OUT=/tmp/${PORTAL}_dist; ZIP=/tmp/kart_destruction_${PORTAL}.zip
+ROOT=$(pwd); OUT=/tmp/${PORTAL}_dist; ZIP=/tmp/mohawk_speedway_${PORTAL}.zip
 rm -rf "$OUT" "$ZIP"; mkdir -p "$OUT"
 EXC=(--exclude=./.git --exclude=./sw.js --exclude=./roblox --exclude=./strings.json --exclude=./assets/intro --exclude=./assets/app/td_intro.mp4); while read -r l; do [ -n "$l" ] && EXC+=(--exclude="./$l"); done < .assetsignore
 tar cf - "${EXC[@]}" . | (cd "$OUT" && tar xf -)

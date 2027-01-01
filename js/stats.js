@@ -10,14 +10,15 @@ const dev = () => ({ dev: matchMedia('(pointer: coarse)').matches ? 'touch' : 'd
 const med = a => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y); return b[b.length >> 1]; };
 
 function r1Data(end) {
-  const R = race && race.me, tot = race && race.track ? race.laps * race.track.L : 1;
+  const R = race && race.me, tot = race && race.track && race.track.L ? race.laps * race.track.L : 1;
   return { ...dev(), pista: race && race.opts ? race.opts.track : '', vueltas: race ? race.laps : 0, fin: end === 'fin',
     puesto: end === 'fin' && R ? (race.results || []).indexOf(R) + 1 || null : null,
     avance: Math.round(Math.min(1, maxProg / tot) * 100), segCarrera: Math.round((performance.now() - raceT0) / 1000),
     fpsMed: med(fpsSec), fpsMin: fpsSec.length ? Math.min(...fpsSec) : null, lentos: fpsSec.filter(f => f < 25).length, muestras: fpsSec.length,
     tCarga: Math.round(S.r1.tPage / 100) / 10, tArranque: S.tStartTap ? Math.round((S.r1.t0 - S.tStartTap) / 100) / 10 : null };
 }
-function sendR1(end) { if (S.r1Sent || !S.r1) return; S.r1Sent = true; sendStat('carrera1', { ...r1Data(end), fase: end }, end !== 'fin'); }
+function safeR1(end) { try { return r1Data(end); } catch (e) { return { ...dev(), err: String(e).slice(0, 80) }; } }
+function sendR1(end) { if (S.r1Sent || !S.r1) return; S.r1Sent = true; sendStat(race.opts && race.opts.arena !== undefined || race.ARENA ? 'arena1' : 'carrera1', { ...safeR1(end), fase: end, destrozos: race && race.me ? race.me.kills || 0 : null }, end !== 'fin'); }
 let sesKey = '';
 function sendSes() { // al ocultar o cerrar la página (en celulares a veces no hay «cerrar»): se manda de nuevo solo si cambió algo
   const k = S.races + '|' + S.nexts; if (k === sesKey || !S.races) return; sesKey = k;
@@ -28,7 +29,7 @@ function sendSes() { // al ocultar o cerrar la página (en celulares a veces no 
 function loop(t) {
   requestAnimationFrame(loop);
   if (!race) return;
-  const ph = race.active ? race.phase : '';
+  let ph = race.active ? race.phase : ''; if (ph === 'fight') ph = race.over ? 'end' : 'race'; // la arena (Mohawk Speedway): «fight» cuenta como carrera y al terminar la ronda, como final
   if (ph === 'race' && phase !== 'race') { // empieza una carrera
     S.races++; raceT0 = performance.now(); maxProg = 0;
     if (!S.r1) { S.r1 = { t0: raceT0, tPage: raceT0 }; fpsSec = []; frames = 0; secT = t; }

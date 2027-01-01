@@ -35,6 +35,7 @@ import { paintVal } from './garage.js'; import { THEME_KARTS } from './karttheme
 import { KARTS, STATS, UP_COST, PAINTS, TRAILS, PARTS, DRIVERS, RETOS, retoOk, newUnlocks, garageOf, kartById, kartPoints, kartCfg, EVENTS, currentEvent, evPoints, gemOwn, gemsOf, UP_GEMS } from './garage.js';
 import { loadPropIds, loadPropSeq, hasProp, setLoadBusy } from './props.js';
 import { initNavidad, xmasSeason } from './navidad.js';
+const ARENA = true; document.body.classList.add('arenaOnly'); // Mohawk Speedway: solo la arena de destrucción (sin carreras ni online)
 const KD = true; document.body.classList.add('kd'); // Kart Destruction: solo carreras y destrucción (sin la aventura) // adornos de temporada (se pueden apagar en Ajustes)
 import { Showroom } from './showroom.js';
 import { thumbInto, preInto, thumbsIdle, lookSig } from './thumbs.js';
@@ -899,7 +900,7 @@ function showFinaleCard(c, F, all, other) {
     showEndCard({
       kicker: 'Final', title: F.title,
       stats: `${fmtTime(save.playTime)}${save.fragments.length}${all}${['a', 'b'].filter(x => save.flags['final_' + x]).length}`,
-      sub: (save.flags['final_' + other] ? '' : '') + 'Gracias por jugar Kart Destruction.',
+      sub: (save.flags['final_' + other] ? '' : '') + 'Gracias por jugar Mohawk Speedway.',
       next: { label: '', zone: 'eco_olvidado', cp: 'llegada' },
     });
     $('fade').style.opacity = 0;
@@ -2321,7 +2322,7 @@ const FS = (() => {
     if (prompt) { prompt.prompt(); try { await prompt.userChoice; } catch (e) {} prompt = null; return; }
     H.classList.toggle('hidden');
     H.innerHTML = where ? where + (ios ? '<br>Luego en Safari: <b>Compartir ⬆</b> → <b>Agregar a inicio</b>.' : '<br>Luego toca <b>📲 Instalar app</b> (o el ícono ⊕ de la barra de direcciones).')
-      : ios ? '📲 En iPhone: toca <b>Compartir ⬆</b> (abajo en Safari) → <b>Agregar a inicio</b> → <b>Agregar</b>. Después abre Kart Destruction desde ese ícono: se juega a pantalla completa.'
+      : ios ? '📲 En iPhone: toca <b>Compartir ⬆</b> (abajo en Safari) → <b>Agregar a inicio</b> → <b>Agregar</b>. Después abre Mohawk Speedway desde ese ícono: se juega a pantalla completa.'
       : '📲 En la barra de direcciones toca el ícono <b>⊕ Instalar</b> (Chrome/Edge en la PC) o el menú <b>⋮ → Instalar app</b> (Android).';
   };
 })();
@@ -3441,7 +3442,7 @@ const FEATS = [
   { lv: 3, ids: ['m:mision', 'm:evento', 'bRaceDes', 'bRaceAlbum'], names: ['Misiones', 'Evento', 'Desafíos', 'Álbum'] },
   { lv: 4, ids: ['m:torneo', 'online', 'bRaceVit', 'bRaceGen', 'bRaceAmigos', 'bRaceCom'], names: ['Torneo', 'En línea', 'Vitrina', 'Clasificación', 'Amigos', 'Comunidad'] },
 ];
-const featLv = id => (portal.name && id === 'online') ? 1 : (FEATS.find(F => F.ids.includes(id)) || { lv: 1 }).lv; /* en un portal el multijugador está desde el principio (el portal lo anuncia) */
+const featLv = id => (ARENA && id === 'online') ? 999 : (portal.name && id === 'online') ? 1 : (FEATS.find(F => F.ids.includes(id)) || { lv: 1 }).lv; /* en un portal el multijugador está desde el principio (el portal lo anuncia) */
 const featOpen = (sv, id) => !sv || !sv.menuProg || lvOf(sv).lv >= featLv(id);
 const featNew = (sv, id) => !!(sv && sv.menuProg && featLv(id) > 1 && featOpen(sv, id) && !(sv.featSeen || []).includes(id));
 const featSeen = id => { if (save && featNew(save, id)) { (save.featSeen = save.featSeen || []).push(id); writeSave(save); } };
@@ -3473,8 +3474,8 @@ function refreshRaceMenu0() { try { desDot(); } catch (e) {} $('raceDModeLbl').c
   racePreview();
   const sv = save || {}, best = (sv.race || {})[recKey(raceUI.track, raceUI.laps)];
   // modo: carrera suelta, copa (contra la CPU) o torneo semanal (con todos)
-  const MODES = [['suelta', '🏁 Carrera'], ['copa', '🏆 Copas'], ['mision', '⚔ Misiones'], ['evento', '🎟 Evento'], ['torneo', '🌐 Torneo'], ['derby', '💥 Destrucción']].filter(([m]) => featOpen(sv, 'm:' + m));
-  if (!MODES.some(([m]) => m === raceUI.mode)) raceUI.mode = 'suelta';
+  const MODES = [['suelta', '🏁 Carrera'], ['copa', '🏆 Copas'], ['mision', '⚔ Misiones'], ['evento', '🎟 Evento'], ['torneo', '🌐 Torneo'], ['derby', '💥 Destrucción']].filter(([m]) => ARENA ? m === 'derby' : featOpen(sv, 'm:' + m));
+  if (!MODES.some(([m]) => m === raceUI.mode)) raceUI.mode = ARENA ? 'derby' : 'suelta';
   $('raceMode').innerHTML = MODES.map(([m, t]) => `<button class="btn alt small${raceUI.mode === m ? ' sel' : ''}${featNew(sv, 'm:' + m) ? ' newFeat' : ''}" data-m="${m}">${t}</button>`).join('');
   $('raceMode').classList.toggle('hidden', MODES.length < 2); // al principio, con una sola opción, no hace falta la fila
   $('raceMode').querySelectorAll('button').forEach(b => b.onclick = () => { featSeen('m:' + b.dataset.m); raceUI.mode = b.dataset.m; audio.play('uiMove'); refreshRaceMenu(); });
@@ -3607,7 +3608,7 @@ function derbyMenu(sv) {
     raceUI._dA = raceUI.dArena;
     $('raceLapsLbl').textContent = raceUI.dWho === 'codigo' ? 'Arena (va incluida en el código: tus amigos solo escriben el código)' : 'Arena'; if (!arenaOn(arenaById(raceUI.dArena))) raceUI.dArena = ARENAS[0].id; opts($('raceLaps'), arenasOn().map(a => a.id), 'dArena', id => { const A = arenaById(id); return `${A.icon} ${A.name}`; }); }
   { const A = arenaById(raceUI.dArena); if (raceUI.dWho !== 'publica') tb.insertAdjacentHTML('beforeend', `<div class="raceCard"><span class="ic">${A.icon}</span><div><b>${A.name}</b><small>${A.desc}</small></div></div>`); }
-  if (raceUI.dWho === 'cpu') { // ranking mundial: resumen y acceso directo (se suma jugando en la Arena pública, contra jugadores reales)
+  if (raceUI.dWho === 'cpu' && !ARENA) { // ranking mundial: resumen y acceso directo (se suma jugando en la Arena pública, contra jugadores reales)
     const T = ARK.t; if (!T && !ARK.err) arenaRankLoad(); const e2 = x => String(x).replace(/[<>&"]/g, ''), top = T && (T.general || []).slice(0, 3);
     tb.insertAdjacentHTML('beforeend', `<div class="raceCard"><span class="ic">🏆</span><div><b>Ranking mundial de la semana</b><small>${top && top.length ? top.map((r, k) => `${['🥇', '🥈', '🥉'][k]} ${e2(r.nombre)} 💥${r.kills}`).join(' · ') : T ? 'Nadie jugó todavía esta semana: ¡puedes ser el primero!' : ARK.err ? 'Sin conexión para ver el ranking ahora.' : 'Cargando…'}</small><small>${T && T.yo ? `Tú: <b>${T.yo.rank}.º</b> con 💥 ${T.yo.kills}` : 'Se gana jugando contra personas reales en 🌐 Arena pública'}</small><button class="btn small" id="bRankGo" style="margin-top:6px">🌐 Ver ranking y jugar</button></div></div>`);
     $('bRankGo').onclick = () => { raceUI.dWho = 'publica'; audio.play('uiMove'); refreshRaceMenu(); }; $('bRankGo').classList.toggle('hidden', !featOpen(save, 'online'));
@@ -4699,11 +4700,12 @@ function kdFirstRun() {
   const slot = freeSlot() || 1, nm = (LANG === 'es' ? 'Piloto ' : 'Driver ') + (1000 + Math.floor(Math.random() * 9000));
   const sv = newSave({ name: nm, difficulty: 'normal', custom: settings.custom || null }); storeOf(sv); sv.logros = { got: {}, n: {} }; sv.kdTuto = 1; sv.menuProg = 1; // menú progresivo: se va abriendo al subir de nivel
   setSlot(slot); writeSlot(slot, sv); refreshTitle();
+  if (ARENA) { Object.assign(raceUI, { mode: 'derby', dWho: 'cpu', dBots: 5 }); openRace('title'); $('bRaceGo').onclick(); return; } // Mohawk Speedway: la primera vez, directo a una partida en la arena
   Object.assign(raceUI, { mode: 'suelta', who: 'cpu', track: 'puerto', laps: 2, rivals: 4, tuto: true });
   openRace('title'); $('bRaceGo').onclick();
 }
 // Kart Destruction: START abre el menú de carreras/destrucción; al terminar una carrera se vuelve a ese menú
-function kdMenu() { titlePanel(null); quickMode(raceUI.mode === 'derby' ? 'derby' : 'race'); }
+function kdMenu() { titlePanel(null); quickMode(ARENA || raceUI.mode === 'derby' ? 'derby' : 'race'); }
 $('bKdStart').onclick = () => { stats.startTap(); audio.unlock(); music.init(); music.play('title'); kdMenu(); if (charLib) { (charLib.onHD = charLib.onHD || []).push(() => { if (!$('taller').classList.contains('hidden') && showroom && /:esperando/.test(showroom.key || '')) { const D = DRIVERS.find(d => showroom.key.includes(':' + d.id + ':esperando')); if (!D || lookReady(charLib, driverLook(save, D.id))) { showroom.key = ''; buildTaller(); } } }); /* solo si el taller estaba esperando a ese piloto */ addHDChars(charLib).catch(() => {}); } /* pilotos HD: se bajan ya con el menú abierto */ };
 $('bSetLogin').onclick = () => { const f = kdSetFrom; $('bSettingsBack').click(); if (f === 'raceMenu') $('bRaceBack').click(); openLogin(); };
 $('sName').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); }; $('sName').onkeyup = e => e.stopPropagation();
@@ -4726,13 +4728,14 @@ function portalJoin(code, create = false) {
 }
 if (portal.name) { const charsP = new Promise(res => { const t = setInterval(() => { if (charsReady) { clearInterval(t); res(); } }, 200); });
   Promise.all([portal.ready(), charsP]).then(() => { try {
+    if (ARENA) return; // Mohawk Speedway no tiene salas online
     const r = cleanCode(portal.inviteRoom());
     if (r.length >= 3) portalJoin(r); else if (portal.instantMP()) portalJoin(randomCode(), true);
     portal.onJoinRoom(code => { const c = cleanCode(code); if (c.length < 3 || (lobby.net && raceUI.code === c)) return; /* invitación aceptada con el juego abierto: se deja lo que estaba y se entra a esa sala */
       if (state === 'derby' || state === 'arena') { toast(LANG === 'es' ? `Te invitaron a la sala ${c}: termina la ronda y vuelve a abrir la invitación` : `You were invited to room ${c}: finish the round and open the invite again`); return; }
       if (lobby.net) closeLobby(); if (race.active) leaveRace(true); portalJoin(c); });
   } catch (e) { console.warn('invitación', e); } }); }
-stats.init(race); // estadísticas anónimas de la primera carrera y de la sesión (stats.js)
+if (ARENA) derby.ARENA = true; stats.init(ARENA ? derby : race); // estadísticas anónimas de la primera carrera y de la sesión (stats.js)
 let lastBreak = 0, racesStarted = 0; // pausa publicitaria: nunca antes de la primera carrera, y como mucho una cada 3 minutos
 for (const G of [race, derby]) { const st = G.start.bind(G); G.start = o => { racesStarted++; if (!portal.name || (o && (o.online || o.net)) || racesStarted <= 1 || performance.now() - lastBreak < 180000) return st(o); lastBreak = performance.now(); portal.breakThen(() => st(o)); }; }
 // Ajustes desde la portada y el menú (sin entrar a una carrera)

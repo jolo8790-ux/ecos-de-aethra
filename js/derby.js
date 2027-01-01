@@ -1401,7 +1401,7 @@ export class Derby {
         txt(short, 34, 1140, labSz); kTxt(34, 1206, 36); };
       const orig = gl.render; gl.render = function (...a) { orig.apply(this, a); try { frame(); } catch (e) {} }; this._recUnhook = () => { gl.render = orig; };
       const endCard = () => { const gr = g.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, 800); gr.addColorStop(0, '#2a3470'); gr.addColorStop(1, '#070a18'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
-        LG(W / 2 - 190, 150, 380); txt('KART DESTRUCTION', W / 2, 610, 72, '#ffd27a', 900, 'center'); kTxt(0, 710, 52, 'center'); txt('¿Me superas?', W / 2, 790, 52, '#9fd0ff', 900, 'center'); txt('Juega gratis: busca «Kart Destruction»', W / 2, 880, 30, '#c8d4ff', 700, 'center'); };
+        LG(W / 2 - 190, 150, 380); txt('MOHAWK SPEEDWAY', W / 2, 610, 72, '#ffd27a', 900, 'center'); kTxt(0, 710, 52, 'center'); txt('¿Me superas?', W / 2, 790, 52, '#9fd0ff', 900, 'center'); txt('Juega gratis: busca «Kart Destruction»', W / 2, 880, 30, '#c8d4ff', 700, 'center'); };
       const st = cv.captureStream(30);
       if (ac && ac.__bus && ac.createMediaStreamDestination) { const md = ac.createMediaStreamDestination(); ac.__bus.connect(md); for (const tr of md.stream.getAudioTracks()) st.addTrack(tr); this._recBus = md; } /* el sonido del juego también */
       const types = ['video/mp4', 'video/webm;codecs=vp9', 'video/webm'], type = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
